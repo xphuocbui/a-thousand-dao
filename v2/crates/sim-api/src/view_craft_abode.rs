@@ -501,6 +501,71 @@ pub struct BarterDetailView {
     #[serde(default)] #[ts(optional = nullable)] pub tier1_haggled: bool,
 }
 
+/// Mirror-fight appraised item row returned inside [`BarterAppraisalView`].
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct BarterAppraisedItemDto {
+    pub item_id: String,
+    pub item_name: String,
+    pub kind: String,
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub v_appraised: f64,
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub evaluated_lt: f64,
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub multiplier: f64,
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub g_eval: f64,
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub fit_raw: f64,
+    pub is_upgrade: bool,
+    pub will_equip: bool,
+    pub wins_b: u32,
+    pub wins_a: u32,
+    pub draws: u32,
+    pub n_mirror: u32,
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub mean_hp_margin: f64,
+    pub used_proxy: bool,
+    #[serde(default)] #[ts(optional = nullable)] pub target_slot: Option<String>,
+    #[serde(default)] #[ts(optional = nullable)] pub displaced_id: Option<String>,
+    #[serde(default)] #[ts(optional = nullable)] pub provenance_cap: Option<String>,
+}
+
+/// Live mirror-fight appraisal view returned by `ViewReq::BarterAppraise`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct BarterAppraisalView {
+    pub valid: bool,
+    pub reason: String,
+    pub message: String,
+    pub partner_id: String,
+    pub partner_name: String,
+    pub attitude: i32,
+    pub band: String,
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub v_npc_received: f64,
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub v_npc_ask_total: f64,
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub balance_delta: f64,
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub cash_max: f64,
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub npc_boot_max: f64,
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub player_boot_max: f64,
+    pub will_accept_no_boot: bool,
+    pub cargo_ok: bool,
+    pub post_cargo_weight: i32,
+    pub post_cargo_capacity: i32,
+    pub mirror_fights_run: u32,
+    pub from_cache: bool,
+    pub warnings: Vec<String>,
+    pub player_items: Vec<BarterAppraisedItemDto>,
+    pub npc_items: Vec<BarterAppraisedItemDto>,
+}
+
 /// Regional price-spread entry inside Economy overview.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -565,6 +630,8 @@ pub struct EconomyDetailView {
     #[serde(default)] #[ts(optional = nullable)] pub observer_mode: bool,
     #[serde(default)] #[ts(optional = nullable)] pub active_auctions_count: u32,
     #[serde(default)] #[ts(optional = nullable)] pub great_wonders_count: u32,
+    /// Real annual historical telemetry series from `w_world_ledgers["annual_series"]`.
+    #[serde(default)] #[ts(optional = nullable)] pub annual_series: Option<crate::view_observer_god::LedgerAnnualSeriesDto>,
 }
 
 /// Compact living resident summary row attached to [`PlaceDetailView`].

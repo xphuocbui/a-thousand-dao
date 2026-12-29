@@ -178,6 +178,7 @@ impl SimHost {
             seed: self.seed.to_string(),
             label: format!("Year {} Season {}", self.year, self.season),
         };
+        let saved_cp_keys = crate::god_mode::take_divine_checkpoint_keys(&mut self.session);
         let input = WorldSaveInput {
             year: self.year,
             season: self.season,
@@ -187,7 +188,9 @@ impl SimHost {
             session: &self.session,
             db: &self.db,
         };
-        match encode_world_ttd2(&meta, &input) {
+        let encoded = encode_world_ttd2(&meta, &input);
+        crate::god_mode::restore_divine_checkpoint_keys(&mut self.session, saved_cp_keys);
+        match encoded {
             Ok(archive) => {
                 let raw_len = if archive.len() >= 14 {
                     u32::from_le_bytes([archive[10], archive[11], archive[12], archive[13]])

@@ -13,177 +13,147 @@ use sim_state::{WorldDb, parse_prefixed_id};
 use super::observer_god_helpers::{era_label, structured_era_rows};
 use super::super::{Lang, len_u32, place_name, sect_name};
 
-fn json_vec_i32(map: &serde_json::Map<String, Value>, key: &str) -> Vec<i32> {
-    map.get(key)
-        .and_then(Value::as_array)
-        .map(|arr| {
-            arr.iter()
-                .map(|v| v.as_i64().map_or(0, |n| n as i32))
-                .collect()
-        })
-        .unwrap_or_default()
+fn left_pad_vec<T: Clone>(mut v: Vec<T>, target_len: usize, pad: T) -> Vec<T> {
+    if v.len() < target_len {
+        let mut out = vec![pad; target_len - v.len()];
+        out.append(&mut v);
+        out
+    } else {
+        v
+    }
 }
 
-fn json_vec_u32(map: &serde_json::Map<String, Value>, key: &str) -> Option<Vec<u32>> {
-    let arr = map.get(key).and_then(Value::as_array)?;
-    if arr.is_empty() {
-        return None;
-    }
-    Some(
+fn json_arr<'a>(
+    map: &'a serde_json::Map<String, Value>,
+    k1: &str,
+    k2: &str,
+) -> Option<&'a Vec<Value>> {
+    map.get(k1).or_else(|| map.get(k2)).and_then(Value::as_array)
+}
+
+fn json_vec_i32(map: &serde_json::Map<String, Value>, k1: &str, k2: &str) -> Vec<i32> {
+    json_arr(map, k1, k2).map_or_else(Vec::new, |arr| {
+        arr.iter()
+            .map(|v| {
+                v.as_i64()
+                    .or_else(|| v.as_f64().filter(|f| f.is_finite()).map(|f| f.round() as i64))
+                    .map_or(0, |n| n.clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32)
+            })
+            .collect()
+    })
+}
+
+fn json_vec_u32(map: &serde_json::Map<String, Value>, k1: &str, k2: &str) -> Vec<u32> {
+    json_arr(map, k1, k2).map_or_else(Vec::new, |arr| {
         arr.iter()
             .map(|v| {
                 v.as_u64()
-                    .or_else(|| v.as_f64().map(|f| f.max(0.0).round() as u64))
+                    .or_else(|| v.as_f64().filter(|f| f.is_finite()).map(|f| f.max(0.0).round() as u64))
                     .map_or(0, |n| n.min(u64::from(u32::MAX)) as u32)
             })
-            .collect(),
-    )
+            .collect()
+    })
 }
 
-fn json_vec_f64(map: &serde_json::Map<String, Value>, key: &str) -> Vec<f64> {
-    map.get(key)
-        .and_then(Value::as_array)
-        .map(|arr| {
-            arr.iter()
-                .map(|v| v.as_f64().filter(|f| f.is_finite()).unwrap_or(0.0))
-                .collect()
-        })
-        .unwrap_or_default()
+fn json_vec_f64_with_default(
+    map: &serde_json::Map<String, Value>,
+    k1: &str,
+    k2: &str,
+    default: f64,
+) -> Vec<f64> {
+    json_arr(map, k1, k2).map_or_else(Vec::new, |arr| {
+        arr.iter()
+            .map(|v| v.as_f64().filter(|f| f.is_finite()).unwrap_or(default))
+            .collect()
+    })
+}
+
+fn json_vec_str(map: &serde_json::Map<String, Value>, k1: &str, k2: &str) -> Vec<String> {
+    json_arr(map, k1, k2).map_or_else(Vec::new, |arr| {
+        arr.iter()
+            .map(|v| v.as_str().unwrap_or("great_compact").to_owned())
+            .collect()
+    })
+}
+
+fn opt_i32(v: Option<&Value>) -> Option<i32> {
+    v.and_then(|x| x.as_i64().or_else(|| x.as_f64().filter(|f| f.is_finite()).map(|f| f.round() as i64)))
+        .map(|n| n.clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32)
+}
+
+fn opt_u32(v: Option<&Value>) -> Option<u32> {
+    v.and_then(|x| x.as_u64().or_else(|| x.as_f64().filter(|f| f.is_finite()).map(|f| f.max(0.0).round() as u64)))
+        .map(|n| n.min(u64::from(u32::MAX)) as u32)
 }
 
 /// Extracts real `annual_series` tracked inside `db.world.w_world_ledgers["annual_series"]`.
+/// Left-pads any missing or short columns to `years.len()` (`B#3`, `B#7`).
 #[must_use]
-pub(super) fn extract_annual_series(db: &WorldDb) -> Option<LedgerAnnualSeriesDto> {
-    let obj = db
-        .world
-        .w_world_ledgers
-        .as_ref()?
-        .get("annual_series")?
-        .as_object()?;
-    let years = json_vec_i32(obj, "years");
-    if years.is_empty() {
+pub(crate) fn extract_annual_series(db: &WorldDb) -> Option<LedgerAnnualSeriesDto> {
+    let obj = db.world.w_world_ledgers.as_ref()?.get("annual_series")?.as_object()?;
+    let years = json_vec_i32(obj, "years", "years");
+    let n = years.len();
+    if n == 0 {
         return None;
     }
-    let resolution_years = {
-        let v = json_vec_i32(obj, "resolution_years");
-        (!v.is_empty()).then_some(v)
+    let living_raw = if obj.contains_key("living_pop") || obj.contains_key("livingPop") {
+        json_vec_u32(obj, "living_pop", "livingPop")
+    } else {
+        json_vec_u32(obj, "living", "living")
     };
-    let living_pop = json_vec_u32(obj, "living_pop")
-        .or_else(|| json_vec_u32(obj, "livingPop"))
-        .or_else(|| json_vec_u32(obj, "living"));
-    let realm_counts = obj
-        .get("realm_counts")
-        .or_else(|| obj.get("realmCounts"))
-        .and_then(Value::as_array)
-        .filter(|a| !a.is_empty())
-        .map(|rows| {
-            rows.iter()
-                .map(|row| {
-                    row.as_array()
-                        .map(|cols| {
-                            cols.iter()
-                                .map(|v| {
-                                    v.as_u64()
-                                        .map_or(0, |n| n.min(u64::from(u32::MAX)) as u32)
-                                })
-                                .collect()
-                        })
-                        .unwrap_or_default()
+    let realm_raw: Vec<Vec<u32>> = json_arr(obj, "realm_counts", "realmCounts").map_or_else(Vec::new, |rows| {
+        rows.iter().map(|row| row.as_array().map_or_else(
+            || vec![0; 5],
+            |cols| cols.iter().map(|v| opt_u32(Some(v)).unwrap_or(0)).collect(),
+        )).collect()
+    });
+    let top_raw: Vec<Vec<TopSectSampleDto>> = json_arr(obj, "top_sects", "topSects").map_or_else(Vec::new, |rows| {
+        rows.iter().map(|row| row.as_array().map_or_else(Vec::new, |entries| {
+            entries.iter().filter_map(|e| {
+                if let Some(t) = e.as_array() {
+                    let sid = t.first()?.as_str()?.to_owned();
+                    return Some(TopSectSampleDto {
+                        sect_name: sect_name(db, Some(&sid)), sect_id: sid,
+                        treasury_q100: opt_i32(t.get(1)), members: opt_u32(t.get(2)),
+                        power_score: t.get(3).and_then(Value::as_f64).unwrap_or(0.0),
+                        regions: opt_u32(t.get(4)),
+                    });
+                }
+                let sid = e.get("sect_id").or_else(|| e.get("sectId"))
+                    .or_else(|| e.get("id")).and_then(Value::as_str)?.to_owned();
+                let sname = e.get("sect_name").or_else(|| e.get("sectName"))
+                    .and_then(Value::as_str).map(str::to_owned)
+                    .or_else(|| sect_name(db, Some(&sid)));
+                Some(TopSectSampleDto {
+                    sect_id: sid, sect_name: sname,
+                    power_score: e.get("power_score").or_else(|| e.get("powerScore"))
+                        .or_else(|| e.get("score")).and_then(Value::as_f64).unwrap_or(0.0),
+                    regions: opt_u32(e.get("regions")),
+                    treasury_q100: opt_i32(e.get("treasury_q100").or_else(|| e.get("treasuryQ100"))),
+                    members: opt_u32(e.get("members")),
                 })
-                .collect()
-        });
-    let top_sects = obj
-        .get("top_sects")
-        .or_else(|| obj.get("topSects"))
-        .and_then(Value::as_array)
-        .filter(|a| !a.is_empty())
-        .map(|rows| {
-            rows.iter()
-                .map(|row| {
-                    row.as_array()
-                        .map(|entries| {
-                            entries
-                                .iter()
-                                .filter_map(|e| {
-                                    let sid = e
-                                        .get("sect_id")
-                                        .or_else(|| e.get("sectId"))
-                                        .or_else(|| e.get("id"))
-                                        .and_then(Value::as_str)?
-                                        .to_owned();
-                                    let power_score = e
-                                        .get("power_score")
-                                        .or_else(|| e.get("powerScore"))
-                                        .or_else(|| e.get("score"))
-                                        .and_then(Value::as_f64)
-                                        .unwrap_or(0.0);
-                                    let regions = e
-                                        .get("regions")
-                                        .and_then(Value::as_u64)
-                                        .map(|n| n.min(u64::from(u32::MAX)) as u32);
-                                    let sname = e
-                                        .get("sect_name")
-                                        .or_else(|| e.get("sectName"))
-                                        .and_then(Value::as_str)
-                                        .map(str::to_owned)
-                                        .or_else(|| sect_name(db, Some(&sid)));
-                                    Some(TopSectSampleDto {
-                                        sect_id: sid,
-                                        sect_name: sname,
-                                        power_score,
-                                        regions,
-                                    })
-                                })
-                                .collect()
-                        })
-                        .unwrap_or_default()
-                })
-                .collect()
-        });
-    let money_supply = {
-        let a = json_vec_f64(obj, "money_supply");
-        if a.is_empty() {
-            json_vec_f64(obj, "moneySupply")
-        } else {
-            a
-        }
-    };
-    let gdp_turnover = {
-        let a = json_vec_f64(obj, "gdp_turnover");
-        if a.is_empty() {
-            json_vec_f64(obj, "gdpTurnover")
-        } else {
-            a
-        }
-    };
-    let commons_min_cover = {
-        let a = json_vec_f64(obj, "commons_min_cover");
-        if a.is_empty() {
-            json_vec_f64(obj, "commonsMinCover")
-        } else {
-            a
-        }
-    };
-    let active_wars =
-        json_vec_u32(obj, "active_wars").or_else(|| json_vec_u32(obj, "activeWars"));
-    let births = json_vec_u32(obj, "births");
-    let deaths_nat = json_vec_u32(obj, "deaths_nat").or_else(|| json_vec_u32(obj, "deathsNat"));
-    let deaths_viol =
-        json_vec_u32(obj, "deaths_viol").or_else(|| json_vec_u32(obj, "deathsViol"));
+            }).collect()
+        })).collect()
+    });
 
     Some(LedgerAnnualSeriesDto {
         years,
-        resolution_years,
-        living_pop,
-        realm_counts,
-        top_sects,
-        money_supply,
-        gdp_turnover,
-        commons_min_cover,
-        active_wars,
-        births,
-        deaths_nat,
-        deaths_viol,
+        resolution_years: Some(left_pad_vec(json_vec_i32(obj, "resolution_years", "resolutionYears"), n, 1)),
+        living_pop: Some(left_pad_vec(living_raw, n, 0)),
+        realm_counts: Some(left_pad_vec(realm_raw, n, vec![0; 5])),
+        top_sects: Some(left_pad_vec(top_raw, n, Vec::new())),
+        money_supply: left_pad_vec(json_vec_f64_with_default(obj, "money_supply", "moneySupply", 0.0), n, 0.0),
+        gdp_turnover: left_pad_vec(json_vec_f64_with_default(obj, "gdp_turnover", "gdpTurnover", 0.0), n, 0.0),
+        commons_min_cover: left_pad_vec(json_vec_f64_with_default(obj, "commons_min_cover", "commonsMinCover", 2.0), n, 2.0),
+        active_wars: Some(left_pad_vec(json_vec_u32(obj, "active_wars", "activeWars"), n, 0)),
+        births: Some(left_pad_vec(json_vec_u32(obj, "births", "births"), n, 0)),
+        deaths_nat: Some(left_pad_vec(json_vec_u32(obj, "deaths_nat", "deathsNat"), n, 0)),
+        deaths_viol: Some(left_pad_vec(json_vec_u32(obj, "deaths_viol", "deathsViol"), n, 0)),
+        avg_price_idx: Some(left_pad_vec(json_vec_f64_with_default(obj, "avg_price_idx", "avgPriceIdx", 1.0), n, 1.0)),
+        auction_vol: Some(left_pad_vec(json_vec_i32(obj, "auction_vol", "auctionVol"), n, 0)),
+        active_arcs: Some(left_pad_vec(json_vec_u32(obj, "active_arcs", "activeArcs"), n, 0)),
+        era_ids: Some(left_pad_vec(json_vec_str(obj, "era_ids", "eraIds"), n, "great_compact".to_owned())),
+        high_bt_4s: Some(left_pad_vec(json_vec_u32(obj, "high_bt_4s", "highBt4s"), n, 0)),
     })
 }
 
@@ -761,5 +731,41 @@ pub(super) fn collect_observer_telemetry(
         decree_count,
         prior_hosts,
         ripple_log,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn extract_annual_series_exports_all_16_columns_top_sects_and_left_pads() {
+        let mut db = WorldDb::new();
+        let mut ledgers = OrdMap::new();
+        ledgers.insert("annual_series".to_owned(), json!({
+            "years": [1200, 1201, 1202],
+            "births": [12],
+            "avg_price_idx": [1.15],
+            "auction_vol": [75.0],
+            "active_arcs": [3],
+            "era_ids": ["golden_trade"],
+            "high_bt_4s": [2],
+            "top_sects": [[["s1", 42_000, 38, 1500, 4]]]
+        }));
+        db.world.w_world_ledgers = Some(ledgers);
+        let s = extract_annual_series(&db).expect("annual_series");
+        assert_eq!(s.years, vec![1200, 1201, 1202]);
+        assert_eq!(s.births, Some(vec![0, 0, 12]));
+        assert_eq!(s.avg_price_idx, Some(vec![1.0, 1.0, 1.15]));
+        assert_eq!(s.auction_vol, Some(vec![0, 0, 75]));
+        assert_eq!(s.active_arcs, Some(vec![0, 0, 3]));
+        assert_eq!(s.era_ids, Some(vec!["great_compact".into(), "great_compact".into(), "golden_trade".into()]));
+        assert_eq!(s.high_bt_4s, Some(vec![0, 0, 2]));
+        assert_eq!(s.commons_min_cover, vec![2.0, 2.0, 2.0]);
+        let ts = s.top_sects.expect("top_sects");
+        assert_eq!(ts.len(), 3);
+        assert!(ts[0].is_empty() && ts[1].is_empty());
+        assert_eq!((ts[2][0].sect_id.as_str(), ts[2][0].treasury_q100, ts[2][0].members, ts[2][0].regions), ("s1", Some(42_000), Some(38), Some(4)));
     }
 }

@@ -6,8 +6,8 @@
  * `Ctrl+F` search focus, and `Ctrl+Tab` tab cycling. Strictly <= 500 LOC.
  */
 
-import { useEffect, useMemo, useState } from "react";
-import type { BarterDetailView, CharacterFinderView, InventoryView, MarketView } from "@ttd/bridge-types";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { BarterAppraisalView, BarterDetailView, CharacterFinderView, InventoryView, MarketView } from "@ttd/bridge-types";
 import { playGameSfx, playUiCue } from "../../../audio/ui_cues.js";
 import { fold } from "../../../l10n/text_norm.js";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
@@ -15,25 +15,13 @@ import { useWindowDynamicTitle } from "../../shell/WindowHostFooterContext.js";
 import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
 import { loadPortraitManifest } from "../character/portrait_resolver.js";
 import {
-  ERROR_NOTICE_STYLE,
-  NOTICE_STYLE,
-  dispatchWindowCommand,
-  formatLt,
-  formatRealm,
-  formatUserCommandError,
-  resolvePortraitUrl,
-  uiText,
-  useResolvedSubject,
-  useWindowLocale,
-  useWindowQuery,
-  type WindowCommandResult,
+  ERROR_NOTICE_STYLE, NOTICE_STYLE, dispatchWindowCommand, fetchWindowView,
+  formatLt, formatRealm, formatUserCommandError, resolvePortraitUrl, uiText,
+  useResolvedSubject, useWindowLocale, useWindowQuery, type WindowCommandResult,
 } from "../../components/index.js";
 import {
-  buildBarterTier1Command,
-  computeBarterProposalAppraisal,
-  normalizeBarterTier1BuyItem,
-  type BarterAppraisalPhase,
-  type BarterAppraisalResult,
+  buildBarterTier1Command, mapServerBarterAppraisal,
+  normalizeBarterTier1BuyItem, type BarterAppraisalPhase, type BarterAppraisalResult,
   type ExtendedBarterItemDto,
 } from "./barter_appraisal.js";
 import { BarterSelectedInspector, BarterTier1Pane } from "./BarterFooterBar.js";
@@ -92,18 +80,13 @@ function BarterPanel({ subject, locked }: WindowRouteProps) {
   const [cmdStatus, setCmdStatus] = useState<WindowCommandResult | null>(null);
   const [busyCmd, setBusyCmd] = useState(false);
   const [, setManifestReady] = useState(0);
+  const appraisalSeqRef = useRef(0);
 
   const resetOffer = (): void => {
-    setGiveIds([]);
-    setTakeIds([]);
-    setPlayerBoot(0);
-    setNpcBoot(0);
-    setPlayerBootDraft("");
-    setNpcBootDraft("");
-    setBootDir("player");
-    setFocusedItem(null);
-    setAppraisalPhase("idle");
-    setAppraisalResult(null);
+    appraisalSeqRef.current += 1;
+    setGiveIds([]); setTakeIds([]); setPlayerBoot(0); setNpcBoot(0);
+    setPlayerBootDraft(""); setNpcBootDraft(""); setBootDir("player");
+    setFocusedItem(null); setAppraisalPhase("idle"); setAppraisalResult(null);
   };
 
   useEffect(() => {
@@ -208,8 +191,9 @@ function BarterPanel({ subject, locked }: WindowRouteProps) {
   };
 
   const toggleTrayItem = (setter: React.Dispatch<React.SetStateAction<readonly string[]>>, id: string): void => {
+    appraisalSeqRef.current += 1;
     setter((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
-    setAppraisalPhase((p) => (p === "fresh" ? "stale" : p));
+    setAppraisalPhase((p) => (p === "fresh" || p === "appraising" ? "stale" : p));
     playUiCue("tab_switch");
   };
 
@@ -228,16 +212,20 @@ function BarterPanel({ subject, locked }: WindowRouteProps) {
   const giveSum = selectedGiveItems.reduce((acc, it) => acc + it.value_lt, 0);
   const takeSum = selectedTakeItems.reduce((acc, it) => acc + it.value_lt, 0);
 
+  const freshAppraisal = appraisalPhase === "fresh" && appraisalResult !== null && appraisalResult.valid ? appraisalResult : null;
+  const bootGiveSum = freshAppraisal !== null ? freshAppraisal.v_npc_received : giveSum;
+  const bootTakeSum = freshAppraisal !== null ? freshAppraisal.v_npc_ask_total : takeSum;
   const bootCalc = computeBarterBootCalc({
-    giveSum, takeSum, giveCount: giveIds.length, takeCount: takeIds.length,
+    giveSum: bootGiveSum, takeSum: bootTakeSum, giveCount: giveIds.length, takeCount: takeIds.length,
     playerBalance: data?.player_balance ?? 0, npcBalance: data?.partner_cash_max ?? null,
+    maxPlayerBootOverride: freshAppraisal?.player_boot_max ?? null, maxNpcBootOverride: freshAppraisal?.npc_boot_max ?? null,
     bootDirection: bootDir, rawPlayerBoot: playerBoot, rawNpcBoot: npcBoot,
   });
   const { maxPlayerBoot, maxNpcBoot, effectiveBootDir, playerBootLt: clampedPlayerBoot, npcBootLt: clampedNpcBoot, effectiveGive, effectiveTake, totalVolume, balancePct, isAcceptable } = bootCalc;
 
   useEffect(() => {
     const next = normalizeBarterBootState({
-      giveSum, takeSum, giveCount: giveIds.length, takeCount: takeIds.length,
+      giveSum: bootGiveSum, takeSum: bootTakeSum, giveCount: giveIds.length, takeCount: takeIds.length,
       bootDir, playerBoot, npcBoot, playerBootDraft, npcBootDraft, maxPlayerBoot, maxNpcBoot,
     });
     if (next.bootDir !== bootDir) setBootDir(next.bootDir);
@@ -245,7 +233,7 @@ function BarterPanel({ subject, locked }: WindowRouteProps) {
     if (next.npcBoot !== npcBoot) setNpcBoot(next.npcBoot);
     if (next.playerBootDraft !== playerBootDraft) setPlayerBootDraft(next.playerBootDraft);
     if (next.npcBootDraft !== npcBootDraft) setNpcBootDraft(next.npcBootDraft);
-  }, [bootDir, giveIds.length, giveSum, maxNpcBoot, maxPlayerBoot, npcBoot, npcBootDraft, playerBoot, playerBootDraft, takeIds.length, takeSum]);
+  }, [bootDir, bootGiveSum, bootTakeSum, giveIds.length, maxNpcBoot, maxPlayerBoot, npcBoot, npcBootDraft, playerBoot, playerBootDraft, takeIds.length]);
 
   const activeBootDraft = effectiveBootDir === "player" ? playerBootDraft : npcBootDraft;
   const maxBootForDir = effectiveBootDir === "player" ? maxPlayerBoot : maxNpcBoot;
@@ -265,24 +253,33 @@ function BarterPanel({ subject, locked }: WindowRouteProps) {
   const disabledAll = busyCmd || locked;
 
   const handleProposeAppraise = (): void => {
-    setAppraisalPhase("appraising");
-    const result = computeBarterProposalAppraisal({
-      giveItems: selectedGiveItems,
-      takeItems: selectedTakeItems,
-      carryWeight,
-      cargoCap,
-      serverAppraisal: data?.appraisal ?? null,
-    });
-    setAppraisalResult(result);
-    setAppraisalPhase("fresh");
-    playUiCue(result.valid && result.cargo_ok ? "button_click" : "refusal");
+    const seq = ++appraisalSeqRef.current;
+    setAppraisalPhase("appraising"); setCmdStatus(null);
+    void fetchWindowView<BarterAppraisalView & { readonly kind: "barter_appraisal" }>({
+      kind: "barter_appraise", partner_id: activePartnerId,
+      give_item_ids: [...giveIds], take_item_ids: [...takeIds],
+    }).then(
+      (reply) => {
+        if (seq !== appraisalSeqRef.current) return;
+        const result = mapServerBarterAppraisal(reply);
+        setAppraisalResult(result); setAppraisalPhase("fresh");
+        playUiCue(result.valid && result.cargo_ok ? "button_click" : "refusal");
+      },
+      (err: unknown) => {
+        if (seq !== appraisalSeqRef.current) return;
+        setAppraisalPhase("stale");
+        setCmdStatus({ ok: false, errorCode: "appraisal_failed", message: err instanceof Error ? err.message : String(err) });
+        playUiCue("refusal");
+      },
+    );
   };
 
   const autoBalance = (): void => {
     if (data === null || takeSum <= 0) return;
-    const { ids, shortfall } = selectBarterAutoBalanceIds(data.player_items, effectiveTake, clampedPlayerBoot);
+    appraisalSeqRef.current += 1;
+    const { ids, shortfall } = selectBarterAutoBalanceIds(data.player_items, takeSum, clampedPlayerBoot);
     setGiveIds(ids);
-    setAppraisalPhase((p) => (p === "fresh" ? "stale" : p));
+    setAppraisalPhase((p) => (p === "fresh" || p === "appraising" ? "stale" : p));
     setCmdStatus(
       shortfall > 0
         ? { ok: false, message: uiText(lang, `Shortfall of ${formatLt(shortfall)} even with all eligible items selected.`, `Còn thiếu ${formatLt(shortfall)} dù đã chọn toàn bộ vật phẩm.`, `即使选齐全部物品仍差 ${formatLt(shortfall)}。`), errorCode: "insufficient_value" }
@@ -292,8 +289,8 @@ function BarterPanel({ subject, locked }: WindowRouteProps) {
   };
 
   const matchBalance = (): void => {
-    const refGive = appraisalResult !== null && appraisalPhase === "fresh" ? appraisalResult.v_npc_received : giveSum;
-    const refTake = appraisalResult !== null && appraisalPhase === "fresh" ? appraisalResult.v_npc_ask_total : takeSum;
+    const refGive = appraisalResult !== null && appraisalResult.valid && appraisalPhase === "fresh" ? appraisalResult.v_npc_received : giveSum;
+    const refTake = appraisalResult !== null && appraisalResult.valid && appraisalPhase === "fresh" ? appraisalResult.v_npc_ask_total : takeSum;
     if (refTake > refGive) {
       const gap = Math.min(maxPlayerBoot, Math.ceil(refTake - refGive));
       setBootDir("player"); setNpcBoot(0); setNpcBootDraft(""); setPlayerBoot(gap); setPlayerBootDraft(gap > 0 ? String(gap) : "");

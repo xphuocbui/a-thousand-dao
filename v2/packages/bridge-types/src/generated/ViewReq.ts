@@ -188,4 +188,32 @@ person_ids?: Array<string> | null,
 /**
  * Optional exact place/location ID filter.
  */
-location_filter?: string | null, } | { "kind": "world_legends" } | { "kind": "observer_dashboard" } | { "kind": "god_mode_state" };
+location_filter?: string | null, 
+/**
+ * Optional filter restricting results to characters in active visible drama.
+ */
+in_active_drama?: boolean | null, 
+/**
+ * Optional trait ID or slug filter.
+ */
+trait_filter?: string | null, } | { "kind": "barter_appraise", 
+/**
+ * Counterparty person ID.
+ */
+partner_id: string, 
+/**
+ * Offered item IDs.
+ */
+give_item_ids: Array<string>, 
+/**
+ * Requested item IDs.
+ */
+take_item_ids: Array<string>, } | { "kind": "combat_benchmark", 
+/**
+ * Optional target person ID (defaults to active player).
+ */
+person_id?: string | null, 
+/**
+ * Optional sample count per peer bucket.
+ */
+samples?: number | null, } | { "kind": "world_legends" } | { "kind": "observer_dashboard" } | { "kind": "god_mode_state" };

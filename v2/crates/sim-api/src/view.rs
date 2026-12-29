@@ -1,9 +1,6 @@
 //! Wire request envelope, view requests, and typed replies.
 
-use std::collections::BTreeMap;
-
 use serde::{Deserialize, Serialize};
-use sim_core::Breakdown;
 use ts_rs::TS;
 
 use crate::U64Str;
@@ -12,14 +9,18 @@ use crate::command::Command;
 use crate::frontend_block::FrontendBlock;
 use crate::settings::SettingsView;
 use crate::view_character::{CharacterView, InventoryView};
+pub use crate::view_common::{
+    MapPlacePin, MapProvinceCell, MapSnapshotView, MapTravelerCluster, OutlinerEntry,
+    ProvinceListView, ProvinceRow, TooltipView, WireError, WorldSummaryView,
+};
 use crate::view_craft_abode::{
-    AbodeDetailView, AuctionDetailView, BarterDetailView, BeastsDetailView, EconomyDetailView,
-    PlaceDetailView, RefiningDetailView, TalismanDetailView,
+    AbodeDetailView, AuctionDetailView, BarterAppraisalView, BarterDetailView, BeastsDetailView,
+    EconomyDetailView, PlaceDetailView, RefiningDetailView, TalismanDetailView,
 };
 use crate::view_dao::{
     DaoDoClusterMasteryView, DaoDoNodeDetailView, DaoDoTopologyView, DaoDoView, DaoWayGraphView,
 };
-use crate::view_fight::{FightPlaybackView, FormationBoardView};
+use crate::view_fight::{CombatBenchmarkView, FightPlaybackView, FormationBoardView};
 use crate::view_lifecycle::{
     CodexStateView, PendingModalView, SaveSlotsView, SuccessionDetailView, TitleStateView,
     TribulationDetailView,
@@ -252,6 +253,34 @@ pub enum ViewReq {
         #[serde(default)]
         #[ts(optional = nullable)]
         location_filter: Option<String>,
+        /// Optional filter restricting results to characters in active visible drama.
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        in_active_drama: Option<bool>,
+        /// Optional trait ID or slug filter.
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        trait_filter: Option<String>,
+    },
+    /// Returns live mirror-fight appraisal for a proposed peer-to-peer barter.
+    BarterAppraise {
+        /// Counterparty person ID.
+        partner_id: String,
+        /// Offered item IDs.
+        give_item_ids: Vec<String>,
+        /// Requested item IDs.
+        take_item_ids: Vec<String>,
+    },
+    /// Returns or computes a deterministic combat benchmark against realm peers.
+    CombatBenchmark {
+        /// Optional target person ID (defaults to active player).
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        person_id: Option<String>,
+        /// Optional sample count per peer bucket.
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        samples: Option<u32>,
     },
     /// Returns great powers, dynamic eras timeline, and fallen legends.
     WorldLegends,
@@ -259,307 +288,6 @@ pub enum ViewReq {
     ObserverDashboard,
     /// Returns God Mode drawer flags, 25 ops, 10 story seeds, and checkpoint status.
     GodModeState,
-}
-
-fn default_true() -> bool {
-    true
-}
-
-fn default_retreat_max_seasons() -> u32 {
-    20
-}
-
-/// Real live world summary DTO backed by `SessionState`, `WorldDb`, and `MoneyLedger`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct WorldSummaryView {
-    /// Current calendar year.
-    pub year: i32,
-    /// Current season index (`0..=3` in imported/generated worlds; `u32` counter on fresh uninitialized skeleton hosts).
-    pub season: u32,
-    /// Living people count from `WorldDb::living()`.
-    pub living_count: u32,
-    /// Dead people count (`total_people - living_count`).
-    pub dead_count: u32,
-    /// Total people records in `WorldDb::people`.
-    pub total_people: u32,
-    /// Total item records in `WorldDb::items`.
-    pub item_count: u32,
-    /// Total sect records in `WorldDb::sects`.
-    pub sect_count: u32,
-    /// Total province records in `WorldDb::provinces`.
-    pub province_count: u32,
-    /// Total place records in `WorldDb::places`.
-    pub place_count: u32,
-    /// Total tie records in `WorldDb::ties`.
-    pub tie_count: u32,
-    /// Total event records in `WorldDb::events`.
-    pub event_count: u32,
-    /// Active player person ID (`"p5267"`), or `null` when absent.
-    pub player_id: Option<String>,
-    /// Active player linh thach purse balance from `MoneyLedger`.
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub player_balance: f64,
-    /// Formula H conservation gap (`|gap| < 1e-5` enforced).
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub money_ledger_gap: f64,
-    /// Deterministic simulation hash strictly excluding `FrontendBlock` (ADR-0007).
-    pub sim_hash: U64Str,
-    /// Current ADR-0007 frontend preference block.
-    pub frontend: FrontendBlock,
-    /// Whether `GameData` static definitions are attached to this host.
-    pub data_loaded: bool,
-    /// Number of active logical JSON stems loaded in `GameData`.
-    pub active_json_count: u32,
-    /// Whether the player's sect is currently involved in an active war (drives war music).
-    #[serde(default)]
-    pub player_at_war: bool,
-    /// Whether a world calamity / crisis cycle is currently active (drives calamity music).
-    #[serde(default)]
-    pub in_calamity: bool,
-    /// Whether the host is currently running in observer mode (independent of `player_id`).
-    #[serde(default)]
-    pub observer_mode: bool,
-    /// Active playthrough lifecycle status (`"active"`, `"dead"`, `"retired"`, ...).
-    #[serde(default)]
-    pub playthrough_status: String,
-    /// Current player location biome slug when known.
-    #[serde(default)]
-    #[ts(optional = nullable)]
-    pub biome: Option<String>,
-    /// Current player location region display name when known.
-    #[serde(default)]
-    #[ts(optional = nullable)]
-    pub region_name: Option<String>,
-    /// Current player location climate band slug when known.
-    #[serde(default)]
-    #[ts(optional = nullable)]
-    pub climate_band: Option<String>,
-    /// Current player location ambient temperature in Celsius when known.
-    #[serde(
-        default,
-        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
-    )]
-    #[ts(optional = nullable)]
-    pub temp_c: Option<f64>,
-    /// Wake automatically from multi-season retreat when a narrative event fires.
-    #[serde(default = "default_true")]
-    pub retreat_wake_on_event: bool,
-    /// Wake automatically from retreat when `retreat_max_seasons` is reached.
-    #[serde(default = "default_true")]
-    pub retreat_wake_on_season_cap: bool,
-    /// Maximum consecutive seasons per retreat run (`1..=200`, default `20`).
-    #[serde(default = "default_retreat_max_seasons")]
-    pub retreat_max_seasons: u32,
-    /// Granular retreat wake toggle: approaching quest deadline.
-    #[serde(default)] #[ts(optional = nullable)]
-    pub retreat_wake_quest_deadline: Option<bool>,
-    /// Granular retreat wake toggle: rising heart demon (`tam_ma`).
-    #[serde(default)] #[ts(optional = nullable)]
-    pub retreat_wake_heart_demon: Option<bool>,
-    /// Granular retreat wake toggle: watched auction opening.
-    #[serde(default)] #[ts(optional = nullable)]
-    pub retreat_wake_watched_auction: Option<bool>,
-    /// Granular retreat wake toggle: abode upkeep shortfall.
-    #[serde(default)] #[ts(optional = nullable)]
-    pub retreat_wake_upkeep_shortfall: Option<bool>,
-    /// Granular retreat wake toggle: secret realm opening.
-    #[serde(default)] #[ts(optional = nullable)]
-    pub retreat_wake_open_secret_realm: Option<bool>,
-    /// Granular retreat wake toggle: spirit herb ripening.
-    #[serde(default)] #[ts(optional = nullable)]
-    pub retreat_wake_ripe_herb: Option<bool>,
-}
-
-/// Paginated province summary row extracted from `WorldDb`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct ProvinceRow {
-    /// Canonical province ID (`"v1"`).
-    pub id: String,
-    /// Localized display name.
-    pub name: String,
-    /// Owning region ID (`"r8"`).
-    pub region_id: String,
-    /// Controlling sect ID resolved from seat place or region holder.
-    pub owner_sect_id: Option<String>,
-    /// Controlling sect display name when known.
-    pub owner_sect_name: Option<String>,
-    /// Province population figure.
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub population: f64,
-    /// Province production/tax base summary (`production_total`).
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub tax_base: f64,
-    /// Ambient qi density summary from the province seat place.
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub qi: f64,
-    /// Number of places belonging to this province.
-    pub place_count: u32,
-}
-
-/// Paginated province list reply payload.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct ProvinceListView {
-    /// Applied zero-based row offset.
-    pub offset: u32,
-    /// Applied maximum row count.
-    pub limit: u32,
-    /// Total province count in `WorldDb`.
-    pub total: u32,
-    /// Province rows for the requested window.
-    pub rows: Vec<ProvinceRow>,
-}
-
-/// Per-province palette cell powering the 705-province RGBA `DataTexture`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct MapProvinceCell {
-    /// Numeric province ID (`1..=705`) matching `continent_11_province_ids.bin`.
-    pub id: u32,
-    /// Owning region ID (`1..=20`).
-    pub region_id: u32,
-    /// Controlling sect ID when claimed.
-    pub owner_sect_id: Option<String>,
-    /// Palette slot (`0` = minor/unclaimed, `1..=9` = Great Sect primary, `10..=13` = extended).
-    pub color_slot: u8,
-    /// Normalized metric intensity (`0.0..=1.0`) for heat-map lenses.
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub metric_norm: f64,
-    /// Display name.
-    pub name: String,
-    /// Controlling sect ID of the owning region when claimed.
-    #[serde(default)]
-    #[ts(optional = nullable)]
-    pub region_holder_id: Option<String>,
-}
-
-/// Map pin metadata for a world place (`WorldDb` + `GameData`).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct MapPlacePin {
-    /// Numeric place ID (`1..=1494`).
-    pub id: u32,
-    /// Display name.
-    pub name: String,
-    /// Place kind (`"sect_hall"`, `"town"`, `"ruin"`, etc.).
-    pub kind: String,
-    /// Owning region ID.
-    pub region_id: u32,
-    /// Owning province ID when linked.
-    pub province_id: Option<u32>,
-    /// Continent grid coordinates `[x, y]`.
-    pub tile: [i32; 2],
-    /// Controlling sect ID when claimed.
-    pub owner_sect_id: Option<String>,
-    /// True when this place is a province seat.
-    pub is_seat: bool,
-    /// True when a market is active at this place.
-    pub has_market: bool,
-    /// True when marked famous.
-    pub is_famous: bool,
-    /// Great project under way or finished here, when there is one.
-    #[serde(default)]
-    #[ts(optional = nullable)]
-    pub project_key: Option<String>,
-    /// Current stage of that project.
-    #[serde(default)]
-    #[ts(optional = nullable)]
-    pub project_stage: Option<i32>,
-    /// Whether that project is finished.
-    #[serde(default)]
-    #[ts(optional = nullable)]
-    pub project_completed: Option<bool>,
-    /// True when a teleport array is active at this place (`IC-W16-M1-04`).
-    #[serde(default)]
-    pub has_teleport_array: bool,
-}
-
-/// Clustered living traveler marker placed on a continent tile.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct MapTravelerCluster {
-    pub tile: [i32; 2],
-    pub place_id: Option<u32>,
-    pub count: u32,
-    pub sample_person_id: Option<String>,
-    pub sample_name: String,
-    pub has_watched: bool,
-    #[serde(default)] #[ts(optional = nullable)] pub lead_realm_tier: Option<u8>,
-    #[serde(default)] pub route_tiles: Vec<[i32; 2]>,
-    #[serde(default)] #[ts(optional = nullable)] pub member_ids: Vec<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub dest_name: Option<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub eta_seasons: Option<u32>,
-    #[serde(default)] #[ts(optional = nullable)] pub goal_label: Option<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub agency_visible: bool,
-}
-
-/// Outliner rail entry resolved from persisted `FrontendBlock::outliner_pins`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct OutlinerEntry {
-    pub pin_id: String,
-    pub kind: String,
-    pub title: String,
-    pub subtitle: Option<String>,
-    pub tile: Option<[i32; 2]>,
-    #[serde(default)] #[ts(optional = nullable)] pub stage: Option<i32>,
-    #[serde(default)] #[ts(optional = nullable)] pub stage_count: Option<i32>,
-    #[serde(default)] #[ts(optional = nullable)] pub seasons_left: Option<i32>,
-    #[serde(default)] #[ts(optional = nullable)] pub alive: Option<bool>,
-    #[serde(default)] #[ts(optional = nullable)] pub attitude: Option<i32>,
-    #[serde(default)] #[ts(optional = nullable)] pub urgent: bool,
-    #[serde(default)] #[ts(optional = nullable)] pub portrait_path: Option<String>,
-}
-
-/// Complete live map snapshot for the 705-province WebGL map and Rosewood HUD.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct MapSnapshotView {
-    /// Current calendar year.
-    pub year: i32,
-    /// Current season index.
-    pub season: u32,
-    /// Active lens ID reflected in `color_slot` and `metric_norm`.
-    pub lens: String,
-    /// All 705 province palette cells.
-    pub provinces: Vec<MapProvinceCell>,
-    /// Authored/live world place pins.
-    pub places: Vec<MapPlacePin>,
-    /// Filtered traveler clusters respecting `map_traveler_filter`.
-    pub travelers: Vec<MapTravelerCluster>,
-    /// Active player location tile if known.
-    pub player_tile: Option<[i32; 2]>,
-    /// Active player cave-abode tile if known.
-    pub abode_tile: Option<[i32; 2]>,
-    /// Resolved outliner rail entries (capped at `12`).
-    pub outliner_items: Vec<OutlinerEntry>,
-    /// Resolved sect display labels keyed by sect ID (`"s1"` -> name).
-    #[serde(default)]
-    pub sect_labels: BTreeMap<String, String>,
-    /// Resolved region display labels keyed by region ID (`"r1"` -> name).
-    #[serde(default)]
-    pub region_labels: BTreeMap<String, String>,
-}
-
-/// Rich tooltip payload supporting `[[key|shown]]` cross-links and optional [`Breakdown`].
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct TooltipView {
-    /// Canonical tooltip lookup key.
-    pub key: String,
-    /// Header title.
-    pub title: String,
-    /// Optional subtitle or category line.
-    pub subtitle: Option<String>,
-    /// Body text containing `[[key|shown]]` tokens for nested tooltip links.
-    pub body_markup: String,
-    /// Optional structured numeric calculation breakdown.
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_opt_breakdown")]
-    pub breakdown: Option<Breakdown>,
-    /// Optional wiki/codex slug when depth exceeds `tooltip_depth_max`.
-    pub wiki_slug: Option<String>,
 }
 
 /// Top-level JSON request decoded by `SimHost::post`.
@@ -581,16 +309,6 @@ pub enum WireRequest {
         /// Optional BCP-47 locale tag (`"en"`, `"vi"`, `"zh_CN"`, `"en_PSEUDO"`).
         locale: Option<String>,
     },
-}
-
-/// Structured wire error payload returned in [`Reply::Error`].
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct WireError {
-    /// Machine-readable error code.
-    pub code: String,
-    /// Human-readable diagnostic message.
-    pub message: String,
 }
 
 /// Top-level JSON reply emitted by `SimHost::post` and `SimHost::step`.
@@ -734,6 +452,10 @@ pub enum Reply {
     BeastsDetail(BeastsDetailView),
     /// Peer-to-peer Barter view.
     BarterDetail(BarterDetailView),
+    /// Live mirror-fight barter appraisal view.
+    BarterAppraisal(Box<BarterAppraisalView>),
+    /// Deterministic combat benchmark report view.
+    CombatBenchmark(Box<CombatBenchmarkView>),
     /// World Economy & conservation view.
     EconomyDetail(EconomyDetailView),
     /// Single-place detail view.
@@ -777,3 +499,7 @@ mod w15_tests;
 #[cfg(test)]
 #[path = "view_w16_tests.rs"]
 mod w16_tests;
+
+#[cfg(test)]
+#[path = "view_w28_tests.rs"]
+mod w28_tests;

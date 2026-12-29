@@ -230,35 +230,66 @@ export function GodModeMapPickBanner({
   );
 }
 
+/** Formats a checkpoint slot label matching `#slot · Y{year} · {decree_label} · {living_count} living`. */
+export function formatCheckpointSlotOptionLabel(slot: GodCheckpointSlot, lang: UiLang): string {
+  const yr = slot.year !== null ? `Y${slot.year}` : "Y?";
+  const decree = (slot.decree ?? "").trim() || uiText(lang, "Manual", "Thủ công", "手动");
+  if (typeof slot.livingCount === "number" && Number.isFinite(slot.livingCount)) {
+    const livingText = uiText(
+      lang,
+      `${slot.livingCount} living`,
+      `${slot.livingCount} sống`,
+      `${slot.livingCount} 在世`,
+    );
+    return `#${slot.slotIndex} · ${yr} · ${decree} · ${livingText}`;
+  }
+  return `#${slot.slotIndex} · ${yr} · ${decree}`;
+}
+
 export function GodModeReplyFooterStrip({
   lang,
   checkpoints,
   selectedCpSlot,
   cooldownSec,
+  cooldownSeasons = null,
   hasCheckpoint,
+  sandboxOn = true,
   activeMapPick,
   busyCmd,
   cmdStatus,
   lastAffectedEntity,
   onSelectCpSlot,
+  onSaveCheckpoint,
+  onDeleteCheckpoint,
   onArmRollback,
   onCancelMapPick,
   onViewEntity,
 }: {
   readonly lang: UiLang;
   readonly checkpoints: readonly GodCheckpointSlot[];
-  readonly selectedCpSlot: 1 | 2 | 3;
+  readonly selectedCpSlot: 1 | 2 | 3 | null;
   readonly cooldownSec: number;
+  readonly cooldownSeasons?: number | null;
   readonly hasCheckpoint: boolean;
+  readonly sandboxOn?: boolean;
   readonly activeMapPick: GodMapPickRequest | null;
   readonly busyCmd: boolean;
   readonly cmdStatus: WindowCommandResult | null;
   readonly lastAffectedEntity: string | null;
   readonly onSelectCpSlot: (slot: 1 | 2 | 3) => void;
+  readonly onSaveCheckpoint?: () => void;
+  readonly onDeleteCheckpoint?: () => void;
   readonly onArmRollback: () => void;
   readonly onCancelMapPick: () => void;
   readonly onViewEntity: () => void;
 }) {
+  const hasServerCooldown = typeof cooldownSeasons === "number" && cooldownSeasons > 0;
+  const activeSlot = checkpoints.find((c) => c.slotIndex === selectedCpSlot) ?? checkpoints[0] ?? null;
+  const canRollback = !busyCmd && (hasCheckpoint || activeSlot !== null);
+  // Manual checkpoint saves pass `force = true` on the server; cooldown applies only to automatic decree checkpoints.
+  const canSave = !busyCmd && sandboxOn && onSaveCheckpoint !== undefined;
+  const canDelete = !busyCmd && sandboxOn && activeSlot !== null && onDeleteCheckpoint !== undefined;
+
   return (
     <footer
       data-testid="god-drawer-footer"
@@ -272,14 +303,19 @@ export function GodModeReplyFooterStrip({
         flexShrink: 0,
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
         <select
           aria-label={uiText(lang, "Divine checkpoint slot", "Ô điểm lưu Thiên Đạo", "天道检查点槽位")}
           data-testid="god-checkpoint-slot-select"
-          value={selectedCpSlot}
-          onChange={(ev) => onSelectCpSlot(Number(ev.target.value) as 1 | 2 | 3)}
+          value={activeSlot !== null ? activeSlot.slotIndex : ""}
+          disabled={checkpoints.length === 0}
+          onChange={(ev) => {
+            const parsed = Number(ev.target.value);
+            if (parsed === 1 || parsed === 2 || parsed === 3) onSelectCpSlot(parsed);
+          }}
           style={{
-            width: 78,
+            flex: 1,
+            minWidth: 0,
             height: 26,
             padding: "0 4px",
             borderRadius: 2,
@@ -289,19 +325,49 @@ export function GodModeReplyFooterStrip({
             fontSize: "var(--ttd-text-xs)",
           }}
         >
-          {([1, 2, 3] as const).map((slotNum) => {
-            const slot = checkpoints.find((c) => c.slotIndex === slotNum);
-            return (
-              <option key={slotNum} value={slotNum}>
-                {slot?.year !== null && slot?.year !== undefined ? `#${slotNum} Y${slot.year}` : `Slot ${slotNum}`}
+          {checkpoints.length > 0 ? (
+            checkpoints.map((slot) => (
+              <option key={slot.checkpointId ?? `slot-${slot.slotIndex}`} value={slot.slotIndex}>
+                {formatCheckpointSlotOptionLabel(slot, lang)}
               </option>
-            );
-          })}
+            ))
+          ) : (
+            <option value="">{uiText(lang, "No saved slots", "Chưa có điểm lưu", "暂无检查点")}</option>
+          )}
         </select>
+        {onSaveCheckpoint !== undefined && (
+          <button
+            type="button"
+            className="ttd-wood-btn"
+            disabled={!canSave}
+            data-testid="btn-god-save-checkpoint"
+            onClick={onSaveCheckpoint}
+            style={{ padding: "2px 6px", fontSize: "var(--ttd-text-xs)", flexShrink: 0 }}
+            title={uiText(lang, "Save Checkpoint", "Lưu điểm hồi quy", "保存检查点")}
+          >
+            {uiText(lang, "Save", "Lưu", "保存")}
+          </button>
+        )}
+        {onDeleteCheckpoint !== undefined && (
+          <button
+            type="button"
+            className="ttd-wood-btn"
+            disabled={!canDelete}
+            data-testid="btn-god-delete-checkpoint"
+            onClick={onDeleteCheckpoint}
+            style={{ padding: "2px 6px", fontSize: "var(--ttd-text-xs)", flexShrink: 0 }}
+            title={uiText(lang, "Delete selected checkpoint slot", "Xóa điểm lưu đang chọn", "删除当前检查点槽位")}
+          >
+            {uiText(lang, "Del", "Xóa", "删")}
+          </button>
+        )}
+      </div>
+
+      <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
         <button
           type="button"
           className="ttd-wood-btn"
-          disabled={busyCmd || !hasCheckpoint}
+          disabled={!canRollback}
           data-testid="btn-god-rollback"
           onClick={onArmRollback}
           style={{ flex: 1 }}
@@ -316,9 +382,22 @@ export function GodModeReplyFooterStrip({
         )}
       </div>
 
-      {cooldownSec > 0 && (
+      {hasServerCooldown ? (
         <div data-testid="god-checkpoint-cooldown" style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-gold-tab)", fontVariantNumeric: "tabular-nums" }}>
-          {uiText(lang, `Checkpoint cooldown: ${cooldownSec}s`, `Hồi điểm lưu: ${cooldownSec}s`, `检查点冷却：${cooldownSec} 秒`)}
+          {uiText(
+            lang,
+            `Auto-checkpoint cooldown: ${cooldownSeasons} season${cooldownSeasons === 1 ? "" : "s"}`,
+            `Hồi điểm lưu tự động: ${cooldownSeasons} mùa`,
+            `自动检查点冷却：${cooldownSeasons} 季`,
+          )}
+        </div>
+      ) : cooldownSec > 0 ? (
+        <div data-testid="god-checkpoint-cooldown" style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-gold-tab)", fontVariantNumeric: "tabular-nums" }}>
+          {uiText(lang, `Auto-checkpoint cooldown: ${cooldownSec}s`, `Hồi điểm lưu tự động: ${cooldownSec}s`, `自动检查点冷却：${cooldownSec} 秒`)}
+        </div>
+      ) : (
+        <div data-testid="god-checkpoint-ready" style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-jade)", fontVariantNumeric: "tabular-nums" }}>
+          {uiText(lang, "Checkpoint ready", "Điểm lưu sẵn sàng", "检查点就绪")}
         </div>
       )}
 

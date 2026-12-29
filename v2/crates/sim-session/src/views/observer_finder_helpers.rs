@@ -25,6 +25,8 @@ pub struct CharacterFinderQuery<'a> {
     pub limit: u32,
     pub person_ids: Option<&'a [String]>,
     pub location_filter: Option<&'a str>,
+    pub in_active_drama: Option<bool>,
+    pub trait_filter: Option<&'a str>,
 }
 
 /// Builds paginated [`CharacterFinderView`] supporting 5,000+ cultivators with folded search.
@@ -48,6 +50,8 @@ pub fn build_character_finder(
             limit,
             person_ids: None,
             location_filter: None,
+            in_active_drama: None,
+            trait_filter: None,
         },
         db,
     )
@@ -83,6 +87,12 @@ pub fn build_character_finder_for(
         .location_filter
         .map(str::trim)
         .filter(|s| !s.is_empty());
+    let trait_clean = params
+        .trait_filter
+        .map(|s| s.trim().to_ascii_lowercase())
+        .filter(|s| !s.is_empty() && s != "all" && s != "any");
+    let mortal_sess = session.filter(|_| !is_observer);
+    let abs_season = mortal_sess.map_or(0, |s| crate::views::resolve_abs_season(s, db));
 
     let to_power = |raw: f64| {
         gd.map_or(raw, |d| {
@@ -149,17 +159,41 @@ pub fn build_character_finder_for(
             .and_then(|r| r.base.map(|b| b + r.offset.unwrap_or(0.0)).or(r.prev));
         let p_name = visible_loc.and_then(|loc| place_name(db, Some(loc)));
         let arc_label = active_arcs.get(&id_str).cloned();
-        let drama_label = arc_label.clone().or_else(|| {
-            p.extras
-                .get("drama_label")
-                .and_then(Value::as_str)
-                .filter(|s| !s.is_empty())
-                .map(str::to_owned)
+        let can_see_agency = mortal_sess.is_none_or(|sess| {
+            crate::views::map_snapshot::can_see_npc_agency(p, sess, db, gd, abs_season)
         });
+        let milestone_label = if can_see_agency {
+            active_milestone_label(p)
+        } else {
+            None
+        };
+        let drama_label = arc_label
+            .clone()
+            .or(milestone_label)
+            .or_else(|| {
+                if !can_see_agency {
+                    return None;
+                }
+                p.extras
+                    .get("drama_label")
+                    .and_then(Value::as_str)
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_owned)
+            });
         let has_drama = drama_label.is_some();
+        if params.in_active_drama == Some(true) && !has_drama {
+            continue;
+        }
         let (trait_ids, traits) = extract_person_traits(p, gd);
+        if let Some(ref tf) = trait_clean
+            && !trait_ids
+                .iter()
+                .any(|id| id.trim().to_ascii_lowercase() == *tf)
+        {
+            continue;
+        }
         let (momentum_score, momentum_reason) =
-            compute_person_momentum(p, &id_str, arc_label.as_deref(), db);
+            compute_person_momentum(p, &id_str, arc_label.as_deref(), db, can_see_agency);
         matched.push((
             raw_elo,
             CharacterFinderRowDto {
@@ -283,21 +317,20 @@ pub(super) fn build_active_arc_map(
                 pids.push(pid);
             }
         }
-        if let Some(sess) = mortal_sess {
-            let visible = pids.iter().any(|pid_s| {
-                pid_s
+        // B#10: enforce Mortal FoW per individual arc participant rather than leaking unseen co-participants.
+        for pid in pids {
+            if let Some(sess) = mortal_sess {
+                let seen = pid
                     .parse::<PersonId>()
                     .ok()
-                    .and_then(|pid| db.people.get(pid))
+                    .and_then(|id| db.people.get(id))
                     .is_some_and(|p| {
                         crate::views::map_snapshot::can_see_npc_agency(p, sess, db, gd, abs_season)
-                    })
-            });
-            if !visible {
-                continue;
+                    });
+                if !seen {
+                    continue;
+                }
             }
-        }
-        for pid in pids {
             out.entry(pid).or_insert_with(|| label.clone());
         }
     }
@@ -379,7 +412,11 @@ pub(super) fn compute_person_momentum(
     id_str: &str,
     arc_label: Option<&str>,
     db: &WorldDb,
+    can_see_agency: bool,
 ) -> (f64, Option<String>) {
+    if !can_see_agency {
+        return (0.0, None);
+    }
     if let Some(explicit) = p.extras.get("momentum_score").and_then(Value::as_f64) {
         let reason = p
             .extras
@@ -445,4 +482,157 @@ pub(super) fn build_finder_sect_catalog(db: &WorldDb) -> Vec<CharacterFinderSect
             .then_with(|| a.sect_id.cmp(&b.sect_id))
     });
     sects
+}
+
+fn active_milestone_label(p: &PersonRecord) -> Option<String> {
+    let ms = p
+        .agent
+        .as_ref()
+        .and_then(|v| v.get("milestone"))
+        .and_then(Value::as_object)?;
+    if ms.is_empty()
+        || matches!(
+            ms.get("state")
+                .or_else(|| ms.get("status"))
+                .and_then(Value::as_str),
+            Some("done" | "completed" | "resolved" | "closed" | "aborted")
+        )
+    {
+        return None;
+    }
+    ms.get("kind")
+        .or_else(|| ms.get("id"))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|k| k.replace('_', " "))
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+    use sim_core::OrdMap;
+
+    use super::*;
+
+    fn make_person(id: u32, name: &str, traits: &[&str]) -> (PersonId, PersonRecord) {
+        let pid = PersonId::from_u32(id).expect("pid");
+        let rec = PersonRecord {
+            id: pid.to_string(),
+            name: name.to_owned(),
+            alive: true,
+            realm_index: 2,
+            traits: traits.iter().map(|t| Value::String((*t).to_owned())).collect(),
+            ..PersonRecord::default()
+        };
+        (pid, rec)
+    }
+
+    #[test]
+    fn finder_filters_in_active_drama_and_trait_before_total_and_pagination() {
+        let mut db = WorldDb::new();
+        let (p1, r1) = make_person(1, "Arc Lead", &["Ambitious", "Martial"]);
+        let (p2, mut r2) = make_person(2, "Milestone Seeker", &["scholarly"]);
+        r2.agent = Some(json!({ "milestone": { "kind": "seclusion_trial" } }));
+        let (p3, r3) = make_person(3, "Quiet Sage", &["ambitious"]);
+        db.upsert_person(p1, r1);
+        db.upsert_person(p2, r2);
+        db.upsert_person(p3, r3);
+        let mut arcs = OrdMap::new();
+        arcs.insert(
+            "active".to_owned(),
+            json!([{ "id": "arc1", "family": "relic_scramble", "stage": 1, "state": "STAGE_ACTIVE", "lead_a": "p1" }]),
+        );
+        db.world.w_npc_arcs = Some(arcs);
+
+        let base = CharacterFinderQuery {
+            query: "",
+            realm_filter: None,
+            sect_filter: None,
+            alive_only: true,
+            offset: 0,
+            limit: 10,
+            person_ids: None,
+            location_filter: None,
+            in_active_drama: None,
+            trait_filter: None,
+        };
+        assert_eq!(build_character_finder_filtered(&base, &db).total, 3);
+
+        let drama_q = CharacterFinderQuery { in_active_drama: Some(true), ..base };
+        let drama_view = build_character_finder_filtered(&drama_q, &db);
+        assert_eq!(drama_view.total, 2);
+        assert!(drama_view.rows.iter().all(|r| r.has_drama == Some(true)));
+
+        let trait_q = CharacterFinderQuery { trait_filter: Some("  AMBITIOUS "), ..base };
+        let trait_view = build_character_finder_filtered(&trait_q, &db);
+        assert_eq!(trait_view.total, 2);
+
+        let both_q = CharacterFinderQuery {
+            in_active_drama: Some(true),
+            trait_filter: Some("ambitious"),
+            limit: 1,
+            ..base
+        };
+        let both_view = build_character_finder_filtered(&both_q, &db);
+        assert_eq!(both_view.total, 1);
+        assert_eq!(both_view.rows[0].person_id, "p1");
+
+        // "all" / "any" / "" act as no-op trait filter.
+        for noop in ["", "all", "ANY", "  All "] {
+            let q = CharacterFinderQuery { trait_filter: Some(noop), ..base };
+            assert_eq!(build_character_finder_filtered(&q, &db).total, 3);
+        }
+    }
+
+    #[test]
+    fn mortal_fow_gates_drama_label_and_per_participant_arc_visibility() {
+        use sim_data::PlaceRecord;
+        let mut db = WorldDb::new();
+        let l1 = PlaceId::from_u32(1).expect("l1");
+        let l2 = PlaceId::from_u32(2).expect("l2");
+        db.places.insert(
+            l1,
+            PlaceRecord { id: "l1".to_owned(), name: "Town".to_owned(), kind: Some("town".to_owned()), ..PlaceRecord::default() },
+        );
+        db.places.insert(
+            l2,
+            PlaceRecord { id: "l2".to_owned(), name: "Hidden Lair".to_owned(), kind: Some("secret".to_owned()), hidden: Some(true), ..PlaceRecord::default() },
+        );
+        let (p1, mut r1) = make_person(1, "Player", &[]);
+        r1.is_player = true;
+        r1.location_id = Some("l1".to_owned());
+        let (p2, mut r2) = make_person(2, "Seen Ally", &[]);
+        r2.location_id = Some("l1".to_owned());
+        r2.attitude = Some(json!(40));
+        let (p3, mut r3) = make_person(3, "Hidden Schemer", &[]);
+        r3.location_id = Some("l2".to_owned());
+        r3.extras.insert("drama_label".to_owned(), json!("Secret Vendetta"));
+        db.upsert_person(p1, r1);
+        db.upsert_person(p2, r2);
+        db.upsert_person(p3, r3);
+        let mut arcs = OrdMap::new();
+        arcs.insert(
+            "active".to_owned(),
+            json!([{ "id": "arc_fow", "family": "blood_vendetta", "stage": 1, "state": "STAGE_ACTIVE", "lead_a": "p2", "lead_b": "p3" }]),
+        );
+        db.world.w_npc_arcs = Some(arcs);
+        let mut sess = SessionState { player_id: "p1".to_owned(), ..SessionState::default() };
+        sess.knowledge.insert("places".to_owned(), json!(["l1"]));
+        let q = CharacterFinderQuery {
+            query: "", realm_filter: None, sect_filter: None, alive_only: true,
+            offset: 0, limit: 10, person_ids: None, location_filter: None,
+            in_active_drama: None, trait_filter: None,
+        };
+        let mortal = build_character_finder_for(&q, &db, Some(&sess), false, None);
+        let row_p2 = mortal.rows.iter().find(|r| r.person_id == "p2").expect("p2");
+        let row_p3 = mortal.rows.iter().find(|r| r.person_id == "p3").expect("p3");
+        assert!(row_p2.active_arc_label.is_some() && row_p2.has_drama == Some(true));
+        assert_eq!(row_p3.active_arc_label, None);
+        assert_eq!(row_p3.drama_label, None);
+        assert_eq!(row_p3.has_drama, Some(false));
+        let obs = build_character_finder_for(&q, &db, Some(&sess), true, None);
+        let obs_p3 = obs.rows.iter().find(|r| r.person_id == "p3").expect("obs p3");
+        assert!(obs_p3.active_arc_label.is_some() && obs_p3.has_drama == Some(true));
+    }
 }

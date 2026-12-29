@@ -7,7 +7,7 @@ use sim_world::auctions::{
     auction_bid, auction_enter, auction_leave, auction_pass, cancel_consignment, collect_claim_box,
     consign_auction_item,
 };
-use sim_world::economy::barter::barter_commit;
+use sim_world::economy::barter::{BarterBoot, BarterEvalOptions, barter_commit_with_overrides};
 use sim_world::economy::market_ops::{bulk_buy, bulk_sell};
 use sim_world::economy::pavilion::{buy_showcase, pawn_item_desk};
 use sim_world::provinces::cave_abode::claim_abode;
@@ -285,7 +285,31 @@ pub fn barter_commit_cmd(
         };
         take.push(id);
     }
-    let out = barter_commit(ctx.db, pid, npc_id, &give, &take, p_boot, n_boot);
+    let graphs = crate::views::fight::fight_compile::CompileGraphs {
+        dao_graph: ctx.dao_graph,
+        mastery_idx: ctx.mastery_idx,
+        way_catalog: ctx.way_catalog,
+        ..Default::default()
+    };
+    let overrides = ctx.game_data.map(|_| {
+        use crate::views::barter_appraisal::{MirrorEvalInput, compute_mirror_eval_overrides_with_graphs};
+        compute_mirror_eval_overrides_with_graphs(
+            ctx.db, ctx.game_data, graphs,
+            MirrorEvalInput { seed: ctx.seed, player_id: Some(pid), partner_id, give_item_ids, take_item_ids },
+        ).0
+    });
+    let out = barter_commit_with_overrides(
+        ctx.db,
+        pid,
+        npc_id,
+        &give,
+        &take,
+        BarterBoot { player_boot: p_boot, npc_boot: n_boot },
+        BarterEvalOptions {
+            eval_overrides: overrides.as_ref(),
+            host_abs_season: Some(ctx.abs_season()),
+        },
+    );
     if out.ok {
         // RC5A-P1-11: ensure Đạo Đồ item side-tree points are refunded for every item leaving player.
         let pid_str = pid.to_string();

@@ -175,6 +175,15 @@ impl SimHost {
                 god_mode::handle_run_story_seed_full(self, &seed_id, target_id.as_deref())
             }
             Command::RollbackDivineCheckpoint => god_mode::handle_rollback_divine_checkpoint(self),
+            Command::SaveDivineCheckpoint { label } => {
+                god_mode::handle_save_divine_checkpoint(self, label)
+            }
+            Command::RollbackDivineCheckpointSlot { slot } => {
+                god_mode::handle_rollback_divine_checkpoint_slot(self, slot)
+            }
+            Command::DeleteDivineCheckpointSlot { slot } => {
+                god_mode::handle_delete_divine_checkpoint_slot(self, slot)
+            }
             Command::ReplaySpectatorFight { replay_id } => {
                 let reply = lifecycle::handle_replay_spectator_fight(self, &replay_id);
                 if matches!(reply, Reply::FightPlayback(_)) {

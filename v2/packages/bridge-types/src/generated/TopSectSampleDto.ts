@@ -19,4 +19,12 @@ powerScore: number,
 /**
  * Controlled region count.
  */
-regions?: number | null, };
+regions?: number | null, 
+/**
+ * Sect treasury quantized to 100 Linh Thach.
+ */
+treasuryQ100?: number | null, 
+/**
+ * Living member count.
+ */
+members?: number | null, };

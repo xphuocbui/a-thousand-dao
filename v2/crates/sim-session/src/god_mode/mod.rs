@@ -19,15 +19,21 @@ use sim_state::{Holder, parse_prefixed_id};
 use crate::SimHost;
 
 pub use self::checkpoint::{
-    DivineCheckpoint, capture_divine_checkpoint, current_state_revision,
-    handle_rollback_divine_checkpoint, has_divine_checkpoint, last_op_summary,
+    DIVINE_CHECKPOINT_MIN_INTERVAL_SEASONS, DivineCheckpoint, MAX_DIVINE_CHECKPOINT_SLOTS,
+    capture_divine_checkpoint, checkpoint_cooldown_remaining, current_state_revision,
+    handle_delete_divine_checkpoint_slot, handle_rollback_divine_checkpoint,
+    handle_rollback_divine_checkpoint_slot, handle_save_divine_checkpoint, has_divine_checkpoint,
+    last_op_summary, list_divine_checkpoints,
 };
 use self::checkpoint::{
     LAST_OP_SUMMARY_KEY, bump_state_revision, commit_divine_checkpoint, read_checkpoint_token,
     restore_staged_checkpoint, stage_divine_checkpoint,
 };
+pub(crate) use crate::lifecycle::is_sandbox_authorized;
 pub(crate) use self::checkpoint::{
-    alloc_host_uid, checkpoint_meta, clear_checkpoints_for_host, strip_checkpoint_token,
+    alloc_host_uid, checkpoint_cooldown_remaining_for, clear_checkpoints_for_host,
+    list_divine_checkpoints_for, restore_divine_checkpoint_keys, strip_checkpoint_token,
+    take_divine_checkpoint_keys,
 };
 
 /// Canonical list of all supported `god_mode_op` verbs.
@@ -172,7 +178,7 @@ pub fn handle_god_mode_op(host: &mut SimHost, op: &str) -> Reply {
     )
 }
 
-/// Full typed dispatcher for all 25 `god_mode_op` verbs.
+/// Full typed dispatcher for all 27 `god_mode_op` verbs.
 pub fn handle_god_mode_op_full(host: &mut SimHost, args: &GodModeArgs<'_>) -> Reply {
     let op = args.op.trim();
     if !GOD_MODE_OPS.contains(&op) {
@@ -221,10 +227,10 @@ pub fn handle_god_mode_op_full(host: &mut SimHost, args: &GodModeArgs<'_>) -> Re
         .get(&LAST_OP_SUMMARY_KEY.to_owned())
         .cloned();
     let prev_hash = host.cached_sim_hash;
-    let staged = stage_divine_checkpoint(host, op);
+    let staged = stage_divine_checkpoint(host, op, op);
     match dispatch_god_op_unchecked(host, args) {
         Ok(GodOpOutcome::Applied(msg)) => {
-            commit_divine_checkpoint(host, staged);
+            let _ = commit_divine_checkpoint(host, staged, false);
             bump_state_revision(host);
             host.session.cheated = true;
             host.session
@@ -302,10 +308,10 @@ pub fn handle_run_story_seed_full(
         .get(&LAST_OP_SUMMARY_KEY.to_owned())
         .cloned();
     let prev_hash = host.cached_sim_hash;
-    let staged = stage_divine_checkpoint(host, &format!("seed:{clean}"));
+    let staged = stage_divine_checkpoint(host, &format!("seed:{clean}"), clean);
     match seeds::execute_story_seed(host, clean, target_id) {
         Ok(GodOpOutcome::Applied(summary)) => {
-            commit_divine_checkpoint(host, staged);
+            let _ = commit_divine_checkpoint(host, staged, false);
             bump_state_revision(host);
             host.session.cheated = true;
             host.session.heir_baselines.insert(

@@ -455,3 +455,97 @@ pub struct FightPlaybackView {
     /// Distinct resolved SFX cue keys referenced in this fight.
     pub sfx_cue_keys: Vec<String>,
 }
+
+/// Aggregated combat benchmark statistics for one peer build bucket.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct BenchmarkBucketDto {
+    /// True when this bucket completed valid sample fights.
+    pub ok: bool,
+    /// Total benchmark duel samples executed.
+    pub samples: u32,
+    /// Wins scored by the evaluated fighter.
+    pub wins: u32,
+    /// Draws recorded across the sample set.
+    pub draws: u32,
+    /// Losses recorded across the sample set.
+    pub losses: u32,
+    /// Flights recorded across the sample set.
+    #[serde(default)]
+    pub flights: u32,
+    /// Win rate percentage (`0.0..=100.0`).
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub win_pct: f64,
+    /// Draw rate percentage (`0.0..=100.0`).
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub draw_pct: f64,
+    /// Composite score percentage (`0.0..=100.0`).
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub score_pct: f64,
+    /// Confidence interval half-width in percentage points.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub ci_half: f64,
+    /// Median duel duration in seconds.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub median_s: f64,
+    /// Out-of-qi rate percentage (`0.0..=100.0`).
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub oom_pct: f64,
+    /// Mean duel duration in seconds when recorded.
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub avg_duration_s: Option<f64>,
+    /// Mean remaining HP percentage on victory when recorded.
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub avg_hp_left_pct: Option<f64>,
+    /// Mean damage per second dealt when recorded.
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub avg_dps: Option<f64>,
+    /// Count of 1-HP death-refusal triggers observed across samples.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub death_refusal_triggers: Option<u32>,
+}
+
+/// Live deterministic combat benchmark report against realm peers.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct CombatBenchmarkView {
+    /// True when the benchmark completed without error.
+    pub ok: bool,
+    /// True when served from the deterministic build-hash cache.
+    pub cached: bool,
+    /// True when consumable items were excluded from benchmark duels.
+    pub exclude_consumables: bool,
+    /// Evaluated fighter realm index (`0..=4`).
+    pub realm_index: i32,
+    /// Season index used for the benchmark snapshot.
+    pub season: i32,
+    /// Requested/executed sample count per bucket.
+    pub samples: u32,
+    /// Deterministic build hash key identifying the evaluated loadout.
+    pub build_hash: String,
+    /// Optional diagnostic or refusal reason when unavailable.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub reason: Option<String>,
+    /// Results against typical same-realm peer builds.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub typical: Option<BenchmarkBucketDto>,
+    /// Results against top-end same-realm peer builds.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub top_end: Option<BenchmarkBucketDto>,
+}

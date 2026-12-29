@@ -315,32 +315,15 @@ export function evaluateAuctionFeasibility(
   };
 }
 
+/** Canonical world founding year fallback when `legends` and `annual_series` are absent. */
+export const WORLD_START_YEAR = 1200;
+
 /** Builds a clean `LedgerChartInput` for `HistoricalChartCanvas` inside Economy Trends/Overview. */
 export function buildEconomyChartLedgerInput(
   data: EconomyDetailView,
   legends: WorldLegendsView | null,
 ): LedgerChartInput {
-  const ext = data as EconomyDetailView & {
-    readonly annual_series?: LedgerChartInput["annualSeries"];
-    readonly current_year?: number;
-  };
-  if (ext.annual_series !== undefined && ext.annual_series.years.length > 0) {
-    return {
-      annualSeries: ext.annual_series,
-      eras: (legends?.eras ?? []).map((e, i) => ({
-        id: e.era_id || `era_${i}`,
-        label: e.name,
-        startYear: e.start_year,
-        endYear: e.end_year ?? (legends?.year ?? e.start_year + 20),
-      })),
-    };
-  }
-
-  const curYear = legends?.year ?? ext.current_year ?? 200;
-  const activeWars = legends?.wars.filter((w) => w.status.toLowerCase() === "active" || w.status.toLowerCase() === "war").length ?? 0;
-  const poolSum = data.spreads.reduce((acc, s) => acc + Math.max(0, s.pool_balance_lt), 0);
-  const minPool = data.spreads.length > 0 ? Math.min(...data.spreads.map((s) => Math.max(0, s.pool_balance_lt))) : 0;
-  const commonsCover = Number((minPool / 1000).toFixed(2));
+  const curYear = legends?.year ?? WORLD_START_YEAR;
   const eras = (legends?.eras ?? []).map((e, i) => ({
     id: e.era_id || `era_${i}`,
     label: e.name,
@@ -352,15 +335,29 @@ export function buildEconomyChartLedgerInput(
     kind: "era" as const,
     label: e.name,
   }));
+  const sectNames = Object.fromEntries((data.sect_treasuries ?? []).map((s) => [s.sect_id, s.name]));
+
+  if (data.annual_series != null && data.annual_series.years.length > 0) {
+    return {
+      annualSeries: data.annual_series,
+      eras,
+      eventMarkers,
+      sectNames,
+    };
+  }
+
+  const activeWars = legends?.wars.filter((w) => w.status.toLowerCase() === "active" || w.status.toLowerCase() === "war").length ?? 0;
+  const poolSum = data.spreads.reduce((acc, s) => acc + Math.max(0, s.pool_balance_lt), 0);
+  const minPool = data.spreads.length > 0 ? Math.min(...data.spreads.map((s) => Math.max(0, s.pool_balance_lt))) : 0;
+  const commonsCover = Number((minPool / 1000).toFixed(2));
   const topSectsNow = (data.sect_treasuries ?? []).slice(0, 8).map((st) => ({
     sectId: st.sect_id,
     sectName: st.name,
     powerScore: Math.round(st.treasury_lt),
     regions: 0,
   }));
-  const sectNames = Object.fromEntries((data.sect_treasuries ?? []).map((s) => [s.sect_id, s.name]));
 
-  // Single authoritative current-year snapshot (no fabricated past history or demographics; expands once Rust emits `annual_series`).
+  // Single authoritative current-year snapshot when `annual_series` is empty or absent.
   return {
     annualSeries: {
       years: [curYear],

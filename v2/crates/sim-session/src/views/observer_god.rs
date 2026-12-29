@@ -29,9 +29,10 @@ use self::observer_god_helpers::{
     collect_legend_wars, collect_observer_arcs, collect_observer_memorials, era_label, era_summary,
     structured_era_rows,
 };
+pub(crate) use self::observer_legends_helpers::extract_annual_series;
 use self::observer_legends_helpers::{
     collect_legend_landmarks, collect_observer_telemetry, collect_top_lineages,
-    extract_annual_series, extract_era_modifiers, extract_sect_tenures, resolve_active_era_info,
+    extract_era_modifiers, extract_sect_tenures, resolve_active_era_info,
 };
 use self::observer_relics_helpers::collect_legend_relics;
 use super::map_snapshot::can_see_npc_agency;
@@ -635,8 +636,8 @@ pub fn build_observer_dashboard_with_gd(
     }
 }
 
-/// Builds live [`GodModeStateView`] surfacing all 25 ops, 10 story seeds, and checkpoint metadata
-/// (`IC-W16-M1-04`, `IC-W16-M3-INT-03`).
+/// Builds live [`GodModeStateView`] surfacing all 27 ops, 10 story seeds, and multi-slot
+/// divine checkpoint metadata (`IC-W16-M1-04`, `IC-W16-M3-INT-03`, Wave 28).
 #[must_use]
 pub fn build_god_mode_state(
     host_uid: u64,
@@ -644,16 +645,59 @@ pub fn build_god_mode_state(
     override_count: usize,
     session: &SessionState,
 ) -> GodModeStateView {
-    let ckpt_meta = crate::god_mode::checkpoint_meta(host_uid, session);
+    let year = session
+        .year
+        .clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32;
+    let season = u32::try_from(session.season.max(0)).unwrap_or(0);
+    build_god_mode_state_at(
+        host_uid,
+        year,
+        season,
+        storyteller_preset,
+        override_count,
+        session,
+        None,
+    )
+}
+
+/// Builds live [`GodModeStateView`] using explicit host `(year, season)` so cooldown matches
+/// `checkpoint_cooldown_remaining` identically (`A#14`).
+#[must_use]
+pub fn build_god_mode_state_at(
+    host_uid: u64,
+    year: i32,
+    season: u32,
+    storyteller_preset: &str,
+    override_count: usize,
+    session: &SessionState,
+    db: Option<&WorldDb>,
+) -> GodModeStateView {
+    let checkpoints = crate::god_mode::list_divine_checkpoints_for(host_uid, session);
+    let newest = checkpoints.first();
+    let cur_abs_season = year
+        .saturating_mul(4)
+        .saturating_add(i32::try_from(season).unwrap_or(0));
+    let cooldown =
+        crate::god_mode::checkpoint_cooldown_remaining_for(host_uid, session, cur_abs_season);
+    let sandbox_enabled = db.map_or_else(
+        || session.playthrough_mode == "sandbox",
+        |world| crate::god_mode::is_sandbox_authorized(session, world),
+    );
     GodModeStateView {
-        sandbox_enabled: session.playthrough_mode == "sandbox",
-        has_divine_checkpoint: crate::god_mode::has_divine_checkpoint(host_uid, session),
+        sandbox_enabled,
+        has_divine_checkpoint: newest.is_some(),
         storyteller_preset: storyteller_preset.to_owned(),
         override_count: len_u32(override_count),
         supported_ops: GOD_MODE_OPS.iter().map(|&s| s.to_owned()).collect(),
         story_seeds: story_seed_catalog(),
         last_op_summary: crate::god_mode::last_op_summary(session),
-        checkpoint_year: ckpt_meta.as_ref().map(|(y, _)| *y),
-        checkpoint_decree: ckpt_meta.map(|(_, d)| d),
+        checkpoint_year: newest.map(|c| c.year),
+        checkpoint_decree: newest.map(|c| c.decree_label.clone()),
+        checkpoints: Some(checkpoints),
+        max_checkpoint_slots: Some(crate::god_mode::MAX_DIVINE_CHECKPOINT_SLOTS as u8),
+        checkpoint_cooldown_seasons: Some(cooldown),
+        checkpoint_min_interval_seasons: Some(
+            crate::god_mode::DIVINE_CHECKPOINT_MIN_INTERVAL_SEASONS as u32,
+        ),
     }
 }

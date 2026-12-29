@@ -5,9 +5,9 @@ use sim_core::{EventId, OrdMap, PersonId};
 use sim_data::EventRecord;
 use sim_state::{Holder, MarketKey, MoneyCause, WorldDb};
 
-use super::{DynamicAgesConfig, RuinDelveResult, RuinFormResult};
+use super::{AnnualSeriesSnapshot, DynamicAgesConfig, RuinDelveResult, RuinFormResult};
 
-const SERIES_SUM_COLS: [&str; 6] = [
+const SERIES_FLOW_COLS: [&str; 6] = [
     "births",
     "deaths_nat",
     "deaths_viol",
@@ -167,19 +167,11 @@ pub fn form_ruin_with_cfg(
     }
 
     // Monotonic `ruin_seq` seeded from max existing numeric suffix (`RC6-04-P2-28`).
-    let max_existing_seq = ruins
-        .iter()
-        .filter_map(|v| v.get("id").and_then(Value::as_str))
-        .filter_map(|id| id.rsplit('_').next()?.parse::<u64>().ok())
-        .max()
-        .unwrap_or(0);
-    let next_seq = ledgers
-        .get("ruin_seq")
-        .and_then(Value::as_u64)
-        .unwrap_or(0)
-        .max(max_existing_seq)
-        .max(ruins.len() as u64)
-        + 1;
+    let max_existing_seq = ruins.iter()
+        .filter_map(|v| v.get("id").and_then(Value::as_str)?.rsplit('_').next()?.parse::<u64>().ok())
+        .max().unwrap_or(0);
+    let next_seq = ledgers.get("ruin_seq").and_then(Value::as_u64).unwrap_or(0)
+        .max(max_existing_seq).max(ruins.len() as u64) + 1;
     ledgers.insert("ruin_seq".to_owned(), json!(next_seq));
     let ruin_id = format!("ruin_{year}_{kind}_{next_seq}");
     let stash_key = format!("ruin:{ruin_id}");
@@ -187,11 +179,7 @@ pub fn form_ruin_with_cfg(
     if divert_estate > 0.0
         && let Some(pid) = source_person
     {
-        let src_holder = if db.ledger.player_id() == Some(pid) {
-            Holder::Player
-        } else {
-            Holder::Npc(pid)
-        };
+        let src_holder = if db.ledger.player_id() == Some(pid) { Holder::Player } else { Holder::Npc(pid) };
         let move_amt = divert_estate.min(db.ledger.balance(&src_holder).max(0.0));
         if move_amt > 0.0 {
             let _ = db.ledger.transfer(
@@ -250,28 +238,15 @@ pub fn form_ruin_with_cfg(
 
     // Enforce global active map cap (`ruin_map_cap`) and total ledger cap (`ruin_ledger_cap`).
     let map_cap = cfg.ruin_map_cap.max(1);
-    while ruins
-        .iter()
-        .filter(|v| v.get("map_active").and_then(Value::as_bool).unwrap_or(true))
-        .count()
-        > map_cap
-    {
-        let Some(evict_idx) = ruins
-            .iter()
-            .enumerate()
+    while ruins.iter().filter(|v| v.get("map_active").and_then(Value::as_bool).unwrap_or(true)).count() > map_cap {
+        let Some(evict_idx) = ruins.iter().enumerate()
             .filter(|(_, v)| v.get("map_active").and_then(Value::as_bool).unwrap_or(true))
-            .min_by_key(|(_, v)| {
-                let rk = v
-                    .get("kind")
-                    .and_then(Value::as_str)
-                    .unwrap_or("mega_battle");
-                let ry = v.get("year").and_then(Value::as_i64).unwrap_or(0);
-                (ruin_priority(rk), ry)
-            })
+            .min_by_key(|(_, v)| (
+                ruin_priority(v.get("kind").and_then(Value::as_str).unwrap_or("mega_battle")),
+                v.get("year").and_then(Value::as_i64).unwrap_or(0),
+            ))
             .map(|(i, _)| i)
-        else {
-            break;
-        };
+        else { break; };
         if let Some(obj) = ruins[evict_idx].as_object_mut() {
             obj.insert("map_active".to_owned(), Value::Bool(false));
         }
@@ -620,20 +595,36 @@ pub fn log_shift_event_bilingual(
     Some(eid)
 }
 
-/// Appends one annual telemetry row into `series`, preserving all accumulated columns.
-pub fn push_series_row(series: &mut Map<String, Value>, year: i32, accum: &Map<String, Value>) {
+/// Appends one full 16-column annual telemetry row (plus `high_bt_4s`) into `series`.
+pub(super) fn push_series_row(
+    series: &mut Map<String, Value>,
+    year: i32,
+    accum: &Map<String, Value>,
+    snap: &AnnualSeriesSnapshot,
+) {
+    let prev_len = series.get("years").and_then(Value::as_array).map_or(0, Vec::len);
+    if prev_len > 0 {
+        left_pad_all_columns(series, prev_len);
+    }
     let u64_of = |k: &str| accum.get(k).and_then(Value::as_u64).unwrap_or(0);
     let f64_of = |k: &str, d: f64| accum.get(k).and_then(Value::as_f64).unwrap_or(d);
+    let raw_cov = accum
+        .get("commons_min_cover")
+        .and_then(Value::as_f64)
+        .filter(|v| v.is_finite() && *v >= 0.0)
+        .unwrap_or(snap.live_commons_min_cover);
+    let cov = sim_core::gmath::snappedf(raw_cov.max(0.0), 0.001);
     for (k, v) in [
-        ("years", json!(year)),
-        ("resolution_years", json!(1)),
-        ("births", json!(u64_of("births"))),
-        ("deaths_nat", json!(u64_of("deaths_nat"))),
-        ("deaths_viol", json!(u64_of("deaths_viol"))),
-        ("high_bt_4s", json!(u64_of("high_bt_4s"))),
+        ("years", json!(year)), ("living_pop", json!(snap.living_pop)),
+        ("realm_counts", json!(snap.realm_counts)), ("births", json!(u64_of("births"))),
+        ("deaths_nat", json!(u64_of("deaths_nat"))), ("deaths_viol", json!(u64_of("deaths_viol"))),
+        ("high_bt_4s", json!(u64_of("high_bt_4s"))), ("money_supply", json!(snap.money_supply)),
         ("gdp_turnover", json!(f64_of("gdp_turnover", 0.0))),
+        ("avg_price_idx", json!(snap.avg_price_idx)), ("commons_min_cover", json!(cov)),
         ("auction_vol", json!(f64_of("auction_vol", 0.0))),
-        ("commons_min_cover", json!(f64_of("commons_min_cover", 2.0))),
+        ("active_wars", json!(snap.active_wars)), ("active_arcs", json!(snap.active_arcs)),
+        ("era_ids", json!(snap.era_id)), ("top_sects", Value::Array(snap.top_sects.clone())),
+        ("resolution_years", json!(1)),
     ] {
         if let Some(arr) = series.get_mut(k).and_then(Value::as_array_mut) {
             arr.push(v);
@@ -644,86 +635,139 @@ pub fn push_series_row(series: &mut Map<String, Value>, year: i32, accum: &Map<S
 }
 
 fn left_pad_column(series: &mut Map<String, Value>, key: &str, target_len: usize, pad: &Value) {
-    if let Some(arr) = series.get_mut(key).and_then(Value::as_array_mut)
-        && arr.len() < target_len
-    {
-        let missing = target_len - arr.len();
-        let mut padded = vec![pad.clone(); missing];
-        padded.append(arr);
-        *arr = padded;
+    if let Some(arr) = series.get_mut(key).and_then(Value::as_array_mut) {
+        if arr.len() < target_len {
+            let mut padded = vec![pad.clone(); target_len - arr.len()];
+            padded.append(arr);
+            *arr = padded;
+        }
+    } else {
+        series.insert(key.to_owned(), Value::Array(vec![pad.clone(); target_len]));
+    }
+}
+
+fn left_pad_all_columns(series: &mut Map<String, Value>, target_len: usize) {
+    for (col, pad) in [
+        ("resolution_years", json!(1)), ("living_pop", json!(0)),
+        ("realm_counts", json!([0, 0, 0, 0, 0])), ("births", json!(0)),
+        ("deaths_nat", json!(0)), ("deaths_viol", json!(0)), ("high_bt_4s", json!(0)),
+        ("money_supply", json!(0)), ("gdp_turnover", json!(0.0)), ("avg_price_idx", json!(1.0)),
+        ("commons_min_cover", json!(2.0)), ("auction_vol", json!(0.0)), ("active_wars", json!(0)),
+        ("active_arcs", json!(0)), ("era_ids", json!("great_compact")), ("top_sects", json!([])),
+    ] {
+        left_pad_column(series, col, target_len, &pad);
     }
 }
 
 fn fold_series_slice(series: &mut Map<String, Value>, start: usize, count: usize) {
-    let years_len = series
-        .get("years")
-        .and_then(Value::as_array)
-        .map_or(0, Vec::len);
-    if years_len == 0 || start + count > years_len {
+    let years_len = series.get("years").and_then(Value::as_array).map_or(0, Vec::len);
+    if years_len == 0 || count == 0 || start + count > years_len {
         return;
     }
-    // Left-pad shorter legacy columns to `years_len` before folding (`RC6-04-P3-11`).
-    left_pad_column(series, "resolution_years", years_len, &json!(1));
-    for col in SERIES_SUM_COLS {
-        let pad = if matches!(col, "gdp_turnover" | "auction_vol") {
-            json!(0.0)
-        } else {
-            json!(0)
-        };
-        left_pad_column(series, col, years_len, &pad);
-    }
-    left_pad_column(series, "commons_min_cover", years_len, &json!(2.0));
-
-    if let Some(yrs) = series.get_mut("years").and_then(Value::as_array_mut)
-        && start + count <= yrs.len()
+    left_pad_all_columns(series, years_len);
+    if let Some(arr) = series.get_mut("years").and_then(Value::as_array_mut)
+        && start + count <= arr.len()
     {
-        let k = yrs[start + count - 1].clone();
-        yrs.splice(start..start + count, [k]);
+        let mid = arr[start + count / 2].clone();
+        arr.splice(start..start + count, [mid]);
     }
-    if let Some(res) = series
-        .get_mut("resolution_years")
-        .and_then(Value::as_array_mut)
-        && start + count <= res.len()
-    {
-        let s: i64 = res[start..start + count]
-            .iter()
-            .map(|v| v.as_i64().unwrap_or(1))
-            .sum();
-        res.splice(start..start + count, [json!(s)]);
-    }
-    for col in SERIES_SUM_COLS {
-        let is_float = matches!(col, "gdp_turnover" | "auction_vol");
+    for col in [
+        "living_pop", "realm_counts", "money_supply", "avg_price_idx",
+        "active_wars", "active_arcs", "era_ids", "top_sects",
+    ] {
         if let Some(arr) = series.get_mut(col).and_then(Value::as_array_mut)
             && start + count <= arr.len()
         {
-            let replacement = if is_float {
-                let s: f64 = arr[start..start + count]
-                    .iter()
-                    .filter_map(Value::as_f64)
-                    .sum();
-                json!(s)
-            } else {
-                let s: u64 = arr[start..start + count]
-                    .iter()
-                    .map(|v| v.as_u64().unwrap_or(0))
-                    .sum();
-                json!(s)
-            };
-            arr.splice(start..start + count, [replacement]);
+            let k = arr[start + count - 1].clone();
+            arr.splice(start..start + count, [k]);
         }
     }
-    if let Some(cov) = series
-        .get_mut("commons_min_cover")
-        .and_then(Value::as_array_mut)
+    if let Some(res) = series.get_mut("resolution_years").and_then(Value::as_array_mut)
+        && start + count <= res.len()
+    {
+        let s: i64 = res[start..start + count].iter().map(|v| v.as_i64().unwrap_or(1)).sum();
+        res.splice(start..start + count, [json!(s)]);
+    }
+    for col in SERIES_FLOW_COLS {
+        if let Some(arr) = series.get_mut(col).and_then(Value::as_array_mut)
+            && start + count <= arr.len()
+        {
+            let sum: f64 = arr[start..start + count]
+                .iter()
+                .map(|v| v.as_f64().or_else(|| v.as_i64().map(|n| n as f64)).unwrap_or(0.0))
+                .sum();
+            arr.splice(start..start + count, [json!((sum / count as f64).round() as i64)]);
+        }
+    }
+    if let Some(cov) = series.get_mut("commons_min_cover").and_then(Value::as_array_mut)
         && start + count <= cov.len()
     {
-        let m = cov[start..start + count]
-            .iter()
-            .filter_map(Value::as_f64)
-            .fold(f64::INFINITY, f64::min);
-        cov.splice(
-            start..start + count,
-            [json!(if m.is_finite() { m } else { 2.0 })],
-        );
+        let m = cov[start..start + count].iter().filter_map(Value::as_f64).fold(f64::INFINITY, f64::min);
+        cov.splice(start..start + count, [json!(if m.is_finite() { m } else { 2.0 })]);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn full_16_column_series_formula_f_averages_flows_and_left_pads() {
+        let mut series = Map::new();
+        for i in 0..210_i32 {
+            let off = (i % 5) as u64;
+            let acc: Map<String, Value> = [
+                ("births", json!(10 + off)), ("deaths_nat", json!(4 + off)),
+                ("deaths_viol", json!(1 + off)), ("high_bt_4s", json!(2 + off)),
+                ("gdp_turnover", json!(100.0 + (off as f64) * 10.0)),
+                ("auction_vol", json!(50.0 + (off as f64) * 5.0)),
+                ("commons_min_cover", json!(if i == 2 { 0.75 } else { 2.5 })),
+            ].into_iter().map(|(k, v)| (k.to_owned(), v)).collect();
+            let snap = AnnualSeriesSnapshot {
+                living_pop: 500 + i as u64, realm_counts: [400, 70, 20, 8, 2 + (i as u64 % 3)],
+                money_supply: 100_000 + i64::from(i) * 10, avg_price_idx: 1.0 + f64::from(i % 5) * 0.01,
+                live_commons_min_cover: 2.0, active_wars: (i % 4) as u64, active_arcs: (i % 7) as u64,
+                era_id: if i < 5 { "great_compact" } else { "golden_trade" }.to_owned(),
+                top_sects: vec![json!(["s1", 50_000, 42, 1200 + i, 3])],
+            };
+            push_series_row(&mut series, 1200 + i, &acc, &snap);
+        }
+        downsample_annual_series(&mut series, 200, 250);
+        let expected_len = series["years"].as_array().map_or(0, Vec::len);
+        assert_eq!(expected_len, 202);
+        for k in [
+            "years", "living_pop", "realm_counts", "births", "deaths_nat", "deaths_viol",
+            "high_bt_4s", "money_supply", "gdp_turnover", "avg_price_idx", "commons_min_cover",
+            "auction_vol", "active_wars", "active_arcs", "era_ids", "top_sects", "resolution_years",
+        ] {
+            assert_eq!(series[k].as_array().map_or(0, Vec::len), expected_len, "col {k}");
+        }
+        // B#5: midpoint year + averaged flows (mean of 10..=14 is 12, gdp 100..=140 is 120, auc 50..=70 is 60).
+        assert_eq!(series["years"][0], json!(1202));
+        assert_eq!(series["resolution_years"][0], json!(5));
+        assert_eq!(series["births"][0], json!(12));
+        assert_eq!(series["gdp_turnover"][0], json!(120));
+        assert_eq!(series["auction_vol"][0], json!(60));
+        assert_eq!(series["high_bt_4s"][0], json!(4));
+        assert!((series["commons_min_cover"][0].as_f64().unwrap_or(0.0) - 0.75).abs() < 1e-9);
+        assert_eq!(series["living_pop"][0], json!(504));
+        assert_eq!(series["era_ids"][0], json!("great_compact"));
+        // B#7: legacy series missing columns or shorter than `years` is left-padded before push.
+        let mut legacy = Map::new();
+        legacy.insert("years".to_owned(), json!([1200, 1201, 1202]));
+        legacy.insert("births".to_owned(), json!([7]));
+        let mut db = WorldDb::new();
+        let p1 = PersonId::from_u32(1).expect("p1");
+        db.ledger.set_player_id_raw(Some(p1));
+        let _ = db.ledger.mint(&Holder::Player, 5_000.0, &MoneyCause::Custom("t".to_owned()));
+        let _ = db.ledger.mint(&Holder::Pool(MarketKey("s1".to_owned())), 1_200.0, &MoneyCause::Custom("t".to_owned()));
+        // B#4: annual_series money_supply excludes Holder::Player (1200, not 6200).
+        let init = super::super::build_initial_annual_series(&db, 1203, "golden_trade");
+        assert_eq!(init["money_supply"][0], json!(1200));
+        let snap = super::super::collect_annual_series_snapshot(&db, 1203, "golden_trade", None);
+        push_series_row(&mut legacy, 1203, &Map::new(), &snap);
+        assert_eq!(legacy["births"], json!([0, 0, 7, 0]));
+        assert_eq!(legacy["era_ids"], json!(["great_compact", "great_compact", "great_compact", "golden_trade"]));
+        assert_eq!(legacy["money_supply"], json!([0, 0, 0, 1200]));
     }
 }

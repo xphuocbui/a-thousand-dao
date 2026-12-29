@@ -50,6 +50,17 @@ pub fn serialize_vec_finite_f64<S: Serializer>(
     clean.serialize(serializer)
 }
 
+/// Serializes an `Option<Vec<f64>>` with every element guaranteed finite and non-negative-zero.
+pub fn serialize_opt_finite_f64_vec<S: Serializer>(
+    values: &Option<Vec<f64>>,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    let clean: Option<Vec<f64>> = values
+        .as_ref()
+        .map(|vs| vs.iter().copied().map(sanitize_f64).collect());
+    clean.serialize(serializer)
+}
+
 /// Serializes a slice of `f32` values with every element guaranteed finite and non-negative-zero.
 pub fn serialize_vec_finite_f32<S: Serializer>(
     values: &[f32],

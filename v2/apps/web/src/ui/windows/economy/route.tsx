@@ -62,6 +62,7 @@ import {
   type GoodCategory,
 } from "./economy_helpers.js";
 import {
+  WORLD_START_YEAR,
   buildEconomyChartLedgerInput,
   resolveUnlockedCraftGoodIds,
   useEconomyMetadata,
@@ -490,7 +491,7 @@ function EconomyPanel({ subject, locked }: WindowRouteProps) {
           {tab === "sects" && <EconomySectsTab data={data} lang={lang} />}
           {tab === "markets" && <EconomyMarketsTab data={data} lang={lang} />}
           {tab === "arbitrage" && <EconomyArbitrageTab data={data} aggregatedByGoodId={aggregatedByGoodId} cargoFreeWt={cargoFreeWt} lang={lang} />}
-          {tab === "auctions" && <EconomyAuctionsTab playerLocationId={playerLocationId} playerRealmIndex={playerRealmIndex} currentYear={legendsQuery.data?.year ?? 200} lang={lang} />}
+          {tab === "auctions" && <EconomyAuctionsTab playerLocationId={playerLocationId} playerRealmIndex={playerRealmIndex} currentYear={legendsQuery.data?.year ?? WORLD_START_YEAR} lang={lang} />}
           {tab === "wonders" && (
             <EconomyWondersTab
               data={data}

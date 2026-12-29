@@ -6,7 +6,7 @@
  * `<= 60` pooled DOM notable labels).
  */
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { DaoDoView, DaoWayGraphView, InventoryView, SettingsView } from "@ttd/bridge-types";
 import { playDaoActionCue } from "../../../audio/dao_do_cues.js";
 import { playGameSfx, playUiCue } from "../../../audio/ui_cues.js";
@@ -20,7 +20,7 @@ import { buildWayGraphPayload } from "../../../render/dao_do/way_graph.js";
 import { trUiText } from "../../../l10n/ui_text.js";
 import { useWebGLHost } from "../../shell/ShellWindowHosts.js";
 import {
-  formatUserCommandError, getWindowL10n, useWindowLocale, useWindowQuery,
+  formatUserCommandError, getWindowL10n, useWindowLocale, useWindowQuery, useWindowRuntimeEpoch,
 } from "../../components/window_runtime.js";
 import type { WindowRouteProps } from "../../shell/window_registry.js";
 import { useEffectiveReducedMotion } from "../fight/reduced_motion.js";
@@ -36,7 +36,7 @@ import {
 } from "./dao_data_client.js";
 import { computeFilteredMatches, type DaoKindFilter } from "./dao_filters.js";
 import {
-  applyProjectedLabelsToPool, fetchBenchmarkOpponentIds, findDirectionalNeighborNode,
+  applyProjectedLabelsToPool, findDirectionalNeighborNode,
   isGlimpseWaitingError, readDaoWireLocale, readPendingGlimpse, resolveGlimpsedWayId,
   resolveInitialWayId, resolveWayUnlockStartId,
 } from "./dao_screen_helpers.js";
@@ -70,6 +70,7 @@ export function DaoDoScreen(props: Partial<WindowRouteProps> = {}) {
   const labelPoolRefs = useRef<Array<HTMLDivElement | null>>([]);
   const benchCancelRef = useRef(false);
   const benchBusyRef = useRef(false);
+  const benchReqSeqRef = useRef(0);
   const busyRef = useRef(false);
   const wayLoadEpochRef = useRef(0);
   const locale = useWindowLocale();
@@ -126,6 +127,9 @@ export function DaoDoScreen(props: Partial<WindowRouteProps> = {}) {
   const [benchBusy, setBenchBusy] = useState(false);
   const [benchProgress, setBenchProgress] = useState(0);
   const [benchResult, setBenchResult] = useState<DaoBenchmarkResult | null>(null);
+  const { revision, worldResetEpoch } = useWindowRuntimeEpoch();
+  const benchBuildKey = `${worldResetEpoch}|${revision}|${subjectPersonId ?? ""}|${daoState?.person_id ?? ""}|${(daoState?.open_nodes ?? []).join(",")}|${(daoState?.masteries ?? []).map((m) => `${m.cluster_id}:${m.active_mastery_id ?? ""}`).join(",")}|${(daoState?.unlocked_ways ?? []).map((w) => w.way_id).join(",")}|${(daoState?.side_trees ?? []).map((s) => `${s.tree_id}:${s.points_spent}`).join(",")}`;
+  useEffect(() => { benchReqSeqRef.current += 1; benchBusyRef.current = false; setBenchBusy(false); setBenchResult(null); }, [benchBuildKey]);
   const hasPendingGlimpse = readPendingGlimpse(daoState) || pendingGlimpseLocal;
   const activeTabRef = useRef<DaoTabId>(activeTab);
   activeTabRef.current = activeTab;
@@ -426,17 +430,15 @@ export function DaoDoScreen(props: Partial<WindowRouteProps> = {}) {
     const b = bundleRef.current; if (b === null || benchBusy || readOnly) return;
     if (benchBusyRef.current) return;
     benchBusyRef.current = true;
+    const reqSeq = ++benchReqSeqRef.current;
     setSeedsOpen(false); setBenchOpen(true); setBenchBusy(true); setBenchProgress(0); setBenchResult(null); benchCancelRef.current = false;
     const wireLocale = readDaoWireLocale(locale);
-    void fetchBenchmarkOpponentIds(b.client, playerPersonId, wireLocale)
-      .then((opponents) =>
-        runLiveDaoBenchmark(b.client, BENCHMARK_SAMPLE_COUNT, (done) => setBenchProgress(done), () => benchCancelRef.current, opponents, wireLocale),
-      )
+    void runLiveDaoBenchmark(b.client, BENCHMARK_SAMPLE_COUNT, (done) => { if (reqSeq === benchReqSeqRef.current && !benchCancelRef.current) setBenchProgress(done); }, () => benchCancelRef.current || reqSeq !== benchReqSeqRef.current, [], wireLocale)
       .then(
-        (res) => { benchBusyRef.current = false; setBenchResult(res); setBenchBusy(false); },
-        (err: unknown) => { benchBusyRef.current = false; setBenchResult({ ok: false, samples: 0, failedBouts: 0, errorMessage: formatDaoErr(err, locale), overall: null }); setBenchBusy(false); },
+        (res) => { if (reqSeq !== benchReqSeqRef.current || benchCancelRef.current) return; benchBusyRef.current = false; setBenchResult(res); setBenchBusy(false); },
+        (err: unknown) => { if (reqSeq !== benchReqSeqRef.current || benchCancelRef.current) return; benchBusyRef.current = false; setBenchResult({ ok: false, samples: 0, failedBouts: 0, errorMessage: formatDaoErr(err, locale), overall: null }); setBenchBusy(false); },
       );
-  }, [benchBusy, locale, playerPersonId, readOnly]);
+  }, [benchBusy, locale, readOnly]);
   const uiBusy = busy || wayLoading;
   const toggleSeeds = useCallback(() => {
     setSeedsOpen((prev) => { if (!prev) { setBenchOpen(false); const b = bundleRef.current; if (b !== null) void fetchDaoSeedPurities(b.client, subjectPersonId).then(setSeedPurities); } return !prev; });
@@ -524,8 +526,8 @@ export function DaoDoScreen(props: Partial<WindowRouteProps> = {}) {
             onCloseMastery={() => setMasteryPopoverCluster(null)}
             onPickSeedElement={(elem) => { setActiveTab("dao_do"); setElementFilter(elem === "hon_don" ? "chaos" : elem); }}
             onCloseSeeds={() => setSeedsOpen(false)} onRerunBenchmark={runBenchmark}
-            onCancelBenchmark={() => { benchCancelRef.current = true; }}
-            onCloseBenchmark={() => { benchCancelRef.current = true; setBenchOpen(false); }}
+            onCancelBenchmark={() => { benchCancelRef.current = true; benchReqSeqRef.current += 1; benchBusyRef.current = false; setBenchBusy(false); }}
+            onCloseBenchmark={() => { benchCancelRef.current = true; benchReqSeqRef.current += 1; benchBusyRef.current = false; setBenchBusy(false); setBenchOpen(false); }}
           />
         </div>
 

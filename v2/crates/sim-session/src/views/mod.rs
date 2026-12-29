@@ -1,7 +1,9 @@
 //! Live read-only `SimHost` view builders backed by `WorldDb`, `GameData`, `sim-rules`, and `sim-combat`.
 
+pub mod barter_appraisal;
 pub mod character;
 pub(crate) mod character_preflight;
+pub mod combat_benchmark;
 pub mod craft_abode;
 pub mod dao;
 pub mod dao_node_detail;

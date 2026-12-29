@@ -39,17 +39,17 @@ export interface FinderTraitFilterSpec {
   readonly zh: string;
 }
 
-/** Canonical trait filter options mirroring v1 `TRAIT_FILTER_IDS`. */
+/** Canonical trait filter options backed by real IDs in `assets/data/traits.json`. */
 export const FINDER_TRAIT_FILTERS: readonly FinderTraitFilterSpec[] = [
   { id: "", en: "Any Trait", vi: "Mọi Tính Cách", zh: "任意性格" },
-  { id: "ambitious", en: "Ambitious", vi: "Tham Vọng", zh: "野心" },
+  { id: "ambitious", en: "Ambitious", vi: "Dã Tâm", zh: "野心" },
   { id: "reclusive", en: "Reclusive", vi: "Ẩn Dật", zh: "隐逸" },
-  { id: "vengeful", en: "Vengeful", vi: "Báo Thù", zh: "记仇" },
-  { id: "righteous", en: "Righteous", vi: "Chính Trực", zh: "正气" },
+  { id: "vengeful", en: "Vengeful", vi: "Thù Dai", zh: "记仇" },
+  { id: "just", en: "Just", vi: "Công Chính", zh: "公正" },
   { id: "greedy", en: "Greedy", vi: "Tham Lam", zh: "贪婪" },
-  { id: "scholarly", en: "Scholarly", vi: "Học Giả", zh: "好学" },
-  { id: "martial", en: "Martial", vi: "Hiếu Chiến", zh: "尚武" },
-  { id: "craftsman", en: "Craftsman", vi: "Nghệ Nhân", zh: "匠心" },
+  { id: "strategist", en: "Strategist", vi: "Binh Gia", zh: "兵家" },
+  { id: "duelist", en: "Duelist", vi: "Đấu Sĩ", zh: "斗士" },
+  { id: "alchemist", en: "Alchemist", vi: "Đan Sư", zh: "丹师" },
 ];
 
 export const FINDER_DISPLAY_PAGE_SIZE = 50;
@@ -175,13 +175,13 @@ export function resolveRowMemoryCount(row: ExtendedFinderRowDto): number {
   return typeof raw === "number" && Number.isFinite(raw) ? Math.max(0, Math.trunc(raw)) : 0;
 }
 
-/** Returns true when a row matches an active trait filter (or when filter is empty). */
+/** Returns true when a row matches an active canonical trait ID filter (ignoring empty, "all", or "any"). */
 export function matchesFinderTrait(row: ExtendedFinderRowDto, traitFilter: string): boolean {
   const clean = traitFilter.trim().toLowerCase();
-  if (clean.length === 0) return true;
+  if (clean.length === 0 || clean === "all" || clean === "any") return true;
   const list = row.trait_ids ?? row.traits;
   if (!Array.isArray(list) || list.length === 0) return false;
-  return list.some((t) => t.trim().toLowerCase().includes(clean));
+  return list.some((t) => t.trim().toLowerCase() === clean);
 }
 
 /** Returns the lowest 0-based page index not yet loaded within `total` rows, or `null` if complete. */

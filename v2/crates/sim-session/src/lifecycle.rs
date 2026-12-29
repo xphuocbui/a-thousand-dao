@@ -133,6 +133,8 @@ pub fn handle_save_to_slot(host: &mut SimHost, slot_id: &str, label: &str) -> Re
     if no_event {
         host.session.pending_event = json!({});
     }
+    // A#9: strip `__divine_*` keys during TTD2 serialization while preserving live checkpoints.
+    let saved_cp_keys = crate::god_mode::take_divine_checkpoint_keys(&mut host.session);
     let input = WorldSaveInput {
         year: host.year,
         season: host.season,
@@ -143,6 +145,7 @@ pub fn handle_save_to_slot(host: &mut SimHost, slot_id: &str, label: &str) -> Re
         db: &host.db,
     };
     let encoded = encode_world_ttd2(&meta, &input);
+    crate::god_mode::restore_divine_checkpoint_keys(&mut host.session, saved_cp_keys);
     if no_event {
         host.session.pending_event = Value::Null;
     }

@@ -472,6 +472,18 @@ pub struct NpcWtpResult {
     pub fodder_mult: f64,
     pub is_upgrade: bool,
     pub collector_fit: bool,
+    pub provenance_cap: Option<&'static str>,
+}
+
+/// Options for [`compute_npc_wtp_with_eval`].
+#[derive(Debug, Clone, Copy, Default)]
+pub struct NpcWtpOptions {
+    pub s_abs: i64,
+    pub is_auction: bool,
+    pub consignor_is_house: bool,
+    pub v_app_override: Option<i64>,
+    /// Optional Stage-2A `(g_eval, fit_raw)` override from mirror duels.
+    pub eval_override: Option<(f64, f64)>,
 }
 
 /// Shared Formula F7 `MarketEval.compute_wtp` SSOT used by BOTH barter (`RC3A-P1-05`) and
@@ -486,8 +498,31 @@ pub fn compute_npc_wtp(
     consignor_is_house: bool,
     v_app_override: Option<i64>,
 ) -> NpcWtpResult {
+    compute_npc_wtp_with_eval(
+        db,
+        npc,
+        item,
+        NpcWtpOptions {
+            s_abs,
+            is_auction,
+            consignor_is_house,
+            v_app_override,
+            eval_override: None,
+        },
+    )
+}
+
+/// Shared Formula F7 `MarketEval.compute_wtp` SSOT accepting an optional Stage-2A
+/// `(g_eval, fit_raw)` override (falling back to [`evaluate_npc_item_fit`] when `None`).
+#[must_use]
+pub fn compute_npc_wtp_with_eval(
+    db: &WorldDb,
+    npc: &PersonRecord,
+    item: &ItemRecord,
+    opts: NpcWtpOptions,
+) -> NpcWtpResult {
     let app = &economy_config().appraisal;
-    let v_app = v_app_override.unwrap_or_else(|| v_appraised(item));
+    let v_app = opts.v_app_override.unwrap_or_else(|| v_appraised(item));
     if v_app <= 0 {
         return NpcWtpResult {
             v_appraised: 0,
@@ -496,6 +531,7 @@ pub fn compute_npc_wtp(
             fodder_mult: app.fodder_mult_base,
             is_upgrade: false,
             collector_fit: false,
+            provenance_cap: None,
         };
     }
     let kind = item.kind.as_deref().unwrap_or("");
@@ -505,13 +541,17 @@ pub fn compute_npc_wtp(
         .and_then(Value::as_bool)
         .unwrap_or(false);
     let is_market_bought_cp = kind == "cong_phap" && item.market_bought == Some(true);
-    let (g_eval, fit_raw) = evaluate_npc_item_fit(db, npc, item);
+    let (raw_g, raw_fit) = opts
+        .eval_override
+        .unwrap_or_else(|| evaluate_npc_item_fit(db, npc, item));
+    let g_eval = if raw_g.is_finite() { raw_g } else { 0.0 };
+    let fit_raw = if raw_fit.is_finite() { raw_fit } else { -1.0 };
     let is_upgrade = g_eval > 0.0 && fit_raw >= 0.0;
     let is_max_uses = is_permanent_max_uses_pill(item);
-    let max_uses_clamped = is_max_uses && !(is_auction && consignor_is_house);
+    let max_uses_clamped = is_max_uses && !(opts.is_auction && opts.consignor_is_house);
     let upgrade_cap = if max_uses_clamped {
         app.max_uses_upgrade_cap
-    } else if is_auction {
+    } else if opts.is_auction {
         app.auction_bid_cap
     } else {
         app.barter_bid_cap
@@ -534,14 +574,20 @@ pub fn compute_npc_wtp(
     } else {
         fodder_mult.min(upgrade_cap)
     };
-    if is_shelf_origin || is_market_bought_cp {
+    let mut provenance_cap = None;
+    if is_shelf_origin {
         wtp_mult = app.provenance_resale_cap;
-    } else if !is_auction
+        provenance_cap = Some("shelf_origin");
+    } else if is_market_bought_cp {
+        wtp_mult = app.provenance_resale_cap;
+        provenance_cap = Some("market_bought");
+    } else if !opts.is_auction
         && let Some(abs_b) = item.auction_bought_s
-        && s_abs - abs_b < app.auction_resale_lock_seasons
+        && opts.s_abs - abs_b < app.auction_resale_lock_seasons
         && wtp_mult > app.auction_resale_barter_cap
     {
         wtp_mult = app.auction_resale_barter_cap;
+        provenance_cap = Some("auction_resale_lock");
     }
     let v_npc = gmath::floori((v_app as f64) * wtp_mult).max(1);
     NpcWtpResult {
@@ -551,6 +597,7 @@ pub fn compute_npc_wtp(
         fodder_mult,
         is_upgrade,
         collector_fit,
+        provenance_cap,
     }
 }
 

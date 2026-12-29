@@ -52,4 +52,24 @@ deathsNat?: Array<number> | null,
 /**
  * Violent deaths per sample.
  */
-deathsViol?: Array<number> | null, };
+deathsViol?: Array<number> | null, 
+/**
+ * Average regional market price index per sample.
+ */
+avgPriceIdx?: Array<number> | null, 
+/**
+ * Annual auction volume per sample.
+ */
+auctionVol?: Array<number> | null, 
+/**
+ * Active emergent drama arc count per sample.
+ */
+activeArcs?: Array<number> | null, 
+/**
+ * Active dynamic era archetype IDs per sample.
+ */
+eraIds?: Array<string> | null, 
+/**
+ * High-realm breakthroughs over the 4-season window per sample.
+ */
+highBt4s?: Array<number> | null, };

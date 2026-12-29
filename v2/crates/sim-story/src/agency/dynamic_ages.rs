@@ -31,6 +31,145 @@ pub use score::{
     evaluate_era_scores,
 };
 
+/// Live world telemetry snapshot captured once per annual spring (or at worldgen Y1200)
+/// to populate all 16 canonical `annual_series` columns.
+#[derive(Debug, Clone)]
+pub(super) struct AnnualSeriesSnapshot {
+    pub living_pop: u64,
+    pub realm_counts: [u64; 5],
+    pub money_supply: i64,
+    pub avg_price_idx: f64,
+    pub live_commons_min_cover: f64,
+    pub active_wars: u64,
+    pub active_arcs: u64,
+    pub era_id: String,
+    pub top_sects: Vec<Value>,
+}
+
+/// Counts living non-beast cultivators, per-realm breakdown, money supply, market price index,
+/// active wars, active arcs, and top 8 active sects for one `annual_series` point.
+pub(super) fn collect_annual_series_snapshot(
+    db: &WorldDb,
+    year: i32,
+    era_id: &str,
+    ledgers: Option<&OrdMap<String, Value>>,
+) -> AnnualSeriesSnapshot {
+    let mut living_pop = 0_u64;
+    let mut realm_counts = [0_u64; 5];
+    for (_, p) in db.people.iter() {
+        if p.alive && !p.is_beast {
+            living_pop += 1;
+            realm_counts[p.realm_index.clamp(0, 4) as usize] += 1;
+        }
+    }
+    let m_world = db.ledger.total_m_iter(
+        db.people.iter().map(|(id, _)| id),
+        db.sects.iter().map(|(id, _)| id),
+    );
+    // B#4: exclude Holder::Player so annual_series matches EconomyDetailView.total_money_m & v1.
+    let money_supply = m_world.max(0.0).round() as i64;
+    let avg_price_idx = sim_core::gmath::snappedf(metrics::avg_market_price_idx(db), 0.001);
+    let live_commons_min_cover =
+        sim_core::gmath::snappedf(score::compute_commons_min_cover(db), 0.001);
+    let active_wars = metrics::collect_war_metrics(db, year, ledgers).active_wars as u64;
+    let active_arcs = count_active_story_arcs(db);
+
+    let mut reg_by_sect: OrdMap<SectId, usize> = OrdMap::new();
+    for (_, r) in db.regions.iter() {
+        if let Some(hs) = r.holder.as_ref().and_then(Value::as_str)
+            && let Ok(sid) = hs.parse::<SectId>()
+        {
+            let prev = reg_by_sect.get(&sid).copied().unwrap_or(0);
+            reg_by_sect.insert(sid, prev + 1);
+        }
+    }
+    let mut scored_sects: Vec<(f64, usize, SectId, usize, i64)> = Vec::new();
+    for (sid, s) in db.sects.iter() {
+        if s.status.as_deref().unwrap_or("active") != "active" {
+            continue;
+        }
+        let regs = reg_by_sect.get(&sid).copied().unwrap_or(0);
+        let (power_score, members) = score::compute_power_score_with_regs(db, sid, regs, ledgers);
+        let treasury = db.ledger.sect_treasury(sid).max(0.0);
+        let treasury_q100 = (treasury / 100.0).round() as i64 * 100;
+        scored_sects.push((power_score, regs, sid, members, treasury_q100));
+    }
+    scored_sects.sort_by(|a, b| {
+        if (a.0 - b.0).abs() > 1e-6 {
+            b.0.total_cmp(&a.0)
+        } else if a.1 != b.1 {
+            b.1.cmp(&a.1)
+        } else {
+            a.2.cmp_numeric(b.2)
+        }
+    });
+    let top_sects = scored_sects
+        .into_iter()
+        .take(8)
+        .map(|(power_score, regs, sid, members, treasury_q100)| {
+            json!([
+                sid.to_string(),
+                treasury_q100,
+                members,
+                power_score.round() as i64,
+                regs,
+            ])
+        })
+        .collect();
+
+    AnnualSeriesSnapshot {
+        living_pop,
+        realm_counts,
+        money_supply,
+        avg_price_idx,
+        live_commons_min_cover,
+        active_wars,
+        active_arcs,
+        era_id: if era_id.is_empty() {
+            "great_compact".to_owned()
+        } else {
+            era_id.to_owned()
+        },
+        top_sects,
+    }
+}
+
+/// Builds a complete 16-column Year-0 `annual_series` JSON object for worldgen initialization.
+#[must_use]
+pub fn build_initial_annual_series(db: &WorldDb, year: i32, era_id: &str) -> Value {
+    let snap = collect_annual_series_snapshot(db, year, era_id, db.world.w_world_ledgers.as_ref());
+    let mut series = Map::new();
+    let accum = Map::new();
+    push_series_row(&mut series, year, &accum, &snap);
+    Value::Object(series)
+}
+
+fn count_active_story_arcs(db: &WorldDb) -> u64 {
+    let Some(w_arcs) = db.world.w_npc_arcs.as_ref() else {
+        return 0;
+    };
+    let is_open = |v: &Value| {
+        v.get("state").or_else(|| v.get("status")).and_then(Value::as_str).is_none_or(|s| {
+            !matches!(
+                s.trim().to_ascii_lowercase().as_str(),
+                "ended" | "cancelled" | "aborted" | "fallback_resolved"
+                    | "completed" | "resolved" | "closed" | "expired"
+            )
+        })
+    };
+    if let Some(active) = w_arcs.get("active") {
+        match active {
+            Value::Array(arr) => return arr.iter().filter(|v| is_open(v)).count() as u64,
+            Value::Object(map) => return map.values().filter(|v| is_open(v)).count() as u64,
+            _ => {}
+        }
+    }
+    w_arcs
+        .get("arcs")
+        .and_then(Value::as_array)
+        .map_or(0, |arr| arr.iter().filter(|v| is_open(v)).count() as u64)
+}
+
 /// Canonical 6 Dynamic Age archetype IDs in deterministic evaluation order.
 pub const ARCHETYPE_IDS: [&str; 6] = [
     "warring_sects",
@@ -560,7 +699,13 @@ pub fn tick_annual_spring(
             _ => None,
         })
         .unwrap_or_default();
-    push_series_row(&mut series, year, &accum);
+    let final_era = ledgers
+        .get("active_era_id")
+        .and_then(Value::as_str)
+        .unwrap_or("great_compact")
+        .to_owned();
+    let snap = collect_annual_series_snapshot(db, year, &final_era, Some(&ledgers));
+    push_series_row(&mut series, year, &accum, &snap);
     downsample_annual_series(
         &mut series,
         cfg.annual_series_recent_years,

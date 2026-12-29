@@ -418,6 +418,8 @@ fn world_summary_observer_place_quest_c08_c09_c11_producers() {
         limit: 10,
         person_ids: None,
         location_filter: Some("l1".to_owned()),
+        in_active_drama: None,
+        trait_filter: None,
     });
     assert!(matches!(reply, Reply::CharacterFinder(v) if v.total == 1));
 }

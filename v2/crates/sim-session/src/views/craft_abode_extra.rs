@@ -482,6 +482,7 @@ pub fn build_economy_detail(db: &WorldDb) -> EconomyDetailView {
         observer_mode,
         active_auctions_count,
         great_wonders_count,
+        annual_series: crate::views::observer_god::extract_annual_series(db),
     }
 }
 

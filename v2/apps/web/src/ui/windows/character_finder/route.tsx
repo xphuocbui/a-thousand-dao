@@ -27,8 +27,8 @@ import { FinderRow } from "./FinderRow.js";
 import { FinderTableHeader } from "./FinderTableHeader.js";
 import {
   FINDER_DISPLAY_PAGE_SIZE, FINDER_ROW_HEIGHT, canWatchInFinder, findFirstUnloadedPage,
-  matchesFinderQuery, matchesFinderTrait, pruneFinderRows, resolveRowDramaInfo,
-  resolveRowMemoryCount, type ExtendedFinderRowDto, type FinderPresetId, type FinderSortMode,
+  matchesFinderQuery, matchesFinderTrait, pruneFinderRows, resolveRowDramaInfo, resolveRowMemoryCount,
+  type ExtendedFinderRowDto, type FinderPresetId, type FinderSortMode,
 } from "./finder_helpers.js";
 
 export const route: WindowRouteMeta = { kind: "character_finder", surface: "panel", titleKey: "ui.character_finder.title" };
@@ -133,7 +133,9 @@ function CharacterFinderPanel({ subject, locked }: WindowRouteProps) {
   }, [revision, worldResetEpoch]);
 
   const wireSectFilter = sectFilter === "all" ? null : sectFilter;
-  const filterKey = `${worldKey}::${foldedQuery}::${realmFilter ?? "all"}::${wireSectFilter ?? "all"}::${aliveOnly ? "1" : "0"}`;
+  const watchedIdsList = useMemo(() => Array.from(effectiveWatchedIds).sort(), [effectiveWatchedIds]);
+  const watchedFilterKey = watchedOnly ? `1:${watchedIdsList.join(",")}` : "0";
+  const filterKey = `${worldKey}::${foldedQuery}::${realmFilter ?? "all"}::${wireSectFilter ?? "all"}::${aliveOnly ? "1" : "0"}::${dramaOnly ? "1" : "0"}::${traitFilter}::${watchedFilterKey}`;
   const activeFilterRef = useRef(filterKey);
   const requestEpochRef = useRef(0);
   const lastWorldKeyRef = useRef(worldKey);
@@ -155,6 +157,9 @@ function CharacterFinderPanel({ subject, locked }: WindowRouteProps) {
     void fetchWindowView<CharacterFinderView & { readonly kind: "character_finder" }>({
       kind: "character_finder", query: foldedQuery, realm_filter: realmFilter,
       sect_filter: wireSectFilter, alive_only: aliveOnly, offset: pageIndex * PAGE_SIZE, limit: PAGE_SIZE,
+      person_ids: watchedOnly ? watchedIdsList : null,
+      in_active_drama: dramaOnly ? true : null,
+      trait_filter: traitFilter.length > 0 ? traitFilter : null,
     }).then(
       (reply) => {
         inflightPagesRef.current.delete(pageIndex);
@@ -184,7 +189,7 @@ function CharacterFinderPanel({ subject, locked }: WindowRouteProps) {
         setLoading(false); setError(err instanceof Error ? err.message : String(err));
       },
     );
-  }, [aliveOnly, foldedQuery, realmFilter, wireSectFilter]);
+  }, [aliveOnly, dramaOnly, foldedQuery, realmFilter, traitFilter, watchedIdsList, watchedOnly, wireSectFilter]);
 
   useEffect(() => {
     const revChanged = lastRevisionRef.current !== revision;
@@ -204,11 +209,14 @@ function CharacterFinderPanel({ subject, locked }: WindowRouteProps) {
   }, [fetchPage, filterKey, revision]);
 
   useEffect(() => {
-    if (!watchedOnly || effectiveWatchedIds.size === 0) { setExtraWatchedRows([]); return undefined; }
+    // When `dramaOnly` is active, skip detail hydration because `character_detail` lacks `has_drama`.
+    // The server query already includes `person_ids`, `in_active_drama`, and `trait_filter`.
+    setExtraWatchedRows([]);
+    if (!watchedOnly || effectiveWatchedIds.size === 0 || dramaOnly) return undefined;
     const loadedIds = new Set<string>();
     for (const r of rowsRef.current.values()) loadedIds.add(r.person_id);
     const missing = Array.from(effectiveWatchedIds).filter((id) => !loadedIds.has(id));
-    if (missing.length === 0) { setExtraWatchedRows([]); return undefined; }
+    if (missing.length === 0) return undefined;
     let cancelled = false;
     void Promise.all(
       missing.map((pid) =>
@@ -217,18 +225,20 @@ function CharacterFinderPanel({ subject, locked }: WindowRouteProps) {
             if (c.person_id !== pid || (aliveOnly && !c.alive) || (realmFilter !== null && c.realm_index !== realmFilter)) return null;
             if (wireSectFilter !== null && (wireSectFilter === "__rogue__" ? c.sect_id !== null && c.sect_id.length > 0 : c.sect_id !== wireSectFilter)) return null;
             if (!matchesFinderQuery(c.name, c.person_id, foldedQuery)) return null;
-            return {
+            const row: ExtendedFinderRowDto = {
               person_id: c.person_id, name: c.name, realm_index: c.realm_index, stage: c.stage, age: c.age,
               lifespan: c.lifespan_max, alive: c.alive, sect_id: c.sect_id, sect_name: c.sect_name,
               location_id: c.location_id, place_name: c.location_name, rating: c.combat_rating, is_beast: false,
               traits: c.traits.map((t) => t.name), trait_ids: c.traits.map((t) => t.id),
             };
+            if (traitFilter.length > 0 && !matchesFinderTrait(row, traitFilter)) return null;
+            return row;
           })
           .catch(() => null),
       ),
     ).then((found) => { if (!cancelled) setExtraWatchedRows(found.filter((r): r is ExtendedFinderRowDto => r !== null)); });
     return () => { cancelled = true; };
-  }, [aliveOnly, effectiveWatchedIds, foldedQuery, pageVersion, realmFilter, watchedOnly, wireSectFilter]);
+  }, [aliveOnly, dramaOnly, effectiveWatchedIds, foldedQuery, pageVersion, realmFilter, traitFilter, watchedOnly, wireSectFilter]);
 
   const canWatch = canWatchInFinder(observerModeActive, sandboxOrObserver);
 
@@ -275,7 +285,7 @@ function CharacterFinderPanel({ subject, locked }: WindowRouteProps) {
 
   const sectOptions = useMemo(() => { void pageVersion; return Array.from(sectOptionsRef.current.entries()).sort((a, b) => a[1].localeCompare(b[1])); }, [pageVersion]);
   const isRogueOnly = sectFilter === "__rogue__";
-  const useLoadedSortView = sortMode !== "rating" || watchedOnly || isRogueOnly || dramaOnly || traitFilter.length > 0;
+  const useLoadedSortView = sortMode !== "rating" || watchedOnly || isRogueOnly;
 
   const sortedLoadedRows = useMemo(() => {
     void pageVersion;
@@ -286,7 +296,7 @@ function CharacterFinderPanel({ subject, locked }: WindowRouteProps) {
       if (watchedOnly && !effectiveWatchedIds.has(r.person_id)) return false;
       if (isRogueOnly && r.sect_id !== null) return false;
       if (dramaOnly && !resolveRowDramaInfo(r, lang).hasDrama) return false;
-      if (!matchesFinderTrait(r, traitFilter)) return false;
+      if (traitFilter.length > 0 && !matchesFinderTrait(r, traitFilter)) return false;
       return true;
     });
     if (sortMode === "rising") return list.sort((a, b) => (b.momentum_score ?? 0) - (a.momentum_score ?? 0) || b.realm_index - a.realm_index || b.stage - a.stage || a.age - b.age);

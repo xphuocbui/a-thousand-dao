@@ -326,6 +326,7 @@ fn breakdown_wire_sanitizes_all_five_sim_api_breakdown_fields() {
         observer_mode: false,
         active_auctions_count: 0,
         great_wonders_count: 0,
+        annual_series: None,
     };
     let econ_wire = to_mini(&econ);
     assert_all_floats_finite(&econ_wire);

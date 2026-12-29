@@ -632,6 +632,23 @@ pub enum Command {
     },
     /// Restores the last divine checkpoint snapshot and purges derived caches.
     RollbackDivineCheckpoint,
+    /// Saves a divine checkpoint snapshot into an available or rotating slot (`1..=3`).
+    SaveDivineCheckpoint {
+        /// Optional decree/display label attached to the saved slot.
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        label: Option<String>,
+    },
+    /// Restores the divine checkpoint stored in `slot` (`1..=3`) and purges derived caches.
+    RollbackDivineCheckpointSlot {
+        /// Checkpoint slot index (`1..=3`).
+        slot: u8,
+    },
+    /// Deletes the divine checkpoint stored in `slot` (`1..=3`).
+    DeleteDivineCheckpointSlot {
+        /// Checkpoint slot index (`1..=3`).
+        slot: u8,
+    },
     /// Replays a recorded spectator fight by replay ID.
     ReplaySpectatorFight {
         /// Replay identifier.

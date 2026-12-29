@@ -1,4 +1,4 @@
-//! Tests for all 25 `god_mode_op`, all 10 Story Seeds, and Mutation Bug #11
+//! Tests for all 27 `god_mode_op`, all 10 Story Seeds, and Mutation Bug #11
 //! `RollbackDivineCheckpoint` (exact `sim_hash`, `MoneyLedger`, and cleared cache restoration).
 
 use std::io::Read;
@@ -76,9 +76,9 @@ fn post_view(host: &mut SimHost, view: ViewReq) -> Result<Reply, Box<dyn std::er
 }
 
 #[test]
-fn all_25_god_mode_ops_and_mutation_bug_11_rollback_restore_exact_state()
+fn all_27_god_mode_ops_and_mutation_bug_11_rollback_restore_exact_state()
 -> Result<(), Box<dyn std::error::Error>> {
-    assert_eq!(GOD_MODE_OPS.len(), 25);
+    assert_eq!(GOD_MODE_OPS.len(), 27);
     assert_eq!(story_seed_catalog().len(), 10);
 
     // Without a checkpoint, rollback must refuse cleanly.
@@ -275,6 +275,18 @@ fn all_25_god_mode_ops_and_mutation_bug_11_rollback_restore_exact_state()
             ..GodModeArgs::default()
         },
         GodModeArgs {
+            op: "grant_dao_points",
+            target_id: Some("p1"),
+            amount: Some(5.0),
+            ..GodModeArgs::default()
+        },
+        GodModeArgs {
+            op: "grant_mastery_points",
+            target_id: Some("p1"),
+            amount: Some(2.0),
+            ..GodModeArgs::default()
+        },
+        GodModeArgs {
             op: "spawn_item",
             target_id: Some("p1"),
             amount: Some(1.0),
@@ -415,7 +427,7 @@ fn all_25_god_mode_ops_and_mutation_bug_11_rollback_restore_exact_state()
             ..GodModeArgs::default()
         },
     ];
-    assert_eq!(ops_cases.len(), 25);
+    assert_eq!(ops_cases.len(), 27);
 
     let s1_id = sim_core::SectId::from_u32(1).expect("s1");
     let base_s1_members: Vec<sim_core::PersonId> = host.db().by_sect(s1_id).to_vec();

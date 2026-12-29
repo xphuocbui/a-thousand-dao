@@ -21,6 +21,7 @@ import {
   BENCHMARK_SAMPLE_COUNT,
   classifyBenchmarkWinCode,
   fetchDaoSeedPurities,
+  mapCombatBenchmarkViewToResult,
   runLiveDaoBenchmark as runLiveDaoBenchmarkCore,
   type DaoBenchmarkBucket,
   type DaoBenchmarkResult,
@@ -30,6 +31,7 @@ export {
   BENCHMARK_SAMPLE_COUNT,
   classifyBenchmarkWinCode,
   fetchDaoSeedPurities,
+  mapCombatBenchmarkViewToResult,
   type DaoBenchmarkBucket,
   type DaoBenchmarkResult,
 };
@@ -286,6 +288,11 @@ export function DaoDoBenchmarkPanel({
 
         {!running && buckets.length > 0 && (
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }} data-testid="dao-benchmark-stats">
+            {result?.cached === true && (
+              <div className="dao-muted" data-testid="dao-benchmark-cached-badge">
+                {trUiText(locale, "Cached build result", "Kết quả lưu đệm theo bộ build", "缓存的当前构筑评测结果", l10n)}
+              </div>
+            )}
             {buckets.map(({ key, title, bucket }) => (
               <div key={key} className="dao-card" data-testid={`dao-benchmark-bucket-${key}`}>
                 <div style={{ fontWeight: 700, color: "var(--ttd-gold-text)", marginBottom: 4 }}>
@@ -293,15 +300,20 @@ export function DaoDoBenchmarkPanel({
                 </div>
                 <div style={{ color: "var(--ttd-amber-wood)", fontVariantNumeric: "tabular-nums" }}>
                   {trUiText(locale, "Win", "Thắng", "胜", l10n)} {bucket.winPct.toFixed(1)}% ·{" "}
-                  {trUiText(locale, "Draw", "Hòa", "平", l10n)} {bucket.drawPct.toFixed(1)}%
+                  {trUiText(locale, "Draw", "Hòa", "平", l10n)} {bucket.drawPct.toFixed(1)}% ·{" "}
+                  {trUiText(locale, "Score", "Điểm", "综合", l10n)} {bucket.scorePct.toFixed(1)}% ± {bucket.ciHalfPct.toFixed(1)}% (95% CI)
                   {bucket.flights > 0
                     ? ` · ${trUiText(locale, "Flight", "Độn tẩu", "遁走", l10n)} ${bucket.flightPct.toFixed(1)}%`
-                    : ""}{" "}
-                  · {trUiText(locale, "Score", "Điểm", "综合", l10n)} {bucket.scorePct.toFixed(1)}% ± {bucket.ciHalfPct.toFixed(1)}% (95% CI)
+                    : ""}
                 </div>
                 <div className="dao-muted" style={{ marginTop: 3, fontVariantNumeric: "tabular-nums" }}>
-                  {bucket.wins}W / {bucket.draws}D{bucket.flights > 0 ? ` / ${bucket.flights}F` : ""} / {bucket.losses}L ·{" "}
+                  {bucket.wins}W / {bucket.draws}D / {bucket.losses}L
+                  {bucket.flights > 0
+                    ? ` (${trUiText(locale, `${bucket.flights} fled`, `${bucket.flights} độn tẩu`, `${bucket.flights} 遁走`, l10n)})`
+                    : ""} ·{" "}
                   {trUiText(locale, "Median", "Trung vị", "中位时长", l10n)} {bucket.medianSec.toFixed(1)}s · OOM {bucket.oomPct.toFixed(1)}%
+                  {typeof bucket.avgHpLeftPct === "number" ? ` · HP ${bucket.avgHpLeftPct.toFixed(1)}%` : ""}
+                  {typeof bucket.avgDps === "number" ? ` · DPS ${bucket.avgDps.toFixed(1)}` : ""}
                 </div>
               </div>
             ))}

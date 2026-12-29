@@ -30,6 +30,7 @@ import {
 } from "../../components/index.js";
 import type { AggregatedGoodQuote } from "./economy_helpers.js";
 import {
+  WORLD_START_YEAR,
   computeRealizedArbitrageRoutes,
   evaluateAuctionFeasibility,
   useEconomyMetadata,
@@ -183,7 +184,7 @@ export interface EconomyAuctionsTabProps {
 export function EconomyAuctionsTab({
   playerLocationId = null,
   playerRealmIndex = 0,
-  currentYear = 200,
+  currentYear = WORLD_START_YEAR,
   lang,
 }: EconomyAuctionsTabProps) {
   const auctionQuery = useWindowQuery<AuctionDetailView & { readonly kind: "auction_detail" }>(

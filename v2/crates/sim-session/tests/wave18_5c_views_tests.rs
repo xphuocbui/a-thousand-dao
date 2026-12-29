@@ -143,6 +143,8 @@ fn rc18_5c_01_power_number_emitted_for_character_rankings_and_finder() -> TestRe
             limit: 500,
             person_ids: None,
             location_filter: None,
+            in_active_drama: None,
+            trait_filter: None,
         },
         &db,
         Some(&session),

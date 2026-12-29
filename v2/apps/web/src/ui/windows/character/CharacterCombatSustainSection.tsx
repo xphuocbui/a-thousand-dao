@@ -6,16 +6,18 @@
  * Strictly zero raw `#hex`/`rgb`/`hsl`, zero `as any`, zero raw `checkmarks`.
  */
 
-import { useState } from "react";
-import type { CharacterView } from "@ttd/bridge-types";
+import { useEffect, useRef, useState } from "react";
+import type { BenchmarkBucketDto, CharacterView, CombatBenchmarkView } from "@ttd/bridge-types";
 import { fnv1a32 } from "../../../l10n/text_norm.js";
 import { playUiCue } from "../../../audio/ui_cues.js";
 import {
   ERROR_NOTICE_STYLE,
   dispatchWindowCommand,
+  fetchWindowView,
   formatNum,
   formatUserCommandError,
   navigateToWindow,
+  useWindowRuntimeEpoch,
   type UiLang,
   type WindowCommandResult,
 } from "../../components/index.js";
@@ -170,39 +172,84 @@ export function CharacterCombatSustainSection({
   const [benchBusy, setBenchBusy] = useState(false);
   const [sparBusy, setSparBusy] = useState<string | null>(null);
   const [sparStatus, setSparStatus] = useState<WindowCommandResult | null>(null);
-  const [benchResult, setBenchResult] = useState<{
-    readonly ok: boolean;
-    readonly message: string;
-    readonly seed: string;
-    readonly boutsAttempted: number;
-  } | null>(null);
+  const [benchResult, setBenchResult] = useState<CombatBenchmarkView | { readonly ok: false; readonly reason: string } | null>(null);
+  const benchReqSeqRef = useRef(0);
+  const { revision, worldResetEpoch } = useWindowRuntimeEpoch();
+  const benchBuildKey = [
+    worldResetEpoch,
+    revision,
+    data.person_id,
+    data.realm_index,
+    data.stage,
+    data.level,
+    data.formation.preset_slot,
+    data.formation.diagram_id ?? "",
+    data.formation.slotted_arts,
+    data.gear.map((g) => `${g.slot}:${g.item_id ?? ""}:${g.grade}`).join(","),
+    data.cong_phap.map((c) => `${c.slot}:${c.tech_id ?? ""}:${c.layer}`).join(","),
+    data.plain_arts.map((a) => a.art_id).join(","),
+  ].join("|");
+  useEffect(() => {
+    benchReqSeqRef.current += 1;
+    setBenchBusy(false);
+    setBenchResult(null);
+    return () => {
+      benchReqSeqRef.current += 1;
+    };
+  }, [benchBuildKey]);
 
   const sustain = computeSustainTelemetry(data);
   const estPrepBurnLt = Math.max(0, (data.formation.slotted_arts > 0 ? 18 : 0) + (data.realm_index + 1) * 12);
 
   const runBenchmark24 = async (): Promise<void> => {
     if (benchBusy || locked || !data.is_player) return;
+    const reqSeq = ++benchReqSeqRef.current;
     setBenchBusy(true);
     setBenchResult(null);
-    const seedNum = fnv1a32(`${data.person_id}:bench:${data.realm_index}:${data.level}:${data.formation.diagram_id ?? "def"}`);
-    const seed = String(seedNum === 0 ? 1 : seedNum);
-    const res = await dispatchWindowCommand({
-      kind: "run_practice_fight",
-      opponent_id: null,
-      seed,
-    });
-    setBenchBusy(false);
-    setBenchResult({
-      ok: res.ok,
-      message: res.ok ? res.message : formatUserCommandError(res, lang),
-      seed,
-      boutsAttempted: 1,
-    });
-    playUiCue(res.ok ? "button_click" : "refusal");
-    if (res.ok) {
-      navigateToWindow("fight", "", "playback");
+    try {
+      const view = await fetchWindowView<CombatBenchmarkView & { readonly kind: "combat_benchmark" }>({
+        kind: "combat_benchmark",
+        person_id: null,
+        samples: 24,
+      });
+      if (reqSeq !== benchReqSeqRef.current) return;
+      setBenchResult(view);
+      playUiCue(view.ok ? "button_click" : "refusal");
+    } catch (err: unknown) {
+      if (reqSeq !== benchReqSeqRef.current) return;
+      const msg = err instanceof Error ? err.message : String(err);
+      setBenchResult({ ok: false, reason: formatUserCommandError({ ok: false, message: msg, errorCode: null }, lang) });
+      playUiCue("refusal");
+    } finally {
+      if (reqSeq === benchReqSeqRef.current) setBenchBusy(false);
     }
   };
+
+  const renderBenchBucket = (key: "typical" | "top_end", title: string, b: BenchmarkBucketDto) => (
+    <div
+      key={key}
+      data-testid={`char-benchmark-bucket-${key}`}
+      style={{ display: "flex", flexDirection: "column", gap: 2, paddingTop: 4, borderTop: "1px solid var(--ttd-brass-line)" }}
+    >
+      <div>
+        <strong>{title} ({b.samples})</strong>:{" "}
+        {b.wins}W / {b.draws}D / {b.losses}L
+        {b.flights > 0
+          ? ` (${trChar(lang, `${b.flights} fled`, `${b.flights} độn tẩu`, `${b.flights} 遁走`)})`
+          : ""}
+      </div>
+      <div style={{ fontVariantNumeric: "tabular-nums" }}>
+        {trChar(lang, "Win", "Thắng", "胜")} {formatNum(b.win_pct, 1)}% ·{" "}
+        {trChar(lang, "Draw", "Hòa", "平")} {formatNum(b.draw_pct, 1)}% ·{" "}
+        {trChar(lang, "Score", "Điểm", "综合")} {formatNum(b.score_pct, 1)}% ± {formatNum(b.ci_half, 1)}% (95% CI)
+      </div>
+      <div style={{ opacity: 0.85, fontVariantNumeric: "tabular-nums" }}>
+        {trChar(lang, "Median", "Trung vị", "中位")} {formatNum(b.median_s, 1)}s · OOM {formatNum(b.oom_pct, 1)}%
+        {typeof b.avg_hp_left_pct === "number" ? ` · HP ${formatNum(b.avg_hp_left_pct, 1)}%` : ""}
+        {typeof b.avg_dps === "number" ? ` · DPS ${formatNum(b.avg_dps, 1)}` : ""}
+      </div>
+    </div>
+  );
 
   const runSampleSpar = async (tier: "typical" | "top_end"): Promise<void> => {
     if (locked || sparBusy !== null || !data.is_player) return;
@@ -336,8 +383,8 @@ export function CharacterCombatSustainSection({
             >
               <img src="/assets/icons/ui/badge_combat_jian.png" alt="" width={14} height={14} style={{ objectFit: "contain" }} />
               {benchBusy
-                ? trChar(lang, "Running live practice bout...", "Đang đấu thử trực tiếp...", "正在运行实战演武...")
-                : trChar(lang, "Live Practice Bout (Benchmark)", "Đấu Thử Trực Tiếp (Đo Kiểm)", "实战演武（基准）")}
+                ? trChar(lang, "Running 24-fight benchmark...", "Đang đo kiểm 24 trận...", "正在运行 24 场评测...")
+                : trChar(lang, "Benchmark (24 Fights)", "Đo Kiểm (24 Trận)", "演武评测（24 场）")}
             </button>
             <button
               type="button"
@@ -423,18 +470,42 @@ export function CharacterCombatSustainSection({
                 fontSize: "var(--ttd-text-xs)",
               }}
             >
-              <div>
-                <strong>{trChar(lang, "Live Practice Bout", "Đấu Thử Trực Tiếp", "实战演武")}:</strong>{" "}
-                {benchResult.message} (seed {benchResult.seed})
-              </div>
-              <div style={{ opacity: 0.78 }}>
-                {trChar(
-                  lang,
-                  "Batch 24-fight Wilson CI benchmark awaits backend runner; displaying authoritative live practice bout result only.",
-                  "Đo kiểm 24 trận Wilson CI đang chờ backend hỗ trợ; chỉ hiển thị kết quả đấu thử trực tiếp thật.",
-                  "24 场威尔逊置信区间批量测算待后端支持，当前仅展示真实实战演武结果。",
-                )}
-              </div>
+              {benchResult.ok ? (
+                <>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, flexWrap: "wrap" }}>
+                    <strong>
+                      {trChar(
+                        lang,
+                        `Arena Benchmark (${benchResult.samples} Fights · 95% Wilson CI)`,
+                        `Đo Kiểm Lôi Đài (${benchResult.samples} Trận · 95% Wilson CI)`,
+                        `演武基准评测（${benchResult.samples} 场 · 95% Wilson CI）`,
+                      )}
+                    </strong>
+                    {benchResult.cached && (
+                      <span data-testid="char-benchmark-cached-badge" style={pillStyle("ok")}>
+                        {trChar(lang, "Cached", "Lưu đệm", "已缓存")}
+                      </span>
+                    )}
+                  </div>
+                  {benchResult.typical != null &&
+                    renderBenchBucket(
+                      "typical",
+                      trChar(lang, "Typical Realm Foe", "Địch Cùng Cảnh Giới (Phổ Thông)", "同阶典型对手"),
+                      benchResult.typical,
+                    )}
+                  {benchResult.top_end != null &&
+                    renderBenchBucket(
+                      "top_end",
+                      trChar(lang, "Top-End Realm Foe", "Địch Cùng Cảnh Giới (Đỉnh Cấp)", "同阶顶尖对手"),
+                      benchResult.top_end,
+                    )}
+                </>
+              ) : (
+                <div>
+                  <strong>{trChar(lang, "Benchmark Unavailable", "Không thể đo kiểm", "评测不可用")}:</strong>{" "}
+                  {benchResult.reason ?? trChar(lang, "Unknown error.", "Lỗi không xác định.", "未知错误。")}
+                </div>
+              )}
             </div>
           )}
         </div>

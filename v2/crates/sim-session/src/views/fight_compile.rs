@@ -132,6 +132,7 @@ pub(crate) fn compile_person_profile_with_env_for_ranking(
         lib,
         graphs,
         FightCompileContext {
+            situation: for_ranking.then_some("foreseen"),
             for_ranking,
             ..FightCompileContext::default()
         },
@@ -165,6 +166,7 @@ pub fn person_to_sim_build_full_for_ranking(
         gd,
         graphs,
         FightCompileContext {
+            situation: for_ranking.then_some("foreseen"),
             for_ranking,
             ..FightCompileContext::default()
         },
@@ -587,20 +589,22 @@ fn assemble_build_file_json(b: &BuildBundle<'_>) -> Value {
             "layers": [0.0, 100.0 * fg("layer_gear_scale", 0.47) * a_b, 0.0, 0.0],
         })
     });
-    let extras_pure_arena = person
-        .extras
-        .get("fight_prep")
-        .and_then(|fp| fp.get("pure_arena"))
-        .or_else(|| person.extras.get("pure_arena"))
-        .and_then(Value::as_bool)
-        .unwrap_or(false);
+    let extras_pure_arena = !compile_ctx.for_ranking
+        && person
+            .extras
+            .get("fight_prep")
+            .and_then(|fp| fp.get("pure_arena"))
+            .or_else(|| person.extras.get("pure_arena"))
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
     // `pure_arena` (tournaments) suppresses every consumable like ranking mode, carries the
     // diagram without laying it, and forces `situation = "foreseen"` (`IC-W15-M3-INT-03`, `RC16-5C-13`).
     let pure_arena = compile_ctx.pure_arena || extras_pure_arena;
-    let (raw_blind, extras_for_ranking, raw_sit) = resolve_fight_mode(
-        person,
-        compile_ctx.prep_preset_override.or(compile_ctx.situation),
-    );
+    let sit_override = compile_ctx
+        .prep_preset_override
+        .or(compile_ctx.situation)
+        .or_else(|| compile_ctx.for_ranking.then_some("foreseen"));
+    let (raw_blind, extras_for_ranking, raw_sit) = resolve_fight_mode(person, sit_override);
     let (is_blind, situation) = if pure_arena {
         (false, "foreseen")
     } else {

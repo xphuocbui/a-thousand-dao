@@ -323,6 +323,8 @@ pub(super) fn execute_story_seed(
             count
         }
         "awaken_rival_prodigies" => {
+            let before: std::collections::BTreeSet<u32> =
+                host.db.living().iter().map(|id| id.as_u32()).collect();
             run(
                 host,
                 "create_cultivator",
@@ -341,17 +343,17 @@ pub(super) fn execute_story_seed(
                 Some("Crimson Prodigy"),
                 None,
             )?;
+            let spawned: Vec<String> = host
+                .db
+                .living()
+                .iter()
+                .copied()
+                .filter(|id| !before.contains(&id.as_u32()))
+                .map(|id| id.to_string())
+                .collect();
             let mut count = 2usize;
-            if secondary_npc != primary_npc {
-                run(
-                    host,
-                    "edit_tie",
-                    Some(&primary_npc),
-                    Some(&secondary_npc),
-                    None,
-                    Some("rival"),
-                    None,
-                )?;
+            if let [a, b] = spawned.as_slice() {
+                run(host, "edit_tie", Some(a), Some(b), None, Some("rival"), None)?;
                 count += 1;
             }
             run(

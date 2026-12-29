@@ -5,7 +5,7 @@
  * Strictly zero raw `#hex` literals — uses CSS custom properties from `rosewood.css`.
  */
 
-import type { BarterDetailView, BarterItemDto, BarterPeerDto } from "@ttd/bridge-types";
+import type { BarterAppraisalView, BarterDetailView, BarterItemDto, BarterPeerDto } from "@ttd/bridge-types";
 import { uiText, type UiLang } from "../../components/panel_styles.js";
 import type { BarterAppraisalResult } from "./barter_appraisal.js";
 
@@ -37,7 +37,7 @@ export type ExtendedBarterDetailView = BarterDetailView & {
   readonly tier1_partner_ids?: readonly string[] | null;
   readonly tier1_buy?: Array<BarterItemDto>;
   readonly tier1_haggled?: boolean;
-  readonly appraisal?: Partial<BarterAppraisalResult> | null;
+  readonly appraisal?: Partial<BarterAppraisalView & BarterAppraisalResult> | null;
 };
 
 /** Formats the non-error notice shown when Tier-1 auto-switches away from a Tier-2-only specialist (`W22-WEB-P1-14`). */
@@ -410,23 +410,19 @@ export function evaluateBarterCommitState(params: {
  * - `npc_boot_lt` is capped by `floor(giveSum * 0.30)` (and NPC balance if known) and forced to `0` when `giveSum <= takeSum`.
  */
 export function computeBarterBootCalc(params: {
-  readonly giveSum: number;
-  readonly takeSum: number;
-  readonly giveCount: number;
-  readonly takeCount: number;
-  readonly playerBalance: number;
-  readonly npcBalance?: number | null;
-  readonly bootDirection: BarterBootDirection;
-  readonly rawPlayerBoot: number;
-  readonly rawNpcBoot: number;
+  readonly giveSum: number; readonly takeSum: number; readonly giveCount: number; readonly takeCount: number;
+  readonly playerBalance: number; readonly npcBalance?: number | null;
+  readonly maxPlayerBootOverride?: number | null; readonly maxNpcBootOverride?: number | null;
+  readonly bootDirection: BarterBootDirection; readonly rawPlayerBoot: number; readonly rawNpcBoot: number;
 }): BarterBootCalc {
   const safeBal = Math.max(0, Math.floor(params.playerBalance));
-  const maxPlayerBoot = safeBal;
+  const maxPlayerBoot = typeof params.maxPlayerBootOverride === "number" && Number.isFinite(params.maxPlayerBootOverride)
+    ? Math.max(0, Math.floor(params.maxPlayerBootOverride)) : safeBal;
   const fracCap = params.giveSum > params.takeSum ? Math.max(0, Math.floor(params.giveSum * BARTER_BOOT_CAP_FRAC)) : 0;
-  const maxNpcBoot =
-    typeof params.npcBalance === "number" && Number.isFinite(params.npcBalance)
-      ? Math.max(0, Math.min(fracCap, Math.floor(params.npcBalance)))
-      : fracCap;
+  const derivedNpcCap = typeof params.npcBalance === "number" && Number.isFinite(params.npcBalance)
+    ? Math.max(0, Math.min(fracCap, Math.floor(params.npcBalance))) : fracCap;
+  const maxNpcBoot = params.giveSum > params.takeSum && typeof params.maxNpcBootOverride === "number" && Number.isFinite(params.maxNpcBootOverride)
+    ? Math.max(0, Math.floor(params.maxNpcBootOverride)) : derivedNpcCap;
   const effectiveBootDir: BarterBootDirection = params.giveSum > params.takeSum ? params.bootDirection : "player";
   const maxBoot = effectiveBootDir === "player" ? maxPlayerBoot : maxNpcBoot;
   const playerBootLt =

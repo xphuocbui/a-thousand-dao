@@ -122,7 +122,15 @@ export function BarterPartnerPanel({
   }, [activePartnerId, appraisalPhase, giveCount, takeCount, clampedPlayerBoot, clampedNpcBoot]);
 
   const basketsEmpty = giveCount === 0 && takeCount === 0;
-  const canRequestNpc = giveSum > takeSum && maxNpcBoot > 0;
+  const effGiveForBoot =
+    appraisalPhase === "fresh" && appraisalResult !== null && appraisalResult.valid
+      ? appraisalResult.v_npc_received
+      : giveSum;
+  const effTakeForBoot =
+    appraisalPhase === "fresh" && appraisalResult !== null && appraisalResult.valid
+      ? appraisalResult.v_npc_ask_total
+      : takeSum;
+  const canRequestNpc = effGiveForBoot > effTakeForBoot && maxNpcBoot > 0;
   const fairness = evaluateAppraisedBarterFairness(
     appraisalResult,
     appraisalPhase,
@@ -310,7 +318,7 @@ export function BarterPartnerPanel({
           <button
             type="button"
             className="ttd-wood-btn"
-            disabled={basketsEmpty || (takeSum <= giveSum && !canRequestNpc) || (takeSum > giveSum && maxPlayerBoot <= 0)}
+            disabled={basketsEmpty || (effTakeForBoot <= effGiveForBoot && !canRequestNpc) || (effTakeForBoot > effGiveForBoot && maxPlayerBoot <= 0)}
             data-testid="btn-barter-match-balance"
             style={{ minHeight: 32, marginLeft: "auto" }}
             onClick={onMatchBalance}
@@ -350,9 +358,11 @@ export function BarterPartnerPanel({
             >
               {!fairness.hasEval
                 ? uiText(lang, "Awaiting Appraisal", "Chờ thẩm định", "等待估价")
-                : fairness.willAccept
-                  ? uiText(lang, "Will Accept", "Chấp nhận trao đổi", "对方愿意成交")
-                  : uiText(lang, `Short by ${fairness.shortBy} LT`, `Còn thiếu ${fairness.shortBy} LT`, `尚差 ${fairness.shortBy} 灵石`)}
+                : fairness.npcBootOverCap
+                  ? uiText(lang, `Top-up over limit (${Math.floor(fairness.npcBootMax ?? 0)} LT)`, `Vượt giới hạn bù (${Math.floor(fairness.npcBootMax ?? 0)} LT)`, `补差超限（${Math.floor(fairness.npcBootMax ?? 0)} 灵石）`)
+                  : fairness.willAccept
+                    ? uiText(lang, "Will Accept", "Chấp nhận trao đổi", "对方愿意成交")
+                    : uiText(lang, `Short by ${fairness.shortBy} LT`, `Còn thiếu ${fairness.shortBy} LT`, `尚差 ${fairness.shortBy} 灵石`)}
             </strong>
           </div>
 
@@ -389,13 +399,13 @@ export function BarterPartnerPanel({
             <span style={{ color: "var(--ttd-delta-warn)" }}>
               {uiText(lang, "Appraisal out of date — re-appraise after tray change.", "Thẩm định đã cũ — hãy thẩm định lại sau khi thay đổi khay.", "估价已过期——变更托盘后请重新估价。")}
             </span>
-          ) : appraisalPhase === "fresh" && appraisalResult !== null ? (
+          ) : appraisalPhase === "fresh" && appraisalResult !== null && appraisalResult.valid ? (
             <span style={{ color: "var(--ttd-delta-pos)" }}>
               {uiText(
                 lang,
-                `Appraisal fresh${appraisalResult.mirror_fights_run > 0 ? ` (${appraisalResult.mirror_fights_run} mirror duels)` : ""}.`,
-                `Thẩm định mới nhất${appraisalResult.mirror_fights_run > 0 ? ` (${appraisalResult.mirror_fights_run} trận mô phỏng)` : ""}.`,
-                `估价最新${appraisalResult.mirror_fights_run > 0 ? `（${appraisalResult.mirror_fights_run} 场镜像演武）` : ""}。`,
+                `Appraisal fresh${appraisalResult.mirror_fights_run > 0 ? ` (${appraisalResult.mirror_fights_run} mirror duels)` : ""}${appraisalResult.from_cache ? " · cached" : ""}${appraisalResult.source === "fallback" ? " · offline estimate" : ""}.`,
+                `Thẩm định mới nhất${appraisalResult.mirror_fights_run > 0 ? ` (${appraisalResult.mirror_fights_run} trận mô phỏng)` : ""}${appraisalResult.from_cache ? " · lưu đệm" : ""}${appraisalResult.source === "fallback" ? " · ước tính cục bộ" : ""}.`,
+                `估价最新${appraisalResult.mirror_fights_run > 0 ? `（${appraisalResult.mirror_fights_run} 场镜像演武）` : ""}${appraisalResult.from_cache ? " · 缓存" : ""}${appraisalResult.source === "fallback" ? " · 离线估算" : ""}。`,
               )}
             </span>
           ) : (
@@ -404,6 +414,39 @@ export function BarterPartnerPanel({
             </span>
           )}
         </div>
+
+        {appraisalPhase === "fresh" && appraisalResult !== null && appraisalResult.valid && (appraisalResult.player_items?.length ?? 0) > 0 && (
+          <div
+            data-testid="barter-appraisal-mirror-items"
+            style={{ display: "flex", flexDirection: "column", gap: 3, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-dark)", fontVariantNumeric: "tabular-nums" }}
+          >
+            {appraisalResult.player_items!.map((it, idx) => (
+              <div key={`${it.item_id}-${idx}`} style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
+                <strong>{it.item_name}</strong>
+                <span>{it.wins_b}W/{it.wins_a}L{it.draws > 0 ? `/${it.draws}D` : ""}</span>
+                <span>g={it.g_eval.toFixed(2)}</span>
+                <span>×{it.multiplier.toFixed(2)}</span>
+                {it.provenance_cap ? (
+                  <span style={{ color: "var(--ttd-delta-warn)" }}>{it.provenance_cap}</span>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {appraisalPhase === "fresh" &&
+          appraisalResult !== null &&
+          appraisalResult.valid &&
+          ([...(appraisalResult.player_items ?? []), ...(appraisalResult.npc_items ?? [])].some((it) => it.used_proxy)) && (
+            <div data-testid="barter-appraisal-proxy-note" style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", fontStyle: "italic" }}>
+              {uiText(
+                lang,
+                "Proxy heuristic used for one or more items where mirror duels were skipped.",
+                "Một số vật phẩm dùng ước lượng thay thế khi bỏ qua mô phỏng.",
+                "部分物品跳过镜像演武，已采用代理估值。",
+              )}
+            </div>
+          )}
 
         {!fairness.cargoOk && fairness.hasEval && (
           <div data-testid="barter-cargo-full-notice" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "var(--ttd-text-small)", color: "var(--ttd-delta-neg)", fontWeight: 700 }}>

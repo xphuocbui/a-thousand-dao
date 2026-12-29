@@ -3,13 +3,14 @@
  * backend DTOs are pending Rust sync:
  * - Paginated intervention log & downstream ripple matching (`Ripples` tab)
  * - Prior hosts history (`Incarnate` tab)
- * - Multi-slot Divine Checkpoints (1..3) & cooldown countdown (`divine_checkpoint_min_interval_sec: 120`)
+ * - Multi-slot Divine Checkpoints (1..3) compatibility helpers mapped from authoritative `GodModeStateView.checkpoints`
  * - Pick-on-Map targeting mode bridge (`npc`, `place`, `province`, `tile_drop`, `sect`)
  *
  * Named exports only so `overlay_registry.ts` skips this module.
  */
 
 import { useSyncExternalStore } from "react";
+import type { DivineCheckpointMetaDto, GodModeStateView } from "@ttd/bridge-types";
 
 export type GodMapPickMode = "npc" | "place" | "province" | "tile_drop" | "sect";
 
@@ -53,7 +54,61 @@ export interface GodCheckpointSlot {
   readonly slotIndex: 1 | 2 | 3;
   readonly year: number | null;
   readonly decree: string | null;
-  readonly savedAtMs: number;
+  readonly savedAtMs?: number;
+  readonly season?: number;
+  readonly absSeason?: number;
+  readonly livingCount?: number;
+  readonly reason?: string;
+  readonly checkpointId?: string;
+}
+
+/** Converts a server `DivineCheckpointMetaDto` into a UI `GodCheckpointSlot`. */
+export function mapDivineCheckpointMeta(dto: DivineCheckpointMetaDto): GodCheckpointSlot {
+  const clamped = Math.max(1, Math.min(3, Math.trunc(dto.slot))) as 1 | 2 | 3;
+  return {
+    slotIndex: clamped,
+    year: dto.year,
+    decree: dto.decree_label,
+    season: dto.season,
+    absSeason: dto.abs_season,
+    livingCount: dto.living_count,
+    reason: dto.reason,
+    checkpointId: dto.checkpoint_id,
+  };
+}
+
+/** Resolves newest-first checkpoint slots from authoritative `GodModeStateView.checkpoints`, falling back for legacy fixtures. */
+export function checkpointsFromGodModeView(
+  data: Pick<GodModeStateView, "checkpoints"> | null | undefined,
+  fallback: readonly GodCheckpointSlot[] = [],
+): readonly GodCheckpointSlot[] {
+  if (Array.isArray(data?.checkpoints)) {
+    // Preserve the server's authoritative newest-first order (never re-sort wrapped same-season slots).
+    return data.checkpoints.map(mapDivineCheckpointMeta);
+  }
+  return [...fallback].sort(
+    (a, b) => (b.savedAtMs ?? 0) - (a.savedAtMs ?? 0) || (b.year ?? 0) - (a.year ?? 0) || b.slotIndex - a.slotIndex,
+  );
+}
+
+/** Resolves the active selected checkpoint slot (`null` when no slots exist). */
+export function resolveSelectedCheckpointSlot(
+  slots: readonly GodCheckpointSlot[],
+  preferred: 1 | 2 | 3 | null,
+): 1 | 2 | 3 | null {
+  if (slots.length === 0) return null;
+  if (preferred !== null && slots.some((s) => s.slotIndex === preferred)) return preferred;
+  return slots[0]?.slotIndex ?? null;
+}
+
+/** Builds the typed rollback command for an explicit slot or default latest checkpoint. */
+export function buildDivineRollbackCommand(
+  selectedSlot: 1 | 2 | 3 | null,
+): { readonly kind: "rollback_divine_checkpoint_slot"; readonly slot: number } | { readonly kind: "rollback_divine_checkpoint" } {
+  if (selectedSlot !== null) {
+    return { kind: "rollback_divine_checkpoint_slot", slot: selectedSlot };
+  }
+  return { kind: "rollback_divine_checkpoint" };
 }
 
 export interface GodSessionSnapshot {
@@ -102,24 +157,13 @@ export function useGodSessionSnapshot(): GodSessionSnapshot {
   return useSyncExternalStore(subscribeGodSession, getGodSessionSnapshot, getGodSessionSnapshot);
 }
 
-/** Records a newly executed God Mode decree into the session intervention log & rotating checkpoint ring. */
+/** Records a newly executed God Mode decree into the session intervention log (checkpoints come from server DTO). */
 export function recordGodIntervention(entry: Omit<GodInterventionLogEntry, "id">): void {
   const full: GodInterventionLogEntry = { ...entry, id: `decree-${seq++}` };
   const nextInterventions = [full, ...state.interventions].slice(0, 128);
-  const slotNum = (((state.checkpoints.length) % 3) + 1) as 1 | 2 | 3;
-  const nextSlot: GodCheckpointSlot = {
-    slotIndex: slotNum,
-    year: entry.year,
-    decree: entry.opLabel,
-    savedAtMs: Date.now(),
-  };
-  const nextCheckpoints = [nextSlot, ...state.checkpoints.filter((c) => c.slotIndex !== slotNum)]
-    .sort((a, b) => a.slotIndex - b.slotIndex)
-    .slice(0, 3);
   state = {
     ...state,
     interventions: nextInterventions,
-    checkpoints: nextCheckpoints,
     createdCultivatorCount: state.createdCultivatorCount + (entry.op === "create_cultivator" ? 1 : 0),
     droppedRelicCount: state.droppedRelicCount + (entry.op === "drop_relic_lure" ? 1 : 0),
   };
@@ -161,9 +205,9 @@ export function emitGodMapPickResult(result: GodMapPickResult): void {
   }
 }
 
-/** Computes remaining Divine Checkpoint cooldown seconds (`0` when ready). */
+/** Computes remaining Divine Checkpoint cooldown seconds (`0` when ready or server-driven). */
 export function computeCheckpointCooldownSec(nowMs = Date.now()): number {
-  const newest = state.checkpoints.reduce<number>((max, c) => Math.max(max, c.savedAtMs), 0);
+  const newest = state.checkpoints.reduce<number>((max, c) => Math.max(max, c.savedAtMs ?? 0), 0);
   if (newest <= 0) return 0;
   const elapsedSec = (nowMs - newest) / 1000;
   return Math.max(0, Math.ceil(DIVINE_CHECKPOINT_COOLDOWN_SEC - elapsedSec));

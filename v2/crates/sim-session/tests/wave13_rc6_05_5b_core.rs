@@ -96,7 +96,8 @@ fn god_mode_rollback_2_consecutive_ops_and_post_ttd2_load() -> TestRes {
         .expect("living npc")
         .to_string();
 
-    // Op #1
+    // Op #1 -> records auto-checkpoint slot 1 at pre-Op-#1 hash.
+    let pre_op1_hash = host.sim_hash();
     let r1 = post_god_op(
         &mut host,
         &GodModeArgs {
@@ -108,6 +109,20 @@ fn god_mode_rollback_2_consecutive_ops_and_post_ttd2_load() -> TestRes {
     )?;
     assert!(matches!(r1, Reply::ActionAck { .. }), "op1 failed: {r1:?}");
     let hash_after_op1 = host.sim_hash();
+
+    // Under the 4-season auto-checkpoint cooldown rule, a second same-season non-destructive op
+    // preserves the existing anchor unless a manual save or destructive decree runs between them.
+    let r_save = post_cmd(
+        &mut host,
+        Command::SaveDivineCheckpoint {
+            label: Some("Post Op1".to_owned()),
+        },
+    )?;
+    assert!(
+        matches!(r_save, Reply::ActionAck { .. }),
+        "manual save checkpoint failed: {r_save:?}"
+    );
+    assert_ne!(pre_op1_hash, hash_after_op1);
 
     // Op #2 -> Rollback must restore exact pre-Op-#2 hash (zero `checkpoint_hash_mismatch`).
     let r2 = post_god_op(

@@ -376,7 +376,19 @@ seed_id: string,
 /**
  * Optional target entity ID.
  */
-target_id: string | null, } | { "kind": "rollback_divine_checkpoint" } | { "kind": "replay_spectator_fight", 
+target_id: string | null, } | { "kind": "rollback_divine_checkpoint" } | { "kind": "save_divine_checkpoint", 
+/**
+ * Optional decree/display label attached to the saved slot.
+ */
+label?: string | null, } | { "kind": "rollback_divine_checkpoint_slot", 
+/**
+ * Checkpoint slot index (`1..=3`).
+ */
+slot: number, } | { "kind": "delete_divine_checkpoint_slot", 
+/**
+ * Checkpoint slot index (`1..=3`).
+ */
+slot: number, } | { "kind": "replay_spectator_fight", 
 /**
  * Replay identifier.
  */

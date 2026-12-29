@@ -106,6 +106,7 @@ impl Default for SimHost {
 impl Drop for SimHost {
     fn drop(&mut self) {
         crate::god_mode::clear_checkpoints_for_host(self.host_uid);
+        crate::views::combat_benchmark::clear_benchmark_cache_for_host(self.host_uid);
         crate::lifecycle::clear_slots_for_host(self.host_uid);
     }
 }
@@ -177,6 +178,7 @@ impl SimHost {
     /// without wiping per-host save-slot metadata (`RC16-5A-25`: slots clear only in `Drop`).
     pub(crate) fn reset_transient_host_state(&mut self) {
         crate::god_mode::clear_checkpoints_for_host(self.host_uid);
+        crate::views::combat_benchmark::clear_benchmark_cache_for_host(self.host_uid);
         self.last_fight = None;
         self.practice_fights.clear();
         self.next_fight_seq = 1;
@@ -283,6 +285,7 @@ impl SimHost {
 
     /// Attaches loaded static [`GameData`] definitions and precomputes Dao/Mastery/Way/Event engines.
     pub fn attach_game_data(&mut self, mut data: Arc<GameData>) {
+        crate::views::combat_benchmark::clear_benchmark_cache_for_host(self.host_uid);
         if !data.dao_do_map.nodes.is_empty() {
             if let Ok(graph) = DaoDoGraph::from_map(&data.dao_do_map) {
                 let mi = MasteryIndex::build(&graph, &data.dao_do_masteries);

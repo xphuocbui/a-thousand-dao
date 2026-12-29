@@ -225,9 +225,36 @@ export function EconomyTrendsTab({
   const maxPool = Math.max(1, ...spreads.map((s) => s.pool_balance_lt));
   const svgH = Math.max(48, spreads.length * 18 + 14);
   const chartLedger = buildEconomyChartLedgerInput(data, legends);
+  const annualPointCount = data.annual_series?.years.length ?? 0;
+  const hasLiveMultiYear = annualPointCount >= 2;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }} data-testid="economy-trends-tab">
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, flexWrap: "wrap" }}>
+        <span
+          style={{
+            ...PILL_BADGE_STYLE,
+            color: hasLiveMultiYear ? "var(--ttd-jade)" : "var(--ttd-ink-muted)",
+            borderColor: hasLiveMultiYear ? "var(--ttd-jade)" : "var(--ttd-sepia-line)",
+          }}
+          data-testid="economy-history-mode-badge"
+          data-mode={hasLiveMultiYear ? "live_multi_year" : "snapshot"}
+        >
+          {hasLiveMultiYear
+            ? uiText(
+                lang,
+                `Live History · ${annualPointCount} annual samples`,
+                `Lịch Sử Thực · ${annualPointCount} mốc năm`,
+                `实时历史 · ${annualPointCount} 个年度样本`,
+              )
+            : uiText(
+                lang,
+                "Snapshot Projection · 1 year",
+                "Ảnh Chụp Hiện Hành · 1 năm",
+                "当前快照 · 单年投影",
+              )}
+        </span>
+      </div>
       <HistoricalChartCanvas
         title={uiText(lang, "Continental Economy & Historical Trends", "Xu Hướng Kinh Tế & Lịch Sử Đại Lục", "天下经济与历史走势")}
         mode="economy_wars"

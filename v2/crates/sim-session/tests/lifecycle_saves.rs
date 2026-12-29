@@ -579,6 +579,8 @@ fn all_18_wave4_view_builders_return_live_data() -> Result<(), Box<dyn std::erro
                 person_ids: None,
                 offset: 0,
                 limit: 25,
+                in_active_drama: None,
+                trait_filter: None,
             }
         )?,
         Reply::CharacterFinder(v) if v.total > 5_000 && v.rows.len() == 25
@@ -591,7 +593,25 @@ fn all_18_wave4_view_builders_return_live_data() -> Result<(), Box<dyn std::erro
     );
     assert!(matches!(
         post_view(&mut host, ViewReq::GodModeState)?,
-        Reply::GodModeState(v) if v.supported_ops.len() == 25 && v.story_seeds.len() == 10
+        Reply::GodModeState(v) if v.supported_ops.len() == 27 && v.story_seeds.len() == 10
+    ));
+    // A#9: SaveSnapshot strips `__divine_*` keys from TTD2 while keeping live checkpoints intact.
+    assert!(matches!(post_cmd(&mut host, Command::EnableSandboxMode)?, Reply::ActionAck { .. }));
+    assert!(matches!(
+        post_cmd(&mut host, Command::SaveDivineCheckpoint { label: Some("Hygiene".to_owned()) })?,
+        Reply::ActionAck { .. }
+    ));
+    let snap_b64 = match post_cmd(&mut host, Command::SaveSnapshot)? {
+        Reply::SaveSnapshot { ttd2_base64, .. } => ttd2_base64,
+        other => panic!("expected SaveSnapshot, got {other:?}"),
+    };
+    let archive = sim_session::decode_base64(&snap_b64)?;
+    let (_meta, decoded) = sim_session::decode_world_ttd2(&archive)?;
+    assert!(!decoded.session.heir_baselines.contains_key("__divine_checkpoint_id"));
+    assert!(!decoded.session.heir_baselines.contains_key("__divine_last_op_summary"));
+    assert!(matches!(
+        post_view(&mut host, ViewReq::GodModeState)?,
+        Reply::GodModeState(v) if v.has_divine_checkpoint
     ));
     Ok(())
 }

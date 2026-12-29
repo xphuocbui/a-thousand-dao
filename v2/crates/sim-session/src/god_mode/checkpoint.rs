@@ -1,22 +1,39 @@
-//! Transactional Divine Checkpoint staging, rollback, and monotonic state revision tracking.
+//! Transactional Divine Checkpoint staging, multi-slot ring (1..=3), cooldown, rollback, and
+//! monotonic state revision tracking.
 //!
 //! Enforces Mutation Bug #11 (`7923300e9`) and `RC14-5B-03`: every mutating divine operation or
 //! story seed stages a deep pre-intervention snapshot (`WorldDb`, `MoneyLedger`, `SessionState`,
 //! and host runtime state), restores verbatim on `Err` without overwriting the prior valid Divine
-//! Checkpoint, and commits only on `Ok`. On rollback or error restore, [`reset_and_hydrate_ticker_rt`]
-//! calls `WorldTickerRuntime::hydrate_after_load` (`RC14-5B-16`, `IC-W14-M1-03`).
+//! Checkpoint ring, and commits into up to 3 rotating 1-based slots on `Ok` honoring the 4-season
+//! auto-capture cooldown (bypassed by manual saves and destructive decrees). On rollback or error
+//! restore, [`reset_and_hydrate_ticker_rt`] calls `WorldTickerRuntime::hydrate_after_load`.
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
 
 use serde_json::Value;
-use sim_api::{FightPlaybackView, Reply, U64Str, WireError};
+use sim_api::{DivineCheckpointMetaDto, FightPlaybackView, Reply, U64Str, WireError};
 use sim_core::{GodotPcg32, OrdMap};
 use sim_state::{SessionState, WorldDb};
 
 use crate::SimHost;
 use crate::ticker::WorldTickerRuntime;
+
+/// Maximum number of rotating server-side divine checkpoint slots (`observer_mode.json`).
+pub const MAX_DIVINE_CHECKPOINT_SLOTS: usize = 3;
+/// Minimum interval in seasons between automatic non-destructive divine checkpoints.
+pub const DIVINE_CHECKPOINT_MIN_INTERVAL_SEASONS: i32 = 4;
+/// Destructive decree reason slugs that bypass the auto-capture season cooldown.
+const DESTRUCTIVE_DECREE_REASONS: &[&str] = &[
+    "shatter_sect",
+    "force_era_shift",
+    "shatter_the_hegemon",
+    "age_of_cataclysm",
+    "spark_great_war",
+    "spark_coalition",
+    "heavenly_tribulation_storm",
+];
 
 /// Session baseline key storing the active in-memory divine checkpoint handle ID.
 pub(super) const CHECKPOINT_TOKEN_KEY: &str = "__divine_checkpoint_id";
@@ -26,8 +43,14 @@ pub(super) const LAST_OP_SUMMARY_KEY: &str = "__divine_last_op_summary";
 /// Deep pre-intervention snapshot enabling exact Mutation Bug #11 rollback.
 #[derive(Debug, Clone)]
 pub struct DivineCheckpoint {
+    slot: u8,
+    token: u64,
     year: i32,
     season: u32,
+    abs_season: i32,
+    decree_label: String,
+    reason: String,
+    living_count: u32,
     seed: u64,
     rng_state: u64,
     rng_inc: u64,
@@ -43,7 +66,6 @@ pub struct DivineCheckpoint {
     session: SessionState,
     db: WorldDb,
     sim_hash: u64,
-    decree_label: String,
 }
 
 static NEXT_HOST_UID: AtomicU64 = AtomicU64::new(1);
@@ -54,19 +76,65 @@ pub(crate) fn alloc_host_uid() -> u64 {
     NEXT_HOST_UID.fetch_add(1, Ordering::Relaxed)
 }
 
-fn checkpoint_store() -> &'static Mutex<BTreeMap<(u64, u64), DivineCheckpoint>> {
-    static STORE: OnceLock<Mutex<BTreeMap<(u64, u64), DivineCheckpoint>>> = OnceLock::new();
+fn checkpoint_store() -> &'static Mutex<BTreeMap<u64, Vec<DivineCheckpoint>>> {
+    static STORE: OnceLock<Mutex<BTreeMap<u64, Vec<DivineCheckpoint>>>> = OnceLock::new();
     STORE.get_or_init(|| Mutex::new(BTreeMap::new()))
+}
+
+fn host_abs_season(host: &SimHost) -> i32 {
+    host.year
+        .saturating_mul(4)
+        .saturating_add(i32::try_from(host.season).unwrap_or(0))
+}
+
+fn to_meta_dto(cp: &DivineCheckpoint) -> DivineCheckpointMetaDto {
+    DivineCheckpointMetaDto {
+        slot: cp.slot,
+        checkpoint_id: cp.token.to_string(),
+        year: cp.year,
+        season: cp.season,
+        abs_season: cp.abs_season,
+        decree_label: cp.decree_label.clone(),
+        reason: cp.reason.clone(),
+        living_count: cp.living_count,
+        state_hash: U64Str::from_u64(cp.sim_hash),
+    }
 }
 
 /// Strips any persisted Divine Checkpoint metadata when loading a save (`S12-P0-01`, `RC5B-P0-01`).
 pub(crate) fn strip_checkpoint_token(session: &mut SessionState) {
-    session
-        .heir_baselines
-        .shift_remove(&CHECKPOINT_TOKEN_KEY.to_owned());
-    session
-        .heir_baselines
-        .shift_remove(&LAST_OP_SUMMARY_KEY.to_owned());
+    let _ = take_divine_checkpoint_keys(session);
+}
+
+/// Temporarily removes `__divine_*` keys before `TTD2` serialization (`A#9`).
+pub(crate) fn take_divine_checkpoint_keys(
+    session: &mut SessionState,
+) -> (Option<Value>, Option<Value>) {
+    (
+        session
+            .heir_baselines
+            .shift_remove(&CHECKPOINT_TOKEN_KEY.to_owned()),
+        session
+            .heir_baselines
+            .shift_remove(&LAST_OP_SUMMARY_KEY.to_owned()),
+    )
+}
+
+/// Restores previously stripped `__divine_*` keys after `TTD2` serialization (`A#9`).
+pub(crate) fn restore_divine_checkpoint_keys(
+    session: &mut SessionState,
+    keys: (Option<Value>, Option<Value>),
+) {
+    if let Some(tok) = keys.0 {
+        session
+            .heir_baselines
+            .insert(CHECKPOINT_TOKEN_KEY.to_owned(), tok);
+    }
+    if let Some(sum) = keys.1 {
+        session
+            .heir_baselines
+            .insert(LAST_OP_SUMMARY_KEY.to_owned(), sum);
+    }
 }
 
 pub(super) fn read_checkpoint_token(session: &SessionState) -> Option<u64> {
@@ -74,6 +142,21 @@ pub(super) fn read_checkpoint_token(session: &SessionState) -> Option<u64> {
         .heir_baselines
         .get(&CHECKPOINT_TOKEN_KEY.to_owned())
         .and_then(Value::as_u64)
+}
+
+fn sync_checkpoint_token(session: &mut SessionState, latest_token: Option<u64>) {
+    match latest_token {
+        Some(tok) => {
+            session
+                .heir_baselines
+                .insert(CHECKPOINT_TOKEN_KEY.to_owned(), Value::from(tok));
+        }
+        None => {
+            session
+                .heir_baselines
+                .shift_remove(&CHECKPOINT_TOKEN_KEY.to_owned());
+        }
+    }
 }
 
 /// Returns `true` when `(host_uid, token)` references a live in-memory divine checkpoint.
@@ -84,25 +167,70 @@ pub fn has_divine_checkpoint(host_uid: u64, session: &SessionState) -> bool {
     };
     checkpoint_store()
         .lock()
-        .map(|g| g.contains_key(&(host_uid, token)))
+        .map(|g| {
+            g.get(&host_uid)
+                .is_some_and(|ring| ring.iter().any(|cp| cp.token == token))
+        })
         .unwrap_or(false)
 }
 
-/// Returns `(year, decree_label)` for the active in-memory divine checkpoint (`IC-W16-M3-INT-03`).
+/// Lists stored divine checkpoint metadata for `(host_uid, session)` sorted newest-first (cap 3).
 #[must_use]
-pub(crate) fn checkpoint_meta(host_uid: u64, session: &SessionState) -> Option<(i32, String)> {
-    let token = read_checkpoint_token(session)?;
-    checkpoint_store()
-        .lock()
-        .ok()?
-        .get(&(host_uid, token))
-        .map(|snap| (snap.year, snap.decree_label.clone()))
+pub(crate) fn list_divine_checkpoints_for(
+    host_uid: u64,
+    session: &SessionState,
+) -> Vec<DivineCheckpointMetaDto> {
+    if read_checkpoint_token(session).is_none() {
+        return Vec::new();
+    }
+    let Ok(store) = checkpoint_store().lock() else {
+        return Vec::new();
+    };
+    store.get(&host_uid).map_or_else(Vec::new, |ring| {
+        ring.iter()
+            .rev()
+            .take(MAX_DIVINE_CHECKPOINT_SLOTS)
+            .map(to_meta_dto)
+            .collect()
+    })
+}
+
+/// Lists all stored divine checkpoints for `host` sorted newest-first, capped at 3 slots.
+#[must_use]
+pub fn list_divine_checkpoints(host: &SimHost) -> Vec<DivineCheckpointMetaDto> {
+    list_divine_checkpoints_for(host.host_uid, &host.session)
+}
+
+/// Remaining seasons (`0..=4`) before the next non-destructive auto-checkpoint for `host_uid`.
+#[must_use]
+pub(crate) fn checkpoint_cooldown_remaining_for(
+    host_uid: u64,
+    session: &SessionState,
+    cur_abs_season: i32,
+) -> u32 {
+    if read_checkpoint_token(session).is_none() {
+        return 0;
+    }
+    let Ok(store) = checkpoint_store().lock() else {
+        return 0;
+    };
+    let Some(latest) = store.get(&host_uid).and_then(|ring| ring.last()) else {
+        return 0;
+    };
+    let elapsed = cur_abs_season.saturating_sub(latest.abs_season).max(0);
+    (DIVINE_CHECKPOINT_MIN_INTERVAL_SEASONS - elapsed).max(0) as u32
+}
+
+/// Remaining seasons (`0..=4`) before the next non-destructive auto-checkpoint on `host`.
+#[must_use]
+pub fn checkpoint_cooldown_remaining(host: &SimHost) -> u32 {
+    checkpoint_cooldown_remaining_for(host.host_uid, &host.session, host_abs_season(host))
 }
 
 /// Evicts all in-memory divine checkpoints belonging to `host_uid` (call on NewGame/load/drop).
 pub(crate) fn clear_checkpoints_for_host(host_uid: u64) {
     if let Ok(mut store) = checkpoint_store().lock() {
-        store.retain(|&(h, _), _| h != host_uid);
+        store.remove(&host_uid);
     }
 }
 
@@ -119,7 +247,11 @@ pub fn last_op_summary(session: &SessionState) -> Option<String> {
 
 /// Captures a staged pre-intervention [`DivineCheckpoint`] WITHOUT mutating `checkpoint_store()`,
 /// `host.session.heir_baselines`, or `host.cached_sim_hash` (`RC14-5B-03`).
-pub(super) fn stage_divine_checkpoint(host: &mut SimHost, decree_label: &str) -> DivineCheckpoint {
+pub(super) fn stage_divine_checkpoint(
+    host: &mut SimHost,
+    decree_label: &str,
+    reason: &str,
+) -> DivineCheckpoint {
     let mut clean_session = host.session.clone();
     strip_checkpoint_token(&mut clean_session);
     let prev_hash = host.cached_sim_hash;
@@ -130,8 +262,14 @@ pub(super) fn stage_divine_checkpoint(host: &mut SimHost, decree_label: &str) ->
     host.cached_sim_hash = prev_hash;
 
     DivineCheckpoint {
+        slot: 0,
+        token: 0,
         year: host.year,
         season: host.season,
+        abs_season: host_abs_season(host),
+        decree_label: decree_label.to_owned(),
+        reason: reason.to_owned(),
+        living_count: u32::try_from(host.db.living().len()).unwrap_or(u32::MAX),
         seed: host.seed,
         rng_state: host.rng.state(),
         rng_inc: host.rng.inc(),
@@ -147,23 +285,50 @@ pub(super) fn stage_divine_checkpoint(host: &mut SimHost, decree_label: &str) ->
         session: clean_session,
         db: host.db.clone(),
         sim_hash: clean_sim_hash,
-        decree_label: decree_label.to_owned(),
     }
 }
 
-/// Commits a staged checkpoint ONLY after an intervention succeeds, replacing any prior token.
-pub(super) fn commit_divine_checkpoint(host: &mut SimHost, snap: DivineCheckpoint) {
-    let prev_token = read_checkpoint_token(&host.session);
-    let token = NEXT_CHECKPOINT_ID.fetch_add(1, Ordering::Relaxed);
-    if let Ok(mut store) = checkpoint_store().lock() {
-        if let Some(old) = prev_token {
-            store.remove(&(host.host_uid, old));
+/// Commits a staged checkpoint into the next rotating 1..=3 slot when empty, `force == true`,
+/// destructive decree, or `>= 4` seasons elapsed since the newest slot. Returns assigned slot.
+pub(super) fn commit_divine_checkpoint(
+    host: &mut SimHost,
+    mut snap: DivineCheckpoint,
+    force: bool,
+) -> Option<u8> {
+    let is_destructive = DESTRUCTIVE_DECREE_REASONS.contains(&snap.reason.as_str());
+    let assigned = if let Ok(mut store) = checkpoint_store().lock() {
+        let ring = store.entry(host.host_uid).or_default();
+        let should_commit = ring.is_empty()
+            || force
+            || is_destructive
+            || ring.last().is_some_and(|latest| {
+                snap.abs_season.saturating_sub(latest.abs_season)
+                    >= DIVINE_CHECKPOINT_MIN_INTERVAL_SEASONS
+            });
+        if !should_commit {
+            return None;
         }
-        store.insert((host.host_uid, token), snap);
+        let next_slot = ring
+            .last()
+            .map_or(1_u8, |latest| (latest.slot % (MAX_DIVINE_CHECKPOINT_SLOTS as u8)) + 1);
+        let token = NEXT_CHECKPOINT_ID.fetch_add(1, Ordering::Relaxed);
+        snap.slot = next_slot;
+        snap.token = token;
+        ring.retain(|cp| cp.slot != next_slot);
+        ring.push(snap);
+        while ring.len() > MAX_DIVINE_CHECKPOINT_SLOTS {
+            ring.remove(0);
+        }
+        Some((next_slot, token))
+    } else {
+        None
+    };
+    if let Some((slot, token)) = assigned {
+        sync_checkpoint_token(&mut host.session, Some(token));
+        Some(slot)
+    } else {
+        None
     }
-    host.session
-        .heir_baselines
-        .insert(CHECKPOINT_TOKEN_KEY.to_owned(), Value::from(token));
 }
 
 /// Restores `host` verbatim from a staged checkpoint on `Err`, preserving any prior valid
@@ -190,11 +355,7 @@ pub(super) fn restore_staged_checkpoint(
     host.practice_fights = snap.practice_fights;
     host.next_fight_seq = snap.next_fight_seq;
     host.session = snap.session;
-    if let Some(tok) = prev_token {
-        host.session
-            .heir_baselines
-            .insert(CHECKPOINT_TOKEN_KEY.to_owned(), Value::from(tok));
-    }
+    sync_checkpoint_token(&mut host.session, prev_token);
     if let Some(sum) = prev_summary {
         host.session
             .heir_baselines
@@ -231,18 +392,61 @@ pub(super) fn bump_state_revision(host: &mut SimHost) {
     crate::ticker::helpers_state::bump_state_revision(&mut host.db);
 }
 
-/// Captures a deep pre-intervention [`DivineCheckpoint`] for `host` (replacing any older token
-/// owned by this session so memory stays bounded to one checkpoint per host).
+/// Captures a deep pre-intervention [`DivineCheckpoint`] into the next rotating slot (`force = true`).
 pub fn capture_divine_checkpoint(host: &mut SimHost, decree_label: &str) {
-    let snap = stage_divine_checkpoint(host, decree_label);
-    commit_divine_checkpoint(host, snap);
+    let snap = stage_divine_checkpoint(host, decree_label, "manual");
+    let _ = commit_divine_checkpoint(host, snap, true);
 }
 
-/// Restores the last divine checkpoint snapshot, rebuilds indices, clears every cached
+fn check_sandbox_gate(host: &SimHost) -> Option<Reply> {
+    if crate::god_mode::is_sandbox_authorized(&host.session, &host.db) {
+        None
+    } else {
+        Some(Reply::Error {
+            error: WireError {
+                code: "needs_sandbox_consent".to_owned(),
+                message: "Enable Sandbox mode before using divine checkpoints.".to_owned(),
+            },
+        })
+    }
+}
+
+/// Manually saves a divine checkpoint into the next rotating 1..=3 slot without touching RNG or `sim_hash`.
+pub fn handle_save_divine_checkpoint(host: &mut SimHost, label: Option<String>) -> Reply {
+    if let Some(denied) = check_sandbox_gate(host) {
+        return denied;
+    }
+    let clean_label = label
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or("Manual Checkpoint")
+        .to_owned();
+    let snap = stage_divine_checkpoint(host, &clean_label, "manual");
+    match commit_divine_checkpoint(host, snap, true) {
+        Some(slot) => Reply::ActionAck {
+            action: "save_divine_checkpoint".to_owned(),
+            message: format!("Saved divine checkpoint slot {slot}: '{clean_label}'"),
+            state_hash: U64Str::from_u64(host.sim_hash()),
+            audio_cues: Vec::new(),
+        },
+        None => Reply::Error {
+            error: WireError {
+                code: "checkpoint_lock_error".to_owned(),
+                message: "Checkpoint store lock poisoned.".to_owned(),
+            },
+        },
+    }
+}
+
+/// Restores the newest divine checkpoint snapshot, rebuilds indices, clears every cached
 /// index/rating/replay/pending slot, and verifies `WorldDb::audit()` + Formula H.
 pub fn handle_rollback_divine_checkpoint(host: &mut SimHost) -> Reply {
-    match restore_latest_checkpoint(host) {
-        Ok((label, restored_hash)) => Reply::ActionAck {
+    if let Some(denied) = check_sandbox_gate(host) {
+        return denied;
+    }
+    match restore_checkpoint_by_slot(host, None) {
+        Ok((_, label, restored_hash)) => Reply::ActionAck {
             action: "rollback_divine_checkpoint".to_owned(),
             message: format!("Rolled back divine checkpoint '{label}'"),
             state_hash: U64Str::from_u64(restored_hash),
@@ -257,27 +461,127 @@ pub fn handle_rollback_divine_checkpoint(host: &mut SimHost) -> Reply {
     }
 }
 
-/// Internal rollback helper returning `(decree_label, restored_sim_hash)`.
-/// Peeks and validates integrity on the restored snapshot BEFORE evicting the checkpoint token (`RC05-P2-14`).
-fn restore_latest_checkpoint(host: &mut SimHost) -> Result<(String, u64), (&'static str, String)> {
-    let Some(token) = read_checkpoint_token(&host.session) else {
-        return Err(("no_checkpoint", "No divine checkpoint stored.".to_owned()));
+/// Restores a specific divine checkpoint `slot` (`1..=3`) using full audit, Formula H, and hash verification.
+pub fn handle_rollback_divine_checkpoint_slot(host: &mut SimHost, slot: u8) -> Reply {
+    if let Some(denied) = check_sandbox_gate(host) {
+        return denied;
+    }
+    match restore_checkpoint_by_slot(host, Some(slot)) {
+        Ok((restored_slot, label, restored_hash)) => Reply::ActionAck {
+            action: "rollback_divine_checkpoint_slot".to_owned(),
+            message: format!("Rolled back divine checkpoint slot {restored_slot} ('{label}')"),
+            state_hash: U64Str::from_u64(restored_hash),
+            audio_cues: Vec::new(),
+        },
+        Err((code, msg)) => Reply::Error {
+            error: WireError {
+                code: code.to_owned(),
+                message: msg,
+            },
+        },
+    }
+}
+
+/// Deletes a specific divine checkpoint `slot` (`1..=3`) and updates the latest active slot pointer.
+pub fn handle_delete_divine_checkpoint_slot(host: &mut SimHost, slot: u8) -> Reply {
+    if let Some(denied) = check_sandbox_gate(host) {
+        return denied;
+    }
+    if !(1..=MAX_DIVINE_CHECKPOINT_SLOTS as u8).contains(&slot) {
+        return Reply::Error {
+            error: WireError {
+                code: "invalid_checkpoint_slot".to_owned(),
+                message: format!(
+                    "Checkpoint slot {slot} must be in 1..={MAX_DIVINE_CHECKPOINT_SLOTS}."
+                ),
+            },
+        };
+    }
+    let removed = if let Ok(mut store) = checkpoint_store().lock() {
+        let Some(ring) = store.get_mut(&host.host_uid) else {
+            return Reply::Error {
+                error: WireError {
+                    code: "no_checkpoint".to_owned(),
+                    message: format!("No divine checkpoint stored in slot {slot}."),
+                },
+            };
+        };
+        let Some(pos) = ring.iter().rposition(|cp| cp.slot == slot) else {
+            return Reply::Error {
+                error: WireError {
+                    code: "no_checkpoint".to_owned(),
+                    message: format!("No divine checkpoint stored in slot {slot}."),
+                },
+            };
+        };
+        let label = ring.remove(pos).decree_label;
+        let next_token = ring.last().map(|cp| cp.token);
+        if ring.is_empty() {
+            store.remove(&host.host_uid);
+        }
+        Ok((label, next_token))
+    } else {
+        Err("Checkpoint store lock poisoned.")
     };
-    let snap = checkpoint_store()
-        .lock()
-        .map_err(|_| {
+    match removed {
+        Ok((label, next_token)) => {
+            sync_checkpoint_token(&mut host.session, next_token);
+            Reply::ActionAck {
+                action: "delete_divine_checkpoint_slot".to_owned(),
+                message: format!("Deleted divine checkpoint slot {slot} ('{label}')"),
+                state_hash: U64Str::from_u64(host.sim_hash()),
+                audio_cues: Vec::new(),
+            }
+        }
+        Err(msg) => Reply::Error {
+            error: WireError {
+                code: "checkpoint_lock_error".to_owned(),
+                message: msg.to_owned(),
+            },
+        },
+    }
+}
+
+/// Shared rollback helper returning `(slot, decree_label, restored_sim_hash)`.
+/// Validates integrity (`WorldDb::audit()`, Formula H, and exact `sim_hash`) BEFORE evicting the slot.
+fn restore_checkpoint_by_slot(
+    host: &mut SimHost,
+    requested_slot: Option<u8>,
+) -> Result<(u8, String, u64), (&'static str, String)> {
+    if let Some(s) = requested_slot
+        && !(1..=MAX_DIVINE_CHECKPOINT_SLOTS as u8).contains(&s)
+    {
+        return Err((
+            "invalid_checkpoint_slot",
+            format!("Checkpoint slot {s} must be in 1..={MAX_DIVINE_CHECKPOINT_SLOTS}."),
+        ));
+    }
+    if read_checkpoint_token(&host.session).is_none() {
+        return Err(("no_checkpoint", "No divine checkpoint stored.".to_owned()));
+    }
+    let snap = {
+        let store = checkpoint_store().lock().map_err(|_| {
             (
                 "checkpoint_lock_error",
                 "Checkpoint store lock poisoned.".to_owned(),
             )
-        })?
-        .get(&(host.host_uid, token))
-        .cloned();
+        })?;
+        let ring = store.get(&host.host_uid);
+        match (ring, requested_slot) {
+            (Some(r), Some(s)) => r.iter().rfind(|cp| cp.slot == s).cloned(),
+            (Some(r), None) => r.last().cloned(),
+            (None, _) => None,
+        }
+    };
     let Some(snap) = snap else {
-        host.session
-            .heir_baselines
-            .shift_remove(&CHECKPOINT_TOKEN_KEY.to_owned());
-        return Err(("no_checkpoint", "No divine checkpoint stored.".to_owned()));
+        if requested_slot.is_none() {
+            sync_checkpoint_token(&mut host.session, None);
+        }
+        let msg = match requested_slot {
+            Some(s) => format!("No divine checkpoint stored in slot {s}."),
+            None => "No divine checkpoint stored.".to_owned(),
+        };
+        return Err(("no_checkpoint", msg));
     };
 
     let mut restored_db = snap.db.clone();
@@ -298,6 +602,7 @@ fn restore_latest_checkpoint(host: &mut SimHost) -> Result<(String, u64), (&'sta
 
     // Atomic candidate swap: verify post-restore hash BEFORE committing mutations (`RC5B-P0-01`).
     let was_cheated = host.session.cheated;
+    let was_sandbox_latched = crate::god_mode::is_sandbox_authorized(&host.session, &host.db);
     let prev_rev = crate::ticker::helpers_state::read_state_revision(&host.db);
     let restored_rev = crate::ticker::helpers_state::read_state_revision(&restored_db);
     let prev_year = std::mem::replace(&mut host.year, snap.year);
@@ -346,9 +651,14 @@ fn restore_latest_checkpoint(host: &mut SimHost) -> Result<(String, u64), (&'sta
         ));
     }
 
-    // Never un-taint `cheated` on rollback.
-    if was_cheated && !host.session.cheated {
+    // Never un-taint `cheated` or `sandbox_latched` on rollback (`A#3`).
+    if (was_cheated || was_sandbox_latched)
+        && (!host.session.cheated || host.session.playthrough_mode != "sandbox"
+            || !crate::lifecycle::is_sandbox_latched(&host.db))
+    {
         host.session.cheated = true;
+        host.session.playthrough_mode = "sandbox".to_owned();
+        crate::lifecycle::sync_observer_session_mode(&mut host.db, &host.session, host.observer_mode);
     }
     // RC15-5B-12: `state_revision` is monotonic across rollback (`max(prev, restored) + 1`).
     crate::ticker::helpers_state::write_state_revision(
@@ -356,11 +666,115 @@ fn restore_latest_checkpoint(host: &mut SimHost) -> Result<(String, u64), (&'sta
         prev_rev.max(restored_rev).saturating_add(1),
     );
     host.recompute_sim_hash();
-    // RC14-5B-16 (`IC-W14-M1-03`): preserve `TemplateLibrary`, re-share graphs, and hydrate
-    // `GameData` caches, `ActorClaims`, and pending Winter `RatingBatchState` immediately.
     reset_and_hydrate_ticker_rt(host);
-    if let Ok(mut store) = checkpoint_store().lock() {
-        store.remove(&(host.host_uid, token));
+    // A#10: purge cached combat benchmark entries so post-rollback queries recompute cleanly.
+    crate::views::combat_benchmark::clear_benchmark_cache_for_host(host.host_uid);
+    let next_latest_token = if let Ok(mut store) = checkpoint_store().lock() {
+        if let Some(ring) = store.get_mut(&host.host_uid) {
+            // A#1: remove `snap` and any future slots captured after `snap` in ring or timeline order.
+            if let Some(pos) = ring.iter().rposition(|cp| cp.token == snap.token) {
+                ring.truncate(pos);
+            }
+            ring.retain(|cp| cp.token != snap.token && cp.abs_season <= snap.abs_season);
+            let next_tok = ring.last().map(|cp| cp.token);
+            if ring.is_empty() {
+                store.remove(&host.host_uid);
+            }
+            next_tok
+        } else {
+            None
+        }
+    } else {
+        None
+    };
+    sync_checkpoint_token(&mut host.session, next_latest_token);
+    Ok((snap.slot, snap.decree_label, host.sim_hash()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn multi_slot_rotation_cooldown_manual_save_rollback_and_delete() {
+        let mut host = SimHost::new(42);
+        host.year = 1200;
+        host.season = 0;
+        host.session.year = 1200;
+        host.session.season = 0;
+        // A#3: unauthorized host is refused by all 4 divine checkpoint handlers.
+        for rep in [
+            handle_save_divine_checkpoint(&mut host, None),
+            handle_rollback_divine_checkpoint(&mut host),
+            handle_rollback_divine_checkpoint_slot(&mut host, 1),
+            handle_delete_divine_checkpoint_slot(&mut host, 1),
+        ] {
+            assert!(matches!(rep, Reply::Error { error } if error.code == "needs_sandbox_consent"));
+        }
+        host.session.playthrough_mode = "sandbox".to_owned();
+        host.recompute_sim_hash();
+
+        // 1. First auto-commit -> slot 1; cooldown = 4. Non-destructive within 4 seasons skipped.
+        let s1 = stage_divine_checkpoint(&mut host, "grant_stones", "grant_stones");
+        assert_eq!(commit_divine_checkpoint(&mut host, s1, false), Some(1));
+        assert_eq!(checkpoint_cooldown_remaining(&host), 4);
+        host.season = 2;
+        host.session.season = 2;
+        assert_eq!(checkpoint_cooldown_remaining(&host), 2);
+        let skip = stage_divine_checkpoint(&mut host, "grant_stones", "grant_stones");
+        assert_eq!(commit_divine_checkpoint(&mut host, skip, false), None);
+
+        // 2. Destructive decree bypasses cooldown -> slot 2; manual save -> slot 3 (sim_hash unchanged).
+        let dest = stage_divine_checkpoint(&mut host, "shatter_sect", "shatter_sect");
+        assert_eq!(commit_divine_checkpoint(&mut host, dest, false), Some(2));
+        let before_save = host.sim_hash();
+        let save_rep = handle_save_divine_checkpoint(&mut host, Some("Before War".to_owned()));
+        assert!(matches!(save_rep, Reply::ActionAck { ref action, .. } if action == "save_divine_checkpoint"));
+        assert_eq!(host.sim_hash(), before_save);
+        assert_eq!(list_divine_checkpoints(&host).iter().map(|c| c.slot).collect::<Vec<_>>(), vec![3, 2, 1]);
+
+        // 3. After 4+ seasons, wrap -> slot 1 (evicting oldest slot 1). Delete slot 3 -> [slot 1 (Y1202), slot 2 (Y1200)].
+        host.year = 1202;
+        host.season = 0;
+        host.session.year = 1202;
+        host.session.season = 0;
+        assert_eq!(checkpoint_cooldown_remaining(&host), 0);
+        let wrap = stage_divine_checkpoint(&mut host, "shift_land_qi", "shift_land_qi");
+        assert_eq!(commit_divine_checkpoint(&mut host, wrap, false), Some(1));
+        assert!(matches!(handle_delete_divine_checkpoint_slot(&mut host, 3), Reply::ActionAck { .. }));
+        assert!(matches!(handle_delete_divine_checkpoint_slot(&mut host, 3), Reply::Error { error } if error.code == "no_checkpoint"));
+
+        // 4. A#1 & A#3: Rolling back older slot 2 (Y1200 S2) evicts future slot 1 (Y1202 S0) and preserves sandbox latch.
+        host.session.cheated = true;
+        let rev_before = current_state_revision(&host);
+        assert!(matches!(handle_rollback_divine_checkpoint_slot(&mut host, 2), Reply::ActionAck { .. }));
+        assert!(host.session.cheated && host.session.playthrough_mode == "sandbox");
+        assert!(crate::ticker::helpers_state::is_sandbox_latched(&host.db));
+        assert!(current_state_revision(&host) > rev_before);
+        assert!(list_divine_checkpoints(&host).is_empty());
+        assert_eq!(checkpoint_cooldown_remaining(&host), 0);
+
+        // 5. A#1 middle-slot rollback keeps older slot 1 while evicting newer slot 3; A#4 all 7 destructive reasons bypass cooldown.
+        for &(yr, sn, rsn) in &[(1200, 0, "manual"), (1201, 0, "manual"), (1202, 0, "manual")] {
+            host.year = yr;
+            host.season = sn;
+            host.session.year = i64::from(yr);
+            host.session.season = i64::from(sn);
+            let st = stage_divine_checkpoint(&mut host, rsn, rsn);
+            assert!(commit_divine_checkpoint(&mut host, st, true).is_some());
+        }
+        assert!(matches!(handle_rollback_divine_checkpoint_slot(&mut host, 2), Reply::ActionAck { .. }));
+        assert_eq!(list_divine_checkpoints(&host).iter().map(|c| c.slot).collect::<Vec<_>>(), vec![1]);
+        assert_eq!(checkpoint_cooldown_remaining(&host), 0);
+        for reason in DESTRUCTIVE_DECREE_REASONS {
+            let st = stage_divine_checkpoint(&mut host, reason, reason);
+            assert!(commit_divine_checkpoint(&mut host, st, false).is_some(), "reason {reason} must bypass cooldown");
+        }
+        assert_eq!(DESTRUCTIVE_DECREE_REASONS.len(), 7);
+        // A#9: take/restore strips __divine_* keys without losing live checkpoints.
+        let taken = take_divine_checkpoint_keys(&mut host.session);
+        assert!(!has_divine_checkpoint(host.host_uid, &host.session));
+        restore_divine_checkpoint_keys(&mut host.session, taken);
+        assert!(has_divine_checkpoint(host.host_uid, &host.session));
     }
-    Ok((snap.decree_label, host.sim_hash()))
 }

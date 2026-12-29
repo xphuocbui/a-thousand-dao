@@ -577,6 +577,11 @@ pub(crate) fn seed_world_ledgers(
     meta_map.insert("ledger".to_owned(), Value::Object(world_ledger.clone()));
     db.world.w_meta = Some(meta_map);
 
+    let init_series = sim_story::agency::dynamic_ages::build_initial_annual_series(
+        db,
+        WORLD_START_YEAR,
+        "great_compact",
+    );
     let ledgers = db.world.w_world_ledgers.get_or_insert_with(OrdMap::new);
     ledgers.insert(
         "active_era_id".to_owned(),
@@ -588,10 +593,7 @@ pub(crate) fn seed_world_ledgers(
         Value::String(canon_preset.clone()),
     );
     ledgers.insert("annual_accum".to_owned(), json!({"year": WORLD_START_YEAR}));
-    ledgers.insert(
-        "annual_series".to_owned(),
-        json!({"years": [WORLD_START_YEAR], "resolution_years": [1], "deaths_viol": [0], "commons_min_cover": []}),
-    );
+    ledgers.insert("annual_series".to_owned(), init_series);
     if !ledgers.contains_key("ruins") {
         ledgers.insert("ruins".to_owned(), json!([]));
     }

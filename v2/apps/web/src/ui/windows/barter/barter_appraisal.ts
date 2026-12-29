@@ -6,7 +6,12 @@
  * Strictly zero raw `#hex` literals and zero DOM dependencies.
  */
 
-import type { BarterItemDto, ItemCardDto } from "@ttd/bridge-types";
+import type {
+  BarterAppraisalView,
+  BarterAppraisedItemDto,
+  BarterItemDto,
+  ItemCardDto,
+} from "@ttd/bridge-types";
 import { uiText, type UiLang } from "../../components/panel_styles.js";
 import { estimateBarterItemRarity } from "./barter_helpers.js";
 
@@ -56,7 +61,7 @@ export interface BarterTier1ItemDto {
   readonly outbound_message?: string | null;
 }
 
-/** Authoritative or evaluated Barter Appraisal snapshot (`barter_window.gd:2238-2295`). */
+/** Authoritative or evaluated Barter Appraisal snapshot (`BarterAppraisalView` / `barter_window.gd:2238-2295`). */
 export interface BarterAppraisalResult {
   readonly valid: boolean;
   readonly v_npc_received: number;
@@ -68,6 +73,59 @@ export interface BarterAppraisalResult {
   readonly post_cargo_capacity: number;
   readonly warnings: readonly BarterAppraisalWarning[];
   readonly message?: string;
+  readonly source?: "server" | "fallback";
+  readonly reason?: string;
+  readonly partner_id?: string;
+  readonly partner_name?: string;
+  readonly attitude?: number;
+  readonly band?: string;
+  readonly balance_delta?: number;
+  readonly cash_max?: number;
+  readonly npc_boot_max?: number;
+  readonly player_boot_max?: number;
+  readonly will_accept_no_boot?: boolean;
+  readonly player_items?: readonly BarterAppraisedItemDto[];
+  readonly npc_items?: readonly BarterAppraisedItemDto[];
+}
+
+function normalizeAppraisalWarnings(raw: readonly string[] | undefined): BarterAppraisalWarning[] {
+  if (!Array.isArray(raw)) return [];
+  const out: BarterAppraisalWarning[] = [];
+  for (const w of raw) {
+    if ((w === "natal_treasure" || w === "forbidden_leak") && !out.includes(w)) {
+      out.push(w);
+    }
+  }
+  return out;
+}
+
+/** Maps a live server `BarterAppraisalView` reply into `BarterAppraisalResult`. */
+export function mapServerBarterAppraisal(view: BarterAppraisalView): BarterAppraisalResult {
+  return {
+    valid: view.valid,
+    v_npc_received: Math.round(view.v_npc_received),
+    v_npc_ask_total: Math.round(view.v_npc_ask_total),
+    mirror_fights_run: Math.max(0, Math.trunc(view.mirror_fights_run)),
+    from_cache: Boolean(view.from_cache),
+    cargo_ok: view.cargo_ok,
+    post_cargo_weight: Math.max(0, Math.trunc(view.post_cargo_weight)),
+    post_cargo_capacity: Math.max(1, Math.trunc(view.post_cargo_capacity)),
+    warnings: normalizeAppraisalWarnings(view.warnings),
+    ...(view.message.length > 0 ? { message: view.message } : {}),
+    source: "server",
+    reason: view.reason,
+    partner_id: view.partner_id,
+    partner_name: view.partner_name,
+    attitude: view.attitude,
+    band: view.band,
+    balance_delta: view.balance_delta,
+    cash_max: view.cash_max,
+    npc_boot_max: view.npc_boot_max,
+    player_boot_max: view.player_boot_max,
+    will_accept_no_boot: view.will_accept_no_boot,
+    player_items: view.player_items,
+    npc_items: view.npc_items,
+  };
 }
 
 export interface BarterFairnessSnapshot {
@@ -80,6 +138,8 @@ export interface BarterFairnessSnapshot {
   readonly ratio: number;
   readonly cargoOk: boolean;
   readonly cargoOverWt: number;
+  readonly npcBootOverCap: boolean;
+  readonly npcBootMax: number | null;
 }
 
 /**
@@ -91,7 +151,7 @@ export function computeBarterProposalAppraisal(params: {
   readonly takeItems: readonly ExtendedBarterItemDto[];
   readonly carryWeight: number;
   readonly cargoCap: number;
-  readonly serverAppraisal?: Partial<BarterAppraisalResult> | null;
+  readonly serverAppraisal?: Partial<BarterAppraisalView & BarterAppraisalResult> | null;
 }): BarterAppraisalResult {
   const srv = params.serverAppraisal;
   const givenWt = params.giveItems.reduce(
@@ -125,7 +185,7 @@ export function computeBarterProposalAppraisal(params: {
           }, 0),
         );
 
-  const warnings: BarterAppraisalWarning[] = [...(srv?.warnings ?? [])];
+  const warnings: BarterAppraisalWarning[] = normalizeAppraisalWarnings(srv?.warnings);
   if (!warnings.includes("natal_treasure") && params.giveItems.some((it) => it.is_natal === true)) {
     warnings.push("natal_treasure");
   }
@@ -151,6 +211,7 @@ export function computeBarterProposalAppraisal(params: {
     post_cargo_weight: postWt,
     post_cargo_capacity: cap,
     warnings,
+    source: srv !== undefined && srv !== null ? "server" : "fallback",
     ...(srv?.message !== undefined ? { message: srv.message } : {}),
   };
 }
@@ -162,7 +223,7 @@ export function evaluateAppraisedBarterFairness(
   playerBootLt: number,
   npcBootLt: number,
 ): BarterFairnessSnapshot {
-  if (appraisal === null || !appraisal.valid || phase === "idle" || phase === "appraising") {
+  if (appraisal === null || !appraisal.valid || phase !== "fresh") {
     return {
       hasEval: false,
       hasFresh: false,
@@ -173,12 +234,20 @@ export function evaluateAppraisedBarterFairness(
       ratio: 0,
       cargoOk: true,
       cargoOverWt: 0,
+      npcBootOverCap: false,
+      npcBootMax: null,
     };
   }
+  const safeNpcBoot = Math.max(0, npcBootLt);
+  const npcBootMax =
+    typeof appraisal.npc_boot_max === "number" && Number.isFinite(appraisal.npc_boot_max)
+      ? Math.max(0, appraisal.npc_boot_max)
+      : null;
+  const npcBootOverCap = npcBootMax !== null && safeNpcBoot > npcBootMax + 1e-6;
   const offerTotal = Math.max(0, Math.round(appraisal.v_npc_received + Math.max(0, playerBootLt)));
-  const askTotal = Math.max(0, Math.round(appraisal.v_npc_ask_total + Math.max(0, npcBootLt)));
+  const askTotal = Math.max(0, Math.round(appraisal.v_npc_ask_total + safeNpcBoot));
   const shortBy = Math.max(0, askTotal - offerTotal);
-  const willAccept = offerTotal >= askTotal && (offerTotal > 0 || askTotal > 0);
+  const willAccept = !npcBootOverCap && offerTotal >= askTotal && (offerTotal > 0 || askTotal > 0);
   const ratio = askTotal <= 0 ? 1 : Math.max(0, Math.min(1, offerTotal / askTotal));
   const cargoOverWt = appraisal.cargo_ok
     ? 0
@@ -193,6 +262,8 @@ export function evaluateAppraisedBarterFairness(
     ratio,
     cargoOk: appraisal.cargo_ok,
     cargoOverWt,
+    npcBootOverCap,
+    npcBootMax,
   };
 }
 
@@ -234,6 +305,14 @@ export function resolveBarterCommitGuard(params: {
       `Cargo full after barter — free ${params.fairness.cargoOverWt} wt first.`,
       `Hành lý đầy sau khi đổi — hãy dọn trống ${params.fairness.cargoOverWt} wt trước.`,
       `交易后负重超限——请先腾出 ${params.fairness.cargoOverWt} 负重。`,
+    );
+  }
+  if (params.fairness.npcBootOverCap) {
+    return uiText(
+      lang,
+      `Requested Spirit-Stone top-up exceeds counterparty limit (${Math.floor(params.fairness.npcBootMax ?? 0)} LT).`,
+      `Linh thạch yêu cầu bù vượt giới hạn đối phương (${Math.floor(params.fairness.npcBootMax ?? 0)} LT).`,
+      `要求对方补差超出上限（${Math.floor(params.fairness.npcBootMax ?? 0)} 灵石）。`,
     );
   }
   if (!params.fairness.willAccept) {

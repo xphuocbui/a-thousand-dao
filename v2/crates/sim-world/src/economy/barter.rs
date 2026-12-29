@@ -2,6 +2,8 @@
 //!
 //! Mirrors `src/gameplay/economy/market_barter.gd`.
 
+use std::collections::BTreeMap;
+
 use serde_json::Value;
 use sim_core::{ItemId, PersonId, gmath};
 use sim_data::{ItemRecord, PersonRecord};
@@ -9,8 +11,9 @@ use sim_state::{Holder, MoneyCause, WorldDb};
 
 use super::economy_config;
 use super::market_eval::{
-    cargo_capacity, cargo_weight, compute_npc_wtp, is_item_unique, is_non_fungible,
-    item_weight_unit, npc_cash_max, npc_surplus_ask, split_single_unit, v_appraised,
+    NpcWtpOptions, cargo_capacity, cargo_weight, compute_npc_wtp_with_eval, is_item_unique,
+    is_non_fungible, item_weight_unit, npc_cash_max, npc_surplus_ask, split_single_unit,
+    v_appraised,
 };
 use super::outbound::{
     is_destroyed, is_forbidden_manual_here, outbound_block, protected_item_ids,
@@ -99,27 +102,68 @@ pub fn npc_barter_items(db: &WorldDb, npc_id: PersonId) -> Vec<BarterCatalogEntr
     out
 }
 
-fn current_abs_season(db: &WorldDb) -> i64 {
-    db.world.w_clock.as_ref().map_or(0, |c| {
-        let season = c.get("season").and_then(Value::as_i64);
-        let season_i = c.get("season_i").and_then(Value::as_i64);
-        let year = c.get("year").and_then(Value::as_i64);
-        match (season, season_i, year) {
-            (Some(s), _, _) if s >= 4 => s,
-            (Some(_), Some(si), Some(y)) if y > 0 => y * 4 + si.clamp(0, 3),
-            (Some(s), None, Some(y)) => y * 4 + s.clamp(0, 3),
-            (None, Some(si), Some(y)) => y * 4 + si.clamp(0, 3),
-            (Some(s), _, None) => s.max(0),
-            (None, Some(si), None) => si.max(0),
-            _ => 0,
-        }
-    })
+/// Resolves the canonical absolute season for barter appraisal and commit.
+///
+/// When `w_clock` has `year > 0`, prefers `year * 4 + season_i` (never returning a raw relative
+/// `0..=3` `season` field). When `w_clock` is absent, falls back to `host_abs_season.unwrap_or(0)`.
+#[must_use]
+pub fn current_abs_season(db: &WorldDb, host_abs_season: Option<i64>) -> i64 {
+    let fallback = host_abs_season.unwrap_or(0);
+    let Some(c) = db.world.w_clock.as_ref() else {
+        return fallback;
+    };
+    let year = c.get("year").and_then(Value::as_i64);
+    let season_i = c.get("season_i").and_then(Value::as_i64);
+    let season = c.get("season").and_then(Value::as_i64);
+    match (year, season_i, season) {
+        (Some(y), Some(si), _) if y > 0 => y * 4 + si.clamp(0, 3),
+        (Some(_), None, Some(s)) if s >= 4 => s,
+        (Some(y), None, Some(s)) if y > 0 => y * 4 + s.clamp(0, 3),
+        (Some(y), None, None) if y > 0 => y * 4,
+        (_, _, Some(s)) if s >= 4 => s,
+        (_, Some(si), _) => si.max(0),
+        (_, None, Some(s)) => s.max(0),
+        (Some(0), None, None) => 0,
+        _ => fallback,
+    }
 }
 
-/// Two-stage Formula F7 `MarketEval` value of `it` to `npc` via shared `compute_npc_wtp`
+/// Optional Stage-2A mirror-duel overrides and host clock fallback for barter appraisal/commit.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct BarterEvalOptions<'a> {
+    pub eval_overrides: Option<&'a BTreeMap<String, (f64, f64)>>,
+    pub host_abs_season: Option<i64>,
+}
+
+/// Bidirectional spirit-stone boot amounts for [`barter_commit_with_overrides`].
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct BarterBoot {
+    pub player_boot: i64,
+    pub npc_boot: i64,
+}
+
+/// Two-stage Formula F7 `MarketEval` value of `it` to `npc` via shared `compute_npc_wtp_with_eval`
 /// (`RC3A-P1-05`, `AC-MK-13a`, `market_eval.gd:1723-1840`).
-fn eval_item_for_npc(db: &WorldDb, npc: &PersonRecord, it: &ItemRecord, s_abs: i64) -> i64 {
-    compute_npc_wtp(db, npc, it, s_abs, false, false, None).v_npc
+fn eval_item_for_npc(
+    db: &WorldDb,
+    npc: &PersonRecord,
+    it: &ItemRecord,
+    s_abs: i64,
+    eval_override: Option<(f64, f64)>,
+) -> i64 {
+    compute_npc_wtp_with_eval(
+        db,
+        npc,
+        it,
+        NpcWtpOptions {
+            s_abs,
+            is_auction: false,
+            consignor_is_house: false,
+            v_app_override: None,
+            eval_override,
+        },
+    )
+    .v_npc
 }
 
 /// Pure read-only barter appraisal (never mutates `WorldDb` or `rng`).
@@ -130,6 +174,27 @@ pub fn appraise_barter(
     npc_id: PersonId,
     player_items: &[ItemId],
     npc_items: &[ItemId],
+) -> BarterAppraisal {
+    appraise_barter_with_overrides(
+        db,
+        player_id,
+        npc_id,
+        player_items,
+        npc_items,
+        BarterEvalOptions::default(),
+    )
+}
+
+/// Pure read-only barter appraisal accepting optional Stage-2A mirror-duel `(g_eval, fit_raw)`
+/// overrides and host clock fallback. Never mutates `WorldDb` or `rng`.
+#[must_use]
+pub fn appraise_barter_with_overrides(
+    db: &WorldDb,
+    player_id: PersonId,
+    npc_id: PersonId,
+    player_items: &[ItemId],
+    npc_items: &[ItemId],
+    opts: BarterEvalOptions<'_>,
 ) -> BarterAppraisal {
     let fail = |reason: &str| BarterAppraisal {
         ok: false,
@@ -173,7 +238,7 @@ pub fn appraise_barter(
         v_npc_ask = v_npc_ask.saturating_add(entry.v_ask);
     }
     let mut v_player_offered = 0i64;
-    let s_abs = current_abs_season(db);
+    let s_abs = current_abs_season(db, opts.host_abs_season);
     let place_id = player.location_id.as_deref().unwrap_or("");
     for &iid in player_items {
         let Some(it) = db.items.get(iid) else {
@@ -191,8 +256,10 @@ pub fn appraise_barter(
         if !is_non_fungible(it) {
             return fail("not_tier2");
         }
-        // Two-stage MarketEval (Stage 1 appraisal + Stage 2 NPC build/fit).
-        v_player_offered = v_player_offered.saturating_add(eval_item_for_npc(db, npc, it, s_abs));
+        // Two-stage MarketEval (Stage 1 appraisal + Stage 2 NPC build/fit or mirror-duel override).
+        let ov = opts.eval_overrides.and_then(|m| m.get(&it.id).copied());
+        v_player_offered =
+            v_player_offered.saturating_add(eval_item_for_npc(db, npc, it, s_abs, ov));
     }
     let v_npc_received = v_player_offered;
     let boot_frac = economy_config().appraisal.barter_boot_cap_frac;
@@ -209,7 +276,8 @@ pub fn appraise_barter(
 }
 
 /// Computes carry capacity after removing `outgoing` single units and adding `incoming` items.
-fn post_barter_capacity(
+#[must_use]
+pub fn post_barter_capacity(
     db: &WorldDb,
     player_id: PersonId,
     outgoing: &[ItemId],
@@ -260,6 +328,34 @@ pub fn barter_commit(
     player_boot: i64,
     npc_boot: i64,
 ) -> BarterOutcome {
+    barter_commit_with_overrides(
+        db,
+        player_id,
+        npc_id,
+        player_items,
+        npc_items,
+        BarterBoot {
+            player_boot,
+            npc_boot,
+        },
+        BarterEvalOptions::default(),
+    )
+}
+
+/// Atomically commits a Tier-2 barter between `player_id` and `npc_id` using optional Stage-2A
+/// mirror-duel `(g_eval, fit_raw)` overrides and host clock fallback so appraise and commit never
+/// disagree on acceptance.
+pub fn barter_commit_with_overrides(
+    db: &mut WorldDb,
+    player_id: PersonId,
+    npc_id: PersonId,
+    player_items: &[ItemId],
+    npc_items: &[ItemId],
+    boot: BarterBoot,
+    opts: BarterEvalOptions<'_>,
+) -> BarterOutcome {
+    let player_boot = boot.player_boot;
+    let npc_boot = boot.npc_boot;
     let fail = |reason: &str| BarterOutcome {
         ok: false,
         reason: reason.to_owned(),
@@ -271,7 +367,8 @@ pub fn barter_commit(
     if player_boot < 0 || npc_boot < 0 || (player_boot > 0 && npc_boot > 0) {
         return fail("invalid_boot");
     }
-    let appraisal = appraise_barter(db, player_id, npc_id, player_items, npc_items);
+    let appraisal =
+        appraise_barter_with_overrides(db, player_id, npc_id, player_items, npc_items, opts);
     if !appraisal.ok {
         return fail(&appraisal.reason);
     }
@@ -367,7 +464,7 @@ pub fn barter_commit(
     let player_key = player_id.to_string();
     let mut live_to_npc = Vec::with_capacity(to_npc.len());
     for &(single, was_split) in &to_npc {
-        arm_leak_if_sect_manual(db, single, &player_key, &npc_key);
+        arm_leak_if_sect_manual(db, single, &player_key, &npc_key, opts.host_abs_season);
         if !was_split {
             release_outbound_refs(db, player_id, single);
             super::outbound::refund_departed_item_tree(db, player_id, single);
@@ -405,51 +502,33 @@ fn has_duplicate(ids: &[ItemId]) -> bool {
     ids.iter().enumerate().any(|(i, id)| ids[..i].contains(id))
 }
 
-/// A sect manual traded outside its owner's territory leaves a trail back to the seller (F16).
-fn arm_leak_if_sect_manual(db: &mut WorldDb, item_id: ItemId, seller: &str, buyer: &str) {
-    let clock = |k: &str| {
-        db.world
-            .w_clock
-            .as_ref()
-            .and_then(|c| c.get(k))
-            .and_then(Value::as_i64)
-            .unwrap_or(0)
-    };
-    let (year, season) = (clock("year") as i32, clock("season_i").max(0) as u32);
+/// A sect manual traded outside its owner's territory to a non-member leaves a trail (F16).
+fn arm_leak_if_sect_manual(
+    db: &mut WorldDb,
+    item_id: ItemId,
+    seller: &str,
+    buyer: &str,
+    host_abs_season: Option<i64>,
+) {
+    let raw_abs = current_abs_season(db, host_abs_season);
+    let abs = if raw_abs < 4 { host_abs_season.filter(|&h| h >= 4).unwrap_or(raw_abs) } else { raw_abs }.max(0);
+    let (year, season) = ((abs / 4) as i32, (abs % 4) as u32);
+    let buyer_sect = buyer.parse::<PersonId>().ok().and_then(|p| db.people.get(p)).and_then(|p| p.sect_id.as_deref());
     let Some((owner, name, place)) = db.items.get(item_id).and_then(|it| {
+        if it.kind.as_deref() != Some("cong_phap") { return None; }
         let owner = it.extras.get("sect_owner_id")?.as_str()?.to_owned();
-        if owner.is_empty() {
-            return None;
-        }
-        let place = seller
-            .parse::<PersonId>()
-            .ok()
-            .and_then(|p| db.people.get(p))?
-            .location_id
-            .clone()?;
+        if owner.is_empty() || buyer_sect == Some(owner.as_str()) { return None; }
+        let place = seller.parse::<PersonId>().ok().and_then(|p| db.people.get(p))?.location_id.clone()?;
         // Match v1 `market_barter.gd:188,213`: leak fires iff outside owner's territory.
-        if is_forbidden_manual_here(db, it, &place) {
-            return None;
-        }
-        let name = it.name.clone().unwrap_or_else(|| it.id.clone());
-        Some((owner, name, place))
+        if is_forbidden_manual_here(db, it, &place) { return None; }
+        Some((owner, it.name.clone().unwrap_or_else(|| it.id.clone()), place))
     }) else {
         return;
     };
-    arm_manual_leak(
-        db,
-        &ManualLeakSpec {
-            sect_owner_id: &owner,
-            seller_id: seller,
-            buyer_id: buyer,
-            place_id: &place,
-            item_id: &item_id.to_string(),
-            item_name: &name,
-            year,
-            season,
-            channel: "barter",
-        },
-    );
+    arm_manual_leak(db, &ManualLeakSpec {
+        sect_owner_id: &owner, seller_id: seller, buyer_id: buyer, place_id: &place,
+        item_id: &item_id.to_string(), item_name: &name, year, season, channel: "barter",
+    });
 }
 
 fn mark_market_bought_if_manual(item: Option<&mut ItemRecord>) {
@@ -457,5 +536,222 @@ fn mark_market_bought_if_manual(item: Option<&mut ItemRecord>) {
         && it.kind.as_deref() == Some("cong_phap")
     {
         it.market_bought = Some(true);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::economy::market_eval::{NpcWtpOptions, compute_npc_wtp, compute_npc_wtp_with_eval};
+    use sim_core::IdKey;
+
+    fn make_barter_fixture() -> (WorldDb, PersonId, PersonId, ItemId, ItemId) {
+        let mut db = WorldDb::new();
+        let pid = PersonId::from_raw(1).expect("pid");
+        let nid = PersonId::from_raw(2).expect("nid");
+        let mut player = PersonRecord {
+            id: pid.to_string(),
+            name: "Player".to_owned(),
+            alive: true,
+            is_player: true,
+            location_id: Some("l1".to_owned()),
+            realm_index: 2,
+            ..PersonRecord::default()
+        };
+        player.equipped = Some(Value::Array(Vec::new()));
+        let npc = PersonRecord {
+            id: nid.to_string(),
+            name: "Elder".to_owned(),
+            alive: true,
+            is_player: false,
+            location_id: Some("l1".to_owned()),
+            realm_index: 2,
+            attitude: Some(serde_json::json!(40)),
+            ..PersonRecord::default()
+        };
+        db.upsert_person(pid, player);
+        db.upsert_person(nid, npc);
+        db.ledger.seed_balance(&Holder::Player, 1000.0);
+        db.ledger.seed_balance(&Holder::Npc(nid), 1000.0);
+
+        let p_iid = ItemId::from_raw(10).expect("p_iid");
+        let n_iid = ItemId::from_raw(11).expect("n_iid");
+        let p_item = ItemRecord {
+            id: p_iid.to_string(),
+            owner_id: Some(pid.to_string()),
+            kind: Some("artifact".to_owned()),
+            name: Some("Azure Sword".to_owned()),
+            tier: Some(2),
+            grade: Some(3),
+            value: Some(200.0),
+            qty: Some(1.0),
+            ..ItemRecord::default()
+        };
+        let n_item = ItemRecord {
+            id: n_iid.to_string(),
+            owner_id: Some(nid.to_string()),
+            kind: Some("artifact".to_owned()),
+            name: Some("Jade Bell".to_owned()),
+            tier: Some(2),
+            grade: Some(3),
+            value: Some(150.0),
+            qty: Some(1.0),
+            ..ItemRecord::default()
+        };
+        db.upsert_item(p_iid, p_item);
+        db.upsert_item(n_iid, n_item);
+        (db, pid, nid, p_iid, n_iid)
+    }
+
+    #[test]
+    fn compute_npc_wtp_with_eval_matches_default_and_honors_override() {
+        let (db, _pid, nid, p_iid, _n_iid) = make_barter_fixture();
+        let npc = db.people.get(nid).expect("npc");
+        let item = db.items.get(p_iid).expect("item");
+
+        let baseline = compute_npc_wtp(&db, npc, item, 0, false, false, None);
+        let same = compute_npc_wtp_with_eval(&db, npc, item, NpcWtpOptions::default());
+        assert_eq!(baseline, same);
+
+        let low = compute_npc_wtp_with_eval(
+            &db,
+            npc,
+            item,
+            NpcWtpOptions {
+                eval_override: Some((0.0, -1.0)),
+                ..NpcWtpOptions::default()
+            },
+        );
+        let high = compute_npc_wtp_with_eval(
+            &db,
+            npc,
+            item,
+            NpcWtpOptions {
+                eval_override: Some((0.85, 0.75)),
+                ..NpcWtpOptions::default()
+            },
+        );
+        assert!(!low.is_upgrade);
+        assert!(high.is_upgrade);
+        assert!(high.v_npc > low.v_npc);
+        assert!(high.wtp_mult <= economy_config().appraisal.barter_bid_cap + 1e-9);
+    }
+
+    #[test]
+    fn appraise_and_commit_with_overrides_never_disagree() {
+        let (mut db, pid, nid, p_iid, n_iid) = make_barter_fixture();
+        let mut overrides = BTreeMap::new();
+        overrides.insert(p_iid.to_string(), (0.90, 0.80));
+
+        let app_high = appraise_barter_with_overrides(
+            &db,
+            pid,
+            nid,
+            &[p_iid],
+            &[n_iid],
+            BarterEvalOptions {
+                eval_overrides: Some(&overrides),
+                host_abs_season: None,
+            },
+        );
+        assert!(app_high.ok);
+        assert!(app_high.v_player_offered >= app_high.v_npc_ask);
+
+        // With fodder-only override (0.0, -1.0), offered value drops below NPC ask.
+        overrides.insert(p_iid.to_string(), (0.0, -1.0));
+        let app_low = appraise_barter_with_overrides(
+            &db,
+            pid,
+            nid,
+            &[p_iid],
+            &[n_iid],
+            BarterEvalOptions {
+                eval_overrides: Some(&overrides),
+                host_abs_season: None,
+            },
+        );
+        assert!(app_low.ok);
+        assert!(app_low.v_player_offered < app_low.v_npc_ask);
+        let rej = barter_commit_with_overrides(
+            &mut db,
+            pid,
+            nid,
+            &[p_iid],
+            &[n_iid],
+            BarterBoot::default(),
+            BarterEvalOptions {
+                eval_overrides: Some(&overrides),
+                host_abs_season: None,
+            },
+        );
+        assert!(!rej.ok);
+        assert_eq!(rej.reason, "insufficient_offer");
+
+        // Switch back to upgrade override -> commit succeeds with zero boot!
+        overrides.insert(p_iid.to_string(), (0.90, 0.80));
+        let ok = barter_commit_with_overrides(
+            &mut db,
+            pid,
+            nid,
+            &[p_iid],
+            &[n_iid],
+            BarterBoot::default(),
+            BarterEvalOptions {
+                eval_overrides: Some(&overrides),
+                host_abs_season: None,
+            },
+        );
+        assert!(ok.ok, "commit failed: {}", ok.reason);
+        assert_eq!(ok.transferred_to_npc, vec![p_iid]);
+        assert_eq!(ok.transferred_to_player, vec![n_iid]);
+    }
+
+    #[test]
+    fn current_abs_season_unifies_year_season_i_and_host_fallback() {
+        let mut db = WorldDb::new();
+        assert_eq!(current_abs_season(&db, None), 0);
+        assert_eq!(current_abs_season(&db, Some(802)), 802);
+
+        let mut clock = sim_core::OrdMap::new();
+        clock.insert("year".to_owned(), serde_json::json!(200));
+        clock.insert("season".to_owned(), serde_json::json!(2));
+        clock.insert("season_i".to_owned(), serde_json::json!(2));
+        db.world.w_clock = Some(clock);
+        assert_eq!(current_abs_season(&db, Some(5)), 802);
+    }
+
+    #[test]
+    fn a_maj_1_sect_manual_leak_skips_same_sect_buyer_and_uses_host_clock() {
+        let (mut db, pid, nid, _p_iid, n_iid) = make_barter_fixture();
+        let l1 = sim_core::PlaceId::from_raw(1).expect("l1");
+        db.upsert_place(l1, sim_data::PlaceRecord {
+            id: l1.to_string(), name: "Neutral".to_owned(), sect_id: Some("s1".to_owned()),
+            ..sim_data::PlaceRecord::default()
+        });
+        let m1 = ItemId::from_raw(20).expect("i20");
+        let mut manual = ItemRecord {
+            id: m1.to_string(), owner_id: Some(pid.to_string()), kind: Some("cong_phap".to_owned()),
+            name: Some("Sect Sutra".to_owned()), tier: Some(2), grade: Some(3), value: Some(500.0),
+            qty: Some(1.0), ..ItemRecord::default()
+        };
+        manual.extras.insert("sect_owner_id".to_owned(), serde_json::json!("s99"));
+        db.upsert_item(m1, manual.clone());
+        if let Some(npc) = db.people.get_mut(nid) { npc.sect_id = Some("s99".to_owned()); }
+        let opts = BarterEvalOptions { eval_overrides: None, host_abs_season: Some(802) };
+        let same = barter_commit_with_overrides(&mut db, pid, nid, &[m1], &[n_iid], BarterBoot::default(), opts);
+        assert!(same.ok, "same-sect barter failed: {}", same.reason);
+        assert!(db.world.extras.get("w_manual_leaks").is_none());
+
+        let m2 = ItemId::from_raw(21).expect("i21");
+        manual.id = m2.to_string();
+        db.upsert_item(m2, manual);
+        if let Some(npc) = db.people.get_mut(nid) { npc.sect_id = Some("s2".to_owned()); }
+        let out = barter_commit_with_overrides(&mut db, pid, nid, &[m2], &[], BarterBoot::default(), opts);
+        assert!(out.ok, "outsider barter failed: {}", out.reason);
+        let leaks = db.world.extras.get("w_manual_leaks")
+            .and_then(|r| r.get("leaks")).and_then(Value::as_array).expect("leaks");
+        assert_eq!(leaks.len(), 1);
+        assert_eq!(leaks[0]["armed_year"], serde_json::json!(200));
+        assert_eq!(leaks[0]["armed_season"], serde_json::json!(2));
     }
 }

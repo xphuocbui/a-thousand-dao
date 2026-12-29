@@ -51,7 +51,10 @@ import {
   GodModeTokenSelect,
 } from "./god_mode_seeds_section.js";
 import {
+  buildDivineRollbackCommand,
+  checkpointsFromGodModeView,
   computeCheckpointCooldownSec,
+  resolveSelectedCheckpointSlot,
   setGodMapPickMode,
   useGodSessionSnapshot,
   type GodMapPickMode,
@@ -87,7 +90,7 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
   const [opFlag, setOpFlag] = useState<boolean>(false);
   const [pendingConfirmKey, setPendingConfirmKey] = useState<string | null>(null);
   const [armedRollback, setArmedRollback] = useState(false);
-  const [selectedCpSlot, setSelectedCpSlot] = useState<1 | 2 | 3>(1);
+  const [selectedCpSlot, setSelectedCpSlot] = useState<1 | 2 | 3 | null>(null);
   const [cooldownSec, setCooldownSec] = useState<number>(() => computeCheckpointCooldownSec());
   const [lastAffectedEntity, setLastAffectedEntity] = useState<string | null>(null);
   const [cmdStatus, setCmdStatus] = useState<WindowCommandResult | null>(null);
@@ -120,7 +123,7 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
   });
 
   useEffect(() => {
-    if (query.data !== null && !query.data.has_divine_checkpoint) setArmedRollback(false);
+    if (query.data !== null && !query.data.has_divine_checkpoint && (query.data.checkpoints?.length ?? 0) === 0) setArmedRollback(false);
   }, [query.data]);
 
   const runAction = async (
@@ -134,6 +137,7 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
       readonly secondaryId?: string | null;
       readonly icon?: string;
     },
+    onOk?: () => void,
   ): Promise<void> => {
     setBusyCmd(true); setCmdStatus(null);
     const res = await fn();
@@ -143,6 +147,7 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
       if (logMeta !== undefined) {
         setLastAffectedEntity(logGodActionResult(res, worldQuery.data?.year ?? 1200, worldQuery.data?.season ?? 0, logMeta));
       }
+      onOk?.();
       query.refetch(); worldQuery.refetch();
     } else {
       playUiCue("refusal");
@@ -276,7 +281,29 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
   const isObserverMode = Boolean(worldQuery.data?.observer_mode);
   const canPickSecondary = selectedOp.needsSecondary === true && selectedOp.secondaryPickerMode !== null;
 
-  const activeCpSlot = godSession.checkpoints.find((c) => c.slotIndex === selectedCpSlot) ?? null;
+  const serverCheckpoints = checkpointsFromGodModeView(data, godSession.checkpoints);
+  const effectiveCpSlot = resolveSelectedCheckpointSlot(serverCheckpoints, selectedCpSlot);
+  const activeCpSlot = effectiveCpSlot !== null ? (serverCheckpoints.find((c) => c.slotIndex === effectiveCpSlot) ?? null) : null;
+  const hasAnyCheckpoint = Boolean(data?.has_divine_checkpoint) || serverCheckpoints.length > 0;
+  const handleSaveCheckpoint = (): void => {
+    const yr = worldQuery.data?.year ?? 1200;
+    const sn = (worldQuery.data?.season ?? 0) + 1;
+    void runAction(
+      () => dispatchWindowCommand({ kind: "save_divine_checkpoint", label: `Y${yr} S${sn} Manual` }),
+      undefined,
+      undefined,
+      () => setSelectedCpSlot(null),
+    );
+  };
+  const handleDeleteCheckpoint = (): void => {
+    if (effectiveCpSlot === null) return;
+    void runAction(
+      () => dispatchWindowCommand({ kind: "delete_divine_checkpoint_slot", slot: effectiveCpSlot }),
+      undefined,
+      undefined,
+      () => setSelectedCpSlot(null),
+    );
+  };
 
   const handleSelectTab = (tabId: GodDrawerTabId): void => {
     playUiCue("tab_switch");
@@ -311,40 +338,17 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
       aria-modal="false"
       aria-label={uiText(lang, "Thiên Đạo Drawer", "Ngăn Thiên Đạo", "天道权能抽屉")}
     >
-      {/* Top Rosewood Action Header */}
       <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "6px 8px", backgroundColor: "var(--ttd-lacquer-header)", borderBottom: "1px solid var(--ttd-brass-line)", flexShrink: 0 }}>
         <img src="/assets/icons/ui/seal_thien_dao.png" alt="" width={18} height={18} style={{ flexShrink: 0 }} />
-        <strong style={{ flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-compact)", color: "var(--ttd-gold-tab)" }}>
-          {uiText(lang, "Thiên Đạo", "Thiên Đạo", "天道")}
-        </strong>
-        <button
-          type="button"
-          className="ttd-wood-btn"
-          disabled={busyCmd}
-          data-testid="btn-god-branch-save"
-          style={{ padding: "2px 6px", fontSize: "var(--ttd-text-xs)", whiteSpace: "nowrap", flexShrink: 0 }}
-          onClick={handleBranchSave}
-        >
-          {uiText(lang, "Branch Save", "Lưu Nhánh", "分支存档")}
-        </button>
-        <button
-          type="button"
-          className={`ttd-v1-tab ${sandboxOn ? "ttd-v1-tab-active" : ""}`}
-          disabled={busyCmd || sandboxOn}
-          data-testid="btn-god-sandbox-toggle"
-          style={{ minHeight: 24, padding: "2px 6px", fontSize: "var(--ttd-text-xs)", whiteSpace: "nowrap", flexShrink: 0 }}
-          onClick={() => void runAction(() => dispatchWindowCommand({ kind: "enable_sandbox_mode" }))}
-        >
+        <strong style={{ flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-compact)", color: "var(--ttd-gold-tab)" }}>{uiText(lang, "Thiên Đạo", "Thiên Đạo", "天道")}</strong>
+        <button type="button" className="ttd-wood-btn" disabled={busyCmd} data-testid="btn-god-branch-save" style={{ padding: "2px 6px", fontSize: "var(--ttd-text-xs)", whiteSpace: "nowrap", flexShrink: 0 }} onClick={handleBranchSave}>{uiText(lang, "Branch Save", "Lưu Nhánh", "分支存档")}</button>
+        <button type="button" className={`ttd-v1-tab ${sandboxOn ? "ttd-v1-tab-active" : ""}`} disabled={busyCmd || sandboxOn} data-testid="btn-god-sandbox-toggle" style={{ minHeight: 24, padding: "2px 6px", fontSize: "var(--ttd-text-xs)", whiteSpace: "nowrap", flexShrink: 0 }} onClick={() => void runAction(() => dispatchWindowCommand({ kind: "enable_sandbox_mode" }))}>
           <img src="/assets/icons/ui/seal_sandbox.png" alt="" width={12} height={12} />
           <span>{sandboxOn ? uiText(lang, "Sandbox", "Sandbox", "沙盒") : uiText(lang, "Enable", "Bật", "开启")}</span>
         </button>
-        <button type="button" className="ttd-wood-btn" style={{ padding: "2px 6px", fontSize: "var(--ttd-text-xs)", whiteSpace: "nowrap", flexShrink: 0 }} onClick={() => openOverlay("observer_journal")}>
-          {uiText(lang, "Journal", "Nhật ký", "日志")}
-        </button>
+        <button type="button" className="ttd-wood-btn" style={{ padding: "2px 6px", fontSize: "var(--ttd-text-xs)", whiteSpace: "nowrap", flexShrink: 0 }} onClick={() => openOverlay("observer_journal")}>{uiText(lang, "Journal", "Nhật ký", "日志")}</button>
         <button type="button" className="ttd-chrome-btn" style={{ flexShrink: 0 }} disabled={busyCmd} onClick={onClose} data-testid="btn-close-god_mode" aria-label={uiText(lang, "Close", "Đóng", "关闭")}>×</button>
       </div>
-
-      {/* 68px Painted Header Banner */}
       <div style={{ position: "relative", height: 68, flexShrink: 0, overflow: "hidden", borderBottom: "1px solid var(--ttd-brass-bright)" }}>
         <img src={currentTab.banner} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 35%", display: "block" }} />
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, transparent 15%, var(--ttd-lacquer-translucent) 96%)" }} />
@@ -366,7 +370,7 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
           </div>
         )}
 
-        {armedRollback && Boolean(data?.has_divine_checkpoint) && (
+        {armedRollback && hasAnyCheckpoint && (
           <GodModeRollbackConfirm
             lang={lang}
             currentYear={worldQuery.data?.year ?? null}
@@ -374,7 +378,7 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
             decreeLabel={localizeStorySeedDecree(activeCpSlot?.decree ?? data?.checkpoint_decree ?? data?.last_op_summary ?? null, lang)}
             busyCmd={busyCmd}
             onCancel={() => setArmedRollback(false)}
-            onConfirm={() => void runAction(() => dispatchWindowCommand({ kind: "rollback_divine_checkpoint" }))}
+            onConfirm={() => void runAction(() => dispatchWindowCommand(buildDivineRollbackCommand(effectiveCpSlot)), undefined, undefined, () => setSelectedCpSlot(null))}
           />
         )}
 
@@ -410,85 +414,16 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
         )}
 
         {activeTab === "sculpt" && (
-          <GodModeSculptTab
-            lang={lang}
-            targetId={targetId}
-            amountText={amountText}
-            ops={currentTab.ops}
-            selectedOpId={selectedOpId}
-            opFlag={opFlag}
-            busyCmd={busyCmd}
-            sandboxOn={sandboxOn}
-            onSelectOp={(op) => { setSelectedOpId(op.op); setPendingConfirmKey(null); setOpFlag(op.flagDefault ?? false); }}
-            onChangeOpFlag={setOpFlag}
-            onSetAmount={(val) => { setAmountText(val); if (amountInputRef.current !== null) amountInputRef.current.value = val; }}
-            onExecuteOp={executeOp}
-            onPickTarget={() => openPickerFor("target", "companion")}
-            onPickOnMap={(m: GodMapPickMode, f: string) => setGodMapPickMode({ mode: m, field: f })}
-            onSyncOpenSheet={handleSyncOpenSheet}
-            onPickSecondary={() => openPickerFor("secondary", selectedOp.secondaryPickerMode ?? "companion")}
-          />
+          <GodModeSculptTab lang={lang} targetId={targetId} amountText={amountText} ops={currentTab.ops} selectedOpId={selectedOpId} opFlag={opFlag} busyCmd={busyCmd} sandboxOn={sandboxOn} onSelectOp={(op) => { setSelectedOpId(op.op); setPendingConfirmKey(null); setOpFlag(op.flagDefault ?? false); }} onChangeOpFlag={setOpFlag} onSetAmount={(val) => { setAmountText(val); if (amountInputRef.current !== null) amountInputRef.current.value = val; }} onExecuteOp={executeOp} onPickTarget={() => openPickerFor("target", "companion")} onPickOnMap={(m: GodMapPickMode, f: string) => setGodMapPickMode({ mode: m, field: f })} onSyncOpenSheet={handleSyncOpenSheet} onPickSecondary={() => openPickerFor("secondary", selectedOp.secondaryPickerMode ?? "companion")} />
         )}
-
         {activeTab === "fate" && (
-          <GodModeWeaveTab
-            lang={lang}
-            ops={currentTab.ops}
-            selectedOpId={selectedOpId}
-            opFlag={opFlag}
-            loading={query.loading}
-            error={query.error}
-            data={data}
-            busyCmd={busyCmd}
-            sandboxOn={sandboxOn}
-            readTargetLive={readTargetLive}
-            onSelectOp={(op) => { setSelectedOpId(op.op); setPendingConfirmKey(null); setOpFlag(op.flagDefault ?? false); }}
-            onChangeOpFlag={setOpFlag}
-            onPickOnMap={(m: GodMapPickMode, f: string) => setGodMapPickMode({ mode: m, field: f })}
-            onRunSeed={(seedId) => {
-              const liveTarget = readTargetLive();
-              void runAction(
-                () => dispatchWindowCommand({ kind: "run_story_seed", seed_id: seedId, target_id: liveTarget.length > 0 ? liveTarget : null }),
-                undefined,
-                { op: `seed:${seedId}`, category: "seeds", opLabel: localizeStorySeedDecree(seedId, lang) ?? seedId, targetId: liveTarget || null },
-              );
-            }}
-          />
+          <GodModeWeaveTab lang={lang} ops={currentTab.ops} selectedOpId={selectedOpId} opFlag={opFlag} loading={query.loading} error={query.error} data={data} busyCmd={busyCmd} sandboxOn={sandboxOn} readTargetLive={readTargetLive} onSelectOp={(op) => { setSelectedOpId(op.op); setPendingConfirmKey(null); setOpFlag(op.flagDefault ?? false); }} onChangeOpFlag={setOpFlag} onPickOnMap={(m: GodMapPickMode, f: string) => setGodMapPickMode({ mode: m, field: f })} onRunSeed={(seedId) => { const liveTarget = readTargetLive(); void runAction(() => dispatchWindowCommand({ kind: "run_story_seed", seed_id: seedId, target_id: liveTarget.length > 0 ? liveTarget : null }), undefined, { op: `seed:${seedId}`, category: "seeds", opLabel: localizeStorySeedDecree(seedId, lang) ?? seedId, targetId: liveTarget || null }); }} />
         )}
-
         {(activeTab === "world" || activeTab === "forge") && (
-          <GodModeWorldForgeTab
-            lang={lang}
-            mode={activeTab}
-            ops={currentTab.ops}
-            selectedOpId={selectedOpId}
-            opFlag={opFlag}
-            data={data}
-            busyCmd={busyCmd}
-            sandboxOn={sandboxOn}
-            onSelectOp={(op) => { setSelectedOpId(op.op); setPendingConfirmKey(null); setOpFlag(op.flagDefault ?? false); }}
-            onChangeOpFlag={setOpFlag}
-            onPickNpc={openNpcPickerCallback}
-            onPickOnMap={(m: GodMapPickMode, f: string) => setGodMapPickMode({ mode: m, field: f })}
-            onDispatchStructuredOp={handleDispatchStructuredOp}
-            onRunAction={runAction}
-          />
+          <GodModeWorldForgeTab lang={lang} mode={activeTab} ops={currentTab.ops} selectedOpId={selectedOpId} opFlag={opFlag} data={data} busyCmd={busyCmd} sandboxOn={sandboxOn} onSelectOp={(op) => { setSelectedOpId(op.op); setPendingConfirmKey(null); setOpFlag(op.flagDefault ?? false); }} onChangeOpFlag={setOpFlag} onPickNpc={openNpcPickerCallback} onPickOnMap={(m: GodMapPickMode, f: string) => setGodMapPickMode({ mode: m, field: f })} onDispatchStructuredOp={handleDispatchStructuredOp} onRunAction={runAction} />
         )}
-
         {activeTab === "incarnate" && (
-          <GodModeIncarnateTab
-            lang={lang}
-            targetId={targetId}
-            currentYear={worldQuery.data?.year ?? 1200}
-            busyCmd={busyCmd}
-            sandboxOn={sandboxOn}
-            hasEmbodiedPlayer={hasEmbodiedPlayer}
-            playerId={worldQuery.data?.player_id ?? null}
-            onSetTargetId={(pid) => { setTargetId(pid); if (targetInputRef.current !== null) targetInputRef.current.value = pid; }}
-            onPickTarget={() => openPickerFor("target", "companion")}
-            onPickOnMap={(m: GodMapPickMode, f: string) => setGodMapPickMode({ mode: m, field: f })}
-            onRunAction={runAction}
-          />
+          <GodModeIncarnateTab lang={lang} targetId={targetId} currentYear={worldQuery.data?.year ?? 1200} busyCmd={busyCmd} sandboxOn={sandboxOn} hasEmbodiedPlayer={hasEmbodiedPlayer} playerId={worldQuery.data?.player_id ?? null} onSetTargetId={(pid) => { setTargetId(pid); if (targetInputRef.current !== null) targetInputRef.current.value = pid; }} onPickTarget={() => openPickerFor("target", "companion")} onPickOnMap={(m: GodMapPickMode, f: string) => setGodMapPickMode({ mode: m, field: f })} onRunAction={runAction} />
         )}
 
         {activeTab === "ripples" && (
@@ -523,15 +458,19 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
       {/* Pinned Dark-Wood Checkpoint Selector (`btn-god-rollback`), Cooldown & ReplyStrip Footer */}
       <GodModeReplyFooterStrip
         lang={lang}
-        checkpoints={godSession.checkpoints}
-        selectedCpSlot={selectedCpSlot}
+        checkpoints={serverCheckpoints}
+        selectedCpSlot={effectiveCpSlot}
         cooldownSec={cooldownSec}
-        hasCheckpoint={Boolean(data?.has_divine_checkpoint)}
+        cooldownSeasons={data?.checkpoint_cooldown_seasons ?? null}
+        hasCheckpoint={hasAnyCheckpoint}
+        sandboxOn={sandboxOn}
         activeMapPick={godSession.activeMapPick}
         busyCmd={busyCmd}
         cmdStatus={cmdStatus}
         lastAffectedEntity={lastAffectedEntity}
         onSelectCpSlot={setSelectedCpSlot}
+        onSaveCheckpoint={handleSaveCheckpoint}
+        onDeleteCheckpoint={handleDeleteCheckpoint}
         onArmRollback={() => { setPendingConfirmKey(null); setArmedRollback(true); }}
         onCancelMapPick={() => setGodMapPickMode(null)}
         onViewEntity={handleReplyViewEntity}

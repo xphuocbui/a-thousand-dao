@@ -630,6 +630,8 @@ impl SimHost {
                 limit,
                 person_ids,
                 location_filter,
+                in_active_drama,
+                trait_filter,
             } => {
                 let is_obs = self.observer_mode || self.session.player_id.is_empty();
                 Reply::CharacterFinder(v_obs::build_character_finder_for(
@@ -642,12 +644,24 @@ impl SimHost {
                         limit,
                         person_ids: person_ids.as_deref(),
                         location_filter: location_filter.as_deref(),
+                        in_active_drama,
+                        trait_filter: trait_filter.as_deref(),
                     },
                     &self.db,
                     Some(&self.session),
                     is_obs,
                     self.game_data.as_deref(),
                 ))
+            }
+            ViewReq::BarterAppraise { partner_id, give_item_ids, take_item_ids } => {
+                Reply::BarterAppraisal(Box::new(crate::views::barter_appraisal::build_barter_appraisal(
+                    self, &partner_id, &give_item_ids, &take_item_ids,
+                )))
+            }
+            ViewReq::CombatBenchmark { person_id, samples } => {
+                Reply::CombatBenchmark(Box::new(crate::views::combat_benchmark::run_combat_benchmark(
+                    self, person_id.as_deref(), samples,
+                )))
             }
             ViewReq::WorldLegends => {
                 let is_obs = self.observer_mode || self.session.player_id.is_empty();
@@ -676,11 +690,14 @@ impl SimHost {
                     self.game_data.as_deref(),
                 ))
             }
-            ViewReq::GodModeState => Reply::GodModeState(v_obs::build_god_mode_state(
+            ViewReq::GodModeState => Reply::GodModeState(v_obs::build_god_mode_state_at(
                 self.host_uid,
+                self.year,
+                self.season,
                 &self.storyteller_preset,
                 self.storyteller_overrides.len(),
                 &self.session,
+                Some(&self.db),
             )),
         }
     }

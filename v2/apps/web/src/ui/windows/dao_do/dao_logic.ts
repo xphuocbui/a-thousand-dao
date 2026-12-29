@@ -3,7 +3,9 @@
  */
 
 import type {
+  BenchmarkBucketDto,
   CharacterView,
+  CombatBenchmarkView,
   CommandEnvelope,
   DaoDoView,
   DaoWayOfferDto,
@@ -105,6 +107,8 @@ export interface DaoBenchmarkBucket {
   readonly ciHalfPct: number;
   readonly medianSec: number;
   readonly oomPct: number;
+  readonly avgHpLeftPct?: number | null;
+  readonly avgDps?: number | null;
 }
 
 export interface DaoBenchmarkResult {
@@ -115,6 +119,82 @@ export interface DaoBenchmarkResult {
   readonly overall: DaoBenchmarkBucket | null;
   readonly typical?: DaoBenchmarkBucket | null;
   readonly topEnd?: DaoBenchmarkBucket | null;
+  readonly cached?: boolean;
+  readonly buildHash?: string;
+}
+
+function mapBenchmarkBucketDto(dto: BenchmarkBucketDto | null | undefined): DaoBenchmarkBucket | null {
+  if (dto == null || !dto.ok || dto.samples <= 0) return null;
+  return {
+    samples: dto.samples,
+    wins: dto.wins,
+    draws: dto.draws,
+    flights: dto.flights,
+    losses: dto.losses,
+    winPct: dto.win_pct,
+    drawPct: dto.draw_pct,
+    flightPct: dto.samples > 0 ? (dto.flights / dto.samples) * 100 : 0,
+    scorePct: dto.score_pct,
+    ciHalfPct: dto.ci_half,
+    medianSec: dto.median_s,
+    oomPct: dto.oom_pct,
+    avgHpLeftPct: dto.avg_hp_left_pct ?? null,
+    avgDps: dto.avg_dps ?? null,
+  };
+}
+
+/** Maps a server `CombatBenchmarkView` into `DaoBenchmarkResult` preserving dual buckets & Wilson CI. */
+export function mapCombatBenchmarkViewToResult(view: CombatBenchmarkView): DaoBenchmarkResult {
+  const typical = mapBenchmarkBucketDto(view.typical);
+  const topEnd = mapBenchmarkBucketDto(view.top_end);
+  if (!view.ok) {
+    return {
+      ok: false,
+      samples: 0,
+      failedBouts: 0,
+      errorMessage: view.reason ?? "Benchmark unavailable for the current build.",
+      overall: null,
+      typical: null,
+      topEnd: null,
+      cached: view.cached,
+      buildHash: view.build_hash,
+    };
+  }
+  const combinedSamples = (typical?.samples ?? 0) + (topEnd?.samples ?? 0);
+  const overall = typical && topEnd
+    ? (() => {
+        const wins = typical.wins + topEnd.wins;
+        const draws = typical.draws + topEnd.draws;
+        const flights = typical.flights + topEnd.flights;
+        const losses = typical.losses + topEnd.losses;
+        return {
+          samples: combinedSamples,
+          wins,
+          draws,
+          flights,
+          losses,
+          winPct: (wins / combinedSamples) * 100,
+          drawPct: (draws / combinedSamples) * 100,
+          // Flights are a telemetry subset of wins/draws/losses on Rust (`wins + draws + losses === samples`).
+          flightPct: (flights / combinedSamples) * 100,
+          scorePct: ((wins + 0.5 * draws) / combinedSamples) * 100,
+          ciHalfPct: wilsonHalfWidthPct(wins, draws, combinedSamples),
+          medianSec: (typical.medianSec + topEnd.medianSec) / 2,
+          oomPct: (typical.oomPct + topEnd.oomPct) / 2,
+        };
+      })()
+    : (typical ?? topEnd);
+  return {
+    ok: overall !== null,
+    samples: overall?.samples ?? view.samples,
+    failedBouts: 0,
+    errorMessage: overall === null ? (view.reason ?? "No benchmark buckets returned.") : null,
+    overall,
+    typical,
+    topEnd,
+    cached: view.cached,
+    buildHash: view.build_hash,
+  };
 }
 
 interface RawBucketAcc {
@@ -201,7 +281,17 @@ export async function fetchDaoSeedPurities(
   return out;
 }
 
-/** Runs `samples` live `run_practice_fight` bouts through `SimHost` and aggregates Wilson 95% CI stats (`RC608-P1-30`). */
+const CANCELLED_BENCHMARK_RESULT: DaoBenchmarkResult = {
+  ok: false,
+  samples: 0,
+  failedBouts: 0,
+  errorMessage: "Benchmark cancelled.",
+  overall: null,
+  typical: null,
+  topEnd: null,
+};
+
+/** Runs a single authoritative `combat_benchmark` view query (with legacy mock fallback if a test client returns `fight_playback`). */
 export async function runLiveDaoBenchmark(
   client: PortGameClient,
   samples: number,
@@ -212,6 +302,35 @@ export async function runLiveDaoBenchmark(
   onCompleteNotify?: () => void,
 ): Promise<DaoBenchmarkResult> {
   const total = Math.max(1, Math.trunc(samples));
+  if (shouldCancel()) return CANCELLED_BENCHMARK_RESULT;
+
+  const viewReq: WireRequest = {
+    kind: "view",
+    view: { kind: "combat_benchmark", person_id: null, samples: total },
+    locale,
+  };
+  const benchRes = await client.post(
+    { kind: viewReq.kind, locale, payloadJson: JSON.stringify(viewReq) },
+    { timeoutMs: 45_000 },
+  );
+  if (shouldCancel()) return CANCELLED_BENCHMARK_RESULT;
+  if (!benchRes.ok) {
+    return { ok: false, samples: 0, failedBouts: 0, errorMessage: benchRes.error.message, overall: null };
+  }
+  const firstReply = JSON.parse(benchRes.payloadJson) as WireReply;
+  if (firstReply.kind === "combat_benchmark") {
+    if (shouldCancel()) return CANCELLED_BENCHMARK_RESULT;
+    onProgress(total, total);
+    return mapCombatBenchmarkViewToResult(firstReply);
+  }
+  if (firstReply.kind === "error") {
+    return { ok: false, samples: 0, failedBouts: 0, errorMessage: firstReply.error.message, overall: null };
+  }
+  if (firstReply.kind === "sim_fault") {
+    return { ok: false, samples: 0, failedBouts: 0, errorMessage: firstReply.reason, overall: null };
+  }
+
+  // Fallback ONLY for legacy test mocks that reply directly with `fight_playback`.
   const baseSeed = fnv1a32(`dao_bench:${Date.now()}`);
   const allAcc = emptyBucketAcc();
   const typicalAcc = emptyBucketAcc();
@@ -221,42 +340,46 @@ export async function runLiveDaoBenchmark(
   for (let i = 0; i < total; i += 1) {
     if (shouldCancel()) break;
     const isTopEnd = i >= Math.floor(total / 2);
-    const seed = String(((baseSeed + Math.imul(i + 1, 7919)) >>> 0) || 1);
-    const opponentId = opponentIds.length > 0 ? (opponentIds[i % opponentIds.length] ?? null) : null;
-    const cmdReq: WireRequest = {
-      kind: "command",
-      command: { kind: "run_practice_fight", opponent_id: opponentId, seed },
-      locale,
-    };
-    const cmdRes = await client.post(
-      { kind: cmdReq.kind, locale, payloadJson: JSON.stringify(cmdReq) },
-      { timeoutMs: 25_000 },
-    );
-    if (!cmdRes.ok) {
-      onCompleteNotify?.();
-      return { ok: false, samples: i, failedBouts, errorMessage: cmdRes.error.message, overall: null };
-    }
-    const cmdReply = JSON.parse(cmdRes.payloadJson) as WireReply;
-    if (cmdReply.kind === "error") {
-      onCompleteNotify?.();
-      return { ok: false, samples: i, failedBouts, errorMessage: cmdReply.error.message, overall: null };
-    }
-    if (cmdReply.kind === "sim_fault") {
-      onCompleteNotify?.();
-      return { ok: false, samples: i, failedBouts, errorMessage: cmdReply.reason, overall: null };
-    }
     let fbReply: FightPlaybackView | null = null;
-    if (cmdReply.kind === "fight_playback") {
-      fbReply = cmdReply;
+    if (i === 0 && firstReply.kind === "fight_playback") {
+      fbReply = firstReply;
     } else {
-      const fbReq: WireRequest = { kind: "view", view: { kind: "fight_playback", fight_id: null }, locale };
-      const fbRes = await client.post(
-        { kind: fbReq.kind, locale, payloadJson: JSON.stringify(fbReq) },
+      const seed = String(((baseSeed + Math.imul(i + 1, 7919)) >>> 0) || 1);
+      const opponentId = opponentIds.length > 0 ? (opponentIds[i % opponentIds.length] ?? null) : null;
+      const cmdReq: WireRequest = {
+        kind: "command",
+        command: { kind: "run_practice_fight", opponent_id: opponentId, seed },
+        locale,
+      };
+      const cmdRes = await client.post(
+        { kind: cmdReq.kind, locale, payloadJson: JSON.stringify(cmdReq) },
         { timeoutMs: 25_000 },
       );
-      if (fbRes.ok) {
-        const parsed = JSON.parse(fbRes.payloadJson) as WireReply;
-        if (parsed.kind === "fight_playback") fbReply = parsed;
+      if (!cmdRes.ok) {
+        onCompleteNotify?.();
+        return { ok: false, samples: i, failedBouts, errorMessage: cmdRes.error.message, overall: null };
+      }
+      const cmdReply = JSON.parse(cmdRes.payloadJson) as WireReply;
+      if (cmdReply.kind === "error") {
+        onCompleteNotify?.();
+        return { ok: false, samples: i, failedBouts, errorMessage: cmdReply.error.message, overall: null };
+      }
+      if (cmdReply.kind === "sim_fault") {
+        onCompleteNotify?.();
+        return { ok: false, samples: i, failedBouts, errorMessage: cmdReply.reason, overall: null };
+      }
+      if (cmdReply.kind === "fight_playback") {
+        fbReply = cmdReply;
+      } else {
+        const fbReq: WireRequest = { kind: "view", view: { kind: "fight_playback", fight_id: null }, locale };
+        const fbRes = await client.post(
+          { kind: fbReq.kind, locale, payloadJson: JSON.stringify(fbReq) },
+          { timeoutMs: 25_000 },
+        );
+        if (fbRes.ok) {
+          const parsed = JSON.parse(fbRes.payloadJson) as WireReply;
+          if (parsed.kind === "fight_playback") fbReply = parsed;
+        }
       }
     }
     if (fbReply !== null) {

@@ -397,6 +397,9 @@ pub fn handle_wave3_command(command: Command, ctx: &mut ActionCtx<'_>) -> Reply 
         | Command::GodModeOp { .. }
         | Command::RunStorySeed { .. }
         | Command::RollbackDivineCheckpoint
+        | Command::SaveDivineCheckpoint { .. }
+        | Command::RollbackDivineCheckpointSlot { .. }
+        | Command::DeleteDivineCheckpointSlot { .. }
         | Command::ReplaySpectatorFight { .. } => {
             err("host_command", "command handled at host level")
         }

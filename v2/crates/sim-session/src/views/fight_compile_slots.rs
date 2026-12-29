@@ -452,7 +452,7 @@ pub(super) fn apply_track_c_pre_json(
         carried_l4_override,
         for_ranking,
     } = ctx;
-    let fp = person.extras.get("fight_prep").and_then(Value::as_object);
+    let fp = (!for_ranking).then(|| person.extras.get("fight_prep").and_then(Value::as_object)).flatten();
     let carried_l4 = carried_l4_override
         .or_else(|| {
             fp.and_then(|m| m.get("carried_l4_pts"))
@@ -532,6 +532,7 @@ pub(super) fn apply_track_c_pre_json(
             push_jade_str(jid, arts);
         }
     }
+    if for_ranking && let Some(m) = life.as_object_mut() { m.insert("_for_ranking".to_owned(), json!(true)); }
 }
 
 /// Applies Track C post-JSON fields (`diagram_always`, `prep_choices`, `alt_arts`,
@@ -547,19 +548,16 @@ pub(super) fn apply_track_c_post_json(
         out["diagram_always"] = json!(true);
     }
 
-    let fp = person.extras.get("fight_prep").and_then(Value::as_object);
+    let for_ranking = out.get_mut("life").and_then(Value::as_object_mut)
+        .and_then(|m| m.remove("_for_ranking")).and_then(|v| v.as_bool()).unwrap_or(false);
+    let fp = (!for_ranking).then(|| person.extras.get("fight_prep").and_then(Value::as_object)).flatten();
     let suppress_dao_prep = fp
-        .and_then(|m| m.get("exclude_dao_prep").or_else(|| m.get("pure_arena")))
+        .and_then(|m| m.get("exclude_dao_prep"))
         .and_then(Value::as_bool)
         .unwrap_or(false)
         || person
             .extras
             .get("exclude_dao_prep")
-            .and_then(Value::as_bool)
-            .unwrap_or(false)
-        || person
-            .extras
-            .get("pure_arena")
             .and_then(Value::as_bool)
             .unwrap_or(false);
     if !suppress_dao_prep {

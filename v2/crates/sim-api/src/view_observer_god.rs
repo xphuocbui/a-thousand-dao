@@ -332,6 +332,10 @@ pub struct TopSectSampleDto {
     pub power_score: f64,
     /// Controlled region count.
     #[serde(default)] #[ts(optional = nullable)] pub regions: Option<u32>,
+    /// Sect treasury quantized to 100 Linh Thach.
+    #[serde(default)] #[ts(optional = nullable)] pub treasury_q100: Option<i32>,
+    /// Living member count.
+    #[serde(default)] #[ts(optional = nullable)] pub members: Option<u32>,
 }
 
 /// Real annual historical telemetry series exported from `w_world_ledgers["annual_series"]`.
@@ -366,6 +370,18 @@ pub struct LedgerAnnualSeriesDto {
     #[serde(default)] #[ts(optional = nullable)] pub deaths_nat: Option<Vec<u32>>,
     /// Violent deaths per sample.
     #[serde(default)] #[ts(optional = nullable)] pub deaths_viol: Option<Vec<u32>>,
+    /// Average regional market price index per sample.
+    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64_vec")]
+    #[ts(optional = nullable)]
+    pub avg_price_idx: Option<Vec<f64>>,
+    /// Annual auction volume per sample.
+    #[serde(default)] #[ts(optional = nullable)] pub auction_vol: Option<Vec<i32>>,
+    /// Active emergent drama arc count per sample.
+    #[serde(default)] #[ts(optional = nullable)] pub active_arcs: Option<Vec<u32>>,
+    /// Active dynamic era archetype IDs per sample.
+    #[serde(default)] #[ts(optional = nullable)] pub era_ids: Option<Vec<String>>,
+    /// High-realm breakthroughs over the 4-season window per sample.
+    #[serde(default)] #[ts(optional = nullable)] pub high_bt_4s: Option<Vec<u32>>,
 }
 
 /// Live World Legends & Dynamic Eras view.
@@ -614,6 +630,30 @@ pub struct StorySeedDto {
     pub requires_target: bool,
 }
 
+/// Metadata for a single persisted divine checkpoint slot (`1..=3`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DivineCheckpointMetaDto {
+    /// Checkpoint slot index (`1..=3`).
+    pub slot: u8,
+    /// Stable checkpoint identifier.
+    pub checkpoint_id: String,
+    /// Calendar year when captured.
+    pub year: i32,
+    /// Season index within the year (`0..=3`).
+    pub season: u32,
+    /// Absolute monotonic season counter.
+    pub abs_season: i32,
+    /// User-supplied or auto-generated decree label.
+    pub decree_label: String,
+    /// Trigger/reason slug explaining why the checkpoint was saved.
+    pub reason: String,
+    /// Living cultivator count at capture time.
+    pub living_count: u32,
+    /// Deterministic simulation state hash encoded as decimal string.
+    pub state_hash: crate::U64Str,
+}
+
 /// Live God Mode drawer state & Divine Checkpoint metadata.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -626,7 +666,7 @@ pub struct GodModeStateView {
     pub storyteller_preset: String,
     /// Number of active storyteller overrides.
     pub override_count: u32,
-    /// Available `god_mode_op` verbs (`25` total).
+    /// Available `god_mode_op` verbs (`27` total).
     pub supported_ops: Vec<String>,
     /// Available story seeds (`10` total).
     pub story_seeds: Vec<StorySeedDto>,
@@ -636,4 +676,12 @@ pub struct GodModeStateView {
     #[serde(default)] #[ts(optional = nullable)] pub checkpoint_year: Option<i32>,
     /// Decree/label recorded on the stored divine checkpoint when present (`IC-W16-M1-04`).
     #[serde(default)] #[ts(optional = nullable)] pub checkpoint_decree: Option<String>,
+    /// Persisted divine checkpoint slot metadata (`1..=3`).
+    #[serde(default)] #[ts(optional = nullable)] pub checkpoints: Option<Vec<DivineCheckpointMetaDto>>,
+    /// Maximum number of concurrent divine checkpoint slots supported.
+    #[serde(default)] #[ts(optional = nullable)] pub max_checkpoint_slots: Option<u8>,
+    /// Remaining cooldown in seasons before another checkpoint may be saved.
+    #[serde(default)] #[ts(optional = nullable)] pub checkpoint_cooldown_seasons: Option<u32>,
+    /// Minimum interval in seasons between automatic or manual checkpoints.
+    #[serde(default)] #[ts(optional = nullable)] pub checkpoint_min_interval_seasons: Option<u32>,
 }
