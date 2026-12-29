@@ -87,12 +87,11 @@ pub(super) fn restore_batch_state(batch: &RatingBatchState) -> Option<(i64, Seas
     let mut panel_max_fights = Vec::with_capacity(batch.panels.len());
     let mut panel_outputs = Vec::with_capacity(batch.panels.len());
     for rec in &batch.panels {
-        let mut counts: Vec<(i32, i32)> = rec
+        let counts: Vec<(i32, i32)> = rec
             .counts
             .iter()
             .filter_map(|(k, &v)| Some((k.parse::<i32>().ok()?, v as i32)))
             .collect();
-        counts.sort_by_key(|&(k, _)| k);
         let probes: Vec<PanelProbeOut> = rec
             .result
             .probes

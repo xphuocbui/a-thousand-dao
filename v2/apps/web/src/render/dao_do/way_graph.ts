@@ -4,6 +4,7 @@
  */
 
 import type { DaoDoTopologyView, DaoWayGraphView } from "@ttd/bridge-types";
+import { NEUTRAL_GROUP_INDEX, classifyClusterNodes, type ClusterModInput } from "./cluster_domains.js";
 import { buildCsrAdjacency } from "./grid_picker.js";
 import {
   EDGE_FLAG_CURVED,
@@ -11,6 +12,7 @@ import {
   EDGE_FLAG_MOTIF,
   EDGE_FLAG_TRUNK,
   NODE_FLAG_GATED,
+  NODE_KIND_NOTABLE,
   NODE_KIND_START,
   VISUAL_SPREAD,
   areaCodeForSlug,
@@ -84,11 +86,18 @@ function computeBounds(posX: Float32Array, posY: Float32Array): WorldBounds {
 /** Optional per-node primary stat hint map to pick accurate SDF glyph emblems. */
 export type NodeStatHintMap = ReadonlyMap<number, string>;
 
+/** Every authored mod per raw node id (`DaoUiCatalogs.nodeMetaById`), used to derive each cluster's mastery domain. */
+export type NodeModsMap = ReadonlyMap<number, { readonly mods?: readonly ClusterModInput[] }>;
+
+/** Padding `sim-session` adds to every exported cluster radius (raw map units), far wider than most clusters. */
+const EXPORTED_CLUSTER_RADIUS_PAD = 24;
+
 /** Builds a `GraphScenePayload` for all 8,066 Dao Do v5 nodes, 8,933 edges, and cluster hulls. */
 export function buildMainGraphPayload(
   topo: DaoDoTopologyView,
   edgeStyles?: EdgeStyleMap | null,
   statHints?: NodeStatHintMap | null,
+  nodeMods?: NodeModsMap | null,
 ): GraphScenePayload {
   const n = topo.node_count;
   const e = topo.edge_count;
@@ -196,15 +205,32 @@ export function buildMainGraphPayload(
   const { adjOff, adjDst } = buildCsrAdjacency(n, finalFrom, finalTo);
   const clusters: ClusterHull[] = [];
   const clusterIndexById = new Map<number, number>();
+  const membersByCluster = new Map<number, number[]>();
+  for (let i = 0; i < n; i += 1) {
+    const cid = clusterIds[i] ?? 0;
+    if (cid <= 0) continue;
+    const members = membersByCluster.get(cid);
+    if (members !== undefined) members.push(i); else membersByCluster.set(cid, [i]);
+  }
   for (let i = 0; i < topo.cluster_ids.length; i += 1) {
     const cid = topo.cluster_ids[i] ?? 0;
+    const cx = (topo.cluster_cx[i] ?? 0) * VISUAL_SPREAD, cy = (topo.cluster_cy[i] ?? 0) * VISUAL_SPREAD;
+    const members = membersByCluster.get(cid) ?? [];
+    let radius = members.length > 0 ? 0 : Math.max((topo.cluster_radii[i] ?? 0) - EXPORTED_CLUSTER_RADIUS_PAD, 0) * VISUAL_SPREAD;
+    for (const m of members) radius = Math.max(radius, Math.hypot((posX[m] ?? 0) - cx, (posY[m] ?? 0) - cy));
+    const isKeystone = topo.cluster_is_keystone[i] ?? false;
+    // Like Rust `MasteryIndex::build`: only clusters with a notable have a mastery domain.
+    const hasDomain = !isKeystone && members.some((m) => kindCodes[m] === NODE_KIND_NOTABLE);
     const hull: ClusterHull = {
       clusterId: cid,
-      cx: (topo.cluster_cx[i] ?? 0) * VISUAL_SPREAD,
-      cy: (topo.cluster_cy[i] ?? 0) * VISUAL_SPREAD,
-      radius: (topo.cluster_radii[i] ?? 24) * VISUAL_SPREAD * 0.25,
-      isKeystone: topo.cluster_is_keystone[i] ?? false,
-      groupIndex: cid % 19,
+      cx,
+      cy,
+      radius,
+      isKeystone,
+      groupIndex: !hasDomain ? NEUTRAL_GROUP_INDEX : classifyClusterNodes(members.map((m) => {
+        const rawId = rawIds[m] ?? m, stat = primaryStats[m] ?? "";
+        return { rawId, area: topo.node_areas[m] ?? "exact", mods: nodeMods?.get(rawId)?.mods ?? (stat === "" ? [] : [{ stat }]) };
+      })),
     };
     clusterIndexById.set(cid, clusters.length);
     clusters.push(hull);

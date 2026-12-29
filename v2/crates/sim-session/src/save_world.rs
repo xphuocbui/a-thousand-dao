@@ -344,6 +344,7 @@ pub fn encode_world_ttd2(meta: &SaveMeta, input: &WorldSaveInput<'_>) -> SimResu
         input.year,
         input.season,
     )?;
+    input.session.validate()?;
     check_rest_finiteness(input.session, input.db)?;
     input
         .db
@@ -507,12 +508,15 @@ pub fn decode_world_ttd2(bytes: &[u8]) -> SimResult<(SaveMeta, LoadedWorldSave)>
         owned.year,
         owned.season,
     )?;
+    owned.session.validate()?;
+    owned.session.normalize_negative_zeros();
 
     check_rest_finiteness(&owned.session, &owned.db)?;
     if is_tag2 {
         check_hot_tables_finiteness(&owned.session, &owned.db)?;
     }
     sim_state::normalize_world_empty_sentinels(&mut owned.db);
+    owned.db.ledger.normalize_negative_zeros();
     // Secondary indices are rebuilt automatically inside `WorldDb::deserialize` / `decode_world_sparse`.
     owned.db.audit_ledger_parity()?;
     crate::save_sparse::strict::verify_session_player_parity(&owned.session, &owned.db)?;

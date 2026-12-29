@@ -88,8 +88,10 @@ export interface ClusterHull {
   readonly clusterId: number;
   readonly cx: number;
   readonly cy: number;
+  /** Farthest member mark from the centre (spread world units); see `clusterVisualRadiusWorld` for the drawn size. */
   readonly radius: number;
   readonly isKeystone: boolean;
+  /** `MASTERY_GROUP_RGB` index derived from the member marks (`NEUTRAL_GROUP_INDEX` when unknown). */
   readonly groupIndex: number;
 }
 
@@ -426,6 +428,15 @@ export const MASTERY_GROUP_RGB: readonly [number, number, number][] = [
   [0.88, 0.76, 0.40],
   [0.48, 0.72, 0.91],
 ];
+
+/** Okabe-Ito replacements for the mastery accents red-green colorblind players confuse, by `MASTERY_GROUP_RGB` index. */
+export const CB_MASTERY_ACCENTS: ReadonlyMap<number, readonly [number, number, number]> = new Map([
+  [0, [0.90, 0.62, 0.0]], // fire_offense
+  [2, [0.34, 0.71, 0.91]], // wood_wind
+  [8, [0.84, 0.37, 0.0]], // penetration
+  [10, [0.80, 0.47, 0.65]], // vitality_regen
+  [15, [0.0, 0.45, 0.70]], // companion
+] as const);
 
 /** Deterministic power-of-two texture dimensions covering `count` entries. */
 export function chooseTextureDims(count: number, minWidth = 64): {

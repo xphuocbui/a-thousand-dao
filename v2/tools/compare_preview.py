@@ -584,7 +584,7 @@ import fs from "node:fs";
 import path from "node:path";
 import {{ chromium }} from "{pw_entry}";
 
-const baseUrl = {json.dumps(cdp_url if cdp_url else f"http://127.0.0.1:{port}")};
+const baseUrl = {json.dumps(cdp_url if cdp_url else f"http://127.0.0.1:{port}/?e2e=1")};
 const outDir = {json.dumps(str(v2_dir))};
 const summaryPath = path.join(outDir, "capture_v2.json");
 

@@ -180,9 +180,10 @@ fn s3_recon_succeed_life_captures_canonical_heir_baselines_and_blocks_turn0_badg
         },
     );
 
-    // End predecessor life via natural old-age death and succeed to `heir`.
+    // End predecessor life via natural old-age death (below `truong_tho` age-300 threshold so
+    // the predecessor earns zero Codex badges carried by `T-022` succession) and succeed to `heir`.
     if let Some(p) = host.db_mut().people.get_mut(dead) {
-        p.age = 5_000.0;
+        p.age = 250.0;
     }
     host.step_with_observer(false, "cultivate", None);
     assert!(host.session().life_over, "predecessor must die of old age");

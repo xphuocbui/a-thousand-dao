@@ -65,6 +65,17 @@ export interface TopHudBarProps {
   readonly onOpenWindow?: (kind: string, subject?: string, section?: string) => void;
 }
 
+/**
+ * True for a boot that is not a player's: the page URL asks for a developer (`?dev=1`) or automated-test (`?e2e=1`)
+ * session, or there is no page at all (static render). The empty world then stays reachable: no auto-opened
+ * Title Screen, and `btn-import-y200` is offered (`T-105`).
+ */
+export function isDevOrE2eBoot(search: string | null = typeof window !== "undefined" ? window.location.search : null): boolean {
+  if (search === null) return true;
+  const params = new URLSearchParams(search);
+  return params.get("dev") === "1" || params.get("e2e") === "1";
+}
+
 const DEV_KV_STYLE: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 4, whiteSpace: "nowrap" };
 const DEV_LABEL_STYLE: CSSProperties = { color: "var(--ttd-bone-muted)", textTransform: "uppercase", letterSpacing: "0.04em" };
 const DEV_VAL_STYLE: CSSProperties = { color: "var(--ttd-amber-wood)", fontWeight: 600 };
@@ -321,7 +332,7 @@ export function TopHudBar({
 
         {!observerMode && <div id={TOPBAR_ALERT_SLOT_ID} className="ttd-topbar-alert-slot" data-testid="topbar-alert-slot" />}
 
-        {(!worldLoaded || devMode) && (
+        {(devMode || (!worldLoaded && isDevOrE2eBoot())) && (
           <button
             type="button"
             className="ttd-btn ttd-btn-compact ttd-btn-commit"

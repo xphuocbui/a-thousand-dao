@@ -75,7 +75,7 @@ test("Wave 3E Dao Do: 8,066-node InstancedMesh, 8,933 edges, hover/search/path/a
     pageErrors.push(err.message);
   });
 
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.goto("/?e2e=1", { waitUntil: "domcontentloaded" });
 
   // Wait for persistent WebGLHost initialization, then open the full-screen Dao Do window.
   await page.waitForFunction(() => typeof window.__ttdMapStats === "function", {

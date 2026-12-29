@@ -531,7 +531,7 @@ fn tribulation_phu_bao_latch_unslot_stock_cap_and_sanctuary_pulses() -> Result<(
     player.slotted_phu_bao =
         Some(json!({"item_id": "i10", "blind_auto_arm": false, "guard_spec": ["always"]}));
     player.diagram = Some(dec(
-        json!({"id": "truong_xa", "level": 1, "lay": true, "offense_talisman": "i11"}),
+        json!({"id": "truong_xa", "level": 1, "lay": true, "offense_talisman": "i11", "placement": [art]}),
     )?);
     h.bind(p1, player.clone(), 0.0);
     h.db.rebuild_indices();

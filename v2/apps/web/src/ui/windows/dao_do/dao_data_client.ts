@@ -27,6 +27,7 @@ import {
   type DaoHaloCatalog,
   type DaoIconsCatalog,
 } from "../../../render/dao_do/medallion_atlas.js";
+import { parseClusterModEntry } from "../../../render/dao_do/cluster_domains.js";
 import { parseEdgeStyles, type EdgeStyleMap } from "../../../render/dao_do/way_graph.js";
 import {
   parseMasteryExtras,
@@ -82,6 +83,8 @@ export interface DaoNodeMetaModEntry {
   readonly stat: string;
   readonly value: number;
   readonly scope?: readonly string[];
+  /** Authored budget weight; decides the cluster's mastery domain (`cluster_domains.ts`). */
+  readonly w?: number;
 }
 
 export interface DaoNodeMetaEntry {
@@ -253,20 +256,13 @@ function parseNodeMeta(rawText: string): Map<number, DaoNodeMetaEntry> {
     const modEntries: DaoNodeMetaModEntry[] = [];
     const descParts: string[] = [];
     for (const m of mods) {
-      if (typeof m !== "object" || m === null) continue;
-      const mr = m as Record<string, unknown>;
-      const stat = typeof mr["stat"] === "string" ? mr["stat"] : "";
-      const val = typeof mr["value"] === "number" ? mr["value"] : 0;
-      const rawScope = Array.isArray(mr["scope"])
-        ? mr["scope"].filter((s): s is string => typeof s === "string" && s.length > 0)
-        : [];
-      if (stat.length > 0) {
-        statKeys.push(stat);
-        modEntries.push(
-          rawScope.length > 0 ? { stat, value: val, scope: rawScope } : { stat, value: val },
-        );
-        descParts.push(`${stat}: ${val >= 0 ? "+" : ""}${val}`);
-      }
+      const mod = parseClusterModEntry(m);
+      if (mod === null) continue;
+      const rawValue = (m as Record<string, unknown>)["value"];
+      const value = typeof rawValue === "number" ? rawValue : 0;
+      statKeys.push(mod.stat);
+      modEntries.push({ ...mod, value });
+      descParts.push(`${mod.stat}: ${value >= 0 ? "+" : ""}${value}`);
     }
     const rawGrants = rec["grants"];
     let grants: Record<string, number> | undefined;

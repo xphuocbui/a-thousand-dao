@@ -99,11 +99,14 @@ pub(super) fn handle_craft(
             format!("You can brew at most {max_brews} batch(es) per season."),
         );
     }
-    let next_season =
-        match crate::actions::check_season_budget(ctx, pid, brew_cost * f64::from(qty)) {
-            Ok(v) => v,
-            Err(r) => return *r,
-        };
+    let next_season = match crate::actions::refining::check_refining_season_budget(
+        ctx,
+        pid,
+        brew_cost * f64::from(qty),
+    ) {
+        Ok(v) => v,
+        Err(r) => return *r,
+    };
     let eq_params = herb_equiv_params_from_gd(gd);
     let p_str = pid.to_string();
     // Collect unplanted, unlocked, non-lost herbs sorted youngest-first (deterministic `alchemy.gd` order).

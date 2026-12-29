@@ -12,6 +12,7 @@ mod estate;
 pub use abode::{inherit_abode, settle_abode_reattune};
 pub use estate::{
     EstateSettlement, settle_heir_estate, settle_heir_estate_ex, try_settle_heir_estate_ex,
+    try_settle_heir_estate_with_priorities,
 };
 
 use serde_json::Value;

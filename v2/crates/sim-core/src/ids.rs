@@ -14,16 +14,60 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::error::SimError;
 
+/// Parses canonical non-zero decimal digits (`[1-9][0-9]*` fitting in `u32`) without allocating.
+#[inline]
+#[must_use]
+pub(crate) fn parse_canonical_nonzero_u32(digits: &str) -> Option<NonZeroU32> {
+    let bytes = digits.as_bytes();
+    if bytes.is_empty() || bytes.len() > 10 || bytes[0] == b'0' {
+        return None;
+    }
+    let mut acc: u64 = 0;
+    for &b in bytes {
+        let d = b.wrapping_sub(b'0');
+        if d > 9 {
+            return None;
+        }
+        acc = acc * 10 + u64::from(d);
+    }
+    u32::try_from(acc).ok().and_then(NonZeroU32::new)
+}
+
 /// Shared contract for dense, monotonic, non-reused entity identifiers.
 pub trait IdKey: Copy + Eq + std::hash::Hash + fmt::Debug + fmt::Display {
     /// Canonical string prefix emitted by `Display` (for example `"p"`).
     const PREFIX: &'static str;
+
+    /// Optional legacy alias prefix accepted by [`Self::parse_str`] and `FromStr`
+    /// (for example `"prov"` for [`ProvinceId`] or `"pl"` for [`PlaceId`]).
+    const LEGACY_PREFIX: Option<&'static str> = None;
 
     /// Raw positive 1-based integer value.
     fn get(self) -> u32;
 
     /// Constructs an ID from a raw 1-based integer, returning `None` for `0`.
     fn from_raw(raw: u32) -> Option<Self>;
+
+    /// Zero-allocation parser accepting [`Self::PREFIX`] (and [`Self::LEGACY_PREFIX`] if defined)
+    /// followed by canonical non-zero ASCII digits without leading zeros.
+    #[inline]
+    #[must_use]
+    fn parse_str(raw: &str) -> Option<Self> {
+        let digits = raw
+            .strip_prefix(Self::PREFIX)
+            .or_else(|| Self::LEGACY_PREFIX.and_then(|legacy| raw.strip_prefix(legacy)))?;
+        let nz = parse_canonical_nonzero_u32(digits)?;
+        Self::from_raw(nz.get())
+    }
+
+    /// Zero-allocation canonical match check equivalent to `raw == self.to_string()`.
+    #[inline]
+    #[must_use]
+    fn matches_str(self, raw: &str) -> bool {
+        raw.strip_prefix(Self::PREFIX)
+            .and_then(parse_canonical_nonzero_u32)
+            .is_some_and(|nz| nz.get() == self.get())
+    }
 
     /// Numeric comparison matching Godot's `_id_key` (`p2 < p10`).
     fn cmp_numeric(self, other: Self) -> Ordering {
@@ -34,6 +78,20 @@ pub trait IdKey: Copy + Eq + std::hash::Hash + fmt::Debug + fmt::Display {
     fn cmp_lex(self, other: Self) -> Ordering {
         cmp_u32_lex(self.get(), other.get())
     }
+}
+
+/// Parses an ID with an explicit prefix (`"v12"` -> `ProvinceId(12)`), without heap allocation.
+///
+/// Strictly matches only the exact `prefix` argument and does **not** accept
+/// [`IdKey::LEGACY_PREFIX`] aliases (use [`IdKey::parse_str`] or `FromStr` when legacy
+/// `"pl"`/`"prov"` aliases should be accepted). Rejects leading zeros, `+`/`-` signs,
+/// and non-ASCII digits.
+#[inline]
+#[must_use]
+pub fn parse_prefixed_id<Id: IdKey>(prefix: &str, raw: &str) -> Option<Id> {
+    let digits = raw.strip_prefix(prefix)?;
+    let nz = parse_canonical_nonzero_u32(digits)?;
+    Id::from_raw(nz.get())
 }
 
 /// Compares the decimal representations of two `u32` values without allocating.
@@ -57,6 +115,15 @@ fn write_u32_ascii(mut val: u32, buf: &mut [u8; 10]) -> &[u8] {
         val /= 10;
     }
     &buf[idx..]
+}
+
+macro_rules! opt_legacy_prefix {
+    () => {
+        None
+    };
+    ($legacy:literal) => {
+        Some($legacy)
+    };
 }
 
 macro_rules! define_id {
@@ -102,6 +169,7 @@ macro_rules! define_id {
 
         impl IdKey for $name {
             const PREFIX: &'static str = $prefix;
+            const LEGACY_PREFIX: Option<&'static str> = opt_legacy_prefix!($($legacy)?);
 
             fn get(self) -> u32 {
                 self.0.get()
@@ -129,34 +197,10 @@ macro_rules! define_id {
             type Err = SimError;
 
             fn from_str(raw: &str) -> Result<Self, Self::Err> {
-                let digits = raw
-                    .strip_prefix($prefix)
-                    $(.or_else(|| raw.strip_prefix($legacy)))?
-                    .ok_or_else(|| SimError::InvalidId {
-                        expected_prefix: $prefix,
-                        raw: raw.to_owned(),
-                    })?;
-                if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
-                    return Err(SimError::InvalidId {
-                        expected_prefix: $prefix,
-                        raw: raw.to_owned(),
-                    });
-                }
-                let parsed: u32 = digits.parse().map_err(|_| SimError::InvalidId {
+                <Self as IdKey>::parse_str(raw).ok_or_else(|| SimError::InvalidId {
                     expected_prefix: $prefix,
                     raw: raw.to_owned(),
-                })?;
-                let nz = NonZeroU32::new(parsed).ok_or_else(|| SimError::InvalidId {
-                    expected_prefix: $prefix,
-                    raw: raw.to_owned(),
-                })?;
-                if nz.get().to_string() != digits {
-                    return Err(SimError::InvalidId {
-                        expected_prefix: $prefix,
-                        raw: raw.to_owned(),
-                    });
-                }
-                Ok(Self(nz))
+                })
             }
         }
 
@@ -168,8 +212,19 @@ macro_rules! define_id {
 
         impl<'de> Deserialize<'de> for $name {
             fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-                let s = String::deserialize(deserializer)?;
-                s.parse().map_err(serde::de::Error::custom)
+                struct IdVisitor;
+                impl<'de> serde::de::Visitor<'de> for IdVisitor {
+                    type Value = $name;
+
+                    fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                        write!(f, "identifier with prefix '{}'", $prefix)
+                    }
+
+                    fn visit_str<E: serde::de::Error>(self, v: &str) -> Result<Self::Value, E> {
+                        v.parse().map_err(E::custom)
+                    }
+                }
+                deserializer.deserialize_str(IdVisitor)
             }
         }
     };
@@ -258,10 +313,17 @@ mod tests {
         let p10: PersonId = "p10".parse().unwrap();
         assert_eq!(p2.to_string(), "p2");
         assert_eq!(p10.to_string(), "p10");
+        assert!(p2.matches_str("p2"));
+        assert!(!p2.matches_str("p02"));
+        assert!(!p2.matches_str("p10"));
+        assert!(!p2.matches_str("s2"));
         assert_eq!(p2.cmp_numeric(p10), Ordering::Less);
         assert_eq!(p10.cmp_lex(p2), Ordering::Less);
         assert!("p0".parse::<PersonId>().is_err());
         assert!("p02".parse::<PersonId>().is_err());
+        assert!("p+2".parse::<PersonId>().is_err());
+        assert!("p4294967296".parse::<PersonId>().is_err());
+        assert_eq!("p4294967295".parse::<PersonId>().unwrap().get(), u32::MAX);
         assert!("s2".parse::<PersonId>().is_err());
     }
 
@@ -280,15 +342,24 @@ mod tests {
     #[test]
     fn province_place_auction_use_save_prefixes_and_accept_legacy() {
         for (canonical, legacy) in [("v12", "prov12"), ("v705", "prov705")] {
-            assert_eq!(
-                canonical.parse::<ProvinceId>().unwrap().to_string(),
-                canonical
-            );
+            let parsed = canonical.parse::<ProvinceId>().unwrap();
+            assert_eq!(parsed.to_string(), canonical);
+            assert!(parsed.matches_str(canonical));
+            assert!(!parsed.matches_str(legacy));
             assert_eq!(legacy.parse::<ProvinceId>().unwrap().to_string(), canonical);
+            assert_eq!(parse_prefixed_id::<ProvinceId>("v", legacy), None);
+            assert_eq!(
+                parse_prefixed_id::<ProvinceId>("prov", legacy),
+                Some(parsed)
+            );
         }
-        assert_eq!("l220".parse::<PlaceId>().unwrap().to_string(), "l220");
-        assert_eq!("pl220".parse::<PlaceId>().unwrap().to_string(), "l220");
+        let l220 = "l220".parse::<PlaceId>().unwrap();
+        assert_eq!(l220.to_string(), "l220");
+        assert_eq!("pl220".parse::<PlaceId>().unwrap(), l220);
+        assert_eq!(parse_prefixed_id::<PlaceId>("l", "pl220"), None);
+        assert_eq!(parse_prefixed_id::<PlaceId>("pl", "pl220"), Some(l220));
         assert_eq!("c7".parse::<AuctionId>().unwrap().to_string(), "c7");
+        assert_eq!(parse_prefixed_id::<AuctionId>("a", "a7").unwrap().get(), 7);
         assert!(
             "a7".parse::<AuctionId>().is_err(),
             "legacy 'a' prefix collides with event_stories"
@@ -298,7 +369,7 @@ mod tests {
             ("v", "l", "c")
         );
 
-        for bad in ["l0", "l03", "cl3", "p3", "l", "pl"] {
+        for bad in ["l0", "l03", "cl3", "p3", "l", "pl", "pl03", "prov0"] {
             assert!(bad.parse::<PlaceId>().is_err(), "{bad} must not parse");
         }
         assert!("cl3".parse::<AuctionId>().is_err());

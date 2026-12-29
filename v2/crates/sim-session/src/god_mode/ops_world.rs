@@ -569,22 +569,15 @@ fn op_force_duel(
     let fight_seed = host.seed ^ u64::from(host.next_fight_seq.saturating_add(1));
     let mut fake_session = host.session.clone();
     fake_session.player_id = a.to_string();
-    let graphs = crate::views::fight::fight_compile::CompileGraphs {
-        dao_graph: host
-            .ticker_rt
-            .cached_dao_graph
-            .as_deref()
-            .or(host.cached_dao_graph.as_deref()),
-        mastery_idx: host
-            .ticker_rt
-            .cached_mastery_idx
-            .as_deref()
-            .or(host.cached_mastery_index.as_deref()),
-        way_catalog: host.ticker_rt.cached_way_catalog.as_deref(),
-        equip_config: host.ticker_rt.cached_equip_config.as_deref(),
-        cong_phap_config: host.ticker_rt.cached_cong_phap_config.as_deref(),
-        trait_effects: host.ticker_rt.cached_trait_effects.as_deref(),
-    };
+    let load_ways = [a, b].iter().any(|&pid| {
+        host.db
+            .people
+            .get(pid)
+            .is_some_and(|p| p.way_nodes_open.is_some())
+    });
+    let graphs = host
+        .graph_cache
+        .compile_graphs(load_ways, Some(host.beasts_cache.get_or_build(&host.db)));
     let playback = v_fight::run_live_practice_fight_with_graphs(
         replay_id.clone(),
         Some(&b.to_string()),

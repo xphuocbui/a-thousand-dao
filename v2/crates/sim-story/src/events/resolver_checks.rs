@@ -367,6 +367,19 @@ pub(super) fn schedule_event_followup(
     if spec.allow_dead_other {
         extras.insert("allow_dead_other".to_owned(), serde_json::Value::Bool(true));
     }
+    let mut pinned = (!event.story_instance_id.is_empty())
+        .then(|| db.event_store.stories.get(&event.story_instance_id))
+        .flatten()
+        .map(|s| crate::events::binding::load_pinned_actors(&s.extras))
+        .unwrap_or_default();
+    if let Some(other_str) = scopes
+        .get("other")
+        .and_then(serde_json::Value::as_str)
+        .filter(|s| !s.is_empty())
+    {
+        pinned.insert("other".to_owned(), other_str.to_owned());
+    }
+    crate::events::binding::save_pinned_actors(&mut extras, &pinned);
     let lo = spec.delay_seasons.max(0);
     let hi = spec.delay_max_seasons.max(lo);
     let delay = if hi > lo {

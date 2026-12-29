@@ -311,6 +311,14 @@ pub fn handle_world_misc_op(
         "scavenge_ruin" => op_scavenge_ruin(pid, target_id, ctx),
         "enter_evergreen_tournament" => op_enter_tournament(pid, ctx),
         "quest_ask_work" => op_quest_ask_work(pid, target_id, ctx),
+        "set_focus_rollover_opt_in" => {
+            let enabled = flag.unwrap_or(true);
+            if target_id.map(str::trim) == Some("once") {
+                crate::actions::turn_cult::set_focus_rollover_once(enabled, ctx)
+            } else {
+                crate::actions::turn_cult::set_focus_rollover_opt_in(enabled, ctx)
+            }
+        }
         "retire_peacefully" | "end_playthrough" => err(
             "route_via_host",
             "Playthrough lifecycle commands must execute through SimHost::handle_command.",

@@ -131,6 +131,10 @@ export interface DaoHoverCardController {
   readonly handleHoverPick: (pick: DaoPickResult, sx: number, sy: number) => void;
   readonly handleHoverNode: (rawId: number, sx: number, sy: number) => void;
   readonly handleSelectNode: (rawId: number, sx: number, sy: number) => void;
+  /** Shift+Arrow: moves the focus and its preview card to a mark without editing the planned route. */
+  readonly handleStepNode: (rawId: number, sx: number, sy: number) => void;
+  /** Enter: plans the mark reached with Shift+Arrow; `false` when there is none left to plan. */
+  readonly planSteppedNode: (selectedNodeId: number | null) => boolean;
 }
 
 /** Manages live Dao Do / Cluster Mastery / 301-Way hover card data, pinning, and hover route preview. */
@@ -155,8 +159,11 @@ export function useDaoHoverCard(args: UseDaoHoverCardArgs): DaoHoverCardControll
   const [hoverMasteryDetail, setHoverMasteryDetail] = useState<DaoDoClusterMasteryView | null>(null);
   const cardPinnedRef = useRef(cardPinned);
   cardPinnedRef.current = cardPinned;
+  /** Mark reached with Shift+Arrow that Enter would plan; any other hover, selection or clear drops it. */
+  const steppedNodeRef = useRef<number | null>(null);
 
   const clearHoverCard = useCallback(() => {
+    steppedNodeRef.current = null;
     nodeDetailReqSeqRef.current += 1;
     masteryReqSeqRef.current += 1;
     lastFetchedNodeIdRef.current = null;
@@ -216,6 +223,7 @@ export function useDaoHoverCard(args: UseDaoHoverCardArgs): DaoHoverCardControll
   const handleSelectNode = useCallback(
     (rawId: number, sx: number, sy: number) => {
       const l10n = getWindowL10n();
+      steppedNodeRef.current = null;
       setCardAnchor({ x: sx, y: sy });
       setCardPinned(true);
       setSelectedNodeId(rawId);
@@ -260,6 +268,7 @@ export function useDaoHoverCard(args: UseDaoHoverCardArgs): DaoHoverCardControll
 
   const handleHoverNode = useCallback(
     (rawId: number, sx: number, sy: number) => {
+      steppedNodeRef.current = null;
       setCardPinned(false);
       setHoverNodeId(rawId);
       setCardAnchor({ x: sx, y: sy });
@@ -275,8 +284,27 @@ export function useDaoHoverCard(args: UseDaoHoverCardArgs): DaoHoverCardControll
     [activeTab, openSet, plannedRoute, requestMainNodeDetail, wayPayloadRef],
   );
 
+  const handleStepNode = useCallback(
+    (rawId: number, sx: number, sy: number) => {
+      if (activeTab === "the_way") { handleSelectNode(rawId, sx, sy); return; }
+      setSelectedNodeId(rawId);
+      handleHoverNode(rawId, sx, sy);
+      steppedNodeRef.current = rawId;
+    },
+    [activeTab, handleHoverNode, handleSelectNode, setSelectedNodeId],
+  );
+  const planSteppedNode = (selectedNodeId: number | null): boolean => {
+    const rawId = steppedNodeRef.current;
+    if (activeTab !== "dao_do" || rawId === null || rawId !== selectedNodeId) return false;
+    steppedNodeRef.current = null;
+    if (openSet.has(rawId) || plannedRoute.includes(rawId)) return false;
+    handleSelectNode(rawId, cardAnchor.x, cardAnchor.y);
+    return true;
+  };
+
   const handleHoverPick = useCallback(
     (pick: DaoPickResult, sx: number, sy: number) => {
+      if (pick.nodeRawId !== steppedNodeRef.current) steppedNodeRef.current = null;
       setHoverNodeId(pick.nodeRawId);
       setHoveredClusterId(pick.clusterId);
       if (cardPinnedRef.current) return;
@@ -339,6 +367,6 @@ export function useDaoHoverCard(args: UseDaoHoverCardArgs): DaoHoverCardControll
   return {
     hoverNodeId, hoveredClusterId, hoverRoute, cardPinned, cardAnchor,
     hoverNodeDetail, hoverMasteryDetail, hoverWayNode, hoverCardMode,
-    clearHoverCard, handleHoverPick, handleHoverNode, handleSelectNode,
+    clearHoverCard, handleHoverPick, handleHoverNode, handleSelectNode, handleStepNode, planSteppedNode,
   };
 }

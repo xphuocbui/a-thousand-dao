@@ -4,7 +4,7 @@ import { attachErrorCollectors, auditLayout } from "./helpers/l6_matrix_helpers.
 const SCALE_STOPS = [75, 100, 125, 150] as const;
 
 const VIEWPORTS = [
-  { tag: "720p", width: 1280, height: 720, scales: [75, 100, 125] as const },
+  { tag: "720p", width: 1280, height: 720, scales: [75, 100, 125, 150] as const },
   { tag: "1080p", width: 1920, height: 1080, scales: [75, 100, 125, 150] as const },
   { tag: "1440p", width: 2560, height: 1440, scales: [100, 125, 150] as const },
 ] as const;
@@ -29,9 +29,40 @@ const EXPECTED_OVERRIDE_KINDS = [
 
 const SETTINGS_STORAGE_KEY = "ttd:settings:v1";
 
+/** Expected `--ttd-ui-scale` (v1 `ui_scale.gd`): growth above 1080p, and never less than a 1280x720 layout area. */
+function expectedUiScaleFactor(settingPct: number, vw: number, vh: number): number {
+  const auto = Math.max(1, Math.min(vw / 1920, vh / 1080));
+  const room = Math.min(vw / 1280, vh / 720);
+  const maxPct = Math.min(150, Math.max(75, Math.floor((100 * room) / auto + 1e-9)));
+  const effectivePct = Math.min(Math.round(Math.min(150, Math.max(75, settingPct))), maxPct);
+  return Number(((effectivePct / 100) * auto).toFixed(4));
+}
+
+function readSavedUiScale(page: Page): Promise<unknown> {
+  return page.evaluate(
+    (key) => (JSON.parse(localStorage.getItem(key) ?? "{}") as Record<string, unknown>)["ui_scale"],
+    SETTINGS_STORAGE_KEY,
+  );
+}
+
+async function waitForAppliedScale(page: Page, expected: string): Promise<void> {
+  await page.waitForFunction(
+    (exp) => getComputedStyle(document.documentElement).getPropertyValue("--ttd-ui-scale").trim() === exp,
+    expected,
+    { timeout: 10_000 },
+  );
+}
+
+async function expectShellScale(page: Page, scale: string, bodyPx: number): Promise<void> {
+  await waitForAppliedScale(page, scale);
+  const main = await readScaleProbe(page, 'main[data-theme="rosewood"]');
+  expect(main.scaleVar).toBe(scale);
+  expect(Math.abs(main.bodyVarPx - bodyPx), `body text expected ${bodyPx}px got ${main.bodyVarPx}px`).toBeLessThanOrEqual(0.25);
+}
+
 async function bootY200World(page: Page, width: number, height: number): Promise<void> {
   await page.setViewportSize({ width, height });
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.goto("/?e2e=1", { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("stat-transport")).toHaveText("wasm-worker", { timeout: 60_000 });
   await page.getByTestId("btn-import-y200").click();
   await expect(page.getByTestId("stat-living")).toHaveText("5,112", { timeout: 45_000 });
@@ -57,12 +88,8 @@ async function setUiScaleSlider(page: Page, pct: number): Promise<void> {
   await slider.fill(String(pct));
   await slider.dispatchEvent("pointerup");
   await slider.dispatchEvent("blur");
-  const expected = String(pct / 100);
-  await page.waitForFunction(
-    (exp) => document.documentElement.style.getPropertyValue("--ttd-ui-scale").trim() === exp,
-    expected,
-    { timeout: 10_000 },
-  );
+  const vp = page.viewportSize() ?? { width: 1920, height: 1080 };
+  await waitForAppliedScale(page, String(expectedUiScaleFactor(pct, vp.width, vp.height)));
 }
 
 async function openDrawer(page: Page, kind: string): Promise<void> {
@@ -121,7 +148,7 @@ test("U20 (1/3): ui_windows_config drawer math & clampUiScale contract in live b
   page,
 }) => {
   const { consoleErrors, webglWarnings, pageErrors } = attachErrorCollectors(page);
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.goto("/?e2e=1", { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("stat-transport")).toHaveText("wasm-worker", { timeout: 60_000 });
 
   const result = await page.evaluate(async (expectedKinds) => {
@@ -134,6 +161,9 @@ test("U20 (1/3): ui_windows_config drawer math & clampUiScale contract in live b
     type SettingsMod = {
       clampUiScale: (raw: unknown) => number;
       normalizeWindowMode: (raw: unknown) => string;
+      autoUiScaleFactor: (w: number, h: number) => number;
+      maxUiScalePct: (w: number, h: number) => number;
+      resolveUiScaleFactor: (pct: number, w: number, h: number) => number;
     };
 
     const resUrls = performance.getEntriesByType("resource").map((r) => r.name);
@@ -173,6 +203,11 @@ test("U20 (1/3): ui_windows_config drawer math & clampUiScale contract in live b
         inf: settings.clampUiScale(Number.POSITIVE_INFINITY),
         str: settings.clampUiScale("125"),
       },
+      scales: ([[1280, 720], [1920, 1080], [2560, 1440]] as const).map(([w, h]) => ({
+        auto: settings.autoUiScaleFactor(w, h),
+        cap: settings.maxUiScalePct(w, h),
+        applied: [75, 100, 125, 150].map((pct) => settings.resolveUiScaleFactor(pct, w, h)),
+      })),
       windowModes: {
         valid: settings.normalizeWindowMode("windowed"),
         invalid: settings.normalizeWindowMode("invalid_mode"),
@@ -199,6 +234,11 @@ test("U20 (1/3): ui_windows_config drawer math & clampUiScale contract in live b
   expect(result.clamps.nan).toBe(100);
   expect(result.clamps.inf).toBe(100);
   expect(result.clamps.str).toBe(100);
+  expect(result.scales).toEqual([
+    { auto: 1, cap: 100, applied: [0.75, 1, 1, 1] },
+    { auto: 1, cap: 150, applied: [0.75, 1, 1.25, 1.5] },
+    { auto: 4 / 3, cap: 150, applied: [1, 1.3333, 1.6667, 2] },
+  ]);
   expect(result.windowModes.valid).toBe("windowed");
   expect(result.windowModes.invalid).toBe("fullscreen");
 
@@ -230,7 +270,10 @@ test("U20 (2/3): --ttd-ui-scale cascades across rosewood shell, drawer, settings
   page,
 }) => {
   const { consoleErrors, webglWarnings, pageErrors } = attachErrorCollectors(page);
-  await bootY200World(page, 1280, 720);
+  // One world import and two reloads, up to 1440p on SwiftShader.
+  test.setTimeout(180_000);
+  // 1080p leaves room for every stop; the 720p ceiling and the 1440p growth are checked below.
+  await bootY200World(page, 1920, 1080);
 
   // Guard RC15-8A-P1-01: `[data-theme="rosewood"]` must NOT reset `--ttd-ui-scale` to 1.
   await openDrawer(page, "character");
@@ -299,14 +342,7 @@ test("U20 (2/3): --ttd-ui-scale cascades across rosewood shell, drawer, settings
   await closeSettings(page);
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("stat-transport")).toHaveText("wasm-worker", { timeout: 60_000 });
-  await page.waitForFunction(
-    () => getComputedStyle(document.documentElement).getPropertyValue("--ttd-ui-scale").trim() === "1.25",
-    undefined,
-    { timeout: 10_000 },
-  );
-  const rehydratedMain = await readScaleProbe(page, 'main[data-theme="rosewood"]');
-  expect(rehydratedMain.scaleVar).toBe("1.25");
-  expect(Math.abs(rehydratedMain.bodyVarPx - 20)).toBeLessThanOrEqual(0.25);
+  await expectShellScale(page, "1.25", 20);
 
   // Trigger a tooltip card if available and verify scale inheritance reaches body portals too.
   await page.keyboard.press("q");
@@ -315,6 +351,20 @@ test("U20 (2/3): --ttd-ui-scale cascades across rosewood shell, drawer, settings
     const tipProbe = await readScaleProbe(page, '[data-testid="tooltip-card-0"]');
     expect(tipProbe.scaleVar).toBe("1.25");
   }
+
+  // 720p has no room above 100%: the applied scale drops, live and after a reload, but the saved 125% stays.
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await expectShellScale(page, "1", 16);
+  expect(await readSavedUiScale(page)).toBe(125);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.getByTestId("stat-transport")).toHaveText("wasm-worker", { timeout: 60_000 });
+  await expectShellScale(page, "1", 16);
+  expect(await readSavedUiScale(page)).toBe(125);
+
+  // 1440p grows the same saved 125% by a further 4/3.
+  await page.setViewportSize({ width: 2560, height: 1440 });
+  await expectShellScale(page, "1.6667", 26.67);
+  expect(await readSavedUiScale(page)).toBe(125);
 
   // Reset stored scale to 100% to leave clean state.
   await openSettings(page);
@@ -326,23 +376,20 @@ test("U20 (2/3): --ttd-ui-scale cascades across rosewood shell, drawer, settings
   expect(webglWarnings).toEqual([]);
 });
 
-test("U20 (3/3): 720p, 1080p & 1440p responsive viewport containment across HUD chrome and drawers", async ({
-  page,
-}) => {
-  // Cumulative SwiftShader runtime across 3 viewports x 10 scale stops x 2 drawers + cleanup exceeds 180s.
-  test.setTimeout(300_000);
-  const { consoleErrors, webglWarnings, pageErrors } = attachErrorCollectors(page);
-  await bootY200World(page, 1280, 720);
-
-  for (const vp of VIEWPORTS) {
-    await page.setViewportSize({ width: vp.width, height: vp.height });
-    await page.waitForTimeout(150);
+for (const vp of VIEWPORTS) {
+  test(`U20 (3/3): ${vp.tag} responsive viewport containment across HUD chrome and drawers`, async ({ page }) => {
+    // One test per viewport: all 11 scale stops x 2 drawers in one test overran 300s of SwiftShader time on a busy machine.
+    test.setTimeout(300_000);
+    const { consoleErrors, webglWarnings, pageErrors } = attachErrorCollectors(page);
+    await bootY200World(page, vp.width, vp.height);
 
     for (const scalePct of vp.scales) {
       await openSettings(page);
       await setUiScaleSlider(page, scalePct);
       await closeSettings(page);
       await page.waitForTimeout(120);
+      await waitForAppliedScale(page, String(expectedUiScaleFactor(scalePct, vp.width, vp.height)));
+      await expect.poll(() => readSavedUiScale(page), { message: `${vp.tag}@${scalePct}% must stay saved as chosen` }).toBe(scalePct);
 
       // Zero horizontal document overflow + HUD chrome fully contained inside viewport.
       const chromeBoxAudit = await page.evaluate(() => {
@@ -425,17 +472,17 @@ test("U20 (3/3): 720p, 1080p & 1440p responsive viewport containment across HUD 
         ).toEqual([]);
       }
     }
-  }
 
-  // Close drawer cleanly and restore 100% scale.
-  if ((await page.getByTestId("btn-window-close").count()) > 0) {
-    await page.getByTestId("btn-window-close").click();
-  }
-  await openSettings(page);
-  await setUiScaleSlider(page, 100);
-  await closeSettings(page);
+    // Close drawer cleanly and restore 100% scale.
+    if ((await page.getByTestId("btn-window-close").count()) > 0) {
+      await page.getByTestId("btn-window-close").click();
+    }
+    await openSettings(page);
+    await setUiScaleSlider(page, 100);
+    await closeSettings(page);
 
-  expect(consoleErrors).toEqual([]);
-  expect(pageErrors).toEqual([]);
-  expect(webglWarnings).toEqual([]);
-});
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+    expect(webglWarnings).toEqual([]);
+  });
+}

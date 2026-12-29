@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { DaoDoView, DaoWayGraphView, InventoryView, SettingsView } from "@ttd/bridge-types";
 import { playDaoActionCue } from "../../../audio/dao_do_cues.js";
 import { playGameSfx, playUiCue } from "../../../audio/ui_cues.js";
+import { collectUnlockedClusterIds } from "../../../render/dao_do/cluster_domains.js";
 import type { DaoDoScene } from "../../../render/dao_do/dao_scene.js";
 import {
   DEFAULT_OPEN_SCALE,
@@ -174,7 +175,7 @@ export function DaoDoScreen(props: Partial<WindowRouteProps> = {}) {
   }, [activePayload, activeTab, bundle, elementFilter, foldedQuery, kindFilter]);
 
   const activeMasteryClusters = useMemo(() => { const s = new Set<number>(); for (const m of daoState?.masteries ?? []) if (m.active_mastery_id !== null) s.add(m.cluster_id); return s; }, [daoState?.masteries]);
-  const unlockedMasteryClusters = useMemo(() => { const s = new Set<number>(); for (const m of daoState?.masteries ?? []) if (m.open_nodes_in_cluster > 0) s.add(m.cluster_id); return s; }, [daoState?.masteries]);
+  const unlockedMasteryClusters = useMemo(() => (mainPayloadRef.current === null ? new Set<number>() : collectUnlockedClusterIds(mainPayloadRef.current, daoState?.open_nodes ?? [])), [bundle, daoState?.open_nodes]);
   const masteryGroupsByCluster = useMemo(() => { const map = new Map<number, string>(); for (const m of daoState?.masteries ?? []) map.set(m.cluster_id, m.group_id); return map; }, [daoState?.masteries]);
 
   const handlersRef = useRef<{
@@ -192,7 +193,7 @@ export function DaoDoScreen(props: Partial<WindowRouteProps> = {}) {
     },
     onCenterOpen: () => sceneRef.current?.focusMyMarks(openSet, DEFAULT_OPEN_SCALE),
     onActivateSelected: () => {
-      if (busyRef.current || readOnly) return;
+      if (busyRef.current || readOnly || hoverCard.planSteppedNode(selectedNodeId)) return;
       if (activeTab === "dao_do" && (plannedRoute.length > 0 || Object.keys(stagedMasteries).length > 0)) setArmApplyTick((t) => t + 1);
       else if (activeTab === "the_way" && activeWay !== null && selectedWayNodeId !== null) void runCommand({ kind: "way_apply", way_id: activeWay.way_id, node_id: selectedWayNodeId }, true);
     },
@@ -200,7 +201,7 @@ export function DaoDoScreen(props: Partial<WindowRouteProps> = {}) {
       const payload = activeTab === "the_way" ? wayPayloadRef.current : mainPayloadRef.current;
       const nextId = findDirectionalNeighborNode(payload, activeTab === "the_way" ? (selectedWayNodeId ?? activeWay?.start_id ?? null) : (selectedNodeId ?? daoState?.start_id ?? null), dx, dy);
       if (nextId === null) return;
-      handleSelectNode(nextId, Math.round((stageRef.current?.clientWidth ?? 960) * 0.5), Math.round((stageRef.current?.clientHeight ?? 600) * 0.45));
+      hoverCard.handleStepNode(nextId, Math.round((stageRef.current?.clientWidth ?? 960) * 0.5), Math.round((stageRef.current?.clientHeight ?? 600) * 0.45));
       sceneRef.current?.focusNode(nextId, Math.max(cameraInfo?.scale ?? 18, 22));
     },
   };
@@ -479,7 +480,7 @@ export function DaoDoScreen(props: Partial<WindowRouteProps> = {}) {
         <div className="dao-canvas-stage" ref={stageRef} data-testid="dao-canvas-stage">
           <DaoDoCanvasHud
             activeTab={activeTab} activePayload={activePayload} viewportRect={viewportRect}
-            openSet={openSet} plannedIds={plannedRoute}
+            openSet={openSet} plannedIds={plannedRoute} matchIds={filterResult.matchIds}
             statusMsg={statusMsg} loadingMsg={loadingMsg} labelPoolRefs={labelPoolRefs} sceneRef={sceneRef}
           />
 

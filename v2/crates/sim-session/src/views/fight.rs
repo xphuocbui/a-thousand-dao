@@ -232,6 +232,7 @@ pub fn build_formation_board_with_graphs(
         formation_power_pct: Some(formation_power_pct),
         is_plain_row: Some(is_plain_row),
         node_warnings: (!node_warnings.is_empty()).then_some(node_warnings),
+        active_diagram_level: diag_def.and_then(|_| u32::try_from(effective_lv.max(1)).ok()),
     })
 }
 

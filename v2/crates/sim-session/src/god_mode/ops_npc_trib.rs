@@ -214,26 +214,7 @@ pub(super) fn op_trigger_tribulation(
         .map_err(|e| ("compile_failed", e))?;
     let k = k_arc.as_ref();
     let lib = lib_arc.as_ref();
-    let graphs = crate::views::fight::fight_compile::CompileGraphs {
-        dao_graph: host
-            .ticker_rt
-            .cached_dao_graph
-            .as_deref()
-            .or(host.cached_dao_graph.as_deref()),
-        mastery_idx: host
-            .ticker_rt
-            .cached_mastery_idx
-            .as_deref()
-            .or(host.cached_mastery_index.as_deref()),
-        way_catalog: host
-            .ticker_rt
-            .cached_way_catalog
-            .as_deref()
-            .or(host.cached_way_catalog.as_deref()),
-        equip_config: host.ticker_rt.cached_equip_config.as_deref(),
-        cong_phap_config: host.ticker_rt.cached_cong_phap_config.as_deref(),
-        trait_effects: host.ticker_rt.cached_trait_effects.as_deref(),
-    };
+    let graphs = host.cached_compile_graphs_for(Some(&person_snap.id));
     let player_prof = crate::views::fight::fight_compile::compile_person_profile_with_env(
         &person_snap,
         &host.db,
@@ -325,25 +306,22 @@ pub(super) fn op_trigger_tribulation(
                 p.vitality = (p.vitality - 0.15).clamp(0.1, 1.0);
                 p.tree_points = Some(p.tree_points.unwrap_or(0) + delta_pts);
                 if dest_realm > realm_idx {
-                    // RC14-5B-24: clear per-realm Sun That Never Sets cap on advance.
+                    // RC14-5B-24 / RC-W3R5-06: clear per-realm Sun That Never Sets cap & stale `bt_fate`.
                     p.sun_dao_tam_realm_gained = None;
+                    p.bt_fate = None;
+                    p.extras.shift_remove("bt_fate");
                 }
                 if dest_realm >= 4 {
                     p.has_ledger_or_biography_milestone = Some(true);
                 }
             }
             mark_person_divine_touched(host, pid);
-            let dao_graph_arc = host
-                .ticker_rt
-                .cached_dao_graph
-                .clone()
-                .or_else(|| host.cached_dao_graph.clone());
-            let build_cache = host.ticker_rt.cached_build_gen.clone();
+            let cache = std::sync::Arc::clone(&host.graph_cache);
             // RC14-5B-14: run `on_breakthrough` before `refresh_power` on survival.
             if dest_realm > realm_idx
-                && let Some(g) = dao_graph_arc.as_deref()
+                && let Some(g) = cache.dao_graph()
             {
-                if let Some(bc) = build_cache.as_deref() {
+                if let Some(bc) = cache.build_gen() {
                     let _ = sim_world::build_gen::generator::on_breakthrough_cached(
                         &mut host.db,
                         pid,
@@ -364,7 +342,7 @@ pub(super) fn op_trigger_tribulation(
                     );
                 }
             }
-            if let Some(g) = dao_graph_arc.as_deref() {
+            if let Some(g) = cache.dao_graph() {
                 let _ = sim_world::build_gen::generator::refresh_power_with_graph(
                     &mut host.db,
                     pid,

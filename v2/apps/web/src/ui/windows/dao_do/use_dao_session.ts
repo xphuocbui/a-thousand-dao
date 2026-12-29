@@ -174,6 +174,7 @@ export function useDaoSession(params: UseDaoSessionParams): void {
           loaded.topology,
           loaded.catalogs.edgeStyles,
           statHints,
+          loaded.catalogs.nodeMetaById,
         );
         bundleRef.current = loaded;
         setBundle(loaded);

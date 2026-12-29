@@ -8,6 +8,8 @@ import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { playUiCue } from "../../../audio/ui_cues.js";
 import { humanizeSlug, uiText, type UiLang } from "../../components/index.js";
 import { UncontrolledTextInput } from "../../input/index.js";
+import { isImeComposingEvent } from "../../input/input_guards.js";
+import { hasOpenModalEscLayer } from "../../overlays/modal_focus.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
 import type { NextEvictDto, TieFilterTabId, TieSortKey } from "./tie_logic.js";
 
@@ -87,6 +89,9 @@ export function RelationshipsHeader({
 
   useEffect(() => {
     const onKeyDown = (ev: KeyboardEvent): void => {
+      if (isImeComposingEvent(ev) || ev.defaultPrevented) return;
+      // A sub-modal is open, or a blocking overlay has made this window inert.
+      if (hasOpenModalEscLayer() || (searchInputRef.current?.closest("[inert]") ?? null) !== null) return;
       if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "f") {
         ev.preventDefault();
         searchInputRef.current?.focus();

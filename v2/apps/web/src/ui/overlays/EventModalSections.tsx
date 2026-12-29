@@ -170,8 +170,8 @@ export function EventChoicesList({
             <span
               data-testid={`event-choice-keycap-${idx + 1}`}
               style={{
-                width: 24,
-                height: 24,
+                width: "var(--ttd-control-h-compact)",
+                height: "var(--ttd-control-h-compact)",
                 borderRadius: 2,
                 flexShrink: 0,
                 display: "inline-flex",

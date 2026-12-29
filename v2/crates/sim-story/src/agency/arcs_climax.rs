@@ -7,7 +7,10 @@ use sim_data::DataVal;
 use sim_rules::interaction_rules::{shares_kin_relation, shares_su_do_relation};
 use sim_state::WorldDb;
 
-use super::{ArcDuelOutcome, ArcDuelRequest, is_protected_sworn_sibling_pair, resolve_arc_duel};
+use super::{
+    ArcDuelOutcome, ArcDuelRequest, arc_duel_win_chance_a, is_protected_sworn_sibling_pair,
+    resolve_arc_duel,
+};
 use crate::data_cache::enqueue_story_tie_op;
 
 /// Returns `true` when `(pid_a, pid_b)` share a protected close bond: sworn siblings (`ket_nghia`
@@ -395,10 +398,7 @@ pub(super) fn resolve_stage_beat(
     stage_num: u32,
 ) -> Option<ArcDuelOutcome> {
     let outcome = if spec.has_duel {
-        let realm_a = db.people.get(input.pa).map_or(0, |p| p.realm_index);
-        let realm_b = db.people.get(input.pb).map_or(0, |p| p.realm_index);
-        let diff = (realm_a - realm_b) as f64;
-        let chance_a = sim_core::gmath::clamp_f64(0.5 + 0.15 * diff, 0.10, 0.90);
+        let chance_a = arc_duel_win_chance_a(db, input.pa, input.pb);
         let duel_arc_key = if stage_num >= 4 {
             input.arc_id.to_owned()
         } else {

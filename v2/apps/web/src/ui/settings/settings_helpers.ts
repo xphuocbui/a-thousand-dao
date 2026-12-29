@@ -158,6 +158,38 @@ export function clampUiScale(raw: unknown): number {
   return Math.round(Math.min(150, Math.max(75, raw)));
 }
 
+/** v1 `UiScale` layout constants (`src/ui/hud/ui_scale.gd`): auto-growth base & hard layout floor. */
+const UI_LAYOUT_BASE = { w: 1920, h: 1080 } as const;
+const UI_LAYOUT_FLOOR = { w: 1280, h: 720 } as const;
+
+const isUsableViewport = (w: number, h: number): boolean => Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0;
+
+/** Automatic growth above 1080p; never shrinks text, and an odd aspect ratio never inflates it. */
+export function autoUiScaleFactor(w: number, h: number): number {
+  if (!isUsableViewport(w, h)) return 1;
+  return Math.max(1, Math.min(w / UI_LAYOUT_BASE.w, h / UI_LAYOUT_BASE.h));
+}
+
+/** Largest usable setting (75..150 %) that still leaves a 1280x720 layout area: 100 % at 720p, 150 % from 1080p. */
+export function maxUiScalePct(w: number, h: number): number {
+  if (!isUsableViewport(w, h)) return maxUiScalePct(UI_LAYOUT_BASE.w, UI_LAYOUT_BASE.h);
+  const room = Math.min(w / UI_LAYOUT_FLOOR.w, h / UI_LAYOUT_FLOOR.h);
+  return Math.min(150, Math.max(75, Math.floor((100 * room) / autoUiScaleFactor(w, h) + 1e-9)));
+}
+
+/** `--ttd-ui-scale` for a saved setting in a `w`x`h` CSS-pixel viewport. */
+export function resolveUiScaleFactor(settingPct: number, w: number, h: number): number {
+  const pct = Math.min(clampUiScale(settingPct), maxUiScalePct(w, h));
+  return Number(((pct / 100) * autoUiScaleFactor(w, h)).toFixed(4));
+}
+
+/** Current layout viewport in CSS pixels (1080p base when there is no window). */
+export function readUiViewport(): { readonly w: number; readonly h: number } {
+  const w = typeof window !== "undefined" ? window.innerWidth : 0;
+  const h = typeof window !== "undefined" ? window.innerHeight : 0;
+  return w > 0 && h > 0 ? { w, h } : UI_LAYOUT_BASE;
+}
+
 /** Normalizes a window display mode slug onto the supported enum. */
 export function normalizeWindowMode(raw: unknown): DisplayWindowMode {
   if (typeof raw === "string" && VALID_WINDOW_MODES.has(raw)) {
@@ -390,12 +422,27 @@ export function buildSettingsReplayPatch(
   });
 }
 
+/** Saved scale the document follows; the viewport cap limits only what is applied, never this value. */
+let activeUiScalePct = DEFAULT_DISPLAY_PREFS.ui_scale;
+
+function syncUiScaleToViewport(): void {
+  if (typeof document === "undefined") return;
+  const { w, h } = readUiViewport();
+  document.documentElement.style.setProperty("--ttd-ui-scale", String(resolveUiScaleFactor(activeUiScalePct, w, h)));
+}
+
 /** Applies DOM-only display preferences (`--ttd-ui-scale` CSS var); Desktop `window_mode` persists via `patchPersistedSettings` (`RC16-8A-P2-04`). */
 export function applyDisplayPrefsToDocument(prefs: Partial<PersistedDisplayPrefs>): void {
-  if (prefs.ui_scale !== undefined && typeof document !== "undefined") {
-    const scalePct = clampUiScale(prefs.ui_scale);
-    document.documentElement.style.setProperty("--ttd-ui-scale", String(scalePct / 100));
-  }
+  if (prefs.ui_scale !== undefined) activeUiScalePct = clampUiScale(prefs.ui_scale);
+  syncUiScaleToViewport();
+}
+
+// Scale from the first paint (title screen included) and follow every resize, monitor or fullscreen change.
+if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+  window.addEventListener("resize", syncUiScaleToViewport);
+  // Hot reload replaces this module: without cleanup the old copy keeps applying its stale scale on resize.
+  import.meta.hot?.dispose(() => window.removeEventListener("resize", syncUiScaleToViewport));
+  applyDisplayPrefsToDocument(loadPersistedSettingsSync().data);
 }
 
 /** Requests or exits browser Fullscreen API when running outside Electron Desktop (`RC16-8A-P2-04`). */

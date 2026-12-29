@@ -1,6 +1,6 @@
 //! Listing-fee escrow: whole stones held beside `M` until a lot settles.
 
-use sim_core::{IdKey, MAX_TABLE_ID, PersonId, SectId, SimError, SimResult};
+use sim_core::{IdKey, MAX_TABLE_ID, PersonId, SectId, SimError, SimResult, gmath};
 
 use super::checked_math::{
     MAX_EXACT_WHOLE_STONES, MAX_EXACT_WHOLE_STONES_F64, checked_bounded_f64_add,
@@ -73,7 +73,7 @@ impl MoneyLedger {
             "escrow_deposited",
         )?;
         self.set_balance(payer, next_bal);
-        self.escrow_deposited = next_deposited;
+        self.escrow_deposited = gmath::norm_zero(next_deposited);
         self.escrow_held.insert(
             lot,
             EscrowHold {
@@ -111,7 +111,7 @@ impl MoneyLedger {
             MAX_EXACT_WHOLE_STONES_F64,
             "escrow_deposited",
         )?;
-        self.escrow_deposited = next_deposited;
+        self.escrow_deposited = gmath::norm_zero(next_deposited);
         self.escrow_held.insert(
             lot,
             EscrowHold {
@@ -166,7 +166,7 @@ impl MoneyLedger {
                 kind: "escrow_lot",
                 id: lot.0.clone(),
             })?;
-        self.escrow_released = next_released;
+        self.escrow_released = gmath::norm_zero(next_released);
         self.set_balance(&payer, next_bal);
         Ok(hold)
     }

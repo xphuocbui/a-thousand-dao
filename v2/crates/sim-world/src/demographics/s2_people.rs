@@ -4,15 +4,18 @@
 
 #[path = "s2_people_helpers.rs"]
 mod helpers;
+#[path = "s2_tension.rs"]
+pub mod s2_tension;
 
+pub(crate) use self::helpers::{
+    db_bypass_caps, fast_parse_person_id, fast_parse_place_id, fast_parse_province_id,
+    fast_parse_region_id,
+};
 pub use self::helpers::{
     effective_fated_bt_prob, effective_lifespan_for_mortality, ht_breakthrough_dampener,
-    ht_floor_bt_mult, ht_floor_gate_mult, ht_late_age_tribulation_prob, kd_fated_bt_mult,
-    kd_overcrowd_late_age_prob, kd_thermostat_mult, na_thermostat_mult,
-    organic_mortality_hazard_prob, tc_thermostat_mult,
-};
-pub(crate) use self::helpers::{
-    fast_parse_person_id, fast_parse_place_id, fast_parse_province_id, fast_parse_region_id,
+    ht_bypass_tribulation_prob, ht_floor_bt_mult, ht_floor_gate_mult, ht_late_age_tribulation_prob,
+    kd_fated_bt_mult, kd_overcrowd_late_age_prob, kd_thermostat_mult, na_thermostat_mult,
+    organic_mortality_hazard_prob, sandbox_thermostat_volatility, tc_thermostat_mult,
 };
 use self::helpers::{
     fmt_person_id, hazard_rng, maybe_stamp_life_memory, record_spatial_id,
@@ -337,6 +340,8 @@ pub fn run_s2_people_with_gd(
     rng: &mut GodotPcg32,
 ) -> S2Outputs {
     let abs_season = i64::from(year) * 4 + i64::from(season);
+    let _ = s2_tension::seed_turbulent_day1_tension(db, game_seed, year, season);
+    let eff_bypass_caps = cfg.bypass_caps || db_bypass_caps(db);
     let living: Vec<PersonId> = db.living().to_vec();
     let player_str = db.ledger.player_id().map(|id| id.to_string());
     let mut living_np = 0usize;
@@ -359,7 +364,7 @@ pub fn run_s2_people_with_gd(
             }
         }
     }
-    let apply_live_macro = living_np >= 2_000 && !cfg.bypass_caps;
+    let apply_live_macro = living_np >= 2_000 && !eff_bypass_caps;
     let allow_intake = living_np >= 2_000;
     let eff_fated = effective_fated_bt_prob(cfg.fated_bt_per_season, cfg.breakthrough_mult);
 
@@ -501,6 +506,22 @@ pub fn run_s2_people_with_gd(
                         },
                     );
                 }
+                if !should_die && !is_beast && realm_idx >= 4 && eff_bypass_caps {
+                    let p = ht_bypass_tribulation_prob(
+                        new_age,
+                        eff_lifespan,
+                        cfg.mortality_mult,
+                        snap_ht,
+                    );
+                    if p > 0.0 {
+                        let mut pid_buf = [0_u8; 16];
+                        let pb = fmt_person_id(pid.as_u32(), &mut pid_buf);
+                        let mut hrng = hazard_rng(game_seed, abs_season, b":ht_bc:", pb);
+                        if f64::from(hrng.randf()) < p {
+                            should_die = true;
+                        }
+                    }
+                }
                 if should_die {
                     if !is_beast {
                         living_np = living_np.saturating_sub(1);
@@ -605,7 +626,7 @@ pub fn run_s2_people_with_gd(
                                     * ht_floor_gate_mult(snap_ht)
                                     * ht_breakthrough_dampener(
                                         snap_ht,
-                                        cfg.bypass_caps,
+                                        eff_bypass_caps,
                                         cfg.ht_damp_at_5,
                                         cfg.ht_damp_at_6,
                                     )
@@ -618,7 +639,7 @@ pub fn run_s2_people_with_gd(
                                 * ht_floor_gate_mult(snap_ht)
                                 * ht_breakthrough_dampener(
                                     snap_ht,
-                                    cfg.bypass_caps,
+                                    eff_bypass_caps,
                                     cfg.ht_damp_at_5,
                                     cfg.ht_damp_at_6,
                                 ))

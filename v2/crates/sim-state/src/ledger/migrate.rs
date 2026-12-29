@@ -1,6 +1,6 @@
 //! Checked player ownership transitions and fractional purse settlement on [`MoneyLedger`].
 
-use sim_core::{IdKey, MAX_TABLE_ID, PersonId, SimError, SimResult};
+use sim_core::{IdKey, MAX_TABLE_ID, OrdMap, PersonId, SimError, SimResult, gmath};
 
 use super::checked_math::{
     MAX_EXACT_WHOLE_STONES, checked_book_cause, checked_counter_add, checked_escrow_whole_stones,
@@ -57,7 +57,7 @@ impl MoneyLedger {
         }
         if stray != 0.0 {
             let next_bal = checked_player_add(self.player_balance, stray, "absorb_player_aliases")?;
-            self.player_balance = next_bal;
+            self.player_balance = gmath::norm_zero(next_bal);
             self.set_npc_slot(pid, 0.0);
         }
         let _ = self.relabel_escrow_payer(&pid.to_string(), escrow::PLAYER_TOKEN);
@@ -162,7 +162,7 @@ impl MoneyLedger {
 
         if self.player_id.is_some() && self.player_id == to {
             if let Some(pid) = stray_pid {
-                self.player_balance = sim_player_bal;
+                self.player_balance = gmath::norm_zero(sim_player_bal);
                 self.set_npc_slot(pid, 0.0);
             }
             if let Some(pid) = self.player_id {
@@ -251,8 +251,8 @@ impl MoneyLedger {
             self.set_npc_slot(new_id, 0.0);
             let _ = self.relabel_escrow_payer(&new_id.to_string(), escrow::PLAYER_TOKEN);
         }
-        self.player_balance = sim_player_bal;
-        self.player_net = sim_player_net;
+        self.player_balance = gmath::norm_zero(sim_player_bal);
+        self.player_net = gmath::norm_zero(sim_player_net);
         self.player_id = to;
         Ok(())
     }
@@ -320,9 +320,9 @@ impl MoneyLedger {
                     "settle_player_fractional_remainder moved",
                 )?)
             };
-            self.player_balance = whole;
+            self.player_balance = gmath::norm_zero(whole);
             self.set_balance(&pool, next_pool);
-            self.player_net = next_player_net;
+            self.player_net = gmath::norm_zero(next_player_net);
             if let Some(next) = next_moved {
                 set_counter(&mut self.moved, cause_key, next);
             }
@@ -334,8 +334,8 @@ impl MoneyLedger {
                 frac,
                 "settle_player_fractional_remainder burned",
             )?;
-            self.player_balance = whole;
-            self.player_net = next_player_net;
+            self.player_balance = gmath::norm_zero(whole);
+            self.player_net = gmath::norm_zero(next_player_net);
             set_counter(&mut self.burned, cause.as_key(), next_burned);
         }
         Ok(frac)
@@ -387,5 +387,84 @@ impl MoneyLedger {
             return Ok(0.0);
         }
         self.transfer(source, &target, actual, cause)
+    }
+
+    /// Normalizes any `-0.0` balances, books, stipends, floors, and escrow counters to `+0.0`
+    /// while preserving non-finite values verbatim so [`Self::check_finite`] still rejects them.
+    pub fn normalize_negative_zeros(&mut self) {
+        self.player_balance = gmath::norm_zero(self.player_balance);
+        self.player_net = gmath::norm_zero(self.player_net);
+        self.season_start_m = gmath::norm_zero(self.season_start_m);
+        self.escrow_deposited = gmath::norm_zero(self.escrow_deposited);
+        self.escrow_released = gmath::norm_zero(self.escrow_released);
+        for (_, v) in self.pool_balances.iter_mut() {
+            *v = gmath::norm_zero(*v);
+        }
+        for (_, v) in self.stash_balances.iter_mut() {
+            *v = gmath::norm_zero(*v);
+        }
+        for (_, v) in self.minted.iter_mut() {
+            *v = gmath::norm_zero(*v);
+        }
+        for (_, v) in self.burned.iter_mut() {
+            *v = gmath::norm_zero(*v);
+        }
+        for (_, v) in self.moved.iter_mut() {
+            *v = gmath::norm_zero(*v);
+        }
+        for (_, v) in self.stipends_by_sect.iter_mut() {
+            *v = gmath::norm_zero(*v);
+        }
+        for (_, v) in self.pool_reserve_floors.iter_mut() {
+            *v = gmath::norm_zero(*v);
+        }
+    }
+
+    /// Imports season book counters (`m_books`).
+    pub fn seed_books(
+        &mut self,
+        season_start_m: f64,
+        player_net: f64,
+        mut minted: OrdMap<String, f64>,
+        mut burned: OrdMap<String, f64>,
+        mut moved: OrdMap<String, f64>,
+    ) {
+        self.season_start_m = gmath::norm_zero(season_start_m);
+        self.player_net = gmath::norm_zero(player_net);
+        for m in [&mut minted, &mut burned, &mut moved] {
+            for (_, v) in m.iter_mut() {
+                *v = gmath::norm_zero(*v);
+            }
+        }
+        self.minted = minted;
+        self.burned = burned;
+        self.moved = moved;
+    }
+
+    /// Imports sect stipend table (`m_stipends.by_sect`).
+    pub fn seed_stipends(&mut self, mut by_sect: OrdMap<String, f64>) {
+        for (_, v) in by_sect.iter_mut() {
+            *v = gmath::norm_zero(*v);
+        }
+        self.stipends_by_sect = by_sect;
+    }
+
+    /// Replaces the stored sect stipend table (`m_stipends.by_sect`).
+    pub fn set_stipends_by_sect(&mut self, mut by_sect: OrdMap<String, f64>) {
+        for (_, v) in by_sect.iter_mut() {
+            *v = gmath::norm_zero(*v);
+        }
+        self.stipends_by_sect = by_sect;
+    }
+
+    /// Sets the reserve floor for market pool `key` (preserving non-finite values so
+    /// [`Self::check_finite`] rejects `NaN` identically to `INFINITY`).
+    pub fn set_pool_reserve_floor(&mut self, key: MarketKey, floor: f64) {
+        let clamped = if floor.is_finite() {
+            gmath::norm_zero(floor.max(0.0))
+        } else {
+            floor
+        };
+        self.pool_reserve_floors.insert(key, clamped);
     }
 }

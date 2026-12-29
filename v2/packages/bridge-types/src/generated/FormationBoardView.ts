@@ -79,4 +79,8 @@ is_plain_row?: boolean | null,
 /**
  * Formation layout/node diagnostic warning codes or messages.
  */
-node_warnings?: Array<string> | null, };
+node_warnings?: Array<string> | null, 
+/**
+ * Effective level (`L_eff >= 1`) of the active formation diagram (`diagram_level_eff`).
+ */
+active_diagram_level?: number | null, };

@@ -113,6 +113,105 @@ export function isInteractiveActionTarget(
   return false;
 }
 
+/** Unit screen direction of each arrow key. */
+const ARROW_DIRECTIONS: ReadonlyMap<string, readonly [number, number]> = new Map([
+  ["arrowleft", [-1, 0]], ["arrowright", [1, 0]], ["arrowup", [0, -1]], ["arrowdown", [0, 1]],
+]);
+const ARROW_PAN_PX = 90;
+
+const ARROW_ROLES: ReadonlySet<string> = new Set([
+  "slider", "spinbutton", "listbox", "option", "combobox", "radio", "menuitem", "menuitemcheckbox", "menuitemradio",
+]);
+const ARROW_INPUT_TYPES: ReadonlySet<string> = new Set(["radio", "range", "number"]);
+
+const ARROW_CONTROL_SELECTOR = [
+  "select", "textarea",
+  ...[...ARROW_INPUT_TYPES].map((type) => `input[type="${type}"]`),
+  ...[...ARROW_ROLES].map((role) => `[role="${role}"]`),
+].join(", ");
+
+/**
+ * True when the focused control, or a widget it sits in (a `<span>` inside `[role="option"]`), moves its own value
+ * or option with arrow keys, so the canvas must leave them alone. Plain buttons do not: arrows still pan after a click.
+ */
+export function consumesArrowKeys(target: EventTarget | InteractiveElementLike | null | undefined): boolean {
+  if (target === null || target === undefined) return false;
+  const el = target as InteractiveElementLike;
+  if (typeof el.closest === "function") {
+    try {
+      if ((el.closest(ARROW_CONTROL_SELECTOR) ?? null) !== null) return true;
+    } catch {
+      // Ignore selector errors on synthetic stubs.
+    }
+  }
+  let cur: InteractiveElementLike | null | undefined = el;
+  for (let depth = 0; depth < 12 && cur !== null && cur !== undefined; depth += 1) {
+    const tag = (cur.tagName ?? "").toUpperCase();
+    if (tag === "BODY" || tag === "HTML") break;
+    if (tag === "SELECT" || tag === "TEXTAREA") return true;
+    if (tag === "INPUT" && ARROW_INPUT_TYPES.has((cur.getAttribute?.("type") ?? "text").toLowerCase())) return true;
+    if (ARROW_ROLES.has((cur.getAttribute?.("role") ?? cur.role ?? "").trim().toLowerCase())) return true;
+    cur = cur.parentElement;
+  }
+  return false;
+}
+
+/** Takes a key for the canvas: no other listener sees it and no focused panel scrolls because of it. */
+function claimKey(ev: { stopImmediatePropagation(): void; preventDefault?(): void }): void {
+  ev.stopImmediatePropagation();
+  ev.preventDefault?.();
+}
+
+/** The wheel fields the canvas reads. */
+export interface WheelInput {
+  readonly deltaX?: number;
+  readonly deltaY: number;
+  readonly deltaMode?: number;
+  readonly shiftKey?: boolean;
+  readonly ctrlKey?: boolean;
+}
+
+export type WheelAction =
+  | { readonly kind: "zoom"; readonly factor: number }
+  | { readonly kind: "pan"; readonly dx: number };
+
+/** Zoom per wheel pixel: a 100 px mouse notch is about 1.16x, a 2 px trackpad tick about 1.003x. */
+const WHEEL_ZOOM_BASE = 1.0015;
+/** One event never moves the camera further than this, however hard the wheel or trackpad is flicked. */
+const WHEEL_MAX_DELTA_PX = 240;
+/** Firefox reports three lines per notch. */
+const WHEEL_LINE_PX = 100 / 3;
+/** Browsers report trackpad pinches as ctrl+wheel with very small deltas. */
+const PINCH_GAIN = 6;
+/** The gain fades out here, just under a 100 px mouse notch, so ctrl + mouse wheel zooms like the plain wheel. */
+const PINCH_CAP_PX = 96;
+
+/** Converts a wheel delta to CSS pixels (`deltaMode` 0 = pixels, 1 = lines, 2 = pages), clamped per event. */
+export function normalizeWheelDelta(delta: number | undefined, deltaMode: number | undefined, pagePx: number): number {
+  if (delta === undefined || !Number.isFinite(delta)) return 0;
+  const page = Number.isFinite(pagePx) ? Math.max(pagePx, 1) : 1;
+  const px = delta * (deltaMode === 1 ? WHEEL_LINE_PX : deltaMode === 2 ? page : 1);
+  return Math.max(-WHEEL_MAX_DELTA_PX, Math.min(WHEEL_MAX_DELTA_PX, px));
+}
+
+/**
+ * Maps a wheel event to a proportional zoom, or to a sideways pan for Shift+wheel and horizontal trackpad swipes
+ * (browsers turn Shift+wheel into `deltaX`, which must never zoom). `null` when the event carries no movement.
+ */
+export function resolveWheelAction(ev: WheelInput, pagePx: number): WheelAction | null {
+  const dx = normalizeWheelDelta(ev.deltaX, ev.deltaMode, pagePx);
+  const dy = normalizeWheelDelta(ev.deltaY, ev.deltaMode, pagePx);
+  const pinch = ev.ctrlKey === true;
+  if (!pinch && (ev.shiftKey === true || Math.abs(dx) > Math.abs(dy))) {
+    const pan = Math.abs(dx) > Math.abs(dy) ? dx : dy;
+    return pan === 0 ? null : { kind: "pan", dx: pan };
+  }
+  if (dy === 0) return null;
+  const absDy = Math.abs(dy);
+  const zoomPx = pinch ? Math.sign(dy) * Math.max(absDy, Math.min(absDy * PINCH_GAIN, PINCH_CAP_PX)) : dy;
+  return { kind: "zoom", factor: Math.pow(WHEEL_ZOOM_BASE, -zoomPx) };
+}
+
 /** Attaches capture-phase listeners owned by `scope` onto the persistent `<canvas>`. */
 export function bindDaoCanvasEvents(
   canvas: HTMLCanvasElement,
@@ -303,11 +402,12 @@ export function bindDaoCanvasEvents(
     (ev) => {
       ev.preventDefault();
       ev.stopImmediatePropagation();
-      if (ev.deltaY === 0) return;
       const rect = canvas.getBoundingClientRect();
+      const action = resolveWheelAction(ev, rect.height);
+      if (action === null) return;
       deps.onViewport(rect.width, rect.height);
-      const factor = ev.deltaY < 0 ? 1.18 : 1 / 1.18;
-      deps.cameraCtrl.zoomAtScreen(ev.clientX - rect.left, ev.clientY - rect.top, factor);
+      if (action.kind === "pan") deps.cameraCtrl.panByScreenDelta(-action.dx, 0);
+      else deps.cameraCtrl.zoomAtScreen(ev.clientX - rect.left, ev.clientY - rect.top, action.factor);
       deps.onCameraMoved();
     },
     wheelOpts,
@@ -337,7 +437,7 @@ export function bindDaoCanvasEvents(
       deps.onZoomStep(1 / 1.28);
     } else if (key === "home") {
       if (!interactiveFocus && deps.onCenterOpen !== undefined) {
-        ev.stopImmediatePropagation();
+        claimKey(ev);
         deps.onCenterOpen();
       }
     } else if (key === "enter" || key === "p") {
@@ -345,45 +445,16 @@ export function bindDaoCanvasEvents(
         ev.stopImmediatePropagation();
         deps.onActivateSelected();
       }
-    } else if (key === "arrowleft") {
-      if (ev.shiftKey) {
-        if (deps.onStepSelection !== undefined) {
-          ev.stopImmediatePropagation();
-          deps.onStepSelection(-1, 0);
-        }
-      } else {
-        ev.stopImmediatePropagation();
-        deps.onPanScreen(90, 0);
-      }
-    } else if (key === "arrowright") {
-      if (ev.shiftKey) {
-        if (deps.onStepSelection !== undefined) {
-          ev.stopImmediatePropagation();
-          deps.onStepSelection(1, 0);
-        }
-      } else {
-        ev.stopImmediatePropagation();
-        deps.onPanScreen(-90, 0);
-      }
-    } else if (key === "arrowup") {
-      if (ev.shiftKey) {
-        if (deps.onStepSelection !== undefined) {
-          ev.stopImmediatePropagation();
-          deps.onStepSelection(0, -1);
-        }
-      } else {
-        ev.stopImmediatePropagation();
-        deps.onPanScreen(0, 90);
-      }
-    } else if (key === "arrowdown") {
-      if (ev.shiftKey) {
-        if (deps.onStepSelection !== undefined) {
-          ev.stopImmediatePropagation();
-          deps.onStepSelection(0, 1);
-        }
-      } else {
-        ev.stopImmediatePropagation();
-        deps.onPanScreen(0, -90);
+    } else {
+      const dir = ARROW_DIRECTIONS.get(key);
+      const focused = typeof document !== "undefined" ? document.activeElement : null;
+      if (dir === undefined || consumesArrowKeys(ev.target) || consumesArrowKeys(focused)) return;
+      if (!ev.shiftKey) {
+        claimKey(ev);
+        deps.onPanScreen(0 - dir[0] * ARROW_PAN_PX, 0 - dir[1] * ARROW_PAN_PX);
+      } else if (deps.onStepSelection !== undefined) {
+        claimKey(ev);
+        deps.onStepSelection(dir[0], dir[1]);
       }
     }
   };

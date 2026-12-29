@@ -15,6 +15,8 @@ use crate::views::resolve_person_id;
 mod refining_commission;
 #[path = "refining_quotes.rs"]
 mod refining_quotes;
+#[path = "refining_rollover.rs"]
+mod refining_rollover;
 #[path = "refining_sealing.rs"]
 mod refining_sealing;
 #[path = "refining_sealing_mats.rs"]
@@ -31,6 +33,7 @@ use refining_quotes::{
     resolve_custom_element_and_weights, weighted_avg_rarity,
 };
 pub(crate) use refining_quotes::{active_dan_lo_terms, debit_kiln_quote, home_work_eff_level};
+pub(crate) use refining_rollover::check_refining_season_budget;
 pub(crate) use refining_sealing::cancel_sealing_job_inner;
 use refining_sealing::{
     op_cancel_sealing_job, op_multi_begin, op_multi_continue, op_multi_end, op_multi_step,
@@ -332,7 +335,7 @@ fn op_custom_forge(
             ),
         );
     }
-    let next_season = match crate::actions::check_season_budget(ctx, pid, 1.0) {
+    let next_season = match check_refining_season_budget(ctx, pid, 1.0) {
         Ok(v) => v,
         Err(r) => return *r,
     };
@@ -578,7 +581,7 @@ fn op_named_forge(
             ),
         );
     }
-    let next_season = match crate::actions::check_season_budget(ctx, pid, 1.0) {
+    let next_season = match check_refining_season_budget(ctx, pid, 1.0) {
         Ok(v) => v,
         Err(r) => return *r,
     };

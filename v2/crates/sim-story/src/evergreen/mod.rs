@@ -302,6 +302,8 @@ fn promote_prodigy_actor(db: &mut WorldDb, pid: PersonId, year: i32) -> bool {
             p.realm_index = rl;
             p.stage = 0;
             p.level = sim_rules::cultivation::ladder::stage_first_level(gd_ref, rl, 0);
+            p.bt_fate = None;
+            p.extras.shift_remove("bt_fate");
             did_bt = true;
         }
         p.level_peak = p.level_peak.max(p.level);

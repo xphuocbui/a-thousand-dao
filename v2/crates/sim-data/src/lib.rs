@@ -33,6 +33,7 @@ mod load_checks_social;
 pub mod loader;
 #[cfg(not(target_arch = "wasm32"))]
 mod loader_fs;
+mod loader_json;
 pub mod records;
 pub mod records_entities;
 pub mod records_world;

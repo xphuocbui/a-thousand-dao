@@ -8,6 +8,10 @@ use sim_combat::types::{Constants, FightOptions, Profile};
 use sim_core::{GodotPcg32, PersonId, gmath};
 use sim_state::WorldDb;
 
+#[path = "duels_narrative.rs"]
+mod narrative;
+pub use self::narrative::narrative_duel_win_chance;
+
 use crate::demographics::death_events::{TickDuelLog, log_tick_duel, log_tick_duel_kill};
 use crate::demographics::traits_grant::{DEFAULT_GAINED_FADE_SEASONS, grant_gained_trait};
 use crate::demographics::{DeathRequest, npc_death_deferred_silent};
@@ -464,19 +468,21 @@ pub fn run_s5_duels_with_profiles(
     };
     let res = if pa_prof.is_some() && pb_prof.is_some() && constants.is_some() {
         resolve_duel_combat(pa_prof, pb_prof, constants, pow_a, pow_b, duel_seed, rng)
-    } else if let (Some(ea), Some(eb)) = (rated_elo(a), rated_elo(b)) {
-        // Formula F world-fight Elo probability with vitality (`health_elo`) and `khi_van`
-        // (`rating_service.gd:2273-2295`, `RC15-3B-P2-07`).
-        let chance = formula_f_elo_win_chance(db, a, b, ea, eb, cfg);
-        let roll = f64::from(rng.randf());
-        DuelResult {
-            a_won: roll < chance,
-            chance,
-            roll,
-            elo_gap: (ea - eb).abs(),
-        }
     } else {
-        resolve_duel_combat(None, None, None, pow_a, pow_b, duel_seed, rng)
+        narrative::resolve_s5_noncombat_duel(
+            db,
+            &narrative::NonCombatDuelCtx {
+                a,
+                b,
+                ea_opt: rated_elo(a),
+                eb_opt: rated_elo(b),
+                pow_a,
+                pow_b,
+                duel_seed,
+                cfg,
+            },
+            rng,
+        )
     };
     let (winner, loser, w_pow, l_pow) = if res.a_won {
         (a, b, pow_a, pow_b)

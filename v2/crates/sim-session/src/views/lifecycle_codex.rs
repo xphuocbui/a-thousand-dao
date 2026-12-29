@@ -112,8 +112,8 @@ pub fn build_codex_state_with_locale(
                 .or_else(|| val.get("peak_realm_index"))
                 .and_then(Value::as_i64)
                 .map(|r| r as i32);
-            let mode = json_str(Some(val), "mode")
-                .or_else(|| json_str(Some(val), "playthrough_mode"));
+            let mode =
+                json_str(Some(val), "mode").or_else(|| json_str(Some(val), "playthrough_mode"));
             let karma_earned = val
                 .get("karma_earned")
                 .or_else(|| val.get("karma"))
@@ -177,14 +177,16 @@ pub fn build_codex_state_with_locale(
                 .l10n_str(locale, "meta_achievements", &a.id, "desc")
                 .unwrap_or(a.desc.as_str())
                 .to_owned();
-            let earned_meta = unlocked.then(|| {
-                player
-                    .and_then(|p| p.extras.get("achievements_meta"))
-                    .or_else(|| session.knowledge.get("achievements_meta"))
-                    .and_then(|m| m.get(&a.id))
-                    .and_then(Value::as_str)
-                    .map(str::to_owned)
-            }).flatten();
+            let earned_meta = unlocked
+                .then(|| {
+                    player
+                        .and_then(|p| p.extras.get("achievements_meta"))
+                        .or_else(|| session.knowledge.get("achievements_meta"))
+                        .and_then(|m| m.get(&a.id))
+                        .and_then(Value::as_str)
+                        .map(str::to_owned)
+                })
+                .flatten();
             achievement_rows.push(CodexAchievementDto {
                 id: a.id.clone(),
                 name: loc_name,

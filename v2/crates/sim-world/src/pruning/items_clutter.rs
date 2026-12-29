@@ -119,6 +119,9 @@ fn collect_protected_item_ids(db: &WorldDb) -> ProtectedItems {
         for key in ["arcs", "active"] {
             if let Some(Value::Array(arr)) = arcs_map.get(key) {
                 for ad in arr {
+                    if !crate::pruning::is_active_npc_arc(ad) {
+                        continue;
+                    }
                     for k in ["item_id", "relic_id", "target_item_id"] {
                         if let Some(s) = ad.get(k).and_then(Value::as_str).filter(|s| !s.is_empty())
                         {
@@ -240,43 +243,9 @@ fn has_player_maker_or_origin(it: &ItemRecord, player_ids: &PlayerIdSet) -> bool
     })
 }
 
-fn collect_active_arc_person_bits(db: &WorldDb) -> Vec<bool> {
+fn collect_active_arc_person_bits(db: &WorldDb, abs_season: i64) -> Vec<bool> {
     let mut bits = vec![false; db.people.next_id() as usize + 1];
-    let mark = |bits: &mut [bool], v: &Value| {
-        if let Some(pid) = crate::pruning::extract_pid_from_val(v) {
-            crate::pruning::mark_pid_bit(bits, pid);
-        }
-    };
-    if let Some(arcs_map) = db.world.w_npc_arcs.as_ref() {
-        for key in ["arcs", "active"] {
-            if let Some(Value::Array(arr)) = arcs_map.get(key) {
-                for ad in arr {
-                    if let Some(roles) = ad.get("roles").and_then(Value::as_object) {
-                        for rv in roles.values() {
-                            mark(&mut bits, rv);
-                        }
-                    }
-                    if let Some(actors) = ad.get("actor_ids").and_then(Value::as_array) {
-                        for av in actors {
-                            mark(&mut bits, av);
-                        }
-                    }
-                    for k in ["target_id", "lead_a", "lead_b"] {
-                        if let Some(v) = ad.get(k) {
-                            mark(&mut bits, v);
-                        }
-                    }
-                }
-            }
-        }
-        if let Some(Value::Object(claims)) = arcs_map.get("actor_claims") {
-            for k in claims.keys() {
-                if let Some(pid) = fast_parse_person_id(k) {
-                    crate::pruning::mark_pid_bit(&mut bits, pid);
-                }
-            }
-        }
-    }
+    crate::pruning::mark_active_arc_people(db, abs_season, &mut bits);
     bits
 }
 
@@ -333,19 +302,21 @@ pub(crate) fn dead_stranger_sink_items(
         return Vec::new();
     };
     let player_ids = collect_player_ids(db);
-    let active_arc_pids = collect_active_arc_person_bits(db);
+    let abs_season = crate::pruning::clock_abs_season(db, 0);
+    let active_arc_pids = collect_active_arc_person_bits(db, abs_season);
     if is_estate_sink_exempt_person(dead_pid, op, &active_arc_pids, &player_ids) {
         return Vec::new();
     }
     let protected_items = collect_protected_item_ids(db);
     let closed_quests = collect_closed_quest_ids(db);
+    let active_arcs = crate::pruning::collect_active_arc_ids(db);
     owned_ids
         .iter()
         .copied()
         .filter(|&iid| {
             db.items.get(iid).is_some_and(|it| {
                 !protected_items.contains(iid, &it.id)
-                    && !is_estate_gc_exempt(it, &player_ids, &closed_quests)
+                    && !is_estate_gc_exempt(it, &player_ids, &closed_quests, &active_arcs)
             })
         })
         .collect()
@@ -361,17 +332,28 @@ pub fn gc_mundane_dead_and_unowned_items(
     year: i32,
     lost_decay_years: i64,
 ) -> usize {
+    let abs_season = crate::pruning::clock_abs_season(db, year);
+    gc_mundane_dead_and_unowned_items_at(db, year, abs_season, lost_decay_years)
+}
+
+pub(crate) fn gc_mundane_dead_and_unowned_items_at(
+    db: &mut WorldDb,
+    year: i32,
+    abs_season: i64,
+    lost_decay_years: i64,
+) -> usize {
     let cur_y = i64::from(year);
     let keep_y = lost_decay_years.max(1);
     let protected_items = collect_protected_item_ids(db);
     let player_ids = collect_player_ids(db);
-    let active_arc_pids = collect_active_arc_person_bits(db);
+    let active_arc_pids = collect_active_arc_person_bits(db, abs_season);
     let closed_quests = collect_closed_quest_ids(db);
+    let active_arcs = crate::pruning::collect_active_arc_ids(db);
     let mut to_remove: Vec<(ItemId, Option<(String, String)>)> = Vec::new();
     let mut to_stamp_lost: Vec<ItemId> = Vec::new();
     for (iid, it) in db.items.iter() {
         if protected_items.contains(iid, &it.id)
-            || is_estate_gc_exempt(it, &player_ids, &closed_quests)
+            || is_estate_gc_exempt(it, &player_ids, &closed_quests, &active_arcs)
         {
             continue;
         }
@@ -539,6 +521,7 @@ pub fn compact_living_npc_item_clutter(
     let protected_items = collect_protected_item_ids(db);
     let player_ids = collect_player_ids(db);
     let closed_quests = collect_closed_quest_ids(db);
+    let active_arcs = crate::pruning::collect_active_arc_ids(db);
     let mut to_remove: Vec<ItemId> = Vec::new();
     let mut owned_buf: Vec<ItemId> = Vec::with_capacity(16);
     let mut eq_gen: Vec<u32> = vec![0; db.items.next_id() as usize + 1];
@@ -576,7 +559,7 @@ pub fn compact_living_npc_item_clutter(
                 || (!eq_extra.is_empty() && eq_extra.iter().any(|e| *e == it.id));
             if is_eq
                 || protected_items.contains(iid, &it.id)
-                || is_living_clutter_exempt(it, &player_ids, &closed_quests)
+                || is_living_clutter_exempt(it, &player_ids, &closed_quests, &active_arcs)
             {
                 continue;
             }
@@ -627,6 +610,7 @@ fn is_common_protected_item(
     it: &ItemRecord,
     player_ids: &PlayerIdSet,
     closed_quests: &OrdMap<String, ()>,
+    active_arcs: &OrdMap<String, ()>,
 ) -> bool {
     if it.bound == Some(true)
         || it.consigned == Some(true)
@@ -653,19 +637,24 @@ fn is_common_protected_item(
     let has_bool = BOOL_KEYS
         .iter()
         .any(|k| it.extras.get(*k).and_then(Value::as_bool) == Some(true));
-    let has_str = ["arc_id", "auction_id"].iter().any(|k| {
-        it.extras
-            .get(*k)
-            .and_then(Value::as_str)
-            .is_some_and(|s| !s.trim().is_empty())
-    });
+    let has_auction = it
+        .extras
+        .get("auction_id")
+        .and_then(Value::as_str)
+        .is_some_and(|s| !s.trim().is_empty());
+    let has_open_arc = it
+        .extras
+        .get("arc_id")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .is_some_and(|aid| !aid.is_empty() && active_arcs.contains_key(aid));
     let has_open_quest = it
         .extras
         .get("quest_id")
         .and_then(Value::as_str)
         .map(str::trim)
         .is_some_and(|qid| !qid.is_empty() && !closed_quests.contains_key(qid));
-    if has_bool || has_str || has_open_quest {
+    if has_bool || has_auction || has_open_arc || has_open_quest {
         return true;
     }
     match it.extras.get("provenance") {
@@ -681,8 +670,9 @@ fn is_estate_gc_exempt(
     it: &ItemRecord,
     player_ids: &PlayerIdSet,
     closed_quests: &OrdMap<String, ()>,
+    active_arcs: &OrdMap<String, ()>,
 ) -> bool {
-    if is_common_protected_item(it, player_ids, closed_quests)
+    if is_common_protected_item(it, player_ids, closed_quests, active_arcs)
         || matches!(it.kind.as_deref(), Some("talisman" | "pill"))
         || (it.tier.is_none() && it.grade.is_none())
         || it.tier.is_some_and(|t| t >= 2)
@@ -704,8 +694,9 @@ fn is_living_clutter_exempt(
     it: &ItemRecord,
     player_ids: &PlayerIdSet,
     closed_quests: &OrdMap<String, ()>,
+    active_arcs: &OrdMap<String, ()>,
 ) -> bool {
-    is_common_protected_item(it, player_ids, closed_quests)
+    is_common_protected_item(it, player_ids, closed_quests, active_arcs)
         || it.tier.unwrap_or(0) >= 3
         || it.grade.unwrap_or(0) >= 4
 }

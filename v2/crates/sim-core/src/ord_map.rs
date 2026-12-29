@@ -1,22 +1,31 @@
-//! Insertion-ordered map wrapper exposing `shift_remove` only.
+//! Insertion-ordered map wrapper backed by [`FxBuildHasher`], exposing `shift_remove` and `retain`.
 
 use std::hash::Hash;
 
 use indexmap::IndexMap;
+use rustc_hash::FxBuildHasher;
 use serde::{Deserialize, Serialize};
 
 /// Deterministic map preserving insertion order across mutation and serde.
 ///
-/// Note: derived [`PartialEq`] delegates to `IndexMap` and is order-insensitive
-/// (two maps with identical key-value pairs compare equal regardless of insertion order).
-/// Use [`Self::eq_ordered`] when insertion order must also match.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+/// Backed by [`IndexMap`] with [`FxBuildHasher`] (deterministic, zero-entropy fast hash).
+/// [`PartialEq`] is order-sensitive (keys, values, and insertion order must all match);
+/// use [`Self::eq_unordered`] when only key-value equality is desired.
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(transparent)]
-pub struct OrdMap<K: Eq + Hash, V>(IndexMap<K, V>);
+pub struct OrdMap<K: Eq + Hash, V>(IndexMap<K, V, FxBuildHasher>);
+
+impl<K: Eq + Hash, V: PartialEq> PartialEq for OrdMap<K, V> {
+    fn eq(&self, other: &Self) -> bool {
+        self.eq_ordered(other)
+    }
+}
+
+impl<K: Eq + Hash, V: Eq> Eq for OrdMap<K, V> {}
 
 impl<K: Eq + Hash, V> Default for OrdMap<K, V> {
     fn default() -> Self {
-        Self(IndexMap::new())
+        Self(IndexMap::with_hasher(FxBuildHasher))
     }
 }
 
@@ -47,7 +56,7 @@ impl<K: Eq + Hash, V> OrdMap<K, V> {
     /// Creates an empty [`OrdMap`] with preallocated capacity.
     #[must_use]
     pub fn with_capacity(capacity: usize) -> Self {
-        Self(IndexMap::with_capacity(capacity))
+        Self(IndexMap::with_capacity_and_hasher(capacity, FxBuildHasher))
     }
 
     /// Shrinks backing storage to fit current length.
@@ -99,6 +108,14 @@ impl<K: Eq + Hash, V> OrdMap<K, V> {
         self.0.shift_remove(key)
     }
 
+    /// Retains only the entries for which `keep` returns `true`, preserving insertion order.
+    pub fn retain<F>(&mut self, keep: F)
+    where
+        F: FnMut(&K, &mut V) -> bool,
+    {
+        self.0.retain(keep);
+    }
+
     /// Iterates `(key, value)` pairs in insertion order.
     pub fn iter(&self) -> impl Iterator<Item = (&K, &V)> {
         self.0.iter()
@@ -111,6 +128,15 @@ impl<K: Eq + Hash, V> OrdMap<K, V> {
         V: PartialEq,
     {
         self.len() == other.len() && self.iter().zip(other.iter()).all(|(a, b)| a == b)
+    }
+
+    /// Compares two maps for key-value equality regardless of insertion order.
+    #[must_use]
+    pub fn eq_unordered(&self, other: &Self) -> bool
+    where
+        V: PartialEq,
+    {
+        self.0 == other.0
     }
 
     /// Iterates `(key, &mut value)` pairs in insertion order.
@@ -149,12 +175,27 @@ mod tests {
     }
 
     #[test]
-    fn eq_ordered_distinguishes_insertion_order() {
+    fn partial_eq_is_order_sensitive_and_eq_unordered_ignores_order() {
         let ab: OrdMap<&str, i32> = [("a", 1), ("b", 2)].into_iter().collect();
         let ba: OrdMap<&str, i32> = [("b", 2), ("a", 1)].into_iter().collect();
         let ab2: OrdMap<&str, i32> = [("a", 1), ("b", 2)].into_iter().collect();
-        assert_eq!(ab, ba);
+        assert_ne!(ab, ba);
+        assert!(ab.eq_unordered(&ba));
+        assert_eq!(ab, ab2);
         assert!(!ab.eq_ordered(&ba));
         assert!(ab.eq_ordered(&ab2));
+    }
+
+    #[test]
+    fn retain_preserves_relative_insertion_order() {
+        let mut map: OrdMap<&str, i32> = [("d", 4), ("a", 1), ("c", 3), ("b", 2), ("e", 5)]
+            .into_iter()
+            .collect();
+        map.retain(|_, v| {
+            *v *= 10;
+            *v != 10 && *v != 20
+        });
+        let pairs: Vec<(&str, i32)> = map.iter().map(|(&k, &v)| (k, v)).collect();
+        assert_eq!(pairs, vec![("d", 40), ("c", 30), ("e", 50)]);
     }
 }

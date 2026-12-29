@@ -253,7 +253,7 @@ export function SeasonPauseBanner({
                 </span>
               )}
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.06em", color: "var(--ttd-ink-gilt)" }} data-testid={`pause-eyebrow-${ev.id}`}>
+                <div style={{ fontSize: "var(--ttd-text-xs)", fontWeight: 700, letterSpacing: "0.06em", color: "var(--ttd-ink-gilt)" }} data-testid={`pause-eyebrow-${ev.id}`}>
                   {eyebrow}
                 </div>
                 <div style={{ fontSize: "var(--ttd-text-compact)", fontWeight: 600 }}>

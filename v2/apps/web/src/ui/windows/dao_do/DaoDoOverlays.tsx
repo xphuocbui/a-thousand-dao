@@ -38,6 +38,8 @@ export interface DaoDoCanvasHudProps {
   readonly viewportRect: WorldRect;
   readonly openSet: ReadonlySet<number>;
   readonly plannedIds?: readonly number[];
+  /** Search / filter hits (`null` when no filter is active). */
+  readonly matchIds?: ReadonlySet<number> | null;
   readonly statusMsg: string;
   readonly loadingMsg?: string;
   readonly labelPoolRefs: { current: Array<HTMLDivElement | null> };
@@ -51,6 +53,7 @@ export function DaoDoCanvasHud({
   viewportRect,
   openSet,
   plannedIds = [],
+  matchIds = null,
   statusMsg,
   loadingMsg = "",
   labelPoolRefs,
@@ -118,7 +121,8 @@ export function DaoDoCanvasHud({
           viewportRect={viewportRect}
           openIds={openSet}
           plannedIds={plannedIds}
-          onJumpWorld={(wx, wy) => sceneRef.current?.focusWorld(wx, wy)}
+          matchIds={matchIds}
+          onJumpWorld={(wx, wy) => sceneRef.current?.focusWorld(wx, wy, undefined, false)}
         />
       )}
     </>

@@ -40,7 +40,7 @@ type TagTone = "gold" | "jade" | "qi" | "muted";
 function tagPillStyle(tone: TagTone): CSSProperties {
   const base: CSSProperties = {
     display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 6px", borderRadius: 3,
-    fontSize: 10, fontWeight: 700, whiteSpace: "nowrap", flexShrink: 0,
+    fontSize: "var(--ttd-text-caption)", fontWeight: 700, whiteSpace: "nowrap", flexShrink: 0,
     border: "1px solid var(--ttd-brass-line)",
   };
   if (tone === "jade") return { ...base, backgroundColor: "var(--ttd-odds-high-bg)", color: "var(--ttd-odds-high-fg)", borderColor: "var(--ttd-odds-high-fg)" };
@@ -366,7 +366,7 @@ function MapContextMenu({ subject, payload, onClose }: OverlayProps) {
               <img src="/assets/icons/ui/win_places.png" alt="" width={20} height={20} style={{ objectFit: "contain" }} />
             </div>
             <div style={{ minWidth: 0 }}>
-              <span data-testid="map-ctx-subject-pill" data-subject-kind={subjectTagKind} style={{ display: "inline-block", fontSize: 10, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", padding: "1px 6px", borderRadius: 3, marginBottom: 2, backgroundColor: subjectTagBg, border: "1px solid var(--ttd-brass-bright)", color: "var(--ttd-gold-tab)" }}>
+              <span data-testid="map-ctx-subject-pill" data-subject-kind={subjectTagKind} style={{ display: "inline-block", fontSize: "var(--ttd-text-caption)", fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", padding: "1px 6px", borderRadius: 3, marginBottom: 2, backgroundColor: subjectTagBg, border: "1px solid var(--ttd-brass-bright)", color: "var(--ttd-gold-tab)" }}>
                 {subjectTagLabel}
               </span>
               <strong style={{ display: "block", fontSize: "var(--ttd-text-small)", color: "var(--ttd-gold-text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>

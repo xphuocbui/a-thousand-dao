@@ -62,6 +62,9 @@ assets/art/places/*.webp filter=lfs diff=lfs merge=lfs -text
 assets/art/tiles/*.webp filter=lfs diff=lfs merge=lfs -text
 # v2 Rust + Electron + Web workspace (LF text; binary artifacts -text)
 v2/** text eol=lf
+# Fonts: 'v2/** text' stripped CR bytes out of them on commit, which corrupts them. Keep below that rule.
+*.ttf binary
+*.otf binary
 v2/**/*.node -text !eol
 v2/**/*.dll -text !eol
 v2/**/*.so -text !eol

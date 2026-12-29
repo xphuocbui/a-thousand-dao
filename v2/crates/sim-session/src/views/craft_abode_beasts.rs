@@ -8,6 +8,7 @@ use sim_data::{DataVal, GameData};
 use sim_state::{SessionState, WorldDb};
 
 use super::super::{Lang, beast_loyalty, item_template_id, json_str, resolve_person_id};
+use crate::host_graph_cache::BeastsByOwnerIndex;
 
 /// Canonical `items_materials.json` material IDs with `resource_kind == "beast"`.
 const BEAST_RESOURCE_MATERIAL_IDS: [&str; 7] = [
@@ -48,13 +49,31 @@ pub fn build_beasts_detail_with_locale(
     gd: Option<&GameData>,
     locale: &str,
 ) -> BeastsDetailView {
+    build_beasts_detail_indexed(session, db, gd, locale, None)
+}
+
+/// Builds live [`BeastsDetailView`] using the host's `O(1)` [`BeastsByOwnerIndex`] when
+/// provided, falling back to `db.living()` for standalone view callers (`T-125`, `RC-054`).
+#[must_use]
+pub fn build_beasts_detail_indexed(
+    session: &SessionState,
+    db: &WorldDb,
+    gd: Option<&GameData>,
+    locale: &str,
+    beasts_by_owner: Option<&BeastsByOwnerIndex>,
+) -> BeastsDetailView {
     let pid = resolve_person_id(None, session, db);
     let person = pid.and_then(|id| db.people.get(id));
     let owner_key = pid.map(|id| id.to_string()).unwrap_or_default();
 
     let mut beasts = Vec::new();
     let mut beast_elements: BTreeSet<String> = BTreeSet::new();
-    for &bid in db.living() {
+    let candidate_beasts: &[sim_core::PersonId] = match beasts_by_owner {
+        Some(idx) if !owner_key.is_empty() => idx.get(&owner_key),
+        Some(_) => &[],
+        None => db.living(),
+    };
+    for &bid in candidate_beasts {
         let Some(b) = db.people.get(bid) else {
             continue;
         };

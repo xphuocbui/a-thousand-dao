@@ -54,6 +54,14 @@ export function isPackagedSmokeAllowed(params: {
 }
 
 /**
+ * Main-window URL. Only a smoke-allowed run with `TTD_ALLOW_PACKAGED_SMOKE=1` boots past the Title Screen
+ * (`?e2e=1`); retail binaries ignore that variable (RC15-6-13) and always open the plain app.
+ */
+export function resolveMainWindowAppUrl(params: Parameters<typeof isPackagedSmokeAllowed>[0]): string {
+  return params.envAllow === "1" && isPackagedSmokeAllowed(params) ? "app://local/?e2e=1" : "app://local/";
+}
+
+/**
  * Resolves `TTD_DEV_SERVER_URL` strictly in unpackaged builds targeting loopback origins.
  * Always returns `null` when `app.isPackaged === true`.
  */

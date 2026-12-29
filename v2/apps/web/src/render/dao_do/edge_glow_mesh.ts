@@ -12,9 +12,11 @@
 
 import * as THREE from "three";
 import type { ResourceScope } from "../resource_scope.js";
+import { EDGE_TONE_GLSL } from "./edge_tones.js";
 import { DEFAULT_OPEN_SCALE } from "./types.js";
 
 const EDGE_GLOW_VERT = /* glsl */ `
+${EDGE_TONE_GLSL}
 #ifdef EDGE_STRAIGHT
 attribute vec2 aEdgeA;
 attribute vec2 aEdgeB;
@@ -106,19 +108,19 @@ void main() {
     col = vec3(0.455, 0.824, 1.0);
     alpha = mix(0.48, 0.19, isM) * lodAlpha;
   } else if ((cA >= 2.5 && cB >= 0.5) || (cB >= 2.5 && cA >= 0.5)) {
-    widthPx = clamp(uScale * 0.34, 4.0, 12.0);
-    col = vec3(0.651, 0.490, 0.259);
-    alpha = mix(0.25, 0.10, isM) * lodAlpha;
+    widthPx = clamp(uScale * 0.40, 4.8, 14.0);
+    col = FRONTIER_GLOW;
+    alpha = mix(FRONTIER_GLOW_ALPHA.x, FRONTIER_GLOW_ALPHA.y, isM) * lodAlpha;
   } else if (isTrunk > 0.5) {
     widthPx = clamp(uScale * 0.36, 3.8, 13.5);
-    col = mix(hasMotif > 0.5 ? eInfo.rgb : vec3(1.0, 1.0, 1.0), vec3(1.0, 0.97, 0.88), 0.52);
-    alpha = mix(0.46, 0.15, isM) * lodAlpha;
-    if (dimA > 0.5 && dimB > 0.5) alpha *= 0.16;
+    col = mix(hasMotif > 0.5 ? eInfo.rgb : vec3(1.0, 1.0, 1.0), TRUNK_GLOW, 0.52);
+    alpha = mix(TRUNK_GLOW_ALPHA.x, TRUNK_GLOW_ALPHA.y, isM) * lodAlpha;
+    if (dimA > 0.5 && dimB > 0.5) alpha *= mix(DIM_FACTOR.x, DIM_FACTOR.y, isM);
   } else if (hasMotif > 0.5) {
     widthPx = clamp(uScale * 0.30, 2.8, 10.5);
     col = eInfo.rgb;
-    alpha = mix(0.22, 0.08, isM) * lodAlpha;
-    if (dimA > 0.5 && dimB > 0.5) alpha *= 0.16;
+    alpha = mix(MOTIF_GLOW_ALPHA.x, MOTIF_GLOW_ALPHA.y, isM) * lodAlpha;
+    if (dimA > 0.5 && dimB > 0.5) alpha *= mix(DIM_FACTOR.x, DIM_FACTOR.y, isM);
   }
 
   if (alpha < 0.005 || widthPx <= 0.0) {
@@ -183,17 +185,23 @@ vec3 toLin(vec3 srgb) {
   return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
 }
 
+// Opacities are authored for v1's sRGB additive blending; linearized so <colorspace_fragment> gives them back 1:1.
+float srgbToLin1(float s) {
+  float c = clamp(s, 0.0, 1.0);
+  return c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4);
+}
+
 void main() {
   float d = abs(vSide);
   if (d > 1.0 || vAlpha < 0.005) discard;
   float env = exp(-d * d * 4.2) * (1.0 - smoothstep(0.72, 1.0, d));
-  vec3 rgb = toLin(vColor) * (vAlpha * env);
+  vec3 rgb = toLin(vColor) * srgbToLin1(vAlpha * env);
   if (vHotAllocated > 0.5) {
     float hotEnv = exp(-d * d * 15.0) * (1.0 - smoothstep(0.45, 0.72, d));
-    rgb += toLin(vec3(1.0, 0.882, 0.541)) * (0.52 * vLodAlpha * hotEnv);
+    rgb += toLin(vec3(1.0, 0.882, 0.541)) * srgbToLin1(0.52 * vLodAlpha * hotEnv);
   }
   float peak = max(rgb.r, max(rgb.g, rgb.b));
-  if (peak < 0.003) discard;
+  if (peak < 0.0003) discard; // below one 8-bit sRGB step
   gl_FragColor = vec4(rgb, 1.0);
   #include <colorspace_fragment>
 }

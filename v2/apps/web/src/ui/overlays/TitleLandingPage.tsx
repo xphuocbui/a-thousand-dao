@@ -16,6 +16,7 @@ import {
   uiText,
   type UiLang,
 } from "../components/index.js";
+import { formatSlotRealmLabel, type SaveSlotCardMeta } from "./GameMenuSaveList.js";
 import { STORYTELLER_PRESETS, normalizeStorytellerPresetId } from "./storyteller_presets.js";
 
 interface OriginRichMeta {
@@ -68,6 +69,8 @@ export interface TitleLandingPageProps {
   readonly lang: UiLang;
   readonly data: TitleStateView | null;
   readonly busy: boolean;
+  /** Newest persisted save, offered as the cold-boot Continue while no world is live (`T-105`). */
+  readonly latestSave?: SaveSlotCardMeta | null;
   readonly hasDesktopQuit: boolean;
   readonly onContinue: () => void;
   readonly onNewLife: () => void;
@@ -98,6 +101,9 @@ const TITLE_BTN_STYLE: CSSProperties = {
   fontWeight: 600,
   fontSize: "var(--ttd-text-small)",
 };
+
+/** Two rows: the label, then which save it loads. */
+const CONTINUE_SAVE_BTN_STYLE: CSSProperties = { ...TITLE_BTN_STYLE, flexDirection: "column", alignItems: "stretch", gap: 2, padding: "6px 12px", whiteSpace: "nowrap" };
 
 const ICON_LABEL_STYLE: CSSProperties = {
   display: "inline-flex",
@@ -200,11 +206,20 @@ export function formatTitleFooterSeedLabel(params: {
   );
 }
 
+/** One-line "who · realm · when" of the save that Continue will load. */
+export function formatLatestSaveSummary(slot: SaveSlotCardMeta, lang: UiLang): string {
+  const who = slot.character_name?.trim() || slot.label.trim() || slot.slot_id;
+  const season = formatSeason(slot.season, lang);
+  const when = slot.year > 0 ? uiText(lang, `Year ${slot.year} ${season}`, `Năm ${slot.year} ${season}`, `${slot.year}年 ${season}`) : null;
+  return [who, formatSlotRealmLabel(slot, lang), when].filter((part) => part !== null).join(" · ");
+}
+
 /** Vertical carved-plaque Title Landing page matching v1 `game_menu.gd` `_build_title`. */
 export function TitleLandingPage({
   lang,
   data,
   busy,
+  latestSave = null,
   hasDesktopQuit,
   onContinue,
   onNewLife,
@@ -215,6 +230,7 @@ export function TitleLandingPage({
   onQuitDesktop,
 }: TitleLandingPageProps) {
   const hasWorld = Boolean(data?.has_active_world);
+  const canContinue = hasWorld || latestSave !== null;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 7, position: "relative", zIndex: 1 }}>
@@ -234,16 +250,25 @@ export function TitleLandingPage({
         )}
       </div>
 
-      {hasWorld && (
-        <button type="button" className="ttd-btn ttd-btn-commit" style={TITLE_BTN_STYLE} disabled={busy} data-testid="btn-title-continue" onClick={onContinue}>
+      {canContinue && (
+        <button type="button" className="ttd-btn ttd-btn-commit" style={hasWorld ? TITLE_BTN_STYLE : CONTINUE_SAVE_BTN_STYLE} disabled={busy} data-testid="btn-title-continue" onClick={onContinue}>
           <span style={ICON_LABEL_STYLE}>
             <img src="/assets/icons/symbols/sym_check_ok.png" alt="" width={16} height={16} />
-            <span>{uiText(lang, "Continue Latest Save", "Tiếp Tục Hành Trình", "继续当前历程")}</span>
+            <span>
+              {hasWorld
+                ? uiText(lang, "Resume Journey", "Tiếp Tục Hành Trình", "继续当前历程")
+                : uiText(lang, "Continue Latest Save", "Tiếp Tục Bản Lưu Mới Nhất", "继续最新存档")}
+            </span>
           </span>
+          {!hasWorld && latestSave !== null && (
+            <span data-testid="title-latest-save-meta" style={{ paddingLeft: 25, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: "var(--ttd-text-xs)", fontWeight: 400 }}>
+              {formatLatestSaveSummary(latestSave, lang)}
+            </span>
+          )}
         </button>
       )}
 
-      <button type="button" className={`ttd-btn ${!hasWorld ? "ttd-btn-commit" : ""}`} style={TITLE_BTN_STYLE} disabled={busy} data-testid="btn-title-open-new-game" onClick={onNewLife}>
+      <button type="button" className={`ttd-btn ${!canContinue ? "ttd-btn-commit" : ""}`} style={TITLE_BTN_STYLE} disabled={busy} data-testid="btn-title-open-new-game" onClick={onNewLife}>
         <span style={ICON_LABEL_STYLE}>
           <img src="/assets/icons/symbols/sym_breakthrough.png" alt="" width={16} height={16} />
           <span>{uiText(lang, "New Life", "Cuộc Đời Mới", "开启新世")}</span>
@@ -260,7 +285,7 @@ export function TitleLandingPage({
       <button type="button" className="ttd-btn" style={TITLE_BTN_STYLE} disabled={busy} data-testid="btn-title-codex" onClick={onOpenCodex}>
         <span style={ICON_LABEL_STYLE}>
           <img src="/assets/icons/ui/win_wiki.png" alt="" width={16} height={16} />
-          <span>{uiText(lang, "Codex", "Đồ Giám", "图鉴")}</span>
+          <span>{uiText(lang, "Codex", "Thiên Thư", "天书")}</span>
         </span>
       </button>
 

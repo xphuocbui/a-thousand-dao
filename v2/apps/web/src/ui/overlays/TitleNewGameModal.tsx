@@ -7,61 +7,49 @@
  *   cinnabar selected `Heavenly Tribulation` & `Origin` (default `"tong_mon"`), single authoritative
  *   plaque controls (zero native checkboxes or duplicate switches), mortal-play gating on Sandbox /
  *   Roots / Storyteller Presets, inline One-Life disclosure, and live-seed `Copy Seed` footer.
+ * - `view === "codex"` (`860px`): the Codex panel inside this modal, so Back / Esc returns to the title.
+ *
+ * With no active world an opaque curtain covers the empty map and HUD behind the modal (`T-105`).
  */
 
 import { useEffect, useRef, useState } from "react";
 import { useTransientFlag } from "../components/use_transient_flag.js";
-import type { Command, TitleStateView } from "@ttd/bridge-types";
+import type { Command, TitleStateView, WireReply } from "@ttd/bridge-types";
 import { playUiCue } from "../../audio/index.js";
+import { isDevOrE2eBoot } from "../hud/TopHudBar.js";
 import { useSimSession } from "../hud/use_world_session.js";
+import { isImeComposingEvent, isTextInputActive } from "../input/index.js";
 import { UncontrolledTextInput } from "../input/UncontrolledTextInput.js";
+import { useLoadedRouteComponent } from "../shell/shell_host_helpers.js";
 import type { OverlayMeta, OverlayProps } from "../shell/overlay_registry.js";
 import { RosewoodModalFrame } from "../components/RosewoodModalFrame.js";
 import { partialSettingsPatch } from "../settings/settings_helpers.js";
 import {
-  DEFAULT_FIGHTER_PRESET,
-  FighterPresetPicker,
-  autoMatchFighterPreset,
-  portraitKeyForPreset,
-  type FighterPresetId,
+  DEFAULT_FIGHTER_PRESET, FighterPresetPicker, autoMatchFighterPreset, portraitKeyForPreset, type FighterPresetId,
 } from "./FighterPresetPicker.js";
-import { getDesktopQuitFn } from "./game_menu_storage.js";
+import { sortSaveSlotsNewestFirst, type SaveSlotCardMeta } from "./GameMenuSaveList.js";
+import { MEMORY_SLOT_STORE, getDesktopQuitFn, isDesktopIpcAvailable, listPersistedSlots, readOpfsSlot } from "./game_menu_storage.js";
 import { useModalFocusTrap } from "./modal_focus.js";
 import { STORYTELLER_PRESETS, normalizeStorytellerPresetId } from "./storyteller_presets.js";
 import {
-  TITLE_SECTION_LABEL_STYLE,
-  TitleLandingPage,
-  TitleOriginCards,
-  TitlePresetCards,
-  formatTitleFooterSeedLabel,
-  titlePlaqueStyle,
+  TITLE_SECTION_LABEL_STYLE, TitleLandingPage, TitleOriginCards, TitlePresetCards,
+  formatTitleFooterSeedLabel, titlePlaqueStyle,
 } from "./TitleLandingPage.js";
 import { CustomBirthBuilder, createDefaultCustomBirth, type CustomBirthSpec } from "./CustomBirthBuilder.js";
 import {
-  ERROR_NOTICE_STYLE,
-  InlineSymbol,
-  NOTICE_STYLE,
-  SUBTLE_LABEL_STYLE,
-  WATERMARK_BAGUA_URL,
-  closeActiveWindowPanel,
-  dispatchWindowCommand,
-  formatSeason,
-  formatUserCommandError,
-  navigateToWindow,
-  uiText,
-  useDocumentColorblind,
-  useWindowLocale,
-  useWindowQuery,
-  type WindowCommandResult,
+  ERROR_NOTICE_STYLE, InlineSymbol, NOTICE_STYLE, SUBTLE_LABEL_STYLE, WATERMARK_BAGUA_URL,
+  closeActiveWindowPanel, dispatchWindowCommand, formatSeason, formatUserCommandError,
+  uiText, useDocumentColorblind, useWindowLocale, useWindowQuery, type WindowCommandResult,
 } from "../components/index.js";
 import { QueryErrorNotice } from "../components/QueryErrorNotice.js";
+import { isWindowTooltipOpen } from "../components/WindowTooltipPortal.js";
 
 export const overlay: OverlayMeta = {
   id: "title_new_game",
   zLayer: "modal",
 };
 
-type TitleViewMode = "title" | "new_game";
+type TitleViewMode = "title" | "new_game" | "codex";
 
 type NewGameCommandWire = Extract<Command, { kind: "new_game" }>;
 
@@ -75,7 +63,7 @@ function TitleNewGameModal({ payload, onClose }: OverlayProps) {
   const lang = useWindowLocale();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   useModalFocusTrap(dialogRef);
-  const { postCommand, openOverlay } = useSimSession();
+  const { client, postCommand, openOverlay, activeOverlays, retryBoot } = useSimSession();
   const nameRef = useRef<HTMLInputElement | null>(null);
   const seedRef = useRef<HTMLInputElement | null>(null);
   const explicitView = parseInitialView(payload);
@@ -126,13 +114,16 @@ function TitleNewGameModal({ payload, onClose }: OverlayProps) {
     };
   });
   const hostDefaultPreset = normalizeStorytellerPresetId(data?.storyteller_preset) ?? "";
-  const activePreset =
-    presetId.length > 0
-      ? presetId
-      : hostDefaultPreset.length > 0
-        ? hostDefaultPreset
-        : (presetOptions[0]?.preset_id ?? "standard");
-  const canDismissBackdrop = Boolean(data?.has_active_world) && !busy;
+  const activePreset = presetId || hostDefaultPreset || (presetOptions[0]?.preset_id ?? "standard");
+  const hasWorld = Boolean(data?.has_active_world);
+  const auto = payload as { readonly auto?: boolean; readonly notice?: string | null; readonly retryable?: boolean } | null;
+  // Dev and e2e boots work on the empty shell itself, so the title must never lock them in.
+  const devOrE2e = isDevOrE2eBoot();
+  const showCurtain = !devOrE2e && (data !== null ? !hasWorld : auto?.auto === true);
+  const bootNotice = typeof auto?.notice === "string" && auto.notice.length > 0 ? auto.notice : null;
+  // Nothing below can load without a host; the boot notice already says so.
+  const hostDown = bootNotice !== null && client === null;
+  const canDismissBackdrop = (hasWorld || devOrE2e) && !busy;
   const cbMode = useDocumentColorblind();
   const displaySeed = data?.current_seed ?? "7";
   const activeSeed = seedDraft.trim().length > 0 ? seedDraft.trim() : displaySeed;
@@ -149,6 +140,78 @@ function TitleNewGameModal({ payload, onClose }: OverlayProps) {
     nameRef.current?.focus({ preventScroll: true });
   }, [view, data !== null]);
 
+  // Newest save on disk; re-read once the Game Menu (load / delete) stops covering the title.
+  const menuOpen = activeOverlays.some((o) => o.id === "game_menu");
+  const [latestSave, setLatestSave] = useState<SaveSlotCardMeta | null>(null);
+  useEffect(() => {
+    if (menuOpen) return undefined;
+    let active = true;
+    void listPersistedSlots().then((slots) => { if (active) setLatestSave(sortSaveSlotsNewestFirst(slots)[0] ?? null); });
+    return () => { active = false; };
+  }, [menuOpen]);
+
+  const codex = useLoadedRouteComponent(view === "codex" ? "codex" : null);
+  useEffect(() => {
+    // The control that switched views is gone; keep keyboard focus inside the dialog.
+    if (document.activeElement === null || document.activeElement === document.body) dialogRef.current?.focus({ preventScroll: true });
+  }, [view]);
+
+  const backToTitle = (): void => {
+    playUiCue("tab_switch");
+    setStatus(null);
+    setConfirmNewGame(false);
+    setViewOverride("title");
+  };
+  const escBackRef = useRef<(() => void) | null>(null);
+  escBackRef.current = !menuOpen && !busy && (view === "codex" || (view === "new_game" && showCurtain)) ? backToTitle : null;
+  useEffect(() => {
+    // Runs before the shell's window-level Escape, which would otherwise close the whole overlay.
+    const onKeyDown = (ev: KeyboardEvent): void => {
+      const back = escBackRef.current;
+      if (back === null || ev.key !== "Escape" || ev.defaultPrevented) return;
+      if (isImeComposingEvent(ev) || isTextInputActive() || isWindowTooltipOpen()) return;
+      if (document.querySelector('[data-testid="settings-modal"]') !== null) return;
+      ev.preventDefault();
+      back();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  const failWith = (message: string, errorCode: string): void => {
+    playUiCue("refusal");
+    setStatus({ ok: false, message, errorCode });
+  };
+  const finishWorldSwitch = (reply: WireReply): void => {
+    if (reply.kind === "world_summary") {
+      playUiCue("save_ok");
+      closeActiveWindowPanel();
+      onClose();
+    } else if (reply.kind === "error") failWith(reply.error.message, reply.error.code);
+    else if (reply.kind === "sim_fault") failWith(reply.reason, "sim_fault");
+  };
+
+  const handleContinue = async (): Promise<void> => {
+    if (hasWorld || latestSave === null) { onClose(); return; }
+    const slotId = latestSave.slot_id;
+    playUiCue("button_click");
+    setBusy(true);
+    setStatus({ ok: true, message: uiText(lang, "Loading your latest save…", "Đang tải bản lưu mới nhất…", "正在读取最新存档…"), errorCode: null });
+    try {
+      const bytes = (await readOpfsSlot(slotId)) ?? (isDesktopIpcAvailable() ? null : (MEMORY_SLOT_STORE.get(slotId)?.base64 ?? null));
+      // Never fall through to an older save: the player would lose progress without being told.
+      if (bytes === null) {
+        failWith(uiText(lang, `The latest save (${latestSave.label}) could not be read. Choose another under Load Game.`, `Không đọc được bản lưu mới nhất (${latestSave.label}). Hãy chọn bản khác trong Tải Bản Lưu.`, `无法读取最新存档（${latestSave.label}）。请在“读取存档”中另选一个。`), "host_storage_required");
+        return;
+      }
+      finishWorldSwitch(await postCommand({ kind: "load_ttd2", base64_bytes: bytes }));
+    } catch (err: unknown) {
+      failWith(err instanceof Error ? err.message : String(err), "load_failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleStartNewGame = async (): Promise<void> => {
     if (Boolean(data?.has_active_world) && !confirmNewGame) {
       setConfirmNewGame(true);
@@ -158,27 +221,13 @@ function TitleNewGameModal({ payload, onClose }: OverlayProps) {
     const cleanName = (nameRef.current?.value ?? "").normalize("NFC").trim();
     const rawSeed = (seedRef.current?.value ?? "").trim();
     if (rawSeed.length > 0 && !/^\d+$/.test(rawSeed)) {
-      playUiCue("refusal");
-      setStatus({
-        ok: false,
-        message: uiText(lang, "World seed must contain digits only (non-negative integer).", "Hạt giống thế giới chỉ được chứa chữ số (số nguyên không âm).", "世界种子只能包含数字（非负整数）。"),
-        errorCode: "invalid_seed",
-      });
+      failWith(uiText(lang, "World seed must contain digits only (non-negative integer).", "Hạt giống thế giới chỉ được chứa chữ số (số nguyên không âm).", "世界种子只能包含数字（非负整数）。"), "invalid_seed");
       return;
     }
     const seed = rawSeed.length > 0 ? rawSeed : displaySeed;
 
     setBusy(true);
-    setStatus({
-      ok: true,
-      message: uiText(
-        lang,
-        "Generating new world… this may take a moment.",
-        "Đang kiến tạo thế giới mới… xin chờ giây lát.",
-        "正在生成新世界…请稍候。",
-      ),
-      errorCode: null,
-    });
+    setStatus({ ok: true, message: uiText(lang, "Generating new world… this may take a moment.", "Đang kiến tạo thế giới mới… xin chờ giây lát.", "正在生成新世界…请稍候。"), errorCode: null });
     try {
       const cmd: NewGameCommandWire = {
         kind: "new_game",
@@ -204,21 +253,9 @@ function TitleNewGameModal({ payload, onClose }: OverlayProps) {
             }
           : {}),
       };
-      const reply = await postCommand(cmd);
-      if (reply.kind === "world_summary") {
-        playUiCue("save_ok");
-        closeActiveWindowPanel();
-        onClose();
-      } else if (reply.kind === "error") {
-        playUiCue("refusal");
-        setStatus({ ok: false, message: reply.error.message, errorCode: reply.error.code });
-      } else if (reply.kind === "sim_fault") {
-        playUiCue("refusal");
-        setStatus({ ok: false, message: reply.reason, errorCode: "sim_fault" });
-      }
+      finishWorldSwitch(await postCommand(cmd));
     } catch (err: unknown) {
-      playUiCue("refusal");
-      setStatus({ ok: false, message: err instanceof Error ? err.message : String(err), errorCode: "new_game_failed" });
+      failWith(err instanceof Error ? err.message : String(err), "new_game_failed");
     } finally {
       setBusy(false);
     }
@@ -226,6 +263,7 @@ function TitleNewGameModal({ payload, onClose }: OverlayProps) {
 
   const handleOpenSaves = (): void => {
     playUiCue("button_click");
+    setStatus(null);
     openOverlay("game_menu", "", { page: "load" });
   };
 
@@ -251,7 +289,7 @@ function TitleNewGameModal({ payload, onClose }: OverlayProps) {
 
   const sceneSlot =
     view === "title" ? (
-      <img src="/assets/art/places/5.webp" alt={uiText(lang, "Ten Thousand Daos", "Vạn Đạo", "万道长生")} style={{ width: "100%", height: 150, objectFit: "cover", objectPosition: "50% 35%", display: "block" }} />
+      <img src="/assets/art/places/5.webp" alt="" style={{ width: "100%", height: 150, objectFit: "cover", objectPosition: "50% 35%", display: "block" }} />
     ) : undefined;
 
   const footerNode = (
@@ -266,7 +304,7 @@ function TitleNewGameModal({ payload, onClose }: OverlayProps) {
             playUiCue("tab_switch");
             setStatus(null);
             setConfirmNewGame(false);
-            if (Boolean(data?.has_active_world) && explicitView === "new_game") onClose();
+            if ((hasWorld || devOrE2e) && explicitView === "new_game") onClose();
             else setViewOverride("title");
           }}
         >
@@ -278,12 +316,16 @@ function TitleNewGameModal({ payload, onClose }: OverlayProps) {
         </button>
       )}
       <span style={{ flex: 1, minWidth: 140, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }} data-testid="title-footer-seed">
-        {formatTitleFooterSeedLabel({ view, seedDraft, activeSeed, seasonLabel, yearVal, lang })}
+        {view === "title" && !hasWorld
+          ? uiText(lang, "No world loaded · v2.0.0", "Chưa có thế giới nào · v2.0.0", "尚未载入世界 · v2.0.0")
+          : formatTitleFooterSeedLabel({ view: view === "title" ? "title" : "new_game", seedDraft: hasWorld ? seedDraft : activeSeed, activeSeed, seasonLabel, yearVal, lang })}
       </span>
       <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-        <button type="button" className="ttd-v1-footer-btn" disabled={busy} data-testid="btn-title-copy-seed" onClick={handleCopySeed}>
-          {copiedSeed ? uiText(lang, "Copied", "Đã chép", "已复制") : uiText(lang, "Copy Seed", "Chép Seed", "复制种子")}
-        </button>
+        {(view === "new_game" || hasWorld) && (
+          <button type="button" className="ttd-v1-footer-btn" disabled={busy} data-testid="btn-title-copy-seed" onClick={handleCopySeed}>
+            {copiedSeed ? uiText(lang, "Copied", "Đã chép", "已复制") : uiText(lang, "Copy Seed", "Chép Seed", "复制种子")}
+          </button>
+        )}
         {view === "new_game" && confirmNewGame && (
           <button type="button" className="ttd-v1-footer-btn" disabled={busy} data-testid="btn-title-cancel-new-game" onClick={() => setConfirmNewGame(false)}>
             {uiText(lang, "Cancel", "Hủy", "取消")}
@@ -304,8 +346,33 @@ function TitleNewGameModal({ payload, onClose }: OverlayProps) {
     </div>
   );
 
+  const curtain = showCurtain && (
+    <div aria-hidden="true" data-testid="title-curtain" style={{ position: "fixed", inset: 0, zIndex: "var(--ttd-z-title-new-game)", background: "radial-gradient(ellipse at center, var(--ttd-lacquer-elevated), var(--ttd-lacquer-deep) 72%)" }} />
+  );
+
+  if (view === "codex") {
+    return (
+      <div ref={dialogRef} data-dismissible={canDismissBackdrop ? "true" : "false"}>
+        {curtain}
+        <RosewoodModalFrame
+          width={860}
+          title={uiText(lang, "Codex", "Thiên Thư", "天书")} emblemUrl="/assets/icons/ui/win_wiki.png"
+          footer={<button type="button" className="ttd-v1-footer-btn" data-testid="btn-title-codex-back" onClick={backToTitle}>{uiText(lang, "Back to Title", "Về màn hình chính", "返回标题")}</button>}
+          testId="overlay-title_new_game" backdropTestId="overlay-title_new_game-backdrop" zIndexVar="--ttd-z-title-new-game"
+        >
+          <div style={{ height: "min(640px, calc(100vh - 170px))", display: "flex", flexDirection: "column" }}>
+            {codex.Component !== null
+              ? <codex.Component section="" subject="" locked={false} />
+              : <div style={codex.error !== null ? ERROR_NOTICE_STYLE : NOTICE_STYLE} role={codex.error !== null ? "alert" : "status"}>{codex.error ?? uiText(lang, "Opening the Codex…", "Đang mở Thiên Thư…", "正在翻开天书…")}</div>}
+          </div>
+        </RosewoodModalFrame>
+      </div>
+    );
+  }
+
   return (
     <div ref={dialogRef} data-dismissible={canDismissBackdrop ? "true" : "false"}>
+      {curtain}
       <RosewoodModalFrame
         width={view === "title" ? 544 : 590}
         maxHeight="calc(100vh - 28px)"
@@ -324,16 +391,19 @@ function TitleNewGameModal({ payload, onClose }: OverlayProps) {
         <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 10 }}>
           <img src={WATERMARK_BAGUA_URL} alt="" aria-hidden="true" style={{ position: "absolute", right: -24, bottom: -24, width: 180, height: 180, opacity: 0.05, objectFit: "contain", pointerEvents: "none" }} />
 
+          {bootNotice !== null && status === null && (auto?.retryable === true && retryBoot !== undefined
+            ? <QueryErrorNotice query={{ data: null, error: bootNotice, refetch: retryBoot }} lang={lang} testId="title-boot-notice" retryTestId="btn-title-boot-retry" />
+            : <div style={ERROR_NOTICE_STYLE} role="alert" data-testid="title-boot-notice">{bootNotice}</div>)}
           {status !== null && (
             <div style={status.ok ? NOTICE_STYLE : ERROR_NOTICE_STYLE} role={status.ok ? "status" : "alert"} data-testid="title-command-status">
               {status.ok ? status.message : formatUserCommandError(status, lang)}
             </div>
           )}
 
-          {query.loading && data === null && (
+          {query.loading && data === null && !hostDown && (
             <div style={NOTICE_STYLE}>{uiText(lang, "Loading chronicle options...", "Đang tải tùy chọn khai cuộc...", "正在加载开局选项...")}</div>
           )}
-          <QueryErrorNotice query={query} lang={lang} />
+          {!hostDown && <QueryErrorNotice query={query} lang={lang} />}
 
           {view === "title" && (
             <TitleLandingPage
@@ -341,10 +411,11 @@ function TitleNewGameModal({ payload, onClose }: OverlayProps) {
               data={data}
               busy={busy}
               hasDesktopQuit={quitDesktop !== null}
-              onContinue={onClose}
+              latestSave={latestSave}
+              onContinue={() => void handleContinue()}
               onNewLife={() => { playUiCue("button_click"); setStatus(null); setConfirmNewGame(false); setViewOverride("new_game"); }}
               onLoadGame={handleOpenSaves}
-              onOpenCodex={() => { playUiCue("button_click"); onClose(); navigateToWindow("codex"); }}
+              onOpenCodex={() => { playUiCue("button_click"); setStatus(null); setViewOverride("codex"); }}
               onChangeLocale={(loc) => {
                 playUiCue("button_click");
                 void dispatchWindowCommand({ kind: "update_settings", settings: partialSettingsPatch({ locale: loc }) });
@@ -383,14 +454,8 @@ function TitleNewGameModal({ payload, onClose }: OverlayProps) {
                 <label style={{ display: "flex", flexDirection: "column", gap: 3 }}>
                   <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "World Seed", "Hạt giống thế giới", "世界种子")}</span>
                   <UncontrolledTextInput
-                    id="title-seed-input"
-                    inputRef={seedRef}
-                    className="ttd-input"
-                    defaultValue={data.current_seed}
-                    ariaLabel={uiText(lang, "World seed", "Hạt giống thế giới", "世界种子")}
-                    placeholder="7"
-                    onRawInput={(raw) => setSeedDraft(raw)}
-                    onCommit={(val) => setSeedDraft(val)}
+                    id="title-seed-input" inputRef={seedRef} className="ttd-input" defaultValue={data.current_seed} placeholder="7"
+                    ariaLabel={uiText(lang, "World seed", "Hạt giống thế giới", "世界种子")} onRawInput={setSeedDraft} onCommit={setSeedDraft}
                   />
                 </label>
               </div>
@@ -456,43 +521,20 @@ function TitleNewGameModal({ payload, onClose }: OverlayProps) {
                   </div>
 
                   <TitleOriginCards
-                    origins={data.origins}
-                    activeOrigin={activeOrigin}
-                    busy={busy}
-                    lang={lang}
+                    origins={data.origins} activeOrigin={activeOrigin} busy={busy} lang={lang}
                     onSelectOrigin={(id, hint) => { setOriginId(id); if (hint !== null) setRootId(hint); }}
                   />
 
-                  <FighterPresetPicker
-                    value={activeFighterPreset}
-                    busy={busy}
-                    lang={lang}
-                    onSelect={(id) => {
-                      setPresetManual(true);
-                      setFighterPreset(id);
-                    }}
-                  />
+                  <FighterPresetPicker value={activeFighterPreset} busy={busy} lang={lang} onSelect={(id) => { setPresetManual(true); setFighterPreset(id); }} />
 
                   {birthMode === "tu_dinh" && (
-                    <CustomBirthBuilder
-                      value={customBirth}
-                      busy={busy}
-                      cbMode={cbMode}
-                      lang={lang}
-                      onChange={setCustomBirth}
-                    />
+                    <CustomBirthBuilder value={customBirth} busy={busy} cbMode={cbMode} lang={lang} onChange={setCustomBirth} />
                   )}
                 </>
               )}
 
               {observerStart && (
-                <TitlePresetCards
-                  presets={presetOptions}
-                  activePreset={activePreset}
-                  busy={busy}
-                  lang={lang}
-                  onSelectPreset={setPresetId}
-                />
+                <TitlePresetCards presets={presetOptions} activePreset={activePreset} busy={busy} lang={lang} onSelectPreset={setPresetId} />
               )}
             </div>
           )}

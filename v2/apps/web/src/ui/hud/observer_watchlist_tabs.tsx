@@ -277,7 +277,7 @@ export function WatchlistDramasTab({
           value={familyFilter}
           onChange={(ev) => { setFamilyFilter(ev.target.value); setPage(0); }}
           data-testid="select-dramas-family"
-          style={{ height: 22, padding: "0 4px", fontSize: "var(--ttd-text-xs)", borderRadius: 2, border: "1px solid var(--ttd-sepia-line)", backgroundColor: "var(--ttd-parchment-base)", color: "var(--ttd-ink-dark)" }}
+          style={{ minHeight: "var(--ttd-control-h-compact)", padding: "0 4px", fontSize: "var(--ttd-text-xs)", borderRadius: 2, border: "1px solid var(--ttd-sepia-line)", backgroundColor: "var(--ttd-parchment-base)", color: "var(--ttd-ink-dark)" }}
         >
           <option value="all">{obsText(locale, "All Families", "Mọi dòng", "全部类型")}</option>
           {families.map((fam) => (

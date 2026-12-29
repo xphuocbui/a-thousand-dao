@@ -23,7 +23,7 @@ fn mix_u64(h: u64, v: u64) -> u64 {
 
 #[inline]
 fn mix_f64(h: u64, v: f64) -> u64 {
-    mix_u64(h, v.to_bits())
+    mix_u64(h, sim_core::gmath::norm_zero(v).to_bits())
 }
 
 #[inline]
@@ -117,6 +117,7 @@ fn hash_opt_ord_json(h: u64, map: Option<&OrdMap<String, Value>>) -> u64 {
 
 impl SimHost {
     pub(crate) fn recompute_sim_hash(&mut self) {
+        self.beasts_cache.invalidate();
         let mut h = FNV1A_64_OFFSET_BASIS;
         let s = &self.session;
         for b in [

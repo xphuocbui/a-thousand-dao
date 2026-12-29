@@ -274,10 +274,10 @@ fn rc15_5a_01_coexisting_modals_drain_in_priority_order() -> Res {
     };
     // Every lower closer names the modal that has to go first, then the top one always closes.
     for blocked in [glimpse(), reward(), mercy(), resolve_quiet()] {
-        assert_err(&cmd(&mut host, blocked), "perk_pick_waiting");
+        assert_err(&cmd(&mut host, blocked), "perk_waiting");
     }
     assert_ack(&cmd(&mut host, perk()));
-    assert_err(&cmd(&mut host, reward()), "way_glimpse_waiting");
+    assert_err(&cmd(&mut host, reward()), "glimpse_waiting");
     assert_ack(&cmd(&mut host, glimpse()));
     assert_err(&cmd(&mut host, mercy()), "tribulation_reward_waiting");
     assert_ack(&cmd(&mut host, reward()));
@@ -752,7 +752,7 @@ fn rc15_5a_57_60_watchlist_and_blocker_codes_have_one_source() -> Res {
     host.session_mut().pending_mercy = json!({"fight_id": "f1", "npc_id": "p2"});
     host.session_mut().pending_way_glimpse = json!({"slot_key": "1", "offer": ["x"]});
     let stepped = host.step();
-    assert_err(&decode(&stepped), "way_glimpse_waiting");
+    assert_err(&decode(&stepped), "glimpse_waiting");
     for act in [
         pass_season(),
         Command::RunTurnVerb {
@@ -765,7 +765,7 @@ fn rc15_5a_57_60_watchlist_and_blocker_codes_have_one_source() -> Res {
             catalyst_id: None,
 },
     ] {
-        assert_err(&cmd(&mut host, act), "way_glimpse_waiting");
+        assert_err(&cmd(&mut host, act), "glimpse_waiting");
     }
     Ok(())
 }

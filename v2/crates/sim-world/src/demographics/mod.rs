@@ -21,13 +21,15 @@ use sim_state::{Holder, MoneyCause, WorldDb};
 use crate::build_gen::generator::{
     BuildGenEnv, on_breakthrough, on_breakthrough_cached, on_stage_up, on_stage_up_cached,
 };
-use crate::ties::{apply_widow_transition, enqueue_tie_op};
+use crate::ties::{apply_widow_transition_with_killer, enqueue_tie_op};
 
 pub use admission::{
     AdmissionConfig, AdmissionResult, admits_core, admits_for_rank, admits_head, admits_outer,
     allocate_claims, candidate_q, candidate_score, is_no_lean, refusal_reason,
 };
-pub use beasts::{BeastTickResult, owner_has_active_beast_pen, run_s4b_beasts, run_s6_beasts};
+pub use beasts::{
+    BeastTickResult, owner_has_active_beast_pen, release_npc_beasts, run_s4b_beasts, run_s6_beasts,
+};
 pub use duels::{
     DuelConfig, DuelResult, DuelTickResult, capture_spectator_replay, duel_is_underdog,
     duel_kill_chance, is_duelist_watched, run_s5_duels,
@@ -374,7 +376,7 @@ fn npc_death_inner(
         if has_beasts {
             release_npc_beasts(db, pid);
         }
-        let _ = apply_widow_transition(db, pid, req.year);
+        let _ = apply_widow_transition_with_killer(db, pid, req.year, req.killer);
     }
 
     if let Some(p) = db.people.get_mut(pid) {
@@ -611,30 +613,6 @@ pub fn apply_s2_build_growth(
         }
     }
     (su_done, bt_done)
-}
-
-/// Releases all living beasts owned by `owner_id`.
-pub fn release_npc_beasts(db: &mut WorldDb, owner_id: PersonId) {
-    let beast_ids: Vec<PersonId> = db
-        .people
-        .get(owner_id)
-        .map(|p| {
-            p.beasts
-                .iter()
-                .filter_map(|v| v.as_str().and_then(|s| s.parse::<PersonId>().ok()))
-                .collect()
-        })
-        .unwrap_or_default();
-    for bid in beast_ids {
-        if let Some(b) = db.people.get_mut(bid) {
-            b.owner_id = None;
-            b.is_natal = Some(false);
-            b.bond_years = Some(0.0);
-        }
-    }
-    if let Some(owner) = db.people.get_mut(owner_id) {
-        owner.beasts.clear();
-    }
 }
 
 /// Resolves default heir matching v1 `Inheritance.heir_of` (`dao_lu` -> strongest kin ->

@@ -114,7 +114,7 @@ test("Wave 4 Lane 4D: 6 windows + 5 overlays + 5 shared components + non_combat_
 
   fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
 
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.goto("/?e2e=1", { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("stat-transport")).toHaveText("wasm-worker", {
     timeout: 20_000,
   });

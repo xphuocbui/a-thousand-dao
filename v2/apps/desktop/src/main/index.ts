@@ -12,15 +12,19 @@ import {
   quarantineRejectedSaves,
   resolveDevOrigin,
   resolveDevServerUrl,
+  resolveMainWindowAppUrl,
   resolveSteamAppIdFromConfig,
 } from "./security.js";
 import { drainAllSaveSlotOps } from "./save-slots.js";
 import {
+  applyDesktopWindowMode,
   buildSimSettingsPatch,
+  DESKTOP_WINDOW_FLOOR,
   drainAllSettingsWrites,
   normalizeWindowMode,
   readInitialVsyncPreference,
   readSettingsFile,
+  resolveDesktopWindowFloor,
   type DesktopDisplayWindowMode,
 } from "./settings-store.js";
 import { createSimBroker } from "./sim-broker.js";
@@ -36,9 +40,11 @@ import {
   dialog,
   Menu,
   protocol,
+  screen,
   session,
 } from "electron";
 import { initSteamBeforeReady, type CloudSyncReport } from "./steam-controller.js";
+import { followDisplayWindowFloor } from "./window-floor.js";
 
 const ALLOW_IN_PROCESS_GPU = process.argv.includes("--in-process-gpu");
 const IS_SPIKE_MODE = !app.isPackaged && process.argv.includes("--spike");
@@ -62,11 +68,12 @@ function readPackagedMeta(): Record<string, unknown> {
 
 // RC15-6-13: a retail packaged binary ignores ambient `TTD_ALLOW_PACKAGED_SMOKE=1` unless it was
 // built with `pack-dir.mjs --with-smoke-fixtures` (which stamps `ttdSmokeBuild: true`).
-const PACKAGED_SMOKE_ALLOWED = isPackagedSmokeAllowed({
+const SMOKE_GATE = {
   isPackaged: app.isPackaged,
   envAllow: process.env["TTD_ALLOW_PACKAGED_SMOKE"],
   ttdSmokeBuild: readPackagedMeta()["ttdSmokeBuild"],
-});
+};
+const PACKAGED_SMOKE_ALLOWED = isPackagedSmokeAllowed(SMOKE_GATE);
 const IS_SMOKE_EXIT_MODE = PACKAGED_SMOKE_ALLOWED && process.argv.includes("--smoke-exit");
 let tempUserDataDir: string | null = null;
 
@@ -146,28 +153,7 @@ function applyWindowMode(win: BrowserWindow, mode: DesktopDisplayWindowMode): bo
   if (IS_SPIKE_MODE || IS_SMOKE_EXIT_MODE) {
     return true;
   }
-  try {
-    if (mode === "fullscreen") {
-      win.setFullScreen(true);
-    } else if (mode === "borderless") {
-      if (win.isFullScreen()) {
-        win.setFullScreen(false);
-      }
-      win.setAutoHideMenuBar(true);
-      win.setMenuBarVisibility(false);
-      win.maximize();
-    } else {
-      if (win.isFullScreen()) {
-        win.setFullScreen(false);
-      }
-      if (win.isMaximized()) {
-        win.unmaximize();
-      }
-    }
-    return true;
-  } catch {
-    return false;
-  }
+  return applyDesktopWindowMode(win, mode);
 }
 
 function cleanupCrashRecoveryFiles(): void {
@@ -217,11 +203,14 @@ function createMainWindow(): BrowserWindow {
   const preloadPath = path.resolve(__dirname, "../preload/index.js");
   const initialSettings = readSettingsFile(resolveSettingsPath(), app.getLocale()).settings;
   const initialWindowMode = normalizeWindowMode(initialSettings["window_mode"]);
+  // Offscreen spike and smoke windows are never shown, so the host's display must not change their layout size.
+  const offscreen = IS_SPIKE_MODE || IS_SMOKE_EXIT_MODE;
+  const floor = offscreen ? DESKTOP_WINDOW_FLOOR : resolveDesktopWindowFloor(screen.getPrimaryDisplay().size);
   const win = new BrowserWindow({
-    width: 1280,
-    height: 720,
-    minWidth: 1024,
-    minHeight: 600,
+    width: floor.width,
+    height: floor.height,
+    minWidth: floor.width,
+    minHeight: floor.height,
     useContentSize: true,
     backgroundColor: "#2A1A12",
     show: false,
@@ -232,7 +221,7 @@ function createMainWindow(): BrowserWindow {
       sandbox: true,
       backgroundThrottling: false,
       ...(app.isPackaged ? { devTools: false } : {}),
-      ...(IS_SPIKE_MODE || IS_SMOKE_EXIT_MODE ? { offscreen: true } : {}),
+      ...(offscreen ? { offscreen: true } : {}),
     },
   });
 
@@ -302,7 +291,8 @@ function createMainWindow(): BrowserWindow {
     event.preventDefault();
   });
 
-  if (!IS_SPIKE_MODE && !IS_SMOKE_EXIT_MODE) {
+  if (!offscreen) {
+    followDisplayWindowFloor(win, screen, floor);
     win.once("ready-to-show", () => {
       applyWindowMode(win, initialWindowMode);
       win.show();
@@ -350,7 +340,7 @@ function createMainWindow(): BrowserWindow {
   }
 
   const devUrl = resolveDevServerUrl();
-  void win.loadURL(devUrl !== null ? devUrl.href : "app://local/");
+  void win.loadURL(devUrl !== null ? devUrl.href : resolveMainWindowAppUrl(SMOKE_GATE));
   return win;
 }
 

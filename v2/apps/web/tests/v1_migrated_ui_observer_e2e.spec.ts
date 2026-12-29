@@ -13,7 +13,7 @@ interface RectBox {
 
 async function bootY200World(page: Page, width: number, height: number): Promise<void> {
   await page.setViewportSize({ width, height });
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.goto("/?e2e=1", { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("stat-transport")).toHaveText("wasm-worker", { timeout: 60_000 });
   await page.getByTestId("btn-import-y200").click();
   await expect(page.getByTestId("stat-living")).toHaveText("5,112", { timeout: 45_000 });

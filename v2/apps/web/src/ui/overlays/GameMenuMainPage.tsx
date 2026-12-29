@@ -15,6 +15,10 @@ export interface GameMenuMainPageProps {
   readonly hasWorld: boolean;
   readonly hasEmbodiedPlayer: boolean;
   readonly canMutateWorld: boolean;
+  /** Server-side peaceful-retirement gate (`succession_detail.can_retire_peacefully`); defaults to open. */
+  readonly canRetire?: boolean;
+  /** The gate is still being read: keep the button closed but do not claim a reason yet. */
+  readonly retireGatePending?: boolean;
   readonly obsActive: boolean;
   readonly confirmRetire: boolean;
   readonly confirmDetach: boolean;
@@ -128,6 +132,8 @@ export function GameMenuMainPage({
   hasWorld,
   hasEmbodiedPlayer,
   canMutateWorld,
+  canRetire = true,
+  retireGatePending = false,
   obsActive,
   confirmRetire,
   confirmDetach,
@@ -159,6 +165,20 @@ export function GameMenuMainPage({
         "Detach from mortal body to advance seasons as pure observer.",
         "Tách khỏi thân phàm để qua mùa ở chế độ Quan Sát.",
         "脱离肉身以纯观想视角推进季节。",
+      ),
+    ),
+    placement: "bottom-left",
+  });
+  const retireTipProps = useTooltipTrigger<HTMLSpanElement>({
+    entityKey: "ui:game_menu:retire",
+    inlineFallback: buildInlineTooltip(
+      "ui:game_menu:retire",
+      uiText(lang, "Retire Peacefully", "Ẩn Cư", "退隐归山"),
+      uiText(
+        lang,
+        "Close this life in peace. Requires the pinnacle of Deity Transformation, the last rung of cultivation.",
+        "Khép lại kiếp này trong an yên. Cần đạt Hóa Thần Đại Viên Mãn, bậc cuối của con đường tu luyện.",
+        "安然了结此生。需达到化神大圆满，即修行之路的终点。",
       ),
     ),
     placement: "bottom-left",
@@ -253,8 +273,8 @@ export function GameMenuMainPage({
               onClick={onToggleObserver}
             >
               {obsActive
-                ? uiText(lang, "Observer: ON", "Quan sát: BẬT", "观想：开")
-                : uiText(lang, "Observer: OFF", "Quan sát: TẮT", "观想：关")}
+                ? uiText(lang, "Read-only Observer: ON", "Quan sát (chỉ đọc): BẬT", "只读观想：开")
+                : uiText(lang, "Read-only Observer: OFF", "Quan sát (chỉ đọc): TẮT", "只读观想：关")}
             </button>
           </>
         ) : (
@@ -321,23 +341,30 @@ export function GameMenuMainPage({
 
       {hasWorld && hasEmbodiedPlayer && (
         <div style={{ display: "flex", alignItems: "stretch", gap: 6 }}>
-          <button
-            type="button"
-            className={`ttd-btn ${confirmRetire ? "ttd-btn-commit" : ""}`}
-            style={{ ...MENU_BTN_STYLE, flex: 1, width: "auto" }}
-            disabled={!canMutateWorld}
-            data-testid="btn-game-menu-retire"
-            onClick={onRetire}
-          >
-            <span style={LABEL_GROUP_STYLE}>
-              <img src="/assets/icons/ui/badge_memorial_tablet.png" alt="" width={16} height={16} style={{ objectFit: "contain", flexShrink: 0 }} />
-              <span>
-                {confirmRetire
-                  ? uiText(lang, "Confirm Retire?", "Xác nhận ẩn cư?", "确认退隐？")
-                  : uiText(lang, "Retire Peacefully", "Ẩn Cư", "退隐归山")}
+          <span style={{ display: "flex", flex: 1, minWidth: 0 }} {...retireTipProps}>
+            <button
+              type="button"
+              className={`ttd-btn ${confirmRetire ? "ttd-btn-commit" : ""}`}
+              style={{ ...MENU_BTN_STYLE, flex: 1, width: "100%" }}
+              disabled={!canMutateWorld || !canRetire}
+              data-testid="btn-game-menu-retire"
+              onClick={onRetire}
+            >
+              <span style={LABEL_GROUP_STYLE}>
+                <img src="/assets/icons/ui/badge_memorial_tablet.png" alt="" width={16} height={16} style={{ objectFit: "contain", flexShrink: 0 }} />
+                <span>
+                  {confirmRetire
+                    ? uiText(lang, "Confirm Retire? This life ends here.", "Xác nhận ẩn cư? Kiếp này khép lại tại đây.", "确认退隐？此生将就此落幕。")
+                    : uiText(lang, "Retire Peacefully", "Ẩn Cư", "退隐归山")}
+                </span>
               </span>
-            </span>
-          </button>
+              {!canRetire && !retireGatePending && (
+                <span style={{ ...HOTKEY_HINT_STYLE, color: "var(--ttd-ink-muted)", fontSize: "var(--ttd-text-xs)" }} data-testid="game-menu-retire-gate">
+                  {uiText(lang, "Requires Deity Transformation pinnacle", "Cần Hóa Thần Đại Viên Mãn", "需化神大圆满")}
+                </span>
+              )}
+            </button>
+          </span>
           {confirmRetire && (
             <button
               type="button"

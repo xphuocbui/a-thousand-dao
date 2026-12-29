@@ -274,6 +274,8 @@ fn new_game_d7_presets_consume_zero_rng_preserve_sim_hash_and_roundtrip_ttd2() -
         p.portrait_path.as_deref(),
         Some("assets/portraits/type/f_youth_minor_trung_low_0.webp")
     );
+    // Clear Turn-1 birth perk modal before running a practice duel (`T-125` modal guard).
+    host_load.session_mut().pending_perk_offer.clear();
 
     let fight_reply = post_cmd(
         &mut host_load,

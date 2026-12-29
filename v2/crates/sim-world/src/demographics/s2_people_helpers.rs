@@ -115,7 +115,11 @@ pub fn ht_floor_bt_mult(living_ht: usize) -> f64 {
     }
 }
 
-/// Late-age Hóa Thần heavenly-tribulation turnover hazard (`living_ht >= 4`, `mort_mult <= 1.25`).
+/// Late-age Hóa Thần heavenly-tribulation turnover hazard (`living_ht >= 4`).
+///
+/// Bit-identical to the legacy curve for `mort_mult <= 1.25 && living_ht <= 5`, while smoothing
+/// the old `mort_mult > 1.25` cliff so `cataclysmic_chaos` (`1.75x`) and crowded skies
+/// (`living_ht >= 6`) keep driving Deity-tier turnover rather than freezing.
 #[must_use]
 pub fn ht_late_age_tribulation_prob(
     new_age: f64,
@@ -123,7 +127,12 @@ pub fn ht_late_age_tribulation_prob(
     mort_mult: f64,
     living_ht: usize,
 ) -> f64 {
-    if living_ht < 4 || mort_mult > 1.25 || eff_lifespan <= 1.0 {
+    if living_ht < 4
+        || !new_age.is_finite()
+        || !eff_lifespan.is_finite()
+        || !mort_mult.is_finite()
+        || eff_lifespan <= 1.0
+    {
         return 0.0;
     }
     let age_frac = new_age / eff_lifespan;
@@ -131,9 +140,92 @@ pub fn ht_late_age_tribulation_prob(
         return 0.0;
     }
     let ramp = ((age_frac - 0.62) / 0.25).clamp(0.0, 1.5);
-    let m_scale = (0.55 + 0.45 * mort_mult).clamp(0.55, 1.15);
-    let pop_boost = if living_ht >= 5 { 1.25 } else { 1.0 };
-    (0.0040 * ramp * m_scale * pop_boost).clamp(0.0, 0.04)
+    let m_scale = if mort_mult <= 1.25 {
+        (0.55 + 0.45 * mort_mult).clamp(0.55, 1.15)
+    } else {
+        (0.55 + 0.45 * mort_mult).clamp(0.55, 1.75)
+    };
+    let pop_boost = if living_ht >= 6 {
+        1.25 + 0.25 * ((living_ht - 5) as f64)
+    } else if living_ht == 5 {
+        1.25
+    } else {
+        1.0
+    };
+    let cap = if mort_mult > 1.25 || living_ht >= 6 {
+        0.08
+    } else {
+        0.04
+    };
+    (0.0040 * ramp * m_scale * pop_boost).clamp(0.0, cap)
+}
+
+/// Deity-tier heavenly tribulation turnover hazard active when `bypass_caps == true` (Sandbox /
+/// uncapped storyteller rules).
+///
+/// Lifts the hard population freeze while applying gentle logarithmic crowding pressure with no
+/// ceiling (`scale-without-caps.md`), ensuring aging Hóa Thần immortals still turn over.
+#[must_use]
+pub fn ht_bypass_tribulation_prob(
+    new_age: f64,
+    eff_lifespan: f64,
+    mort_mult: f64,
+    living_ht: usize,
+) -> f64 {
+    if !new_age.is_finite()
+        || !eff_lifespan.is_finite()
+        || !mort_mult.is_finite()
+        || eff_lifespan <= 1.0
+        || living_ht == 0
+    {
+        return 0.0;
+    }
+    let age_frac = new_age / eff_lifespan;
+    if age_frac < 0.45 {
+        return 0.0;
+    }
+    let ramp = ((age_frac - 0.45) / 0.30).clamp(0.0, 2.0);
+    let m_scale = (0.60 + 0.50 * mort_mult.max(0.1)).clamp(0.60, 2.0);
+    let excess = living_ht.saturating_sub(3) as f64;
+    let crowding = 1.0 + 0.18 * gmath::ln(1.0 + excess);
+    (0.0085 * ramp * m_scale * crowding).clamp(0.0, 0.08)
+}
+
+/// Sandbox top-of-ladder volatility scalar relative to `difficulty-targets.md` (~3 HT, ~27 NA).
+///
+/// Uncapped and strictly positive/monotone in `mort_mult`, `bt_mult`, and top-tier population
+/// pressure so observers can gauge how volatile an uncapped run is without introducing hard caps.
+#[must_use]
+pub fn sandbox_thermostat_volatility(
+    living_ht: usize,
+    living_na: usize,
+    mort_mult: f64,
+    bt_mult: f64,
+) -> f64 {
+    let m = if mort_mult.is_finite() {
+        mort_mult.clamp(0.1, 1e100)
+    } else {
+        1.0
+    };
+    let b = if bt_mult.is_finite() {
+        bt_mult.clamp(0.1, 1e100)
+    } else {
+        1.0
+    };
+    let ht_pressure = 1.0 + 0.15 * gmath::ln(1.0 + living_ht.saturating_sub(3) as f64);
+    let na_pressure = 1.0 + 0.08 * gmath::ln(1.0 + (living_na.saturating_sub(27) as f64) / 9.0);
+    (m * b * ht_pressure * na_pressure).max(0.1)
+}
+
+/// Reads `db.world.w_storyteller_rules["bypass_caps"]` as a boolean flag.
+#[must_use]
+pub(crate) fn db_bypass_caps(db: &sim_state::WorldDb) -> bool {
+    db.world
+        .w_storyteller_rules
+        .as_ref()
+        .and_then(|r| r.get("bypass_caps"))
+        .and_then(Value::as_bool)
+        .unwrap_or(false)
 }
 
 /// Twilight-age Kết Đan overcrowding tribulation valve (`living_kd >= 230`, `age_frac >= 0.72`).

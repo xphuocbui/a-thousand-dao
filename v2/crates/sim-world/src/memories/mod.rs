@@ -54,6 +54,9 @@ pub const VALID_KINDS: &[&str] = &[
     "prestige_gain",
     "widowed",
     "divorced",
+    "slain_kin",
+    "slain_mentor",
+    "avenged_kin",
 ];
 
 /// High-salience memory kinds preserved ahead of ordinary memories when trimming past 16.
@@ -67,6 +70,9 @@ pub const LEGENDARY_KINDS: &[&str] = &[
     "arc_climax",
     "realm_breakthrough",
     "relic_claim",
+    "slain_kin",
+    "slain_mentor",
+    "avenged_kin",
 ];
 
 /// Appends a structured memory record onto `person_id`'s memory list (cross-crate seam).
@@ -112,6 +118,8 @@ pub fn normalize_memory_kind(raw: &str) -> &str {
         "duel_loss" => "duel_defeat",
         "bond_formed" => "dao_lu_bond",
         "spouse_died" => "widowed",
+        "kin_slain" => "slain_kin",
+        "master_slain" => "slain_mentor",
         other => other,
     }
 }
@@ -132,6 +140,9 @@ pub fn ledger_mapping(kind: &str) -> Option<(&'static str, i64)> {
         "dao_lu_bond" => Some(("marriage", 10)),
         "widowed" => Some(("widowed", 10)),
         "divorced" => Some(("divorced", 10)),
+        "slain_kin" => Some(("slain_kin", 9)),
+        "slain_mentor" => Some(("slain_mentor", 9)),
+        "avenged_kin" => Some(("avenged_kin", 9)),
         "betrayal" => Some(("betrayal", 8)),
         "arc_climax" => Some(("arc_climax", 9)),
         "forged_relic" => Some(("relic_forged", 10)),
@@ -199,6 +210,101 @@ pub fn record_structured_memory(db: &mut WorldDb, person_id: PersonId, input: Me
             },
         );
     }
+}
+
+/// Parameters for [`record_slain_memory`].
+#[derive(Debug, Clone, Copy)]
+pub struct SlainMemoryInput<'a> {
+    /// Canonical memory kind (`"slain_kin"` or `"slain_mentor"`).
+    pub kind: &'a str,
+    /// Slain kin or mentor ID.
+    pub victim: PersonId,
+    /// Verified killer ID.
+    pub killer: PersonId,
+    /// Optional event ID string.
+    pub event_id: &'a str,
+    /// Current year.
+    pub year: i32,
+    /// Current season index (`0..=3`).
+    pub season: u32,
+}
+
+/// Records a deduplicated `"slain_kin"` or `"slain_mentor"` memory carrying both `victim_id`
+/// (`counterpart`) and `killer_id` so downstream agency milestones (`avenge_fallen_kin`) ground
+/// vengeance strictly in true recorded facts (`T-071`).
+pub fn record_slain_memory(
+    db: &mut WorldDb,
+    survivor_id: PersonId,
+    input: SlainMemoryInput<'_>,
+) -> bool {
+    if survivor_id == input.victim || survivor_id == input.killer || input.victim == input.killer {
+        return false;
+    }
+    let norm = normalize_memory_kind(input.kind).to_owned();
+    let victim_s = input.victim.to_string();
+    let killer_s = input.killer.to_string();
+    let abs_season = i64::from(input.year) * 4 + i64::from(input.season);
+    let text_key = if norm == "slain_mentor" {
+        "mem.slain_mentor"
+    } else {
+        "mem.slain_kin"
+    };
+    let Some(person) = db.people.get_mut(survivor_id) else {
+        return false;
+    };
+    if !person.alive || person.is_beast {
+        return false;
+    }
+    let dup = person.memories.iter().any(|m| {
+        let mk = m
+            .get("kind")
+            .or_else(|| m.get("tag"))
+            .and_then(Value::as_str)
+            .map(normalize_memory_kind)
+            .unwrap_or("");
+        let mv = m
+            .get("victim_id")
+            .or_else(|| m.get("counterpart"))
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        let mkiller = m.get("killer_id").and_then(Value::as_str).unwrap_or("");
+        mk == norm && mv == victim_s && mkiller == killer_s
+    });
+    if dup {
+        return false;
+    }
+    enforce_counterpart_cap(&mut person.memories, &norm, &victim_s);
+    person.memories.push(json!({
+        "kind": norm,
+        "tag": norm,
+        "event_id": input.event_id,
+        "text_key": text_key,
+        "counterpart": victim_s,
+        "victim_id": victim_s,
+        "killer_id": killer_s,
+        "year": input.year,
+        "season": input.season,
+        "abs_season": abs_season,
+        "legendary": is_legendary_kind(&norm),
+    }));
+    trim_memories_in_place(&mut person.memories);
+    if is_ledger_eligible(person)
+        && let Some((lkind, rank)) = ledger_mapping(&norm)
+    {
+        append_life_ledger_in_place(
+            &mut person.life_ledger,
+            &LedgerEntryInput {
+                kind: lkind,
+                importance: rank,
+                event_id: input.event_id,
+                text_key,
+                year: input.year,
+                season: input.season,
+                other_id: &killer_s,
+            },
+        );
+    }
+    true
 }
 
 /// Parameters for [`append_life_ledger`].
@@ -458,8 +564,22 @@ fn append_life_ledger_in_place(ledger: &mut Vec<Value>, input: &LedgerEntryInput
 
 fn congruent_kinds_for(norm_trigger: &str) -> &'static [&'static str] {
     match norm_trigger {
-        "betrayal" => &["betrayal", "sect_fall", "duel_defeat"],
-        "widowed" => &["widowed", "sect_fall", "betrayal"],
+        "betrayal" => &[
+            "betrayal",
+            "sect_fall",
+            "duel_defeat",
+            "slain_kin",
+            "slain_mentor",
+        ],
+        "widowed" => &["widowed", "slain_kin", "sect_fall", "betrayal"],
+        "slain_kin" => &[
+            "slain_kin",
+            "slain_mentor",
+            "widowed",
+            "betrayal",
+            "sect_fall",
+        ],
+        "slain_mentor" => &["slain_mentor", "slain_kin", "betrayal", "sect_fall"],
         "divorced" => &["divorced", "betrayal", "duel_defeat"],
         "duel_win" => &["duel_win", "arc_climax", "usurped_elder"],
         "duel_defeat" => &["duel_defeat", "betrayal", "tribulation_scar"],
@@ -480,6 +600,7 @@ fn trigger_trait_pool(norm_trigger: &str) -> &'static [&'static str] {
         "sect_fall" => &["vengeful", "paranoid", "pragmatic", "stubborn"],
         "dao_lu_bond" => &["loyal", "trusting", "compassionate", "forgiving"],
         "widowed" => &["calm", "cautious", "reclusive", "loyal"],
+        "slain_kin" | "slain_mentor" => &["vengeful", "wrathful", "cautious", "stubborn"],
         "divorced" => &["cautious", "paranoid", "reclusive", "stubborn"],
         "realm_breakthrough" => &["calm", "ambitious", "patient", "diligent"],
         _ => &[],

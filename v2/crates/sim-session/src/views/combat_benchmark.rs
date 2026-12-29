@@ -19,8 +19,8 @@ use sim_data::{GameData, PersonRecord};
 
 use crate::SimHost;
 use crate::views::fight::fight_compile::{
-    CompileGraphs, FightCompileContext, compile_person_profile_with_ctx,
-    get_or_compile_combat_env_arc, person_to_sim_build_full_with_ctx,
+    FightCompileContext, compile_person_profile_with_ctx, get_or_compile_combat_env_arc,
+    person_to_sim_build_full_with_ctx,
 };
 use crate::views::{resolve_clock_abs_season, resolve_person_id};
 
@@ -292,12 +292,7 @@ pub fn run_combat_benchmark(
 
     let realm = person.realm_index.clamp(0, gd.realms.len().saturating_sub(1) as i64) as usize;
     let abs_season = resolve_clock_abs_season(host.year, host.season, &host.db);
-    let graphs = CompileGraphs {
-        dao_graph: host.cached_dao_graph.as_deref(),
-        mastery_idx: host.cached_mastery_index.as_deref(),
-        way_catalog: host.cached_way_catalog.as_deref(),
-        ..CompileGraphs::default()
-    };
+    let graphs = host.cached_compile_graphs_for(person_id);
     let bench_ctx = FightCompileContext {
         situation: Some("foreseen"),
         for_ranking: true,

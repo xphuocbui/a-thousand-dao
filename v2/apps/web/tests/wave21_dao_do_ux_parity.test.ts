@@ -262,8 +262,8 @@ describe("W21-05-03: TooltipChain configure, RAF advance(dt), hover-into-tooltip
 });
 
 describe("W21-05-04..08 & Part 2 WayGlimpse: Minimap, Toolbar, Camera Glide, Toast Stack, Landmarks & Focus Trap", () => {
-  it("fixes minimap content-box 220x220 + dot alpha 0.68, toast stack separation, and reduced-motion CSS", () => {
-    assert.equal(MINIMAP_DOT_ALPHA, 0.68);
+  it("fixes minimap content-box 220x220 + dim dot backdrop, toast stack separation, and reduced-motion CSS", () => {
+    assert.equal(MINIMAP_DOT_ALPHA, 0.22); // T-154: backdrop only, marks and matches are drawn over it.
     const cssSrc = readWeb("ui/windows/dao_do/dao_do.css");
     assert.match(cssSrc, /\.dao-minimap\s*\{[\s\S]*?box-sizing:\s*content-box;[\s\S]*?width:\s*220px;\s*height:\s*220px;/);
     assert.match(cssSrc, /\.dao-minimap-canvas\s*\{[\s\S]*?image-rendering:\s*pixelated;/);

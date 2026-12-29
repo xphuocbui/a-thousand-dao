@@ -2,7 +2,7 @@
  * Auto-registered `relationships` panel backed by live `ViewReq::Relationships` (`V17`).
  *
  * Un-hardcodes `met` via `data.met` / `character_finder` cross-reference, renders
- * `AdoptableCandidatesStrip`, Outliner `Pin` & `Visit`, exact `outside_cap` / `next_evict`,
+ * `AdoptableCandidatesStrip`, Outliner `Pin` & `Visit` (staged in Season Focus), exact `outside_cap` / `next_evict`,
  * Giang Hồ status badges, and in-place search dimming (`0.45` opacity).
  */
 
@@ -12,6 +12,7 @@ import type {
 } from "@ttd/bridge-types";
 import { playUiCue } from "../../../audio/ui_cues.js";
 import { fold } from "../../../l10n/text_norm.js";
+import { useSimSession } from "../../hud/use_world_session.js";
 import { toggleFrontendPin } from "../../shell/app_shell_helpers.js";
 import { WindowHostFooter } from "../../shell/WindowHostFooterContext.js";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
@@ -68,6 +69,7 @@ const SEC_TITLE_STYLE: CSSProperties = {
 
 function RelationshipsPanel({ subject, locked }: WindowRouteProps) {
   const lang = useWindowLocale();
+  const { openOverlay } = useSimSession();
   const resolvedPersonId = useResolvedSubject("relationships", subject);
   const [filter, setFilter] = useState<TieFilterTabId>("all");
   const [searchText, setSearchText] = useState("");
@@ -159,13 +161,18 @@ function RelationshipsPanel({ subject, locked }: WindowRouteProps) {
     void runAction(`pin:${personId}`, () => dispatchWindowCommand({ kind: "update_frontend", frontend: toggled.next }));
   };
 
-  const handleVisit = (placeId: string): void => {
-    void runAction(`visit:${placeId}`, () => dispatchWindowCommand({ kind: "run_turn_verb", verb: { kind: "travel" }, count: 1, target_id: placeId }));
+  const playerLocationId = playerCharQuery.data?.location_id ?? null;
+  const handleVisit = (placeId: string, placeName: string | null): void => {
+    if (playerLocationId !== null && placeId === playerLocationId) return;
+    playUiCue("button_click");
+    openOverlay("focus_comparison", placeId, { preselectId: "travel", targetPlaceId: placeId, targetPlaceName: placeName });
   };
 
   const data = query.data;
   const extras = (data ?? {}) as RelationshipsViewExtras;
   const playerId = playerCharQuery.data?.person_id ?? null;
+  // A finished command's message belongs to the person it was issued for.
+  useEffect(() => setCmdStatus(null), [resolvedPersonId]);
   const isSelfSubject = playerId !== null && data !== null && data.person_id === playerId;
   const headerName = data?.person_name?.trim() || subjectCharQuery.data?.name?.trim() || data?.person_id || "";
   const foldedSearch = fold(searchText);
@@ -296,14 +303,14 @@ function RelationshipsPanel({ subject, locked }: WindowRouteProps) {
                         <MetCard
                           key={met.id} met={met} sectName={met.sect_id ? sectNameById.get(met.sect_id) ?? null : null}
                           pinned={pinnedSet.has(met.id)} dimmed={dimNonMatches && !metMatches(met)}
-                          lang={lang} busy={locked || busyTieId !== null}
+                          lang={lang} busy={locked || busyTieId !== null} playerLocationId={playerLocationId}
                           onPin={handleTogglePin} onVisit={handleVisit}
                         />
                       ))
                     : (items as readonly ExtendedTieRowDto[]).map((tie) => (
                         <TieCard
                           key={tie.tie_id} tie={tie} sectName={tie.target_sect_id ? sectNameById.get(tie.target_sect_id) ?? null : null}
-                          playerId={playerId} isSelfSubject={isSelfSubject}
+                          playerId={playerId} playerLocationId={playerLocationId} isSelfSubject={isSelfSubject}
                           subjectRealmIndex={subjectCharQuery.data?.realm_index ?? null}
                           subjectAge={subjectCharQuery.data?.age ?? null}
                           subjectSectId={subjectCharQuery.data?.sect_id ?? null}

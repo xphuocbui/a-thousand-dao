@@ -218,6 +218,7 @@ pub fn person_to_sim_build_full_with_ctx(
         way_state: &bundle.way_state,
         cp_cfg,
         compile_ctx,
+        beasts_by_owner: graphs.beasts_by_owner,
     })
 }
 
@@ -234,6 +235,7 @@ struct BuildBundle<'a> {
     way_state: &'a WayCharState,
     cp_cfg: &'a CongPhapConfig,
     compile_ctx: FightCompileContext<'a>,
+    beasts_by_owner: Option<&'a crate::host_graph_cache::BeastsByOwnerIndex>,
 }
 
 fn assemble_build_file_json(b: &BuildBundle<'_>) -> Value {
@@ -250,6 +252,7 @@ fn assemble_build_file_json(b: &BuildBundle<'_>) -> Value {
         way_state,
         cp_cfg,
         compile_ctx,
+        beasts_by_owner,
     } = *b;
     let max_r = gd.realms.len().saturating_sub(1) as i64;
     let r = person.realm_index.clamp(0, max_r) as usize;
@@ -667,7 +670,8 @@ fn assemble_build_file_json(b: &BuildBundle<'_>) -> Value {
     let lx = fight_compile_life::LifeEffectsCtx { db, tech_effects: &tech_effects, held_effects: &held_effects };
     let (counts, tags, mut life, meters) =
         build_counts_tags_life_meters(person, gd, sheet, owned_items, used_ids, lx);
-    let (mut comps, mut comp_effects) = collect_companions_json(person, db, gd, sheet);
+    let (mut comps, mut comp_effects) =
+        collect_companions_json(person, db, gd, sheet, beasts_by_owner);
     let caps = person_capabilities(person);
     let max_companions = caps.contains(&17).then(|| {
         sim_rules::dao::capability_param_f64(gd, 17, "max_combat_companions", 1.0).max(0.0) as usize

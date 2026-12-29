@@ -6,10 +6,11 @@
  * - Real `nd.pos` node coordinates, adjacency (`adj`) & directional `feed` links with hover timing pills
  * - Rich Rosewood SVG node hover tooltips, per-node `L<n>` locked labels, `!` warning triangles,
  *   and Okabe-Ito polarity shapes (`+` diamond / `−` square / `?` circle).
+ * - Live `slot.open` locks; node rules and feed seconds scaled by diagram strength (`formation_power_pct` included)
  */
 
 import { useState } from "react";
-import type { DiagramSummaryDto, FormationBoardView } from "@ttd/bridge-types";
+import type { DiagramSlotDto, DiagramSummaryDto, FormationBoardView } from "@ttd/bridge-types";
 import type { SupportedUiLocale } from "../../../l10n/ui_text.js";
 import {
   hoverWindowTooltip,
@@ -21,8 +22,11 @@ import { SYM_FORMATION_ICON, WATERMARK_BAGUA_URL, artIconUrl } from "./fight_das
 import { trFight } from "./fight_l10n.js";
 import {
   buildFeedArrowPath,
+  describeNodeRule,
   formatConditionLabel,
+  formatFeedReduction,
   formatPresetLabel,
+  layoutFeedPills,
   polarityColor,
   polarityGlyph,
 } from "./formation_board_helpers.js";
@@ -32,6 +36,7 @@ import {
   buildDiagramGeometry,
   type DiagramVisualCatalogEntry,
 } from "./formation_figures.js";
+import { isSlotLocked } from "./formation_progression.js";
 
 export interface FormationCanvasSvgProps {
   readonly view: FormationBoardView | null;
@@ -40,6 +45,10 @@ export interface FormationCanvasSvgProps {
   readonly preset: string;
   readonly safeSlotIndex: number;
   readonly locale: SupportedUiLocale;
+  /** Diagram strength `S` (F1); `null` while its tables load, when only `formation_power_pct` scales the numbers. */
+  readonly strength?: number | null;
+  /** False when the live board fits several levels, so `strength` is the lowest it can be. */
+  readonly strengthExact?: boolean;
   readonly onSelectSlot: (slotIndex: number, condition: string, artId: string | null) => void;
 }
 
@@ -93,16 +102,25 @@ export function FormationCanvasSvg({
   preset,
   safeSlotIndex,
   locale,
+  strength = null,
+  strengthExact = true,
   onSelectSlot,
 }: FormationCanvasSvgProps) {
   const [hoveredFeedKey, setHoveredFeedKey] = useState<string | null>(null);
   const slots = view?.slots ?? [];
   const { nodeCoords, figurePaths, adjLinks, feedSecondsMap } = buildDiagramGeometry(catalogEntry, slots);
-  const unlockedCount = activeDiag?.slot_count ?? slots.length;
-  const filledCount = slots.filter((s) => s.art_id !== null && s.art_id.length > 0).length;
-  const formPower = Math.round(
-    (activeDiag?.grade ?? 0) * 18 + filledCount * 14 + (view?.qi_reserve_share ?? 0) * 100,
-  );
+  const diagramKnown = activeDiag?.unlocked ?? true;
+  const slotCount = activeDiag?.slot_count ?? slots.length;
+  const lockedSlots = new Set(slots.filter((s) => isSlotLocked(s, diagramKnown, slotCount)).map((s) => s.slot_index));
+  const openCount = slots.length - lockedSlots.size;
+  const isEmptyOpen = (s: DiagramSlotDto): boolean => !s.art_id && !lockedSlots.has(s.slot_index);
+  const filledCount = slots.filter((s) => s.art_id && !lockedSlots.has(s.slot_index)).length;
+  const rawPowerPct = view?.formation_power_pct ?? 0;
+  const powerPct = Number.isFinite(rawPowerPct) ? rawPowerPct : 0;
+  const powerText = `${powerPct < 0 ? "-" : "+"}${Math.abs(Math.round(powerPct))}%`;
+  const strengthText = strength === null ? "" : ` · ${strengthExact ? "" : "≥ "}×${strength.toFixed(2)}`;
+  const scale = strength ?? Math.min(8, Math.max(0.25, 1 + powerPct / 100));
+  const feedPills = layoutFeedPills(slots, nodeCoords, new Set(slots.filter(isEmptyOpen).map((s) => s.slot_index)));
 
   return (
     <div style={{ flex: 1, position: "relative", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 8, overflow: "hidden" }}>
@@ -163,7 +181,7 @@ export function FormationCanvasSvg({
           fontVariantNumeric: "tabular-nums",
         }}
       >
-        {trFight(locale, "Power", "Uy Lực", "阵威")} {formPower} · {filledCount}/{Math.max(1, unlockedCount)}
+        {trFight(locale, "Formation Power", "Uy Lực Trận Pháp", "阵法威能")} {powerText}{strengthText} · {filledCount}/{openCount} {trFight(locale, "slots", "ô", "阵眼")}
       </div>
 
       <svg
@@ -222,12 +240,12 @@ export function FormationCanvasSvg({
               stroke="var(--ttd-brass-dim)"
               strokeWidth={1.4}
               strokeDasharray="4 4"
-              strokeOpacity={0.68}
+              strokeOpacity={lockedSlots.has(lk.from) || lockedSlots.has(lk.to) ? 0.26 : 0.68}
             />
           );
         })}
 
-        {/* Directional Feed Links with Hover Timing Pills (`seconds`) */}
+        {/* Directional Feed Links (their timing pills are drawn last, above the nodes) */}
         {slots.map((slot) => {
           const p0 = nodeCoords.get(slot.slot_index);
           if (!p0) return null;
@@ -237,9 +255,6 @@ export function FormationCanvasSvg({
             if (!targetSlot || !p1) return null;
             const isMutual = targetSlot.feeds_to.includes(slot.slot_index);
             const feedKey = `${slot.slot_index}-${targetIdx}`;
-            const sec = feedSecondsMap.get(feedKey) ?? 0.8;
-            const mx = (p0.x + p1.x) * 0.5;
-            const my = (p0.y + p1.y) * 0.5 - (isMutual ? 16 : 10);
             const isHovered = hoveredFeedKey === feedKey;
             return (
               <g
@@ -255,22 +270,6 @@ export function FormationCanvasSvg({
                   strokeOpacity={isHovered ? 0.96 : 0.78}
                   markerEnd="url(#ttd-feed-arrow)"
                 />
-                <g data-testid={`formation-feed-pill-${feedKey}`}>
-                  <rect
-                    x={mx - 19}
-                    y={my - 9}
-                    width={38}
-                    height={16}
-                    rx={3}
-                    fill="var(--ttd-recess)"
-                    stroke={isHovered ? "var(--ttd-brass-bright)" : "var(--ttd-brass-dim)"}
-                    strokeWidth={1}
-                    opacity={isHovered ? 1 : 0.78}
-                  />
-                  <text x={mx} y={my + 3} textAnchor="middle" fill="var(--ttd-gold-text)" fontSize={9.5} fontWeight={700}>
-                    +{sec.toFixed(1)}s
-                  </text>
-                </g>
               </g>
             );
           });
@@ -281,27 +280,31 @@ export function FormationCanvasSvg({
           const pos = nodeCoords.get(slot.slot_index) ?? { x: 260, y: 185 };
           const isSel = slot.slot_index === safeSlotIndex;
           const rawNd = catalogEntry?.nodes[slot.slot_index];
-          const unlockLv = rawNd?.unlock ?? slot.slot_index + 1;
-          const isLocked = slot.slot_index >= unlockedCount || (activeDiag !== null && !activeDiag.unlocked);
-          const hasWarning = !isLocked && (slot.art_id === null || slot.art_id.length === 0);
-          const ruleSummary =
-            rawNd?.rule?.key
-              ? `${rawNd.rule.key} ${rawNd.rule.value !== undefined ? `${rawNd.rule.value > 0 ? "+" : ""}${rawNd.rule.value}%` : ""}`
-              : null;
+          const unlockLv = slot.unlock_level ?? rawNd?.unlock ?? slot.slot_index + 1;
+          const isLocked = lockedSlots.has(slot.slot_index);
+          const hasWarning = isEmptyOpen(slot);
+          const ruleSummary = describeNodeRule(rawNd, scale, locale);
 
           const tipKey = `ui:formation:node:${view?.active_diagram_id ?? "plain"}:${slot.slot_index}`;
           const tipLines: string[] = [
-            isLocked
+            !diagramKnown
+              ? trFight(locale, "You have not learned this diagram yet.", "Ngươi chưa học trận đồ này.", "尚未习得此阵图。")
+              : isLocked
               ? trFight(locale, `Locked until Diagram Level L${unlockLv}.`, `Mở khóa ở Trận Cấp L${unlockLv}.`, `阵图达到 L${unlockLv} 解锁。`)
               : slot.art_name
                 ? trFight(locale, `Assigned Art: ${slot.art_name}`, `Pháp thuật: ${slot.art_name}`, `已装配：${slot.art_name}`)
                 : trFight(locale, "Warning: Unlocked socket is currently empty.", "Cảnh báo: Ô đã mở nhưng đang trống.", "警示：已解锁阵眼尚为空位。"),
             `${trFight(locale, "Polarity", "Cực tính", "阴阳")}: ${polarityGlyph(slot.polarity)}`,
-            `${trFight(locale, "Condition", "Điều kiện", "条件")}: ${formatConditionLabel(slot.condition ?? "", locale)}`,
+            ...(isLocked ? [] : [`${trFight(locale, "Condition", "Điều kiện", "条件")}: ${formatConditionLabel(slot.condition ?? "", locale)}`]),
           ];
-          if (ruleSummary) tipLines.push(`${trFight(locale, "Node Bonus", "Hiệu quả ô", "阵眼加成")}: ${ruleSummary}`);
+          if (ruleSummary) tipLines.push(`${trFight(locale, "Node Rule", "Quy tắc ô", "阵眼规则")}: ${ruleSummary}`);
           if (slot.feeds_to.length > 0) {
-            tipLines.push(`${trFight(locale, "Feeds into slots", "Truyền lực tới ô", "传导至阵眼")}: ${slot.feeds_to.map((i) => i + 1).join(", ")}`);
+            const feeds = slot.feeds_to.map((i) => {
+              const sec = feedSecondsMap.get(`${slot.slot_index}-${i}`);
+              const ref = trFight(locale, `slot ${i + 1}`, `ô ${i + 1}`, `阵眼 ${i + 1}`);
+              return sec === undefined ? ref : `${ref} ${formatFeedReduction(sec, scale)}`;
+            });
+            tipLines.push(`${trFight(locale, "Cuts cooldown when it fires", "Khi thi triển, giảm hồi chiêu", "发动时缩短冷却")}: ${feeds.join(", ")}`);
           }
           const nodeTip = buildInlineTooltip(
             tipKey,
@@ -319,7 +322,8 @@ export function FormationCanvasSvg({
               key={slot.slot_index}
               role="button"
               tabIndex={0}
-              aria-label={nodeTip.title}
+              aria-label={isLocked ? `${nodeTip.title} (${trFight(locale, "locked", "chưa mở", "未解锁")})` : nodeTip.title}
+              data-slot-locked={isLocked}
               style={{ cursor: "pointer" }}
               onClick={selectNode}
               onMouseEnter={(ev) => {
@@ -384,7 +388,7 @@ export function FormationCanvasSvg({
                 x={pos.x - 56}
                 y={pos.y + 8}
                 width={112}
-                height={28}
+                height={isLocked ? 17 : 28}
                 rx={3}
                 fill="var(--ttd-recess-translucent)"
                 stroke="var(--ttd-brass-dim)"
@@ -392,14 +396,18 @@ export function FormationCanvasSvg({
               />
               <text x={pos.x} y={pos.y + 20} textAnchor="middle" fill="var(--ttd-parchment)" fontSize={10} fontFamily="var(--ttd-font-body)">
                 {isLocked
-                  ? `L${unlockLv}`
+                  ? diagramKnown
+                    ? trFight(locale, `Opens at level ${unlockLv}`, `Mở ở cấp ${unlockLv}`, `${unlockLv} 级解锁`)
+                    : trFight(locale, "Not learned", "Chưa học", "未习得")
                   : slot.art_name
                     ? slot.art_name.split(" (")[0]?.slice(0, 16)
                     : trFight(locale, `Slot ${slot.slot_index + 1}`, `Ô ${slot.slot_index + 1}`, `阵眼 ${slot.slot_index + 1}`)}
               </text>
-              <text x={pos.x} y={pos.y + 32} textAnchor="middle" fill="var(--ttd-amber-wood)" fontSize={9.5}>
-                {slot.condition ? formatConditionLabel(slot.condition, locale) : trFight(locale, "open", "mở", "常开")}
-              </text>
+              {!isLocked && (
+                <text x={pos.x} y={pos.y + 32} textAnchor="middle" fill="var(--ttd-amber-wood)" fontSize={9.5}>
+                  {slot.condition ? formatConditionLabel(slot.condition, locale) : trFight(locale, "always", "luôn", "常开")}
+                </text>
+              )}
 
               {/* Okabe-Ito Polarity Shape Badge */}
               <PolarityShapeBadge x={pos.x + 28} y={pos.y - 28} polarity={slot.polarity} />
@@ -421,6 +429,29 @@ export function FormationCanvasSvg({
             </g>
           );
         })}
+        {/* Feed Timing Pills: above the nodes, whose plates and warnings would hide them; never take the pointer */}
+        <g style={{ pointerEvents: "none" }}>
+          {feedPills.map(({ key: feedKey, x: mx, y: my }) => {
+            const sec = feedSecondsMap.get(feedKey);
+            return (
+              <g key={feedKey} data-testid={`formation-feed-pill-${feedKey}`}>
+                <rect
+                  x={mx - 17}
+                  y={my - 9}
+                  width={34}
+                  height={16}
+                  rx={3}
+                  fill="var(--ttd-recess)"
+                  stroke={hoveredFeedKey === feedKey ? "var(--ttd-brass-bright)" : "var(--ttd-brass-dim)"}
+                  strokeWidth={1}
+                />
+                <text x={mx} y={my + 3} textAnchor="middle" fill="var(--ttd-gold-text)" fontSize={10} fontWeight={700}>
+                  {sec === undefined ? "−" : formatFeedReduction(sec, scale)}
+                </text>
+              </g>
+            );
+          })}
+        </g>
       </svg>
 
       <div style={{ display: "flex", gap: 16, padding: "6px 12px", borderTop: "1px solid var(--ttd-tile-edge)", width: "100%", justifyContent: "space-between", fontSize: "var(--ttd-text-compact)" }}>
@@ -431,7 +462,7 @@ export function FormationCanvasSvg({
           {trFight(locale, "Qi Reserve:", "Dự Trữ Linh Lực:", "灵力预留：")} <strong style={{ color: "var(--ttd-jade)" }}>{Math.round((view?.qi_reserve_share ?? 0) * 100)}%</strong>
         </span>
         <span style={{ color: "var(--ttd-bone-muted)" }} data-testid="formation-active-diagram">
-          {view?.active_diagram_id ?? "—"}
+          {activeDiag?.name ?? "—"}
         </span>
       </div>
     </div>

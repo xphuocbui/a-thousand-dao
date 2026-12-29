@@ -6,7 +6,7 @@
  * status badges & rich tooltips, Pin (`person_pin`), Visit (`person_travel`), and dimming.
  */
 
-import { useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Command, TooltipView } from "@ttd/bridge-types";
 import { playGameSfx } from "../../../audio/ui_cues.js";
 import {
@@ -16,12 +16,13 @@ import {
 } from "../../components/index.js";
 import { buildInlineTooltip, createTooltipTriggerProps, useTooltipTrigger } from "../../tooltip/use_tooltip_trigger.js";
 import { realmFrameOrnamentUrl } from "../character/portrait_resolver.js";
-import { TieGiangHoBadges, buildErrandTooltip, buildSwornHelpTooltip } from "./TieGiangHoRow.js";
+import { TieActionConfirm, type ConfirmedTieVerb } from "./TieActionConfirm.js";
+import { TieGiangHoBadges, buildErrandTooltip, buildSwornHelpTooltip, buildVisitTooltip } from "./TieGiangHoRow.js";
 import {
   DISCIPLE_ERRAND_KINDS, attitudeWord, canAdoptDiscipleAsChild, canAdoptTieDisciple,
   canInteractWithTieTarget, canMutateTieVerbs, clampTieFavour, classifyTieGroup,
   computeSearchDimOpacity, formatDirectionLabel, isHeroPortraitTie, resolveRealmCrestUrl,
-  tieStrengthBand, type ExtendedTieRowDto, type TieGroup,
+  resolveTieKind, tieStrengthBand, type ExtendedTieRowDto, type TieGroup, type TieKind,
 } from "./tie_logic.js";
 
 export type { ExtendedTieRowDto };
@@ -87,20 +88,21 @@ function darkPillBgVar(tie: ExtendedTieRowDto, group: TieGroup): string {
   return group === "pinned" ? "var(--ttd-hint-got-it)" : "var(--ttd-qi-pill-bg)";
 }
 
-function formatDualTieTitle(tie: ExtendedTieRowDto, lang: UiLang): string {
-  const hay = `${tie.label} ${tie.category}`.toLowerCase();
-  if (hay.includes("dao_lu") || hay.includes("spouse")) return uiText(lang, "Đạo Lữ (Dao Companion)", "Đạo Lữ", "道侣");
-  if (hay.includes("ket_nghia") || hay.includes("sworn")) return uiText(lang, "Kết Nghĩa (Sworn)", "Kết Nghĩa", "结义");
-  if (hay.includes("master") || hay.includes("su_phu")) return uiText(lang, "Sư Phụ (Master)", "Sư Phụ", "师父");
-  if (hay.includes("disciple") || hay.includes("do_nhi")) return uiText(lang, "Đồ Nhi (Disciple)", "Đồ Nhi", "徒弟");
-  if (hay.includes("feud")) return uiText(lang, "Huyết Thù (Feud)", "Huyết Thù", "血仇");
-  if (hay.includes("enmity")) return uiText(lang, "Oán Thù (Enmity)", "Oán Thù", "仇怨");
-  if (hay.includes("rival")) return uiText(lang, "Địch Thủ (Rival)", "Địch Thủ", "宿敌");
-  if (hay.includes("debt")) return uiText(lang, "Ân Nợ (Debt)", "Ân Nợ", "恩债");
-  if (hay.includes("kin") || hay.includes("family")) return uiText(lang, "Huyết Thống (Kin)", "Huyết Thống", "亲族");
-  if (hay.includes("companion")) return uiText(lang, "Đồng Hành (Companion)", "Đồng Hành", "同行");
-  if (hay.includes("friend")) return uiText(lang, "Bằng Hữu (Friend)", "Bằng Hữu", "挚友");
-  return humanizeSlug(tie.label || tie.category);
+function formatDualTieTitle(tie: ExtendedTieRowDto, kind: TieKind, lang: UiLang): string {
+  switch (kind) {
+    case "dao_lu": return uiText(lang, "Đạo Lữ (Dao Companion)", "Đạo Lữ", "道侣");
+    case "sworn": return uiText(lang, "Kết Nghĩa (Sworn)", "Kết Nghĩa", "结义");
+    case "master": return uiText(lang, "Sư Phụ (Master)", "Sư Phụ", "师父");
+    case "disciple": return uiText(lang, "Đồ Nhi (Disciple)", "Đồ Nhi", "徒弟");
+    case "feud": return uiText(lang, "Huyết Thù (Feud)", "Huyết Thù", "血仇");
+    case "enmity": return uiText(lang, "Oán Thù (Enmity)", "Oán Thù", "仇怨");
+    case "rival": return uiText(lang, "Địch Thủ (Rival)", "Địch Thủ", "宿敌");
+    case "debt": return uiText(lang, "Ân Nợ (Debt)", "Ân Nợ", "恩债");
+    case "kin": return uiText(lang, "Huyết Thống (Kin)", "Huyết Thống", "亲族");
+    case "companion": return uiText(lang, "Đồng Hành (Companion)", "Đồng Hành", "同行");
+    case "friend": return uiText(lang, "Bằng Hữu (Friend)", "Bằng Hữu", "挚友");
+    case "other": return humanizeSlug(tie.label || tie.category);
+  }
 }
 
 function makeAffinityTooltip(tie: ExtendedTieRowDto, lang: UiLang): TooltipView {
@@ -130,12 +132,14 @@ const HERO_SOCKET_STYLE: CSSProperties = { position: "relative", width: 52, heig
 const SOFT_SOCKET_STYLE: CSSProperties = { width: 56, height: 56, padding: 1, flexShrink: 0, borderRadius: 2, border: "2px solid var(--ttd-brass-dim)", backgroundColor: "var(--ttd-lacquer-deep)", overflow: "hidden" };
 const SECT_BADGE_STYLE: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 5px", borderRadius: 2, border: "1px solid var(--ttd-parchment-border)", backgroundColor: "var(--ttd-parchment-well)", color: "var(--ttd-ink-dark)" };
 const GAUGE_TRACK_STYLE: CSSProperties = { position: "relative", width: 68, height: 7, borderRadius: 1, backgroundColor: "var(--ttd-meter-trough)", border: "1px solid var(--ttd-brass-dim)", overflow: "hidden" };
-const DEAD_PILL_STYLE: CSSProperties = { padding: "0 5px", borderRadius: 2, backgroundColor: "var(--ttd-finder-fallen-bg)", color: "var(--ttd-gold-tab)", border: "1px solid var(--ttd-brass-dim)", fontSize: "var(--ttd-text-xs)", fontWeight: 600 };
+const DEAD_PILL_STYLE: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 3, padding: "0 5px", borderRadius: 2, backgroundColor: "var(--ttd-finder-fallen-bg)", color: "var(--ttd-gold-tab)", border: "1px solid var(--ttd-brass-dim)", fontSize: "var(--ttd-text-xs)", fontWeight: 600 };
 
 export interface TieCardProps {
   readonly tie: ExtendedTieRowDto;
   readonly sectName?: string | null;
   readonly playerId?: string | null;
+  /** Where the player stands; `null` while unknown. `tie.colocated` is relative to the subject instead. */
+  readonly playerLocationId?: string | null;
   readonly isSelfSubject?: boolean;
   readonly subjectRealmIndex?: number | null;
   readonly subjectAge?: number | null;
@@ -147,21 +151,29 @@ export interface TieCardProps {
   readonly onVerb: (tie: ExtendedTieRowDto, verb: string) => void;
   readonly onCommand: (tie: ExtendedTieRowDto, cmd: Command) => void;
   readonly onPin?: (personId: string) => void;
-  readonly onVisit?: (placeId: string) => void;
+  /** Plans a journey to the target; it never spends the season by itself. */
+  readonly onVisit?: (placeId: string, placeName: string | null) => void;
 }
 
 export function TieCard({
-  tie, sectName = null, playerId = null, isSelfSubject = false, subjectRealmIndex = null,
+  tie, sectName = null, playerId = null, playerLocationId = null, isSelfSubject = false, subjectRealmIndex = null,
   subjectAge = null, subjectSectId = null, outlinerPinned = false, dimmed = false,
   lang, busy, onVerb, onCommand, onPin, onVisit,
 }: TieCardProps) {
   const [errandKind, setErrandKind] = useState<string>("gather");
+  const [armedVerb, setArmedVerb] = useState<ConfirmedTieVerb | null>(null);
+  const giftBtnRef = useRef<HTMLButtonElement | null>(null);
+  const sparBtnRef = useRef<HTMLButtonElement | null>(null);
+  const cancelArmed = (): void => {
+    const opener = armedVerb === "gift" ? giftBtnRef : sparBtnRef;
+    setArmedVerb(null);
+    queueMicrotask(() => opener.current?.focus({ preventScroll: true }));
+  };
   const group = classifyTieGroup(tie);
-  const catLow = tie.category.toLowerCase();
-  const lblLow = tie.label.toLowerCase();
-  const isDaoLu = catLow.includes("dao_lu") || lblLow.includes("dao_lu") || lblLow.includes("spouse");
-  const isSworn = catLow.includes("sworn") || lblLow.includes("ket_nghia") || lblLow.includes("sworn");
-  const isDisciple = tie.is_disciple || tie.role?.toLowerCase() === "disciple" || lblLow.includes("disciple") || lblLow.includes("do_nhi") || catLow.includes("disciple");
+  const kind = resolveTieKind(tie);
+  const isDaoLu = kind === "dao_lu";
+  const isSworn = kind === "sworn";
+  const isDisciple = kind === "disciple";
   const accent = groupAccentVar(group, isDaoLu);
   const heroPortrait = isHeroPortraitTie(tie, group);
   const strength = tieStrengthBand(tie);
@@ -170,15 +182,22 @@ export function TieCard({
     realm_index: tie.target_realm_index, sect_id: tie.target_sect_id ?? null, sect_name: sectName,
     sex: tie.sex ?? null, portrait_path: tie.portrait_path ?? null,
   });
-  const tieIcon = resolveTieIcon(tie.label || tie.category);
+  const tieIcon = resolveTieIcon(kind === "other" ? tie.label || tie.category : kind === "sworn" ? "ket_nghia" : kind);
   const affinity = effectiveAffinity(tie);
   const halfFillPct = Math.min(50, Math.abs(affinity) / 2);
   const favourStrength = tie.debt_strength;
   const allowMutatingVerbs = canMutateTieVerbs(isSelfSubject);
   const allowInteractVerbs = canInteractWithTieTarget(tie, isSelfSubject, playerId);
+  useEffect(() => {
+    if (!allowInteractVerbs) setArmedVerb(null);
+  }, [allowInteractVerbs]);
   const dirLabel = formatDirectionLabel(tie.direction, lang);
   const placeLabel = (tie.place_name ?? "").trim();
-  const canVisit = Boolean(tie.place_id && tie.alive && tie.colocated !== true && onVisit);
+  const knownPlayerPlace = playerLocationId || null;
+  const atPlayerLocation = knownPlayerPlace === null || isSelfSubject
+    ? tie.colocated === true || (knownPlayerPlace !== null && tie.place_id === knownPlayerPlace)
+    : tie.place_id === knownPlayerPlace;
+  const canVisit = Boolean(tie.place_id && tie.alive && !atPlayerLocation && onVisit);
   const interactDisabledTip = !allowInteractVerbs
     ? !tie.alive
       ? uiText(lang, "Cannot interact with deceased cultivators.", "Không thể tương tác với tu sĩ đã mất.", "无法与已故修士交互。")
@@ -188,6 +207,7 @@ export function TieCard({
     : undefined;
   const canAdoptDisciple = canAdoptTieDisciple(tie, isSelfSubject, subjectRealmIndex, subjectAge, subjectSectId);
   const canAdoptChild = canAdoptDiscipleAsChild(tie, isSelfSubject);
+  const portraitFilter = tie.alive ? undefined : "grayscale(0.85)";
   const resolvedSectLabel = sectName?.trim() || uiText(lang, "Loose cultivator", "Tán tu", "散修");
 
   const cardTip = useTooltipTrigger<HTMLElement>({
@@ -207,10 +227,12 @@ export function TieCard({
     <article
       tabIndex={0}
       data-dao-lu={isDaoLu ? "true" : undefined}
+      data-tie-kind={kind}
+      data-alive={tie.alive ? "true" : "false"}
       style={{
         display: "flex", flexDirection: "column", gap: 6, padding: "6px 8px", borderRadius: 3,
-        backgroundColor: isDaoLu ? "var(--ttd-row-paper-sel)" : "var(--ttd-parchment-base)",
-        border: "1px solid var(--ttd-parchment-border)",
+        backgroundColor: !tie.alive ? "var(--ttd-parchment-recess)" : isDaoLu ? "var(--ttd-row-paper-sel)" : "var(--ttd-parchment-base)",
+        border: `1px ${tie.alive ? "solid" : "dashed"} var(--ttd-parchment-border)`,
         borderLeft: `3px solid ${accent}`, borderBottom: `2px solid ${accent}`,
         boxShadow: isDaoLu ? "inset 0 0 0 1px var(--ttd-brass-bright)" : undefined,
         opacity: computeSearchDimOpacity(!dimmed, true),
@@ -223,7 +245,7 @@ export function TieCard({
         {heroPortrait ? (
           <div style={HERO_SOCKET_STYLE}>
             <div style={realmApertureInsetStyle(tie.target_realm_index)}>
-              <img src={portrait} alt={tie.target_name} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top center", display: "block" }} />
+              <img src={portrait} alt={tie.target_name} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top center", display: "block", filter: portraitFilter }} />
             </div>
             <img
               src={realmFrameOrnamentUrl(tie.target_realm_index)} alt="" aria-hidden="true"
@@ -232,7 +254,7 @@ export function TieCard({
           </div>
         ) : (
           <div style={SOFT_SOCKET_STYLE}>
-            <img src={portrait} alt={tie.target_name} width={52} height={52} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top center", display: "block" }} />
+            <img src={portrait} alt={tie.target_name} width={52} height={52} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top center", display: "block", filter: portraitFilter }} />
           </div>
         )}
 
@@ -240,7 +262,12 @@ export function TieCard({
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 6 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 5, minWidth: 0, flexWrap: "wrap" }}>
               <EntityLink entityKey={tie.target_id} label={tie.target_name} targetKind="character" style={{ fontWeight: 700, fontSize: "var(--ttd-text-small)" }} />
-              {!tie.alive && <span style={DEAD_PILL_STYLE}>{uiText(lang, "Deceased", "Đã mất", "已故")}</span>}
+              {!tie.alive && (
+                <span style={DEAD_PILL_STYLE} data-testid={`tie-deceased-${tie.tie_id}`}>
+                  <img src="/assets/icons/ui/badge_memorial_tablet.png" alt="" aria-hidden="true" width={13} height={13} style={{ objectFit: "contain" }} />
+                  {uiText(lang, "Deceased", "Đã mất", "已故")}
+                </span>
+              )}
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 2, flexShrink: 0 }}>
@@ -268,17 +295,19 @@ export function TieCard({
               <img src="/assets/icons/ui/win_sect.png" alt="" aria-hidden="true" width={14} height={14} style={{ objectFit: "contain" }} />
               {resolvedSectLabel}
             </span>
-            <span
-              data-testid={isSelfSubject && tie.alive && tie.colocated !== true ? `tie-remote-${tie.tie_id}` : undefined}
-              style={{ display: "inline-flex", alignItems: "center", gap: 3, color: tie.colocated === true ? "var(--ttd-jade)" : "var(--ttd-ink-muted)", fontStyle: tie.colocated === true ? "normal" : "italic" }}
-            >
-              <img src="/assets/icons/ui/win_places.png" alt="" aria-hidden="true" width={14} height={14} style={{ objectFit: "contain" }} />
-              {tie.colocated === true
-                ? uiText(lang, "Here", "Tại đây", "同地")
-                : placeLabel.length > 0
-                  ? `${placeLabel} (${uiText(lang, "away", "khác nơi", "异地")})`
-                  : uiText(lang, "Away (different location)", "Khác nơi (khác địa điểm)", "异地（不在同处）")}
-            </span>
+            {tie.alive && (
+              <span
+                data-testid={isSelfSubject && tie.alive && tie.colocated !== true ? `tie-remote-${tie.tie_id}` : undefined}
+                style={{ display: "inline-flex", alignItems: "center", gap: 3, color: tie.colocated === true ? "var(--ttd-jade)" : "var(--ttd-ink-muted)", fontStyle: tie.colocated === true ? "normal" : "italic" }}
+              >
+                <img src="/assets/icons/ui/win_places.png" alt="" aria-hidden="true" width={14} height={14} style={{ objectFit: "contain" }} />
+                {tie.colocated === true
+                  ? uiText(lang, "Here", "Tại đây", "同地")
+                  : placeLabel.length > 0
+                    ? `${placeLabel} (${uiText(lang, "away", "khác nơi", "异地")})`
+                    : uiText(lang, "Away (different location)", "Khác nơi (khác địa điểm)", "异地（不在同处）")}
+              </span>
+            )}
           </div>
 
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
@@ -290,7 +319,7 @@ export function TieCard({
               }}
             >
               <img src={tieIcon} alt="" aria-hidden="true" width={18} height={18} style={{ objectFit: "contain", flexShrink: 0 }} />
-              <span>{formatDualTieTitle(tie, lang)} · {uiText(lang, strength.en, strength.vi, strength.zh)}</span>
+              <span>{formatDualTieTitle(tie, kind, lang)} · {uiText(lang, strength.en, strength.vi, strength.zh)}</span>
               <span aria-hidden="true" style={{ display: "inline-flex", gap: 2, marginLeft: 2 }}>
                 {[1, 2, 3].map((idx) => (
                   <span key={idx} style={{ width: 5, height: 5, display: "inline-block", borderRadius: 1, border: "1px solid var(--ttd-brass-dim)", backgroundColor: idx <= strength.strokes ? "var(--ttd-gold-underline)" : "var(--ttd-switch-track-off)" }} />
@@ -305,7 +334,7 @@ export function TieCard({
             )}
           </div>
 
-          <TieGiangHoBadges tie={tie} isDaoLu={isDaoLu} isFeud={group === "feud"} isDisciple={isDisciple} lang={lang} />
+          <TieGiangHoBadges tie={tie} isDaoLu={isDaoLu} isFeud={group === "feud"} lang={lang} />
 
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", fontVariantNumeric: "tabular-nums" }}>
             {tie.pinned && <span style={{ color: "var(--ttd-ink-gilt)", fontWeight: 600 }}>{uiText(lang, "Pinned · does not fade", "Ghim · không phai nhạt", "命定 · 永不淡去")}</span>}
@@ -317,21 +346,29 @@ export function TieCard({
         </div>
       </div>
 
+      {armedVerb !== null && (
+        <TieActionConfirm
+          verb={armedVerb} targetId={tie.target_id} targetName={tie.target_name} lang={lang} busy={busy || !allowInteractVerbs}
+          onCancel={cancelArmed}
+          onConfirm={() => { setArmedVerb(null); onVerb(tie, armedVerb); }}
+        />
+      )}
+
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", alignItems: "center", gap: 4 }}>
         <span style={{ display: "inline-flex" }} {...interactTip}>
-          <button type="button" className="ttd-wood-btn" style={WOOD_BTN_STYLE} disabled={busy || !allowInteractVerbs} onClick={() => onVerb(tie, "talk")}>
+          <button type="button" className="ttd-wood-btn" style={WOOD_BTN_STYLE} disabled={busy || !allowInteractVerbs} data-testid={`btn-tie-talk-${tie.target_id}`} onClick={() => { setArmedVerb(null); onVerb(tie, "talk"); }}>
             <img src="/assets/icons/ui/bubble_people.png" alt="" aria-hidden="true" width={14} height={14} decoding="sync" style={{ objectFit: "contain" }} />
             {uiText(lang, "Talk", "Đàm đạo", "交谈")}
           </button>
         </span>
         <span style={{ display: "inline-flex" }} {...interactTip}>
-          <button type="button" className="ttd-wood-btn" style={WOOD_BTN_STYLE} disabled={busy || !allowInteractVerbs} onClick={() => onVerb(tie, "gift")}>
+          <button ref={giftBtnRef} type="button" className="ttd-wood-btn" style={WOOD_BTN_STYLE} disabled={busy || !allowInteractVerbs} aria-expanded={armedVerb === "gift"} data-testid={`btn-tie-gift-${tie.target_id}`} onClick={() => setArmedVerb("gift")}>
             <img src="/assets/icons/ui/tie_debt.png" alt="" aria-hidden="true" width={14} height={14} decoding="sync" style={{ objectFit: "contain" }} />
             {uiText(lang, "Gift", "Tặng lễ", "赠礼")}
           </button>
         </span>
         <span style={{ display: "inline-flex" }} {...interactTip}>
-          <button type="button" className="ttd-wood-btn" style={WOOD_BTN_STYLE} disabled={busy || !allowInteractVerbs} onClick={() => onVerb(tie, "spar")}>
+          <button ref={sparBtnRef} type="button" className="ttd-wood-btn" style={WOOD_BTN_STYLE} disabled={busy || !allowInteractVerbs} aria-expanded={armedVerb === "spar"} data-testid={`btn-tie-spar-${tie.target_id}`} onClick={() => setArmedVerb("spar")}>
             <img src="/assets/icons/ui/badge_cat_duel.png" alt="" aria-hidden="true" width={14} height={14} decoding="sync" style={{ objectFit: "contain" }} />
             {uiText(lang, "Spar", "Luận bàn", "切磋")}
           </button>
@@ -388,10 +425,12 @@ export function TieCard({
           </button>
         )}
         {canVisit && (
-          <button type="button" className="ttd-wood-btn" style={WOOD_BTN_STYLE} disabled={busy} data-testid={`btn-tie-visit-${tie.target_id}`} onClick={() => onVisit?.(tie.place_id!)}>
-            <img src="/assets/icons/ui/win_places.png" alt="" aria-hidden="true" width={13} height={13} style={{ objectFit: "contain" }} />
-            {uiText(lang, "Visit", "Tới thăm", "拜访")}
-          </button>
+          <span style={{ display: "inline-flex" }} {...createTooltipTriggerProps<HTMLSpanElement>({ entityKey: `ui:rel:visit:${tie.tie_id}`, inlineFallback: buildVisitTooltip(tie.tie_id, tie.target_name, lang) })}>
+            <button type="button" className="ttd-wood-btn" style={WOOD_BTN_STYLE} disabled={busy} data-testid={`btn-tie-visit-${tie.target_id}`} onClick={() => onVisit?.(tie.place_id!, placeLabel.length > 0 ? placeLabel : null)}>
+              <img src="/assets/icons/ui/win_places.png" alt="" aria-hidden="true" width={13} height={13} style={{ objectFit: "contain" }} />
+              {uiText(lang, "Visit", "Tới thăm", "拜访")}
+            </button>
+          </span>
         )}
         <button type="button" className="ttd-wood-btn" style={WOOD_BTN_STYLE} onClick={() => navigateToWindow("character", tie.target_id)}>
           <img src="/assets/icons/ui/win_character.png" alt="" aria-hidden="true" width={14} height={14} style={{ objectFit: "contain" }} />

@@ -80,7 +80,7 @@ const SUMMARY_STYLE: CSSProperties = {
 
 const FIELD_INPUT: CSSProperties = {
   width: "100%",
-  height: 24,
+  height: "var(--ttd-control-h-compact)",
   padding: "0 6px",
   borderRadius: 2,
   border: "1px solid var(--ttd-sepia-line)",

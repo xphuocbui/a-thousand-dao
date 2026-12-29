@@ -257,7 +257,7 @@ export async function runBrowserSmoke(browserInfo, nativeRef, coreFileNames) {
     const page = await context.newPage();
     diag = attachPageDiagnostics(page, coreFileNames);
 
-    await page.goto(PREVIEW_URL, { waitUntil: "domcontentloaded", timeout: 30_000 });
+    await page.goto(`${PREVIEW_URL}/?e2e=1`, { waitUntil: "domcontentloaded", timeout: 30_000 });
 
     await page.waitForFunction(
       (targetLiving) => {

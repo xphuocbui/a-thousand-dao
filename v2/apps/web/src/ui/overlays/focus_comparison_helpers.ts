@@ -3,7 +3,7 @@
  * ported from v1 `src/ui/windows/focus_comparison.gd`.
  */
 
-import type { CharacterView } from "@ttd/bridge-types";
+import type { CharacterView, WorldSummaryView } from "@ttd/bridge-types";
 import { uiText, type UiLang } from "../components/panel_styles.js";
 
 export type FocusRiskTier = "safe" | "low" | "moderate" | "high" | "lethal";
@@ -73,6 +73,63 @@ export function saveGranularWakePrefs(prefs: RetreatWakePrefsMap): void {
   }
 }
 
+const NO_WAKE_PREFS: RetreatWakePrefsMap = {
+  quest_deadline: false,
+  watched_auction: false,
+  upkeep_shortfall: false,
+  heart_demon: false,
+  open_secret_realm: false,
+  ripe_herb: false,
+};
+
+export type RetreatWakeSummary = Pick<
+  WorldSummaryView,
+  | "retreat_wake_on_event"
+  | "retreat_wake_quest_deadline"
+  | "retreat_wake_watched_auction"
+  | "retreat_wake_upkeep_shortfall"
+  | "retreat_wake_heart_demon"
+  | "retreat_wake_open_secret_realm"
+  | "retreat_wake_ripe_herb"
+>;
+
+/**
+ * Reads the six per-save wake keys from the world summary, so Settings and the Season Focus modal
+ * show what the simulation will apply. Keys the save has never set keep `fallback`; a save whose
+ * master switch is off and has no granular key wakes on nothing.
+ */
+export function granularWakeFromSummary(
+  summary: RetreatWakeSummary | null | undefined,
+  fallback: RetreatWakePrefsMap = DEFAULT_GRANULAR_WAKE_PREFS,
+): RetreatWakePrefsMap {
+  if (summary === null || summary === undefined) return fallback;
+  const saved: Record<RetreatWakePrefSpec["key"], boolean | null | undefined> = {
+    quest_deadline: summary.retreat_wake_quest_deadline,
+    watched_auction: summary.retreat_wake_watched_auction,
+    upkeep_shortfall: summary.retreat_wake_upkeep_shortfall,
+    heart_demon: summary.retreat_wake_heart_demon,
+    open_secret_realm: summary.retreat_wake_open_secret_realm,
+    ripe_herb: summary.retreat_wake_ripe_herb,
+  };
+  const base = summary.retreat_wake_on_event === false && Object.values(saved).every((v) => typeof v !== "boolean")
+    ? NO_WAKE_PREFS
+    : fallback;
+  return {
+    quest_deadline: saved.quest_deadline ?? base.quest_deadline,
+    watched_auction: saved.watched_auction ?? base.watched_auction,
+    upkeep_shortfall: saved.upkeep_shortfall ?? base.upkeep_shortfall,
+    heart_demon: saved.heart_demon ?? base.heart_demon,
+    open_secret_realm: saved.open_secret_realm ?? base.open_secret_realm,
+    ripe_herb: saved.ripe_herb ?? base.ripe_herb,
+  };
+}
+
+/** Applies the master "Wake on event" switch: the sim derives it from the six keys, so they must move together. */
+export function withMasterWake(prefs: RetreatWakePrefsMap, on: boolean): RetreatWakePrefsMap {
+  if (!on) return NO_WAKE_PREFS;
+  return Object.values(prefs).some(Boolean) ? prefs : DEFAULT_GRANULAR_WAKE_PREFS;
+}
+
 export interface StagedTurnPlan {
   readonly focusId: string;
   readonly targetId: string | null;
@@ -82,6 +139,9 @@ export interface StagedTurnPlan {
   readonly travelTalismans?: { readonly suc_dia: boolean; readonly an_than: boolean };
   readonly wakePrefs?: RetreatWakePrefsMap;
 }
+
+/** Plan that replaces a cleared journey: no destination, posture or talismans survive. */
+export const CLEARED_FOCUS_PLAN: StagedTurnPlan = { focusId: "cultivate", targetId: null, targetName: null, seasons: 1 };
 
 export interface FocusComparisonOption {
   readonly id: string;
@@ -120,14 +180,158 @@ export function riskTierLabel(tier: FocusRiskTier, lang: UiLang): string {
   }
 }
 
-/** Estimates seasons needed to reach the next breakthrough bottleneck (`focus_comparison.gd`). */
-export function estimateSeasonsToBottleneck(player: CharacterView | null): number {
+/** `closed_door_efficiency` in `cultivation_realms.json`. */
+export const CLOSED_DOOR_MULT = 1.2;
+const MAX_PLANNED_RETREAT_SEASONS = 40;
+/** `heart_demon_wake_threshold` in `session_actions.json`: seclusion is interrupted from here on. */
+export const HEART_DEMON_SECLUSION_THRESHOLD = 40;
+
+function statTotal(player: CharacterView | null, key: string): number {
+  const total = player?.stats.find((s) => s.key === key)?.total ?? 0;
+  return Number.isFinite(total) ? total : 0;
+}
+
+/** True when last season was already spent in closed-door seclusion at home, so entry warmup is over. */
+function isAlreadySecluded(player: CharacterView | null): boolean {
+  const steps = player?.stats.find((s) => s.key === "tu_vi_rate_season")?.breakdown?.steps;
+  return Array.isArray(steps) && steps.some((step) => step.label_key === "closed_door");
+}
+
+/** Tu Vi gained by one season of open cultivation (without the closed-door multiplier). */
+export function openCultivationRate(player: CharacterView | null): number {
+  const rate = statTotal(player, "tu_vi_rate_season");
+  if (rate <= 0) return 12;
+  return isAlreadySecluded(player) ? rate / CLOSED_DOOR_MULT : rate;
+}
+
+export interface SeclusionProjection {
+  readonly seasons: number;
+  /** Gain from the same number of seasons of open cultivation. */
+  readonly openGain: number;
+  readonly gain: number;
+  /** Seasons spent settling in at the plain rate before the multiplier applies. */
+  readonly warmupSeasons: number;
+  readonly atHome: boolean;
+}
+
+/**
+ * Projects closed-door gain the way the season tick awards it: x1.20 only while at the cultivator's own
+ * abode, and not in the first season after another activity.
+ */
+export function projectSeclusion(player: CharacterView | null, seasons: number, atHome: boolean): SeclusionProjection {
+  const n = Math.max(1, Math.trunc(seasons));
+  const rate = openCultivationRate(player);
+  const warmupSeasons = atHome && !isAlreadySecluded(player) ? 1 : 0;
+  const boosted = atHome ? n - warmupSeasons : 0;
+  return { seasons: n, openGain: rate * n, gain: rate * (n + boosted * (CLOSED_DOOR_MULT - 1)), warmupSeasons, atHome };
+}
+
+/** Estimates closed-door seasons needed to fill the current Tu Vi bar (`focus_comparison.gd`). */
+export function estimateSeasonsToBottleneck(player: CharacterView | null, atHome = true): number {
   if (player === null) return 4;
-  const req = player.stats.find((s) => s.key === "tu_vi_req")?.total ?? 0;
-  const rate = player.stats.find((s) => s.key === "tu_vi_rate_season")?.total ?? 0;
+  const req = statTotal(player, "tu_vi_req");
   if (req <= 0 || player.tu_vi >= req) return 1;
-  const effectiveRate = rate > 0 ? rate * 1.25 : 15;
-  return Math.max(1, Math.min(40, Math.ceil((req - player.tu_vi) / effectiveRate)));
+  const need = req - player.tu_vi;
+  const rate = openCultivationRate(player);
+  if (!atHome) return Math.max(1, Math.min(MAX_PLANNED_RETREAT_SEASONS, Math.ceil(need / rate)));
+  const warmupGain = isAlreadySecluded(player) ? 0 : rate;
+  const warmupSeasons = warmupGain > 0 ? 1 : 0;
+  const rest = Math.max(0, need - warmupGain) / (rate * CLOSED_DOOR_MULT);
+  return Math.max(1, Math.min(MAX_PLANNED_RETREAT_SEASONS, warmupSeasons + Math.ceil(rest - 1e-9)));
+}
+
+export type RoutePosture = "fastest" | "safest";
+type MapTile = readonly [number, number];
+
+/** Tiles per season by realm (`travel_rules.json` `speed.road`, then `speed.flight`). */
+const TRAVEL_SPEED_BY_REALM: readonly number[] = [54, 135, 200, 290, 400];
+/** Straight-line tiles per road tile: roads wind, so a 54-tile road season covers about 42. */
+const ROAD_DIRECTNESS = 42 / 54;
+const MAX_TRAVEL_SEASONS = 12;
+const SUC_DIA_SPEED_MULT = 2;
+const SUC_DIA_MAX_SEASONS = 2;
+const HAZARD_BY_DANGER: readonly number[] = [0.15, 0.35, 0.7, 1.2];
+
+function clampTravelSeasons(raw: number): number {
+  return Math.max(1, Math.min(MAX_TRAVEL_SEASONS, Math.ceil(raw - 1e-9)));
+}
+
+/** Approximate unrounded journey length in seasons, or `null` when either map tile is unknown. */
+export function estimateTravelSeasonsRaw(params: {
+  readonly from: MapTile | null | undefined;
+  readonly to: MapTile | null | undefined;
+  readonly realmIndex: number;
+  readonly posture: RoutePosture;
+}): number | null {
+  const { from, to, posture } = params;
+  if (from === null || from === undefined || to === null || to === undefined) return null;
+  const realm = Math.max(0, Math.min(TRAVEL_SPEED_BY_REALM.length - 1, Math.trunc(params.realmIndex)));
+  const speed = (TRAVEL_SPEED_BY_REALM[realm] ?? 54) * ROAD_DIRECTNESS;
+  const raw = Math.hypot(to[0] - from[0], to[1] - from[1]) / speed;
+  return posture === "safest" ? raw * 1.15 : raw;
+}
+
+/** Whole seasons a journey takes, with Súc Địa Phù doubling speed for its first two seasons of travel. */
+export function effectiveTravelSeasons(rawSeasons: number, sucDia: boolean): number {
+  if (!sucDia) return clampTravelSeasons(rawSeasons);
+  const covered = SUC_DIA_MAX_SEASONS * SUC_DIA_SPEED_MULT;
+  return clampTravelSeasons(Math.min(rawSeasons, covered) / SUC_DIA_SPEED_MULT + Math.max(0, rawSeasons - covered));
+}
+
+/** Per-season chance of a road ambush for a destination's danger rating (1-4). */
+export function travelHazardChance(params: {
+  readonly danger: number;
+  readonly realmIndex: number;
+  readonly posture: RoutePosture;
+  readonly anThan: boolean;
+}): number {
+  const tier = Math.trunc(Math.max(1, Math.min(4, params.danger)));
+  const base = 1 - Math.exp(-(HAZARD_BY_DANGER[tier - 1] ?? 0.15) * (params.realmIndex >= 1 ? 0.25 : 0.4));
+  return Math.min(0.7, base * (params.posture === "safest" ? 0.65 : 1) * (params.anThan ? 0.5 : 1));
+}
+
+function hazardRiskTier(chance: number): FocusRiskTier {
+  if (chance < 0.1) return "low";
+  return chance < 0.25 ? "moderate" : "high";
+}
+
+export interface HeldTravelTalismans {
+  readonly sucDia: number;
+  readonly anThan: number;
+}
+
+type TalismanStackLike = {
+  readonly kind: string;
+  readonly template_id: string | null;
+  readonly qty: number;
+  readonly reserved: boolean;
+  readonly consigned: boolean;
+  readonly lost: boolean;
+  readonly is_phu_bao: boolean;
+};
+
+const SUC_DIA_TEMPLATES: readonly string[] = ["suc_dia", "than_hanh"];
+const AN_THAN_TEMPLATES: readonly string[] = ["an_than", "an_khi"];
+
+/** Mirrors the sim's `find_travel_utility_talisman`: pattern scrolls and locked stacks are not spendable. */
+function isSpendableTravelTalisman(it: TalismanStackLike, ids: readonly string[]): boolean {
+  return (
+    it.kind.toLowerCase() === "talisman" && it.template_id !== null && ids.includes(it.template_id) &&
+    it.qty > 0 && !it.reserved && !it.consigned && !it.lost && !it.is_phu_bao
+  );
+}
+
+/** Counts the travel talismans the player can actually spend on a journey. */
+export function countTravelTalismans(items: readonly TalismanStackLike[]): HeldTravelTalismans {
+  const count = (ids: readonly string[]): number =>
+    items.filter((it) => isSpendableTravelTalisman(it, ids)).reduce((sum, it) => sum + it.qty, 0);
+  return { sucDia: count(SUC_DIA_TEMPLATES), anThan: count(AN_THAN_TEMPLATES) };
+}
+
+/** Market worth of the talisman of each kind a journey would spend; 0 when none is spendable. */
+export function travelTalismanValues(items: readonly (TalismanStackLike & { readonly value_lt: number })[]): HeldTravelTalismans {
+  const worth = (ids: readonly string[]): number => items.find((it) => isSpendableTravelTalisman(it, ids))?.value_lt ?? 0;
+  return { sucDia: worth(SUC_DIA_TEMPLATES), anThan: worth(AN_THAN_TEMPLATES) };
 }
 
 /** Computes seasonal comparison cards matching v1 `focus_comparison.gd` chips & guard rails. */
@@ -141,15 +345,30 @@ export function buildFocusComparisonOptions(params: {
   readonly sucDia: boolean;
   readonly anThan: boolean;
   readonly hasAbode: boolean;
+  /** Whether the cultivator is standing at their own abode; the closed-door bonus needs it. */
+  readonly atHome?: boolean;
+  readonly routePosture?: RoutePosture;
+  /** Destination danger rating; omit while unknown. */
+  readonly targetDanger?: number | null;
+  /** Market worth of each talisman to be spent, for the cost chip. */
+  readonly talismanValues?: HeldTravelTalismans;
 }): readonly FocusComparisonOption[] {
   const { lang, player, targetPlaceId, targetPlaceName, travelSeasons, retreatSeasons, sucDia, anThan, hasAbode } = params;
-  const baseRate = player?.stats.find((s) => s.key === "tu_vi_rate_season")?.total ?? 12;
+  const atHome = params.atHome ?? hasAbode;
+  const baseRate = openCultivationRate(player);
+  const seclusion = projectSeclusion(player, retreatSeasons, atHome);
   const inSect = Boolean(player?.sect_id);
-  const effTravelSeasons = Math.max(1, sucDia ? Math.ceil(travelSeasons * 0.65) : travelSeasons);
-  const travelRisk: FocusRiskTier = anThan ? "low" : effTravelSeasons >= 3 ? "high" : "moderate";
-  const heartDemonHigh = (player?.tam_ma ?? 0) >= 60;
+  const effTravelSeasons = effectiveTravelSeasons(travelSeasons, sucDia);
+  const hazard = typeof params.targetDanger === "number"
+    ? travelHazardChance({ danger: params.targetDanger, realmIndex: player?.realm_index ?? 0, posture: params.routePosture ?? "fastest", anThan })
+    : null;
+  const travelRisk: FocusRiskTier = hazard !== null ? hazardRiskTier(hazard) : anThan ? "low" : effTravelSeasons >= 3 ? "high" : "moderate";
+  const hazardPct = hazard === null ? "" : ` · ~${Math.round(hazard * 100)}%`;
+  const heartDemonHigh = (player?.tam_ma ?? 0) >= HEART_DEMON_SECLUSION_THRESHOLD;
   const hasTravelTarget = targetPlaceId !== null && targetPlaceId.length > 0;
-  const stoneFee = (sucDia ? 15 : 0) + (anThan ? 12 : 0);
+  const alreadyAtTarget = hasTravelTarget && targetPlaceId === player?.location_id;
+  const worth = params.talismanValues ?? { sucDia: 15, anThan: 12 };
+  const talismanWorth = Math.round((sucDia ? worth.sucDia : 0) + (anThan ? worth.anThan : 0));
 
   return [
     {
@@ -169,10 +388,10 @@ export function buildFocusComparisonOptions(params: {
       id: "closed_door",
       icon: "/assets/icons/ui/win_abode.png",
       title: uiText(lang, "Closed-Door Retreat", "Bế Quan Tu Luyện", "闭关苦修"),
-      subtitle: uiText(lang, "Multi-season deep seclusion with accelerated cultivation gain.", "Bế quan nhiều mùa tăng tốc độ tích lũy tu vi.", "连续多季深度闭关，显著提升修为进境。"),
-      gainText: `+${Math.round(baseRate * 1.25 * retreatSeasons)} ${uiText(lang, "Tu Vi", "Tu vi", "修为")}`,
+      subtitle: uiText(lang, "Multi-season seclusion at your abode: ×1.20 Tu Vi after a settling-in season.", "Bế quan nhiều mùa tại động phủ: ×1,20 tu vi sau một mùa nhập định.", "于自家洞府闭关多季：首季入定，其后修为 ×1.20。"),
+      gainText: `+${Math.round(seclusion.gain)} ${uiText(lang, "Tu Vi", "Tu vi", "修为")}`,
       stoneText: "0 LT",
-      seasonText: uiText(lang, `${retreatSeasons} seasons`, `${retreatSeasons} mùa`, `${retreatSeasons} 季`),
+      seasonText: uiText(lang, `${retreatSeasons} season${retreatSeasons === 1 ? "" : "s"}`, `${retreatSeasons} mùa`, `${retreatSeasons} 季`),
       lifespanText: `−${(retreatSeasons * 0.25).toFixed(2)}y`,
       riskTier: heartDemonHigh ? "high" : "low",
       riskLabel: riskTierLabel(heartDemonHigh ? "high" : "low", lang),
@@ -182,7 +401,7 @@ export function buildFocusComparisonOptions(params: {
       id: "explore",
       icon: "/assets/icons/ui/bubble_explore.png",
       title: uiText(lang, "Explore Wilds", "Thám Hiểm", "外出探索"),
-      subtitle: uiText(lang, "Search surrounding valleys for herbs, relics, clues, and encounters.", "Khám phá vùng phụ cận tìm linh thảo, cơ duyên và manh mối.", "搜寻周边山野灵草、遗珍、线索与机缘。"),
+      subtitle: uiText(lang, "Search where you stand for herbs, relics, clues, and encounters. No cultivation this season.", "Khám phá nơi đang đứng tìm linh thảo, cơ duyên và manh mối. Mùa này không tu luyện.", "在当前所在地搜寻灵草、遗珍、线索与机缘；本季不修炼。"),
       gainText: uiText(lang, "Clues · Loot · Encounters", "Manh mối · Kỳ duyên", "线索 · 机缘 · 宝物"),
       stoneText: "0 LT",
       seasonText: uiText(lang, "1 season", "1 mùa", "1 季"),
@@ -218,19 +437,23 @@ export function buildFocusComparisonOptions(params: {
       gainText: hasTravelTarget
         ? uiText(lang, `Arrive at ${targetPlaceName ?? targetPlaceId}`, `Đến ${targetPlaceName ?? targetPlaceId}`, `抵达 ${targetPlaceName ?? targetPlaceId}`)
         : "—",
-      stoneText: stoneFee > 0 ? `−${stoneFee} LT` : "0 LT",
-      seasonText: uiText(lang, `${effTravelSeasons} season${effTravelSeasons === 1 ? "" : "s"}`, `${effTravelSeasons} mùa`, `${effTravelSeasons} 季`),
+      stoneText: talismanWorth > 0
+        ? uiText(lang, `Spends talismans (~${talismanWorth} LT)`, `Dùng phù (~${talismanWorth} LT)`, `消耗符箓（约 ${talismanWorth} 灵石）`)
+        : "0 LT",
+      seasonText: uiText(lang, `~${effTravelSeasons} season${effTravelSeasons === 1 ? "" : "s"}`, `~${effTravelSeasons} mùa`, `约 ${effTravelSeasons} 季`),
       lifespanText: `−${(effTravelSeasons * 0.25).toFixed(2)}y`,
       riskTier: travelRisk,
-      riskLabel: riskTierLabel(travelRisk, lang),
-      enabled: hasTravelTarget,
-      ...(hasTravelTarget
-        ? {}
-        : { disabledReason: uiText(lang, "No destination staged yet. Choose a place from Places or map right-click.", "Chưa chọn địa điểm đích.", "尚未指定目的地。") }),
+      riskLabel: `${riskTierLabel(travelRisk, lang)}${hazardPct}`,
+      enabled: hasTravelTarget && !alreadyAtTarget,
+      ...(alreadyAtTarget
+        ? { disabledReason: uiText(lang, "Already at this location.", "Bạn đang ở địa điểm này.", "你已身处此地。") }
+        : hasTravelTarget
+          ? {}
+          : { disabledReason: uiText(lang, "No destination staged yet. Choose a place from Places or map right-click.", "Chưa chọn địa điểm đích.", "尚未指定目的地。") }),
     },
     {
       id: "draw_talisman",
-      icon: "/assets/icons/ui/win_talismans.png",
+      icon: "/assets/icons/symbols/sym_talisman.png",
       title: uiText(lang, "Draw Talismans", "Họa Phù", "绘制符箓"),
       subtitle: uiText(lang, "Spend the season inscribing talismans from known patterns.", "Dành trọn mùa vẽ phù lục từ đồ phổ đã học.", "耗费本季依已学符图绘制符箓。"),
       gainText: uiText(lang, "+Talismans · Craft XP", "+Phù lục · Kinh nghiệm", "+符箓 · 技艺经验"),
@@ -239,7 +462,8 @@ export function buildFocusComparisonOptions(params: {
       lifespanText: "−0.25y",
       riskTier: "safe",
       riskLabel: riskTierLabel("safe", lang),
-      enabled: true,
+      enabled: false,
+      disabledReason: uiText(lang, "Choose which pattern to inscribe in the Talismans window; it spends the season there.", "Hãy chọn đồ phổ cần vẽ trong cửa sổ Phù Lục; mùa sẽ trôi khi vẽ tại đó.", "请在符箓窗口选择要绘制的符图，并于该处耗费本季。"),
     },
     {
       id: "retreat_until_ripe",
@@ -252,10 +476,10 @@ export function buildFocusComparisonOptions(params: {
       lifespanText: uiText(lang, "Varies", "Tùy thời gian", "视灵草周期"),
       riskTier: "safe",
       riskLabel: riskTierLabel("safe", lang),
-      enabled: hasAbode,
-      ...(hasAbode
-        ? {}
-        : { disabledReason: uiText(lang, "Requires owning a Cave Abode with spirit fields.", "Cần sở hữu Động Phủ có linh điền.", "需要拥有带灵田的洞府。") }),
+      enabled: false,
+      disabledReason: hasAbode
+        ? uiText(lang, "Choose the herb plot to wait for in the Cave Abode window.", "Hãy chọn linh điền cần chờ trong cửa sổ Động Phủ.", "请在洞府窗口选择要等待成熟的灵田。")
+        : uiText(lang, "Requires owning a Cave Abode with spirit fields.", "Cần sở hữu Động Phủ có linh điền.", "需要拥有带灵田的洞府。"),
     },
   ];
 }

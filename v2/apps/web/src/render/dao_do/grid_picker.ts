@@ -4,6 +4,7 @@
  * Strictly zero Three.js and zero DOM dependencies.
  */
 
+import { clusterVisualRadiusWorld } from "./halo_anim_helpers.js";
 import {
   NODE_FLAG_GATED,
   nodeWorldRadius,
@@ -23,6 +24,7 @@ export class SpatialGridPicker {
   private readonly cells = new Map<number, number[]>();
   private readonly cellSize: number;
   private payload: GraphScenePayload | null = null;
+  private pickableClusters: ReadonlySet<number> | null = null;
 
   constructor(cellSize = CELL_SIZE) {
     this.cellSize = cellSize;
@@ -48,6 +50,11 @@ export class SpatialGridPicker {
   clear(): void {
     this.cells.clear();
     this.payload = null;
+  }
+
+  /** Limits empty-space cluster picks to clusters whose halo is on screen (`null` = every cluster, Mastery Mode). */
+  setPickableClusters(ids: ReadonlySet<number> | null): void {
+    this.pickableClusters = ids;
   }
 
   pick(worldX: number, worldY: number, scalePxPerUnit: number): DaoPickResult {
@@ -108,17 +115,18 @@ export class SpatialGridPicker {
       };
     }
 
-    // Secondary pick: check nearby cluster mastery halo centers.
+    // Secondary pick: inside a drawn cluster sigil; the relatively nearest one wins where sigils overlap.
     let bestCluster: number | null = null;
-    let bestClusterDist = Number.POSITIVE_INFINITY;
+    let bestClusterScore = Number.POSITIVE_INFINITY;
     for (let i = 0; i < payload.clusters.length; i += 1) {
       const hull = payload.clusters[i];
       if (hull === undefined || hull.isKeystone) {
         continue;
       }
-      const d = Math.hypot(worldX - hull.cx, worldY - hull.cy);
-      if (d <= hull.radius * 0.55 && d < bestClusterDist) {
-        bestClusterDist = d;
+      if (this.pickableClusters !== null && !this.pickableClusters.has(hull.clusterId)) continue;
+      const score = Math.hypot(worldX - hull.cx, worldY - hull.cy) / clusterVisualRadiusWorld(hull.radius);
+      if (score <= 1 && score < bestClusterScore) {
+        bestClusterScore = score;
         bestCluster = hull.clusterId;
       }
     }

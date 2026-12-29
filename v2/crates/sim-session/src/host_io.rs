@@ -110,11 +110,8 @@ impl SimHost {
     /// `RC5A-P1-21` observer watchlist hydration, and `seed_investment` parity).
     pub(crate) fn post_load_normalize(&mut self) {
         self.restore_persisted_host_fields();
-        self.ticker_rt.share_host_graphs(
-            self.cached_dao_graph.clone(),
-            self.cached_mastery_index.clone(),
-            self.cached_way_catalog.clone(),
-        );
+        self.ticker_rt
+            .share_host_cache(std::sync::Arc::clone(&self.graph_cache));
         self.sync_storyteller_and_observer_from_loaded();
         // RC14-5A-23 (`IC-W14-M1-03`): Hydrate ActorClaims, pending ratings batch, and GameData caches.
         self.ticker_rt

@@ -250,13 +250,129 @@ struct RuinPlaceReq<'a> {
     search_radius: i64,
 }
 
+fn json_refs_place(v: &Value, pl_id_s: &str) -> bool {
+    match v {
+        Value::String(s) => s == pl_id_s,
+        Value::Array(arr) => arr.iter().any(|el| json_refs_place(el, pl_id_s)),
+        Value::Object(map) => map.values().any(|val| json_refs_place(val, pl_id_s)),
+        _ => false,
+    }
+}
+
+/// Returns `true` when an expired NPC ruin place has zero live or persisted references
+/// and can be removed via [`WorldDb::remove_place`] (`RC-W3R5-03`).
+fn is_ruin_place_unreferenced(
+    db: &WorldDb,
+    pl_id: PlaceId,
+    pl_id_s: &str,
+    living_homes: &OrdMap<String, ()>,
+) -> bool {
+    let has_str = |v: &Value, keys: &[&str]| {
+        keys.iter()
+            .any(|k| v.get(*k).and_then(Value::as_str) == Some(pl_id_s))
+    };
+    let basic_ref = !db.by_place(pl_id).is_empty()
+        || living_homes.contains_key(pl_id_s)
+        || !db.items_by_owner(pl_id_s).is_empty()
+        || db.great_projects.contains_key(pl_id_s)
+        || db.quest_boards.contains_key(pl_id_s)
+        || db.auctions.iter().any(|(_, a)| a.place_id == pl_id_s)
+        || db
+            .places
+            .iter()
+            .any(|(oid, other)| oid != pl_id && other.links.iter().any(|l| l.to == pl_id_s));
+    if basic_ref {
+        return false;
+    }
+    let person_ref = db.people.iter().any(|(_, p)| {
+        p.location_id.as_deref() == Some(pl_id_s)
+            || p.home_id.as_deref() == Some(pl_id_s)
+            || p.birthplace.as_deref() == Some(pl_id_s)
+            || p.extras.get("death_place_id").and_then(Value::as_str) == Some(pl_id_s)
+            || p.agent
+                .as_ref()
+                .and_then(|a| a.get("travel"))
+                .is_some_and(|tr| has_str(tr, &["dest", "dest_id", "origin", "origin_id"]))
+    });
+    let quest_ref = db.quests.values().any(|q| {
+        [
+            "place_id",
+            "target_place_id",
+            "location_id",
+            "origin_place_id",
+        ]
+        .iter()
+        .any(|k| q.fields.get(*k).and_then(Value::as_str) == Some(pl_id_s))
+            || ["stages", "scopes"].iter().any(|k| {
+                q.fields
+                    .get(*k)
+                    .is_some_and(|v| json_refs_place(v, pl_id_s))
+            })
+    });
+    let es_ref = db.event_store.stories.values().any(|st| {
+        st.extras.get("place_id").and_then(Value::as_str) == Some(pl_id_s)
+            || json_refs_place(&st.scopes, pl_id_s)
+    }) || db
+        .event_store
+        .followups
+        .values()
+        .any(|fu| fu.hook_place_id == pl_id_s || json_refs_place(&fu.scopes, pl_id_s))
+        || db
+            .event_store
+            .flags
+            .values()
+            .any(|fl| fl.scope_id == pl_id_s);
+    if person_ref || quest_ref || es_ref {
+        return false;
+    }
+    let arc_ref = db.world.w_npc_arcs.as_ref().is_some_and(|arcs_map| {
+        ["active", "arcs"].iter().any(|k| {
+            arcs_map
+                .get(*k)
+                .and_then(Value::as_array)
+                .is_some_and(|arr| {
+                    arr.iter().any(|ad| {
+                        crate::pruning::is_active_npc_arc(ad)
+                            && (has_str(ad, &["place_id", "target_place_id", "origin_place_id"])
+                                || ad.get("roles").is_some_and(|r| json_refs_place(r, pl_id_s)))
+                    })
+                })
+        })
+    });
+    let ledger_ref = db.world.w_world_ledgers.as_ref().is_some_and(|wl| {
+        wl.get("ruins")
+            .and_then(Value::as_array)
+            .is_some_and(|arr| arr.iter().any(|e| has_str(e, &["place_id"])))
+            || wl
+                .get("open_tournament_meta")
+                .is_some_and(|m| has_str(m, &["place_id"]))
+    });
+    if arc_ref || ledger_ref {
+        return false;
+    }
+    let val_matches = |v: &Value| {
+        v.as_str() == Some(pl_id_s) || v.get("id").and_then(Value::as_str) == Some(pl_id_s)
+    };
+    !db.events.iter().any(|(_, ev)| {
+        ev.place.as_ref().is_some_and(&val_matches)
+            || ev.from_place.as_ref().is_some_and(&val_matches)
+            || ev.places.iter().any(&val_matches)
+            || ev
+                .data
+                .as_ref()
+                .is_some_and(|d| has_str(d, &["place_id", "place"]))
+    })
+}
+
 /// Places or recycles an NPC ruin near the dead hermit's last abode/location, registering new ruins
-/// in `region.places`, preserving `abode.owner = dead_npc_id`, and populating `ruin_cache`.
+/// in `region.places`, preserving `abode.owner = dead_npc_id`, populating `province_id` and
+/// `ruin_cache`, and deleting unreferenced expired ruins without spurious `places_tile_epoch` bumps.
 fn place_or_recycle_ruin(
     db: &mut WorldDb,
     req: RuinPlaceReq<'_>,
     taken: &mut OrdMap<(i64, i64), bool>,
     ruins: &mut Vec<(i64, String, PlaceId)>,
+    living_homes: &OrdMap<String, ()>,
 ) {
     let RuinPlaceReq {
         dead_pid_s,
@@ -267,7 +383,7 @@ fn place_or_recycle_ruin(
         ruin_cap,
         search_radius,
     } = req;
-    let Some((seed_x, seed_y, reg_opt, density, danger, shares)) =
+    let Some((seed_x, seed_y, reg_opt, seed_prov_opt, continent_id, density, danger, shares)) =
         parse_prefixed_id::<PlaceId>("l", near_s)
             .and_then(|pl_id| db.places.get(pl_id))
             .and_then(|p| {
@@ -283,6 +399,8 @@ fn place_or_recycle_ruin(
                     tx,
                     ty,
                     p.region_id.clone(),
+                    p.province_id.clone(),
+                    p.continent_id,
                     p.density.unwrap_or(1.0),
                     p.danger,
                     sh,
@@ -291,6 +409,13 @@ fn place_or_recycle_ruin(
     else {
         return;
     };
+    let prov_opt = seed_prov_opt.filter(|s| !s.is_empty()).or_else(|| {
+        let reg = reg_opt.as_deref()?;
+        db.provinces
+            .iter()
+            .find(|(_, pv)| pv.region_id == reg)
+            .map(|(_, pv)| pv.id.clone())
+    });
     let Some((rx, ry)) = find_free_ruin_tile(seed_x, seed_y, search_radius, taken) else {
         return;
     };
@@ -317,6 +442,8 @@ fn place_or_recycle_ruin(
         kind: Some("abode".to_owned()),
         tile: Some(json!([rx, ry])),
         region_id: reg_opt.clone(),
+        province_id: prov_opt.clone(),
+        continent_id,
         density: Some(density),
         danger,
         market: Some(false),
@@ -344,13 +471,11 @@ fn place_or_recycle_ruin(
 
     if ruins.len() >= ruin_cap && !ruins.is_empty() {
         ruins.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
-        // Retire oldest UNOCCUPIED ruin without overwriting its `PlaceId`/tile in place (`RC6-03-P2-15`),
-        // then allocate a fresh `PlaceId` via `db.upsert_place` (advancing `places_tile_epoch`).
+        // Retire oldest UNOCCUPIED ruin without overwriting its `PlaceId`/tile in place (`RC6-03-P2-15`).
+        // Delete unreferenced expired ruins cleanly from `db.places`; otherwise mark expired in place
+        // (without touching `tile` or bumping `places_tile_epoch`).
         let recycle_idx = ruins.iter().position(|(_, rid_s, pl_id)| {
-            db.by_place(*pl_id).is_empty()
-                && db.living().iter().all(|&pid| {
-                    db.people.get(pid).and_then(|p| p.home_id.as_deref()) != Some(rid_s.as_str())
-                })
+            db.by_place(*pl_id).is_empty() && !living_homes.contains_key(rid_s.as_str())
         });
         if let Some(idx) = recycle_idx {
             let (_, old_id_s, old_pl_id) = ruins.remove(idx);
@@ -369,17 +494,20 @@ fn place_or_recycle_ruin(
             {
                 r.places.retain(|id| id != &old_id_s);
             }
-            if let Some(mut retired) = db.places.get(old_pl_id).cloned() {
-                retired.hidden = Some(true);
-                if let Some(ab) = retired
-                    .qi
-                    .as_mut()
-                    .and_then(|q| q.get_mut("abode"))
-                    .and_then(Value::as_object_mut)
-                {
-                    ab.insert("state".to_owned(), Value::String("expired".to_owned()));
-                }
-                db.upsert_place(old_pl_id, retired);
+            if is_ruin_place_unreferenced(db, old_pl_id, &old_id_s, living_homes) {
+                let _ = db.remove_place(old_pl_id);
+            } else {
+                db.mutate_place(old_pl_id, |retired| {
+                    retired.hidden = Some(true);
+                    if let Some(ab) = retired
+                        .qi
+                        .as_mut()
+                        .and_then(|q| q.get_mut("abode"))
+                        .and_then(Value::as_object_mut)
+                    {
+                        ab.insert("state".to_owned(), Value::String("expired".to_owned()));
+                    }
+                });
             }
         } else {
             return;
@@ -414,6 +542,7 @@ pub fn npc_season(gd: &GameData, db: &mut WorldDb, seed_s: &str, abs_season: i64
 
     let mut taken: OrdMap<(i64, i64), bool> = OrdMap::new();
     let mut ruins: Vec<(i64, String, PlaceId)> = Vec::new();
+    let mut expired_ruins: Vec<(PlaceId, String, Option<String>)> = Vec::new();
     for (pl_id, pl) in db.places.iter() {
         if pl.hidden != Some(true)
             && let Some(arr) = pl.tile.as_ref().and_then(Value::as_array)
@@ -424,7 +553,7 @@ pub fn npc_season(gd: &GameData, db: &mut WorldDb, seed_s: &str, abs_season: i64
         {
             taken.insert((tx, ty), true);
         }
-        let is_npc_ruin = pl.kind.as_deref() == Some("abode")
+        let is_npc_ruin_place = pl.kind.as_deref() == Some("abode")
             && (pl
                 .extras
                 .get("npc_ruin")
@@ -436,15 +565,14 @@ pub fn npc_season(gd: &GameData, db: &mut WorldDb, seed_s: &str, abs_season: i64
                     .and_then(|q| q.get("abode"))
                     .and_then(|ab| ab.get("npc_ruin"))
                     .and_then(Value::as_bool)
-                    .unwrap_or(false))
-            && pl
-                .qi
-                .as_ref()
-                .and_then(|q| q.get("abode"))
-                .and_then(|ab| ab.get("state"))
-                .and_then(Value::as_str)
-                == Some("ruin");
-        if is_npc_ruin {
+                    .unwrap_or(false));
+        let abode_state = pl
+            .qi
+            .as_ref()
+            .and_then(|q| q.get("abode"))
+            .and_then(|ab| ab.get("state"))
+            .and_then(Value::as_str);
+        if is_npc_ruin_place && abode_state == Some("ruin") {
             let rs = pl
                 .extras
                 .get("ruin_season")
@@ -458,6 +586,30 @@ pub fn npc_season(gd: &GameData, db: &mut WorldDb, seed_s: &str, abs_season: i64
                 })
                 .unwrap_or(0);
             ruins.push((rs, pl.id.clone(), pl_id));
+        } else if is_npc_ruin_place && pl.hidden == Some(true) && abode_state == Some("expired") {
+            expired_ruins.push((pl_id, pl.id.clone(), pl.region_id.clone()));
+        }
+    }
+
+    let mut living_homes: OrdMap<String, ()> = OrdMap::new();
+    for &pid in db.living() {
+        if let Some(h) = db
+            .people
+            .get(pid)
+            .and_then(|p| p.home_id.as_deref())
+            .filter(|s| !s.is_empty())
+        {
+            living_homes.insert(h.to_owned(), ());
+        }
+    }
+    for (pl_id, pl_id_s, reg_opt) in expired_ruins {
+        if is_ruin_place_unreferenced(db, pl_id, &pl_id_s, &living_homes) {
+            if let Some(rid) = reg_opt.as_deref().and_then(|s| s.parse::<RegionId>().ok())
+                && let Some(r) = db.regions.get_mut(rid)
+            {
+                r.places.retain(|id| id != &pl_id_s);
+            }
+            let _ = db.remove_place(pl_id);
         }
     }
 
@@ -513,6 +665,7 @@ pub fn npc_season(gd: &GameData, db: &mut WorldDb, seed_s: &str, abs_season: i64
                 },
                 &mut taken,
                 &mut ruins,
+                &living_homes,
             );
         }
     }

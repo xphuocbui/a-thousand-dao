@@ -2,7 +2,7 @@
 //! and Winter auction pruning.
 
 use serde_json::{Map, Value};
-use sim_core::{AuctionId, OrdMap, PersonId};
+use sim_core::{AuctionId, OrdMap, PersonId, SectId};
 use sim_state::WorldDb;
 
 use crate::auctions::CLAIM_OWNER_PREFIX;
@@ -10,6 +10,9 @@ use crate::auctions::CLAIM_OWNER_PREFIX;
 const EXPIRED_FOLLOWUP_GRACE_SEASONS: i64 = 40;
 const EXPIRED_PACING_KEEP_SEASONS: i64 = 200;
 const EXPIRED_SEASON_COUNTS_KEEP: i64 = 8;
+const CLOSED_LOANS_RETAIN_CAP: usize = 256;
+const ARCHIVED_WARS_RETAIN_CAP: usize = 256;
+const QUEST_META_SPENT_FACTS_CAP: usize = 512;
 
 /// Allowlisted `data` keys copied into observer `archived_events` (`world_ticker_pruning.gd:1603-1635`, `RC3B-P3-10`).
 const ARCHIVED_EVENT_DATA_KEYS: &[&str] = &[
@@ -62,9 +65,27 @@ pub fn record_s11_watch_retained(
     agency_keep_years: i64,
     retain_full_years: i64,
 ) -> WatchRetainedSnapshot {
+    let watched = super::collect_watched_ids(db);
+    record_s11_watch_retained_with_watched(
+        db,
+        year,
+        news_keep_years,
+        agency_keep_years,
+        retain_full_years,
+        &watched,
+    )
+}
+
+pub(crate) fn record_s11_watch_retained_with_watched(
+    db: &WorldDb,
+    year: i32,
+    news_keep_years: i64,
+    agency_keep_years: i64,
+    retain_full_years: i64,
+    watched: &super::PersonIdSet,
+) -> WatchRetainedSnapshot {
     let mut retained_dead_strangers = Vec::new();
     if !crate::pruning::is_readonly_observer_mode(db) && retain_full_years > 0 {
-        let watched = super::collect_watched_ids(db);
         let cur_y = i64::from(year);
         for (pid, p) in db.people.iter() {
             if p.alive || p.compacted == Some(true) || p.cast_compacted == Some(true) || p.is_player
@@ -306,6 +327,216 @@ pub fn prune_expired_event_state(
                 sc.remove(&k);
                 pruned += 1;
             }
+        }
+    }
+
+    // 6. Prune expired, dead-actor, or orphaned-arc claims from `w_npc_arcs["actor_claims"]`
+    // (`RC-109`, `RC-W3R5-08`).
+    let mut expired_claims: Vec<String> = Vec::new();
+    let active_arc_ids = crate::pruning::collect_active_arc_ids(db);
+    if let Some(Value::Object(claims)) = db
+        .world
+        .w_npc_arcs
+        .as_ref()
+        .and_then(|m| m.get("actor_claims"))
+    {
+        for (pid_s, entry) in claims {
+            let expired = !crate::pruning::is_active_actor_claim(entry, abs_season);
+            let dead = !expired
+                && pid_s != &player_str
+                && pid_s.parse::<PersonId>().ok().is_some_and(|pid| {
+                    db.people
+                        .get(pid)
+                        .is_none_or(|p| !p.alive && !is_protected_person(p))
+                });
+            let orphaned_arc = !expired
+                && !dead
+                && entry
+                    .get("owner")
+                    .and_then(Value::as_str)
+                    .is_some_and(|o| o == "arc")
+                && entry
+                    .get("ref_id")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .is_some_and(|rid| !rid.is_empty() && !active_arc_ids.contains_key(rid));
+            if expired || dead || orphaned_arc {
+                expired_claims.push(pid_s.clone());
+            }
+        }
+    }
+    if !expired_claims.is_empty()
+        && let Some(Value::Object(claims)) = db
+            .world
+            .w_npc_arcs
+            .as_mut()
+            .and_then(|m| m.get_mut("actor_claims"))
+    {
+        for k in expired_claims {
+            claims.remove(&k);
+            pruned += 1;
+        }
+    }
+
+    // 7. Bound closed loans in `world.extras["w_loans"]["items"]` while keeping all open/overdue.
+    if let Some(Value::Array(items)) = db
+        .world
+        .extras
+        .get_mut("w_loans")
+        .and_then(|m| m.get_mut("items"))
+    {
+        let closed_count = items
+            .iter()
+            .filter(|v| {
+                !matches!(
+                    v.get("status").and_then(Value::as_str).unwrap_or("open"),
+                    "open" | "overdue"
+                )
+            })
+            .count();
+        if closed_count > CLOSED_LOANS_RETAIN_CAP {
+            let mut to_drop = closed_count - CLOSED_LOANS_RETAIN_CAP;
+            items.retain(|v| {
+                let is_open = matches!(
+                    v.get("status").and_then(Value::as_str).unwrap_or("open"),
+                    "open" | "overdue"
+                );
+                if !is_open && to_drop > 0 {
+                    to_drop -= 1;
+                    pruned += 1;
+                    false
+                } else {
+                    true
+                }
+            });
+        }
+    }
+
+    // 8. Prune stale ended/forced-truce rows from `w_wars["wars"]`, dead-sect pairs from
+    // `w_wars["truce_count"]`, and cap legacy archive arrays (`RC-W3R5-04`).
+    // Never truncates `w_world_ledgers["wars"]` (consumed by World Legends & Dynamic Ages).
+    let mut live_sect_ids: OrdMap<String, ()> = OrdMap::new();
+    for (sid, sc) in db.sects.iter() {
+        let inactive = matches!(sc.status.as_deref(), Some("fallen" | "shattered"))
+            || matches!(sc.state.as_deref(), Some("fallen" | "shattered"));
+        if !inactive {
+            live_sect_ids.insert(sid.to_string(), ());
+        }
+    }
+    if let Some(wars_map) = db.world.w_wars.as_mut() {
+        if let Some(Value::Array(active_wars)) = wars_map.get_mut("wars") {
+            let before = active_wars.len();
+            active_wars.retain(|v| {
+                let ended = v.get("status").and_then(Value::as_str) == Some("ended");
+                let forced = v.get("_forced_truce").and_then(Value::as_bool) == Some(true);
+                !(ended || forced)
+            });
+            pruned += before.saturating_sub(active_wars.len());
+        }
+        if let Some(Value::Object(tc)) = wars_map.get_mut("truce_count") {
+            let before = tc.len();
+            tc.retain(|pair_key, _| {
+                let Some((a, b)) = pair_key.split_once('|') else {
+                    return true;
+                };
+                let is_live =
+                    |s: &str| s.parse::<SectId>().is_err() || live_sect_ids.contains_key(s);
+                is_live(a) && is_live(b)
+            });
+            pruned += before.saturating_sub(tc.len());
+        }
+        for hist_key in ["ended", "history", "past_wars"] {
+            if let Some(Value::Array(arr)) = wars_map.get_mut(hist_key)
+                && arr.len() > ARCHIVED_WARS_RETAIN_CAP
+            {
+                let drop_n = arr.len() - ARCHIVED_WARS_RETAIN_CAP;
+                arr.drain(..drop_n);
+                pruned += drop_n;
+            }
+        }
+    }
+
+    // 9. Prune flat expired `cd:*` & `offers_count_*|<season>` keys in `w_quest_meta`, plus
+    // chronological FIFO eviction on `spent_facts` overflow (`RC-W3R5-01`).
+    if let Some(qm) = db.world.extras.get_mut("w_quest_meta") {
+        let mut flat_drop: Vec<String> = Vec::new();
+        for (k, v) in qm.iter() {
+            if k.starts_with("cd:") {
+                if v.as_i64().is_some_and(|until| until <= abs_season) {
+                    flat_drop.push(k.clone());
+                }
+            } else if k.starts_with("offers_count_")
+                && k.rsplit_once('|')
+                    .and_then(|(_, s)| s.parse::<i64>().ok())
+                    .is_some_and(|s| s < abs_season)
+            {
+                flat_drop.push(k.clone());
+            }
+        }
+        for k in flat_drop {
+            qm.shift_remove(&k);
+            pruned += 1;
+        }
+        for cd_key in ["cooldowns", "reoffer_cooldowns"] {
+            if let Some(Value::Object(cds)) = qm.get_mut(cd_key) {
+                let before = cds.len();
+                cds.retain(|_, v| v.as_i64().is_none_or(|until| until > abs_season));
+                pruned += before.saturating_sub(cds.len());
+            }
+        }
+        let has_order = qm.get("spent_facts_order").is_some();
+        let existing_order: Vec<String> = qm
+            .get("spent_facts_order")
+            .and_then(Value::as_array)
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(|v| v.as_str().map(str::to_owned))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let mut compacted_order: Option<Vec<String>> = None;
+        if let Some(Value::Object(sf)) = qm.get_mut("spent_facts")
+            && sf.len() > QUEST_META_SPENT_FACTS_CAP
+        {
+            let mut order: Vec<String> = Vec::with_capacity(existing_order.len());
+            let mut tracked: OrdMap<String, ()> = OrdMap::new();
+            for k in existing_order {
+                if sf.contains_key(&k) && !tracked.contains_key(&k) {
+                    tracked.insert(k.clone(), ());
+                    order.push(k);
+                }
+            }
+            // Phase 1: evict untracked legacy keys before chronologically tracked entries.
+            if sf.len() > QUEST_META_SPENT_FACTS_CAP {
+                let need = sf.len() - QUEST_META_SPENT_FACTS_CAP;
+                let legacy_drop: Vec<String> = sf
+                    .keys()
+                    .filter(|k| !tracked.contains_key(k.as_str()))
+                    .take(need)
+                    .cloned()
+                    .collect();
+                for k in legacy_drop {
+                    sf.remove(&k);
+                    pruned += 1;
+                }
+            }
+            // Phase 2: FIFO chronological eviction from the front of `spent_facts_order`.
+            let mut front_dropped = 0_usize;
+            while sf.len() > QUEST_META_SPENT_FACTS_CAP && front_dropped < order.len() {
+                if sf.remove(&order[front_dropped]).is_some() {
+                    pruned += 1;
+                }
+                front_dropped += 1;
+            }
+            if has_order {
+                compacted_order = Some(order.split_off(front_dropped));
+            }
+        }
+        if let Some(kept) = compacted_order {
+            qm.insert(
+                "spent_facts_order".to_owned(),
+                Value::Array(kept.into_iter().map(Value::String).collect()),
+            );
         }
     }
 

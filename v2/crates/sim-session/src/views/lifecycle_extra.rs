@@ -1,8 +1,6 @@
 //! Extracted Succession, Tribulation, Codex, and Mercy modal helpers split from
 //! `views/lifecycle*.rs` (`<= 780` LOC).
 
-use std::collections::BTreeMap;
-
 use serde_json::Value;
 use sim_api::view_lifecycle::SuppressedHealSourceDto;
 use sim_combat::tribulation_rules::{TribulationStepConfig, sanctuary_bonus_rest_pulses};
@@ -10,9 +8,6 @@ use sim_core::{PersonId, PlaceId};
 use sim_data::{DataVal, GameData, PersonRecord};
 use sim_rules::character::{StatSheet, khi_huyet_max};
 use sim_state::{SessionState, WorldDb, parse_prefixed_id};
-use sim_story::succession::{
-    ASCENSION_KARMA_BONUS, DEFAULT_KNOWN_PER_KARMA, DEFAULT_REALM_KARMA,
-};
 
 use super::super::{
     Lang, extract_root_state, humanize_stat_or_art_label, is_pin_entry_active, item_template_id,
@@ -45,6 +40,7 @@ pub(super) fn resolve_tribulation_extras(
     db: &WorldDb,
     gd: Option<&GameData>,
     lang: Lang,
+    precomputed_sheet: Option<&sim_rules::character::stat_sheet::StatSheet>,
 ) -> TribulationExtras {
     let base_rest_pulses = step_opt.map_or(0, |s| s.rest_pulses as u32);
     let Some(p) = person else {
@@ -68,17 +64,24 @@ pub(super) fn resolve_tribulation_extras(
 
     let empty_gd = GameData::empty();
     let data = gd.unwrap_or(&empty_gd);
-    let sheet = super::super::fight::fight_compile::build_full_sheet(
-        p,
-        db,
-        data,
-        super::super::fight::fight_compile::CompileGraphs::default(),
-    );
-    let hp_max = khi_huyet_max(p, data, &sheet).total.max(0.0);
+    let owned_sheet;
+    let sheet = match precomputed_sheet {
+        Some(s) => s,
+        None => {
+            owned_sheet = super::super::fight::fight_compile::build_full_sheet(
+                p,
+                db,
+                data,
+                super::super::fight::fight_compile::CompileGraphs::default(),
+            );
+            &owned_sheet
+        }
+    };
+    let hp_max = khi_huyet_max(p, data, sheet).total.max(0.0);
     let vitality = p.vitality.clamp(0.0, 1.0);
     let hp_cur = (hp_max * vitality).max(0.0);
 
-    let suppressed_heal_sources = collect_suppressed_heal_sources(p, &sheet, db, data, lang);
+    let suppressed_heal_sources = collect_suppressed_heal_sources(p, sheet, db, data, lang);
 
     // Pavilion (`tinh_that`) quote at current location.
     let loc_id = p
@@ -193,7 +196,12 @@ fn collect_suppressed_heal_sources(
 ) -> Vec<SuppressedHealSourceDto> {
     let mut out = Vec::new();
     for (key, en, vi, zh) in [
-        ("healing_pct", "Healing Power", "Hiệu Suất Hồi Phục", "治疗效果"),
+        (
+            "healing_pct",
+            "Healing Power",
+            "Hiệu Suất Hồi Phục",
+            "治疗效果",
+        ),
         (
             "health_regen_inc_pct",
             "HP Regeneration",
@@ -239,7 +247,11 @@ fn collect_suppressed_heal_sources(
                     label: def.name.clone(),
                     category: "art".to_owned(),
                     detail: lang
-                        .pick("Suppressed in tribulation", "Bị áp chế khi độ kiếp", "渡劫期间被压制")
+                        .pick(
+                            "Suppressed in tribulation",
+                            "Bị áp chế khi độ kiếp",
+                            "渡劫期间被压制",
+                        )
                         .to_owned(),
                 });
             }
@@ -266,7 +278,11 @@ fn collect_suppressed_heal_sources(
                 label: it.name.clone().unwrap_or_else(|| rec.name.clone()),
                 category: "pill".to_owned(),
                 detail: lang
-                    .pick("Combat belt heal pill", "Đan hồi phục đai chiến", "战带疗伤丹")
+                    .pick(
+                        "Combat belt heal pill",
+                        "Đan hồi phục đai chiến",
+                        "战带疗伤丹",
+                    )
                     .to_owned(),
             });
         }
@@ -293,7 +309,10 @@ fn find_colocated_protector_name(p: &PersonRecord, db: &WorldDb) -> Option<Strin
             continue;
         }
         let other = if tie.a == p.id { &tie.b } else { &tie.a };
-        if let Some(o) = other.parse::<PersonId>().ok().and_then(|id| db.people.get(id))
+        if let Some(o) = other
+            .parse::<PersonId>()
+            .ok()
+            .and_then(|id| db.people.get(id))
             && o.alive
             && o.location_id.as_deref() == Some(loc)
         {
@@ -301,53 +320,6 @@ fn find_colocated_protector_name(p: &PersonRecord, db: &WorldDb) -> Option<Strin
         }
     }
     None
-}
-
-/// Computes itemized fresh Karma earned this life (`realm`, `discoveries`, `ascension`).
-#[must_use]
-pub(super) fn compute_fresh_karma_breakdown(
-    person: Option<&PersonRecord>,
-    peak_realm_index: i32,
-    ascended: bool,
-    session: &SessionState,
-    db: &WorldDb,
-    gd: Option<&GameData>,
-) -> BTreeMap<String, i32> {
-    let mut out = BTreeMap::new();
-    let mode_ok = matches!(session.playthrough_mode.as_str(), "continue" | "mortal");
-    let birth_ok = person.is_none_or(|p| p.birth_mode.as_deref() == Some("thien_dinh"));
-    if !mode_ok || !birth_ok || session.cheated || is_sandbox_latched(db) {
-        return out;
-    }
-    let r_idx = peak_realm_index.clamp(0, 4) as usize;
-    let realm_k = gd
-        .and_then(|d| d.meta_codex.realm_karma.get(r_idx).copied())
-        .map(|v| v as i32)
-        .unwrap_or(DEFAULT_REALM_KARMA[r_idx] as i32);
-    let eff_realm_k = if session.is_heir_life && i64::from(peak_realm_index) <= session.start_realm_this_life {
-        0
-    } else {
-        realm_k
-    };
-    if eff_realm_k > 0 {
-        out.insert("realm".to_owned(), eff_realm_k);
-    }
-    let known_count = session
-        .knowledge
-        .get("known")
-        .and_then(Value::as_object)
-        .map_or(0_i64, |m| {
-            m.values().filter(|v| **v != Value::Bool(false)).count() as i64
-        });
-    let per = DEFAULT_KNOWN_PER_KARMA.max(1);
-    let disc_k = (known_count / per) as i32;
-    if disc_k > 0 {
-        out.insert("discoveries".to_owned(), disc_k);
-    }
-    if ascended {
-        out.insert("ascension".to_owned(), ASCENSION_KARMA_BONUS as i32);
-    }
-    out
 }
 
 /// Resolves heir dossier fields (`roots_label`, `traits`, `perks`, `dao_way`).
@@ -442,7 +414,10 @@ pub(super) fn resolve_heir_dossier(
             v.as_array()
                 .and_then(|arr| arr.first())
                 .and_then(Value::as_str)
-                .or_else(|| v.as_object().and_then(|m| m.keys().next().map(String::as_str)))
+                .or_else(|| {
+                    v.as_object()
+                        .and_then(|m| m.keys().next().map(String::as_str))
+                })
         })
         .or(cand.avatar_way_id.as_deref())
         .map(str::trim)

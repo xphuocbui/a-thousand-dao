@@ -5,7 +5,7 @@
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use sim_core::OrdMap;
+use sim_core::{IdKey, MAX_TABLE_ID, OrdMap, PersonId, SimError, SimResult, gmath};
 
 /// All 19 allowlisted `observer_auto_pause` settings (ADR-0007).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -288,6 +288,181 @@ pub struct SessionState {
     /// Monotonic fight replay/seed sequence counter (`0` in legacy saves; defaults to `1` on load).
     #[serde(default)]
     pub next_fight_seq: u32,
+}
+
+/// Valid non-empty `SessionState::playthrough_mode` tokens.
+const VALID_PLAYTHROUGH_MODES: &[&str] = &[
+    "continue",
+    "one_life",
+    "mortal",
+    "observer",
+    "sandbox",
+    "fated_continue",
+    "endless",
+];
+
+/// Valid non-empty `SessionState::playthrough_status` tokens.
+const VALID_PLAYTHROUGH_STATUSES: &[&str] =
+    &["active", "succession", "ended", "observer", "completed"];
+
+impl RatingBatchState {
+    /// Validates that fight budgets/counters are non-negative and all float scores are finite.
+    pub fn validate(&self, label: &str) -> SimResult<()> {
+        for (field, val) in [
+            ("budget", self.budget),
+            ("panel_budget", self.panel_budget),
+            ("waiting", self.waiting),
+            ("panel_fights", self.panel_fights),
+            ("pair_fights", self.pair_fights),
+            ("mirror_fights", self.mirror_fights),
+        ] {
+            if val < 0 {
+                return Err(SimError::SaveCorrupt {
+                    reason: format!("negative {label}.{field}: {val}"),
+                });
+            }
+        }
+        for p in &self.panels {
+            if let Some(b) = p.result.base
+                && !b.is_finite()
+            {
+                return Err(SimError::SaveCorrupt {
+                    reason: format!("non-finite {label}.panels[{}].result.base: {b}", p.id),
+                });
+            }
+            for &(_, _, score) in &p.result.probes {
+                if !score.is_finite() {
+                    return Err(SimError::SaveCorrupt {
+                        reason: format!(
+                            "non-finite {label}.panels[{}].result.probe score: {score}",
+                            p.id
+                        ),
+                    });
+                }
+            }
+        }
+        for (a, _, _, _, score, _) in &self.pairs {
+            if !score.is_finite() {
+                return Err(SimError::SaveCorrupt {
+                    reason: format!("non-finite {label}.pairs[{a}] score: {score}"),
+                });
+            }
+        }
+        Ok(())
+    }
+
+    /// Normalizes `-0.0` to `+0.0` across all float scores in this rating batch.
+    pub fn normalize_negative_zeros(&mut self) {
+        for p in &mut self.panels {
+            if let Some(b) = &mut p.result.base {
+                *b = gmath::norm_zero(*b);
+            }
+            for (_, _, score) in &mut p.result.probes {
+                *score = gmath::norm_zero(*score);
+            }
+        }
+        for (_, _, _, _, score, _) in &mut self.pairs {
+            *score = gmath::norm_zero(*score);
+        }
+    }
+}
+
+impl SessionState {
+    /// Validates session envelope invariants on save load/import without breaking valid v1/v2
+    /// saves or default envelopes.
+    pub fn validate(&self) -> SimResult<()> {
+        if self.version < 0 {
+            return Err(SimError::SaveCorrupt {
+                reason: format!("invalid negative session.version: {}", self.version),
+            });
+        }
+        if self.year < 0 || i32::try_from(self.year).is_err() {
+            return Err(SimError::SaveCorrupt {
+                reason: format!("out-of-range session.year: {}", self.year),
+            });
+        }
+        if !(0..=3).contains(&self.season) {
+            return Err(SimError::SaveCorrupt {
+                reason: format!("invalid session.season {}, expected 0..=3", self.season),
+            });
+        }
+        for (field, raw) in [
+            ("seed", self.seed.as_str()),
+            ("rng_state", self.rng_state.as_str()),
+            ("rng_seed", self.rng_seed.as_str()),
+        ] {
+            if !raw.is_empty() && parse_godot_u64(raw).is_none() {
+                return Err(SimError::SaveCorrupt {
+                    reason: format!("invalid session.{field} '{raw}'"),
+                });
+            }
+        }
+        if !self.player_id.is_empty() {
+            let pid: PersonId = self
+                .player_id
+                .parse()
+                .map_err(|err| SimError::SaveCorrupt {
+                    reason: format!("invalid player_id '{}': {err}", self.player_id),
+                })?;
+            if pid.get() > MAX_TABLE_ID {
+                return Err(SimError::SaveCorrupt {
+                    reason: format!("player_id '{pid}' exceeds {MAX_TABLE_ID}"),
+                });
+            }
+        }
+        if !self.season_time_used.is_finite() || self.season_time_used < 0.0 {
+            return Err(SimError::SaveCorrupt {
+                reason: format!(
+                    "invalid session.season_time_used: {}",
+                    self.season_time_used
+                ),
+            });
+        }
+        for (field, val) in [
+            ("karma", self.karma),
+            ("k_new_this_life", self.k_new_this_life),
+            ("start_realm_this_life", self.start_realm_this_life),
+            ("continue_generation", self.continue_generation),
+            ("fated_continue_generation", self.fated_continue_generation),
+            ("recognition_used", self.recognition_used),
+        ] {
+            if val < 0 {
+                return Err(SimError::SaveCorrupt {
+                    reason: format!("negative session.{field}: {val}"),
+                });
+            }
+        }
+        if !self.playthrough_mode.is_empty()
+            && !VALID_PLAYTHROUGH_MODES.contains(&self.playthrough_mode.as_str())
+        {
+            return Err(SimError::SaveCorrupt {
+                reason: format!(
+                    "unknown session.playthrough_mode '{}'",
+                    self.playthrough_mode
+                ),
+            });
+        }
+        if !self.playthrough_status.is_empty()
+            && !VALID_PLAYTHROUGH_STATUSES.contains(&self.playthrough_status.as_str())
+        {
+            return Err(SimError::SaveCorrupt {
+                reason: format!(
+                    "unknown session.playthrough_status '{}'",
+                    self.playthrough_status
+                ),
+            });
+        }
+        self.rating_pending.validate("rating_pending")?;
+        self.rating_current.validate("rating_current")?;
+        Ok(())
+    }
+
+    /// Normalizes `-0.0` to `+0.0` across persisted `SessionState` float fields.
+    pub fn normalize_negative_zeros(&mut self) {
+        self.season_time_used = gmath::norm_zero(self.season_time_used);
+        self.rating_pending.normalize_negative_zeros();
+        self.rating_current.normalize_negative_zeros();
+    }
 }
 
 /// Parses a Godot 64-bit integer string (unsigned decimal or signed two's-complement `i64`).

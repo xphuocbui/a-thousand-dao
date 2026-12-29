@@ -197,6 +197,10 @@ pub struct FormationBoardView {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub node_warnings: Option<Vec<String>>,
+    /// Effective level (`L_eff >= 1`) of the active formation diagram (`diagram_level_eff`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional = nullable)]
+    pub active_diagram_level: Option<u32>,
 }
 
 /// Fighter visual look and starting caps for Fight P4a playback.

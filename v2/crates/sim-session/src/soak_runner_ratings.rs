@@ -93,6 +93,7 @@ impl SoakGraphCache {
             equip_config: Some(&self.equip_config),
             cong_phap_config: Some(&self.cong_phap_config),
             trait_effects: self.trait_effects.as_ref(),
+            ..CompileGraphs::default()
         }
     }
 }

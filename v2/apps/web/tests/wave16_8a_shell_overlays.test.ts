@@ -213,7 +213,8 @@ describe("Wave 16 8A Mandatory P1 Regression Tests (Session, Auto-Pause, Overlay
     const sessSrc = fs.readFileSync(path.join(SRC, "ui/hud/use_world_session.ts"), "utf8");
     assert.ok(sessSrc.includes("if (c.isDisposed) {\n            return;"), "must bail immediately when ElectronGameClient crashed during handler attach");
     assert.ok(sessSrc.includes("if (!reconnectingRef.current) {\n          setStatusMessage("), "must not overwrite Reconnecting status");
-    assert.ok(sessSrc.includes("if (!cancelled && !reconnectingRef.current) {\n              mutationQueueRef.current.resume();"));
+    assert.ok(sessSrc.includes("clientRef.current !== c || reconnectingRef.current;"));
+    assert.ok(sessSrc.includes("if (superseded()) return;\n        mutationQueueRef.current.resume();"), "a replaced or reconnecting host must not resume the queue");
     assert.ok(sessSrc.includes("mutationQueueRef.current.isPaused"));
     assert.ok(sessSrc.includes("dispatchReplyAudioCues(reply.audio_cues)"));
     const sampleCues: readonly AudioCue[] = [

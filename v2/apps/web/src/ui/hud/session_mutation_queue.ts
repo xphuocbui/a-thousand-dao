@@ -430,11 +430,11 @@ export function attachElectronClientHandlers(
         deps.setStatusMessage(tx("Data reload failed", "Tải lại dữ liệu thất bại", "重新加载数据失败"));
       })
       .finally(() => {
-        if (deps.getReconnectGen() !== myGen) return;
+        if (deps.isCancelled() || deps.getReconnectGen() !== myGen) return;
         deps.setReconnecting(false);
         deps.mutationQueue.resume();
         // If `resume()` started a queued item, `onIdle` will drain once idle; otherwise drain now.
-        if (!deps.isCancelled() && !deps.mutationQueue.isRunning) {
+        if (!deps.mutationQueue.isRunning) {
           deps.drainQueuedMutations();
         }
       });

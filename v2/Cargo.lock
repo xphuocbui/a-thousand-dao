@@ -952,6 +952,7 @@ version = "0.1.0"
 dependencies = [
  "indexmap",
  "libm",
+ "rustc-hash",
  "serde",
  "thiserror",
  "ts-rs",
@@ -1019,6 +1020,7 @@ version = "0.1.0"
 dependencies = [
  "lz4_flex",
  "rmp-serde",
+ "rustc-hash",
  "serde",
  "serde_json",
  "sha2",

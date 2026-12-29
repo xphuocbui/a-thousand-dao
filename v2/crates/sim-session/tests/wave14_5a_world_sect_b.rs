@@ -228,8 +228,8 @@ fn wcmd(op: &str, target_id: Option<&str>, aux_id: Option<&str>, flag: Option<bo
         target_id: target_id.map(str::to_owned),
         aux_id: aux_id.map(str::to_owned),
         flag,
-            use_treasury_copay: false,
-}
+        use_treasury_copay: false,
+    }
 }
 
 #[test]
@@ -468,14 +468,14 @@ fn rc14_5a_22_succeed_life_abode_before_estate_governs_planted_herbs() -> Result
                 reattune_abode: None,
                 priority_item_ids: None,
                 extra_perks: None,
-            rebirth_name: None,
-            rebirth_gender: None,
-            rebirth_birth_mode: None,
-            rebirth_origin_id: None,
-            rebirth_custom_talents: None,
-            rebirth_custom_purities: None,
-            rebirth_custom_variants: None,
-},
+                rebirth_name: None,
+                rebirth_gender: None,
+                rebirth_birth_mode: None,
+                rebirth_origin_id: None,
+                rebirth_custom_talents: None,
+                rebirth_custom_purities: None,
+                rebirth_custom_variants: None,
+            },
         ));
         let heir_grade = host.db().people.get(pid(2)).and_then(|p| p.abode_grade);
         let plant_owner = host
@@ -575,6 +575,7 @@ fn rc14_5a_25_45_49_live_spar_fuel_burn_meters_and_clean_npc_ack() -> Result<(),
             id: "tam_tai".into(),
             lay: true,
             level: 1,
+            placement: vec!["iron-spark".into()],
             ..Default::default()
         });
         p.main_tech = Some(cp_ptb.clone());

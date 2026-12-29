@@ -422,14 +422,39 @@ fn talisman_material_need(gd: &GameData, tier: i64) -> (f64, i64) {
     (v, r as i64)
 }
 
-/// Executes a real `DrawTalisman` via `sim_rules::crafting::talismans::plan_draw` enforcing
-/// materials, tier/skill gates, cargo weight, ink cost/discounts, fail refund, and `phu_luc` XP (`RC5B-P1-09`).
-pub(crate) fn exec_draw_talisman_turn_verb(
-    host: &mut SimHost,
+/// Read-only plan returned by [`plan_draw_talisman_readonly`] before any mutation (`T-050`).
+struct DrawTalismanPlan {
+    pid: PersonId,
+    pid_s: String,
+    gd: std::sync::Arc<GameData>,
+    tpl_id: String,
+    tier_u: usize,
+    is_calligrapher: bool,
+    p_altar: f64,
+    p_crit: f64,
+    plan: sim_rules::crafting::CraftPlan,
+    out_tier: u32,
+    base_qty: u32,
+    headroom: i64,
+    to_consume: Vec<(ItemId, f64, f64)>,
+}
+
+/// Validates a `DrawTalisman` turn verb with zero mutation, RNG draw, or clone (`T-050`).
+pub(crate) fn preflight_draw_talisman_turn_verb(
+    host: &SimHost,
     raw_tpl: &str,
     manual_material_ids: Option<&[String]>,
     catalyst_id: Option<&str>,
 ) -> Result<(), (&'static str, String)> {
+    plan_draw_talisman_readonly(host, raw_tpl, manual_material_ids, catalyst_id).map(|_| ())
+}
+
+fn plan_draw_talisman_readonly(
+    host: &SimHost,
+    raw_tpl: &str,
+    manual_material_ids: Option<&[String]>,
+    catalyst_id: Option<&str>,
+) -> Result<DrawTalismanPlan, (&'static str, String)> {
     let (tpl_id, requested_tier) = match raw_tpl.rsplit_once(':') {
         Some((base, t_s)) if !base.is_empty() && t_s.parse::<i64>().is_ok() => {
             (base, t_s.parse::<i64>().ok())
@@ -575,6 +600,51 @@ pub(crate) fn exec_draw_talisman_turn_verb(
             format!("Not enough cargo capacity ({cur_cargo}/{max_cargo})."),
         ));
     }
+
+    Ok(DrawTalismanPlan {
+        pid,
+        pid_s,
+        gd,
+        tpl_id: tpl_id.to_owned(),
+        tier_u,
+        is_calligrapher,
+        p_altar,
+        p_crit,
+        plan,
+        out_tier,
+        base_qty,
+        headroom,
+        to_consume,
+    })
+}
+
+/// Executes a real `DrawTalisman` via `sim_rules::crafting::talismans::plan_draw` enforcing
+/// materials, tier/skill gates, cargo weight, ink cost/discounts, fail refund, and `phu_luc` XP (`RC5B-P1-09`).
+pub(crate) fn exec_draw_talisman_turn_verb(
+    host: &mut SimHost,
+    raw_tpl: &str,
+    manual_material_ids: Option<&[String]>,
+    catalyst_id: Option<&str>,
+) -> Result<(), (&'static str, String)> {
+    let DrawTalismanPlan {
+        pid,
+        pid_s,
+        gd,
+        tpl_id,
+        tier_u,
+        is_calligrapher,
+        p_altar,
+        p_crit,
+        plan,
+        out_tier,
+        base_qty,
+        headroom,
+        to_consume,
+    } = plan_draw_talisman_readonly(host, raw_tpl, manual_material_ids, catalyst_id)?;
+    let tpl_id = tpl_id.as_str();
+    let Some(tdef) = gd.crafting_talismans.talismans.get_by_key(tpl_id) else {
+        return Err(("unknown_talisman", format!("unknown talisman '{tpl_id}'")));
+    };
 
     // Consume materials + catalyst & evaluate roll via canonical `plan.breakdown.total`.
     let origin_market = inherited_origin_market(host, pid, &to_consume);

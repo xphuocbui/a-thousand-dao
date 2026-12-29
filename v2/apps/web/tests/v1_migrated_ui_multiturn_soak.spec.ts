@@ -90,7 +90,7 @@ async function auditVisibleUiText(
 
 async function bootY200World(page: Page, width: number, height: number): Promise<void> {
   await page.setViewportSize({ width, height });
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.goto("/?e2e=1", { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("stat-transport")).toHaveText("wasm-worker", { timeout: 60_000 });
   const importBtn = page.getByTestId("btn-import-y200");
   await expect(importBtn).toBeEnabled({ timeout: 30_000 });

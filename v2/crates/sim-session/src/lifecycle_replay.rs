@@ -289,14 +289,7 @@ pub(super) fn reconstruct_spectator_replay(host: &SimHost, replay_id: &str) -> R
         Ok(env) => env,
         Err(reason) => return err("combat_compile_failed", reason),
     };
-    let graphs = CompileGraphs {
-        dao_graph: host.cached_dao_graph.as_deref(),
-        mastery_idx: host.cached_mastery_index.as_deref(),
-        way_catalog: host.cached_way_catalog.as_deref(),
-        equip_config: host.ticker_rt.cached_equip_config.as_deref(),
-        cong_phap_config: host.ticker_rt.cached_cong_phap_config.as_deref(),
-        trait_effects: host.ticker_rt.cached_trait_effects.as_deref(),
-    };
+    let graphs = host.cached_compile_graphs();
     let pa =
         match compile_replay_fighter(&rec_a, desc.get("build_a"), &host.db, gd, &k, &lib, graphs) {
             Ok(p) => p,

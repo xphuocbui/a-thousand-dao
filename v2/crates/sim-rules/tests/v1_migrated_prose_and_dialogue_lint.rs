@@ -528,7 +528,7 @@ fn m07_03_coda_polarity_c11b_c11c_category_gating_and_dynamic_places() {
         assert_eq!(text::localize_dynamic_place_name(vi_in, true), en_exp);
         assert_eq!(text::localize_dynamic_place_name(vi_in, false), vi_in);
     }
-    let rp_sp = "actor=Mạc Vũ Hiên|target=Công Tôn Nga|place=Phế động phủ của Trịnh Hồng Tiên|outcome=victory";
+    let rp_sp = "actor=Mạc Vũ Hiên|target=Công Tôn Nga|place=Phế động phủ của Trịnh Hồng Tiên|outcome=victory|hook_kind=rival";
     let (re, rv) = rp("c4_ruin_place_1", "coloc_duel", &sl(rp_sp), ovs);
     assert!(re.contains("Ruined Abode of Trịnh Hồng Tiên") && !re.contains("Phế động phủ"));
     assert!(rv.contains("Phế động phủ của Trịnh Hồng Tiên"));

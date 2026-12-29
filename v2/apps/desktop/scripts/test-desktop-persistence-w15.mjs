@@ -17,7 +17,7 @@ const dist = (f) => path.join(desktopRoot, "dist", "main", f);
 const protocol = require(main("sim-protocol.js"));
 const slots = require(dist("save-slots.js"));
 const settings = require(dist("settings-store.js"));
-const { isPackagedSmokeAllowed } = require(dist("security.js"));
+const { isPackagedSmokeAllowed, resolveMainWindowAppUrl } = require(dist("security.js"));
 
 const json = (v) => Buffer.from(JSON.stringify(v));
 const VALID_TTD2 = (label) => makeTtd2({ schema_version: 1, year: 1200, season: 1, seed: "11", label });
@@ -289,8 +289,15 @@ export async function runWave15Tests(test) {
     assert.equal(gate(true, "1", "true"), false);
     assert.equal(gate(true, undefined, true), false);
     assert.equal(gate(false, undefined, undefined), true);
+    const url = (isPackaged, envAllow, ttdSmokeBuild) => resolveMainWindowAppUrl({ isPackaged, envAllow, ttdSmokeBuild });
+    assert.equal(url(true, "1", true), "app://local/?e2e=1");
+    assert.equal(url(true, "1", undefined), "app://local/", "retail ignores ambient env and opens the Title Screen");
+    assert.equal(url(true, undefined, true), "app://local/");
+    assert.equal(url(false, undefined, undefined), "app://local/");
+    assert.equal(url(false, "1", undefined), "app://local/?e2e=1");
     const src = (f) => fs.readFileSync(main(f), "utf8");
     const index = src("index.ts");
+    assert.ok(/devUrl\.href : resolveMainWindowAppUrl\(SMOKE_GATE\)/.test(index), "RC-W3CL05-01: main window uses the guarded URL");
     const drainAt = index.indexOf("await Promise.allSettled([drainAllSaveSlotOps()");
     assert.ok(drainAt > 0 && drainAt < index.indexOf("steam.verifyCloudSaves(savesDir)"), "RC15-6-03: drain before verifyCloudSaves");
     assert.ok(/if \(cleanSimExit\) \{\s*cleanupCrashRecoveryFiles\(\);/.test(index), "RC15-6-12: recovery kept after forced kill");

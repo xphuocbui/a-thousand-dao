@@ -398,7 +398,7 @@ export function FightScreen(props: WindowRouteProps) {
         showDevControls={isFightDevMode()} diagramOn={diagramOn}
         onToggleDiagram={handleToggleDiagram}
         onOpenPrepOverlay={() => { playingRef.current = false; setPlaying(false); setPrepOpen(true); }}
-        onToggleTab={() => setTab((cur) => (cur === "fight" ? "formation" : "fight"))}
+        onToggleTab={() => setTab((cur) => (cur === "formation" && (playback?.duration_ms ?? 0) > 0 ? "fight" : "formation"))}
         onBackToFightTab={() => setTab("fight")}
         onRunNewDuel={() => void handleRunNewDuel()}
       />

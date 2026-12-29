@@ -4,6 +4,7 @@
  * - `210px` unobstructed hero painting, 2x2 KPI strip with hover tooltips
  * - State badges (`struck`, `war_touched`, `under_connected`) above Modifiers breakdown cards
  * - Commission Great Project wiring (`commission_own_great_project`)
+ * - Travel opens the Season Focus modal for that place; this window never holds a staged journey itself
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -22,7 +23,10 @@ import {
   useProvinceWorksWing,
   useWindowDynamicTitle,
 } from "../../shell/WindowHostFooterContext.js";
+import { useSimSession } from "../../hud/use_world_session.js";
 import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
+import { effectiveTravelSeasons, estimateTravelSeasonsRaw } from "../../overlays/focus_comparison_helpers.js";
+import { useModalEscLayer } from "../../overlays/modal_focus.js";
 import {
   ERROR_NOTICE_STYLE,
   NOTICE_STYLE,
@@ -55,6 +59,7 @@ import {
   normalizeProvinceBuildingWorkId,
   playGreatProjectActionSfx,
 } from "./ProvinceWorksTab.js";
+import { PROVINCE_TABS, provinceFundBlockReason, type ProvinceTabId } from "./province_route_helpers.js";
 import { QueryErrorNotice } from "../../components/QueryErrorNotice.js";
 
 export const route: WindowRouteMeta = {
@@ -64,22 +69,7 @@ export const route: WindowRouteMeta = {
   titleKey: "ui.provinces.title",
 };
 
-type ProvinceTabId = "overview" | "places" | "economy" | "works" | "modifiers";
 type ExtendedCharacterView = CharacterView & { readonly sect_rank_id?: string | null };
-
-const TABS: ReadonlyArray<{
-  readonly id: ProvinceTabId;
-  readonly en: string;
-  readonly vi: string;
-  readonly zh: string;
-  readonly iconUrl: string;
-}> = [
-  { id: "overview", en: "Overview", vi: "Tổng quan", zh: "总览", iconUrl: "/assets/icons/ui/win_provinces.png" },
-  { id: "places", en: "Places", vi: "Địa danh", zh: "地点", iconUrl: "/assets/icons/ui/win_places.png" },
-  { id: "economy", en: "Economy", vi: "Kinh tế", zh: "经济", iconUrl: "/assets/icons/ui/win_economy.png" },
-  { id: "works", en: "Works", vi: "Công trình", zh: "工程", iconUrl: "/assets/icons/ui/bubble_work.png" },
-  { id: "modifiers", en: "Modifiers", vi: "Hiệu ứng", zh: "修正", iconUrl: "/assets/icons/ui/badge_star_dao.png" },
-];
 
 /** Resolves the province ID to load, falling back to `"v1"` once player/place queries settle. */
 export function resolveProvinceTargetId(params: {
@@ -100,6 +90,7 @@ function ProvincesPanel({ subject, section, locked }: WindowRouteProps) {
   const lang = useWindowLocale();
   const explicitSubject = useResolvedSubject("provinces", subject);
   const worksWing = useProvinceWorksWing();
+  const { openOverlay } = useSimSession();
   const staticAtlas = useStaticProvinceAtlas(lang);
   const [manualProvinceId, setManualProvinceId] = useState("");
   const jumpInputRef = useRef<HTMLInputElement | null>(null);
@@ -108,12 +99,11 @@ function ProvincesPanel({ subject, section, locked }: WindowRouteProps) {
   const [activeTab, setActiveTab] = useState<ProvinceTabId>("overview");
   const [jumpMessage, setJumpMessage] = useState<string | null>(null);
   const [cmdStatus, setCmdStatus] = useState<WindowCommandResult | null>(null);
-  const [armedVerb, setArmedVerb] = useState<{ kind: "travel" | "explore"; targetId: string; label: string } | null>(null);
+  const [armedExplore, setArmedExplore] = useState<{ readonly targetId: string; readonly label: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     setManualProvinceId("");
-    setArmedVerb(null);
   }, [explicitSubject]);
 
   const setWingOpen = worksWing.setOpen;
@@ -186,9 +176,15 @@ function ProvincesPanel({ subject, section, locked }: WindowRouteProps) {
   });
   const resolvedProvinceId = preferredProvinceId || "v1";
 
+  // Prompts and results describe the province and position they were raised in.
   useEffect(() => {
-    setArmedVerb(null);
+    setArmedExplore(null);
+    setCmdStatus(null);
+    setJumpMessage(null);
   }, [resolvedProvinceId]);
+  useEffect(() => {
+    setArmedExplore(null);
+  }, [playerLoc]);
 
   const query = useWindowQuery<ProvinceDetailView & { readonly kind: "province_detail" }>(
     `province_detail:${resolvedProvinceId}`,
@@ -219,19 +215,11 @@ function ProvincesPanel({ subject, section, locked }: WindowRouteProps) {
   const playerSectId = playerQuery.data?.sect_id ?? "";
   const playerExt = playerQuery.data as (ExtendedCharacterView & { readonly sect_standing?: number; readonly sect_expelled?: boolean }) | null;
   const playerStandingOk = typeof playerExt?.sect_standing !== "number" || playerExt.sect_standing >= 0;
-  const playerNotExpelled = playerExt?.sect_expelled !== true;
   const ownsProvince = data !== null && playerSectId.length > 0 && data.owner_sect_id === playerSectId;
-  const canFundBuilding = playerSectId.length > 0 && ownsProvince && playerStandingOk && playerNotExpelled;
-  const fundBlockReason =
-    playerSectId.length === 0
-      ? uiText(lang, "Join a sect to fund province buildings.", "Cần gia nhập tông môn để góp vốn kiến trúc châu.", "须加入宗门方可资助州府建筑。")
-      : !ownsProvince
-        ? uiText(lang, "Your sect does not control this province.", "Tông môn của bạn không quản lý châu này.", "本宗未管辖此州。")
-        : !playerNotExpelled
-          ? uiText(lang, "Expelled members cannot fund sect buildings.", "Đệ tử bị trục xuất không thể góp vốn kiến trúc tông môn.", "被逐成员无法资助宗门建筑。")
-          : !playerStandingOk
-            ? uiText(lang, "Requires non-negative sect standing (>= 0) to fund buildings.", "Cần uy tín tông môn không âm (>= 0) để góp vốn.", "须宗门声望不低于 0 方可资助建筑。")
-            : null;
+  const fundBlockReason = provinceFundBlockReason(
+    { inSect: playerSectId.length > 0, ownsProvince, expelled: playerExt?.sect_expelled === true, standingOk: playerStandingOk },
+    lang,
+  );
 
   const handleJump = (tile: readonly [number, number], label: string): void => {
     const ok = jumpToProvinceTile(tile, 8);
@@ -241,6 +229,28 @@ function ProvincesPanel({ subject, section, locked }: WindowRouteProps) {
         ? uiText(lang, `Camera jumped to ${label} (${tile[0]}, ${tile[1]})`, `Đã di chuyển tới ${label} (${tile[0]}, ${tile[1]})`, `镜头已移至 ${label} (${tile[0]}, ${tile[1]})`)
         : uiText(lang, "Map controls unavailable", "Chưa kết nối bản đồ", "地图控制暂不可用"),
     );
+  };
+
+  const travelEtaSeasons = (tile: readonly [number, number]): number | null => {
+    const raw = estimateTravelSeasonsRaw({
+      from: playerPlaceQuery.data?.tile,
+      to: tile,
+      realmIndex: playerQuery.data?.realm_index ?? 0,
+      posture: "fastest",
+    });
+    return raw === null ? null : effectiveTravelSeasons(raw, false);
+  };
+
+  const planTravel = (place: ProvincePlaceDto): void => {
+    playUiCue("button_click");
+    setArmedExplore(null);
+    const travelSeasons = travelEtaSeasons(place.tile);
+    openOverlay("focus_comparison", place.id, {
+      preselectId: "travel",
+      targetPlaceId: place.id,
+      targetPlaceName: place.name,
+      ...(travelSeasons !== null ? { travelSeasons } : {}),
+    });
   };
 
   const runCmd = async (
@@ -258,6 +268,7 @@ function ProvincesPanel({ subject, section, locked }: WindowRouteProps) {
   };
 
   const disabledAll = busy || locked;
+  useModalEscLayer(() => { if (!disabledAll) setArmedExplore(null); }, armedExplore !== null);
   const worksProps = data !== null
     ? {
         province: data,
@@ -271,7 +282,7 @@ function ProvincesPanel({ subject, section, locked }: WindowRouteProps) {
         ownsProvince,
         lang,
         busy: disabledAll,
-        canFund: canFundBuilding,
+        canFund: fundBlockReason === null,
         fundDisabledReason: fundBlockReason,
         onFundBuilding: (buildingId: string) =>
           void runCmd(() =>
@@ -423,7 +434,7 @@ function ProvincesPanel({ subject, section, locked }: WindowRouteProps) {
           aria-label={uiText(lang, "Province tabs", "Mục châu quận", "州府分页")}
           style={{ gap: 3, flexWrap: "nowrap" }}
         >
-          {TABS.map((t) => {
+          {PROVINCE_TABS.map((t) => {
             const active = activeTab === t.id;
             return (
               <button
@@ -447,15 +458,13 @@ function ProvincesPanel({ subject, section, locked }: WindowRouteProps) {
           })}
         </div>
 
-        {armedVerb !== null && (
+        {armedExplore !== null && (
           <div style={{ ...NOTICE_STYLE, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, flexWrap: "wrap" }} role="alertdialog" data-testid="province-season-confirm">
             <span>
-              {armedVerb.kind === "travel"
-                ? uiText(lang, `Spend 1 season to travel to ${armedVerb.label}?`, `Tốn 1 mùa để tới ${armedVerb.label}?`, `消耗 1 季前往 ${armedVerb.label}？`)
-                : uiText(lang, `Spend 1 season to explore ${armedVerb.label}?`, `Tốn 1 mùa để thám hiểm ${armedVerb.label}?`, `消耗 1 季探索 ${armedVerb.label}？`)}
+              {uiText(lang, `Spend 1 season to explore ${armedExplore.label}?`, `Tốn 1 mùa để thám hiểm ${armedExplore.label}?`, `消耗 1 季探索 ${armedExplore.label}？`)}
             </span>
             <span style={{ display: "flex", gap: 4 }}>
-              <button type="button" className="ttd-wood-btn" onClick={() => setArmedVerb(null)}>
+              <button type="button" className="ttd-wood-btn" data-testid="btn-province-cancel-verb" onClick={() => setArmedExplore(null)}>
                 {uiText(lang, "Cancel", "Hủy", "取消")}
               </button>
               <button
@@ -464,9 +473,9 @@ function ProvincesPanel({ subject, section, locked }: WindowRouteProps) {
                 disabled={disabledAll}
                 data-testid="btn-province-confirm-verb"
                 onClick={() => {
-                  const v = armedVerb;
-                  setArmedVerb(null);
-                  void runCmd(() => dispatchWindowCommand({ kind: "run_turn_verb", verb: { kind: v.kind }, count: 1, target_id: v.targetId }));
+                  const { targetId } = armedExplore;
+                  setArmedExplore(null);
+                  void runCmd(() => dispatchWindowCommand({ kind: "run_turn_verb", verb: { kind: "explore" }, count: 1, target_id: targetId }));
                 }}
               >
                 {uiText(lang, "Confirm (1 season)", "Xác nhận (1 mùa)", "确认 (1季)")}
@@ -500,8 +509,8 @@ function ProvincesPanel({ subject, section, locked }: WindowRouteProps) {
             playerInProvince={playerInProvince}
             busy={disabledAll}
             lang={lang}
-            onTravelSeat={() => { if (seatPlace !== null && !atSeatPlace) setArmedVerb({ kind: "travel", targetId: seatPlace.id, label: seatPlace.name }); }}
-            onExploreProvince={() => { if (playerInProvince) setArmedVerb({ kind: "explore", targetId: playerLoc ?? seatPlace?.id ?? data.province_id, label: data.name }); }}
+            onTravelSeat={() => { if (seatPlace !== null && !atSeatPlace) planTravel(seatPlace); }}
+            onExploreProvince={() => { if (playerInProvince) setArmedExplore({ targetId: playerLoc, label: data.name }); }}
           />
         )}
 
@@ -513,8 +522,9 @@ function ProvincesPanel({ subject, section, locked }: WindowRouteProps) {
             lang={lang}
             busy={disabledAll}
             onJumpTile={handleJump}
-            onTravelPlace={(pl: ProvincePlaceDto) => setArmedVerb({ kind: "travel", targetId: pl.id, label: pl.name })}
-            onExploreProvince={(pl: ProvincePlaceDto | null) => setArmedVerb({ kind: "explore", targetId: playerLoc ?? pl?.id ?? data.province_id, label: data.name })}
+            travelEtaSeasons={travelEtaSeasons}
+            onTravelPlace={planTravel}
+            onExploreProvince={() => { if (playerInProvince) setArmedExplore({ targetId: playerLoc, label: data.name }); }}
           />
         )}
 

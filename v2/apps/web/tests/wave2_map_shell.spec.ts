@@ -37,7 +37,7 @@ test("Wave 2 Map Shell: 705-province WebGL map, TooltipChain, Outliner/Lens ADR-
     pageErrors.push(err.message);
   });
 
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.goto("/?e2e=1", { waitUntil: "domcontentloaded" });
 
   // Wait for persistent WebGL MapScene + live WASM Worker handshake.
   await page.waitForFunction(() => {

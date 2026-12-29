@@ -16,7 +16,8 @@ mod workshop;
 
 pub use craft_abode_auction::*;
 pub use craft_abode_beasts::{
-    build_beasts_detail, build_beasts_detail_with_data, build_beasts_detail_with_locale,
+    build_beasts_detail, build_beasts_detail_indexed, build_beasts_detail_with_data,
+    build_beasts_detail_with_locale,
 };
 pub use extra::{
     build_barter_detail, build_barter_detail_for, build_economy_detail, build_place_detail,

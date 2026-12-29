@@ -9,6 +9,8 @@ pub(crate) mod lifecycle_achievements;
 mod lifecycle_codex;
 #[path = "lifecycle_extra.rs"]
 mod lifecycle_extra;
+#[path = "lifecycle_karma.rs"]
+mod lifecycle_karma;
 #[path = "lifecycle_modals.rs"]
 mod lifecycle_modals;
 #[path = "lifecycle_title.rs"]
@@ -16,6 +18,7 @@ mod lifecycle_title;
 
 pub use lifecycle_achievements::evaluate_and_record_achievements;
 pub use lifecycle_codex::{build_codex_state, build_codex_state_with_locale};
+pub(crate) use lifecycle_karma::compute_fresh_karma_award;
 pub use lifecycle_modals::{
     build_pending_modal, build_pending_modal_for, build_pending_modal_with_data,
     build_pending_modal_with_locale,
@@ -30,7 +33,6 @@ use sim_api::{
 use sim_combat::tribulation_rules::{
     bosses_for_step, is_tribulation_enabled, reward_choices_from_bosses, step_by_id, step_for_realm,
 };
-use sim_core::PersonId;
 use sim_data::{DataVal, GameData};
 use sim_state::{Holder, SessionState, WorldDb};
 
@@ -133,17 +135,7 @@ pub fn build_succession_detail_with_data(
     let post_death = session.life_over || person.is_some_and(|p| !p.alive);
     let gross_balance = db.ledger.balance(&Holder::Player).max(0.0);
     let self_id_str = pid.map(|id| id.to_string()).unwrap_or_default();
-    let known_killer = person
-        .and_then(|p| p.extras.get("last_death_killer"))
-        .and_then(Value::as_str)
-        .and_then(|s| s.parse::<PersonId>().ok())
-        .or_else(|| {
-            session
-                .last_death
-                .get("killer")
-                .and_then(Value::as_str)
-                .and_then(|s| s.parse::<PersonId>().ok())
-        });
+    let known_killer = crate::ticker::helpers_state::resolve_known_killer(session, person);
     let peak_realm_index = person.map_or(0, |p| {
         gd.map_or(p.realm_index, |d| {
             sim_rules::cultivation::ladder::realm_of_level(d, p.level_peak.max(p.level))
@@ -197,12 +189,8 @@ pub fn build_succession_detail_with_data(
     let ascended = death_cause
         .as_deref()
         .is_some_and(|c| c.to_ascii_lowercase().contains("ascend") || c.contains("phi_thang"))
-        || session
-            .last_death
-            .get("ascended")
-            .and_then(Value::as_bool)
-            == Some(true);
-    let fresh_karma_breakdown = lifecycle_extra::compute_fresh_karma_breakdown(
+        || session.last_death.get("ascended").and_then(Value::as_bool) == Some(true);
+    let fresh_karma_breakdown = lifecycle_karma::compute_fresh_karma_breakdown(
         person,
         peak_realm_index,
         ascended,
@@ -225,7 +213,7 @@ pub fn build_succession_detail_with_data(
 
     SuccessionDetailView {
         post_death,
-        sandbox_active: session.playthrough_mode == "sandbox",
+        sandbox_active: crate::ticker::helpers_state::is_sandbox_authorized(session, db),
         person_id: pid.map(|id| id.to_string()),
         person_name,
         age,
@@ -240,8 +228,7 @@ pub fn build_succession_detail_with_data(
             .clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32,
         can_retire_peacefully,
         playthrough_mode: session.playthrough_mode.clone(),
-        fresh_karma_breakdown: (!fresh_karma_breakdown.is_empty())
-            .then_some(fresh_karma_breakdown),
+        fresh_karma_breakdown: (!fresh_karma_breakdown.is_empty()).then_some(fresh_karma_breakdown),
         abode_place_name,
         abode_grade,
         abode_reattune_fee_lt,
@@ -330,9 +317,32 @@ pub fn build_tribulation_detail_localized(
     gd: Option<&GameData>,
     locale: &str,
 ) -> TribulationDetailView {
+    build_tribulation_detail_with_graphs(
+        session,
+        db,
+        gd,
+        locale,
+        super::fight::fight_compile::CompileGraphs::default(),
+    )
+}
+
+/// Builds live localized [`TribulationDetailView`] reusing cached `CompileGraphs` and evaluating
+/// `StatSheet` at most once (`T-125`, `RC-W3R3-04`).
+#[must_use]
+pub fn build_tribulation_detail_with_graphs(
+    session: &SessionState,
+    db: &WorldDb,
+    gd: Option<&GameData>,
+    locale: &str,
+    graphs: super::fight::fight_compile::CompileGraphs<'_>,
+) -> TribulationDetailView {
     let lang = Lang::of(locale);
     let pid = resolve_person_id(None, session, db);
     let person = pid.and_then(|id| db.people.get(id));
+    let empty_gd = GameData::empty();
+    let sheet_opt = person.map(|p| {
+        super::fight::fight_compile::build_full_sheet(p, db, gd.unwrap_or(&empty_gd), graphs)
+    });
     let max_realm = gd.map_or(4, |d| d.realms.len().saturating_sub(1) as i64);
     let cur_realm = person.map_or(0, |p| p.realm_index);
     let target_realm = if cur_realm >= max_realm {
@@ -453,40 +463,37 @@ pub fn build_tribulation_detail_localized(
                 .and_then(|bid| lifecycle_modals::localized_boss_name(data, bid, locale))
                 .unwrap_or_else(|| lifecycle_modals::localized_step_name(data, step, locale));
             let est = if is_tribulation_enabled(data) && session.tribulation_enabled {
-                person.map_or(0.5, |p| {
-                    let sheet = super::fight::fight_compile::build_full_sheet(
-                        p,
-                        db,
-                        data,
-                        super::fight::fight_compile::CompileGraphs::default(),
-                    );
-                    let tal_used = p.talisman_used.unwrap_or(false)
-                        || p.extras
-                            .get(&format!("breakthrough_talisman_used:{}", p.realm_index))
-                            .and_then(Value::as_bool)
-                            == Some(true);
-                    let best_pill_rank = best_breakthrough_pill_rank(p, db, data);
-                    let use_pha_canh = best_pill_rank >= 0 && pha_canh_count > 0 && !tal_used;
-                    let bt_odds = sim_rules::cultivation::rules::breakthrough_chance(
-                        p,
-                        data,
-                        &sheet,
-                        best_pill_rank,
-                        use_pha_canh,
-                        0.0,
-                    )
-                    .total;
-                    let vit_factor = p.vitality.clamp(0.1, 1.0);
-                    let wave_factor =
-                        1.0 / (1.0 + 0.06 * (step.wave_count.saturating_sub(1) as f64));
-                    let est_raw = if cur_realm >= max_realm {
-                        (0.35 + 0.55 * vit_factor * wave_factor)
-                            * (1.0 - (p.tam_ma.clamp(0.0, 100.0) / 250.0))
-                    } else {
-                        (bt_odds * (0.65 + 0.35 * vit_factor) * wave_factor).max(bt_odds * 0.5)
-                    };
-                    est_raw.clamp(0.01, 0.99)
-                })
+                match (person, sheet_opt.as_ref()) {
+                    (Some(p), Some(sheet)) => {
+                        let tal_used = p.talisman_used.unwrap_or(false)
+                            || p.extras
+                                .get(&format!("breakthrough_talisman_used:{}", p.realm_index))
+                                .and_then(Value::as_bool)
+                                == Some(true);
+                        let best_pill_rank = best_breakthrough_pill_rank(p, db, data);
+                        let use_pha_canh = best_pill_rank >= 0 && pha_canh_count > 0 && !tal_used;
+                        let bt_odds = sim_rules::cultivation::rules::breakthrough_chance(
+                            p,
+                            data,
+                            sheet,
+                            best_pill_rank,
+                            use_pha_canh,
+                            0.0,
+                        )
+                        .total;
+                        let vit_factor = p.vitality.clamp(0.1, 1.0);
+                        let wave_factor =
+                            1.0 / (1.0 + 0.06 * (step.wave_count.saturating_sub(1) as f64));
+                        let est_raw = if cur_realm >= max_realm {
+                            (0.35 + 0.55 * vit_factor * wave_factor)
+                                * (1.0 - (p.tam_ma.clamp(0.0, 100.0) / 250.0))
+                        } else {
+                            (bt_odds * (0.65 + 0.35 * vit_factor) * wave_factor).max(bt_odds * 0.5)
+                        };
+                        est_raw.clamp(0.01, 0.99)
+                    }
+                    _ => 0.5,
+                }
             } else {
                 1.0
             };
@@ -516,19 +523,13 @@ pub fn build_tribulation_detail_localized(
                 } else {
                     None
                 };
-            let est = match (gd, person) {
-                (Some(data), Some(p)) if cur_realm < max_realm => {
-                    let sheet = super::fight::fight_compile::build_full_sheet(
-                        p,
-                        db,
-                        data,
-                        super::fight::fight_compile::CompileGraphs::default(),
-                    );
+            let est = match (gd, person, sheet_opt.as_ref()) {
+                (Some(data), Some(p), Some(sheet)) if cur_realm < max_realm => {
                     let best_pill_rank = best_breakthrough_pill_rank(p, db, data);
                     sim_rules::cultivation::rules::breakthrough_chance(
                         p,
                         data,
-                        &sheet,
+                        sheet,
                         best_pill_rank,
                         best_pill_rank >= 0
                             && pha_canh_count > 0
@@ -607,8 +608,14 @@ pub fn build_tribulation_detail_localized(
         _ => false,
     };
 
-    let trib_ex =
-        lifecycle_extra::resolve_tribulation_extras(person, step_opt.as_ref(), db, gd, lang);
+    let trib_ex = lifecycle_extra::resolve_tribulation_extras(
+        person,
+        step_opt.as_ref(),
+        db,
+        gd,
+        lang,
+        sheet_opt.as_ref(),
+    );
 
     TribulationDetailView {
         person_id: pid.map(|id| id.to_string()),

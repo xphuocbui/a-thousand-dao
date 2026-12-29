@@ -377,7 +377,7 @@ test("Wave 4 Lane 4C: 6 windows + 4 overlays on single shared PortGameClient, li
   page.on("pageerror", (err) => pageErrors.push(err.message));
 
   fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.goto("/?e2e=1", { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("stat-transport")).toHaveText("wasm-worker", { timeout: 25_000 });
   await page.getByTestId("btn-import-y200").click();
   await expect(page.getByTestId("stat-living")).toHaveText("5,112", { timeout: 45_000 });

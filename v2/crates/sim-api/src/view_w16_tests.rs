@@ -698,6 +698,8 @@ fn ic_w16_m1_01_to_04_wire_contracts_and_non_finite_float_sanitization() {
     ]);
     let mut fb: FormationBoardView = from_mini(legacy_fb);
     assert!(fb.armed_belt_pills.is_empty() && fb.si_chosen_tag.is_none());
+    assert_eq!(fb.active_diagram_level, None);
+    fb.active_diagram_level = Some(3);
     fb.armed_belt_pills = vec!["i9".to_owned()];
     fb.si_chosen_tag = Some("sword".to_owned());
     fb.si_available_tags = vec!["sword".to_owned(), "fire".to_owned()];

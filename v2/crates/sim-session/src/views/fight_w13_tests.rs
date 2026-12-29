@@ -7,7 +7,8 @@ use serde_json::{Value, json};
 use sim_combat::compiler::compile_build_json;
 use sim_core::{IdKey, ItemId, PersonId, PlaceId};
 use sim_data::records_entities::{
-    ItemAbilityEntry, PersonDiagramRecord, PersonTechDefRecord, PersonTechRecord, ThienPhuRecord,
+    ItemAbilityEntry, PersonDiagramRecord, PersonTechDefRecord, PersonTechRecord, SkillEntryRecord,
+    ThienPhuRecord,
 };
 use sim_data::{DataVal, FsAssetSource, GameData, ItemRecord, PersonRecord, PlaceRecord};
 use sim_state::{Holder, SessionState, WorldDb};
@@ -170,6 +171,49 @@ fn formation_board_and_combat_compiler_read_diag_fight_prep() -> Result<(), Stri
             .and_then(|w| w.get("shield_prep_pts"))
             .is_none()
     );
+    Ok(())
+}
+
+/// `RC-W3CL04-01`: the board sends the effective diagram level, so Realm 0 states whose slots, feeds and
+/// 1-stone fuel look alike (`tho_bich` L1-3, `tam_tai` L1-2) are not left to inference.
+#[test]
+fn formation_board_emits_authoritative_active_diagram_level_at_realm_0() -> Result<(), String> {
+    let gd = shared_gd()?;
+    for (diagram, stored, skill, want) in [
+        ("tho_bich", 3, 4, 3),
+        ("tam_tai", 2, 4, 2),
+        ("tho_bich", 3, 0, 1),
+        ("tho_bich", 9, 4, 3),
+    ] {
+        let mut db = WorldDb::default();
+        let (pid, mut player) = make_person(1, true, 0)?;
+        player.skills.get_or_insert_default().insert(
+            "tran_phap".to_owned(),
+            SkillEntryRecord {
+                level: skill,
+                xp: 0.0,
+            },
+        );
+        player.known_diagrams = vec![json!({ "id": diagram, "level": stored })];
+        player.diagram = Some(PersonDiagramRecord {
+            id: diagram.to_owned(),
+            diagram_id: Some(diagram.to_owned()),
+            level: stored,
+            lay: true,
+            ..PersonDiagramRecord::default()
+        });
+        let session = SessionState {
+            player_id: player.id.clone(),
+            ..SessionState::default()
+        };
+        db.upsert_person(pid, player);
+        let board = build_formation_board(None, "default", &session, &db, Some(gd))
+            .ok_or_else(|| "expected FormationBoardView".to_owned())?;
+        let case = format!("{diagram} stored L{stored}, skill {skill}");
+        assert_eq!(board.active_diagram_id.as_deref(), Some(diagram), "{case}");
+        assert!((board.stone_fuel_cost - 1.0).abs() < 1e-9, "{case}");
+        assert_eq!(board.active_diagram_level, Some(want), "{case}");
+    }
     Ok(())
 }
 

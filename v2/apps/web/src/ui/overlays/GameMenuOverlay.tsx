@@ -10,8 +10,9 @@
 import { warnBackgroundFailure } from "../components/mutation_feedback.js";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { useTransientFlag } from "../components/use_transient_flag.js";
-import type { CharacterView, ObserverDashboardView, SaveSlotsView, TitleStateView, WorldSummaryView } from "@ttd/bridge-types";
+import type { CharacterView, ObserverDashboardView, SaveSlotsView, SuccessionDetailView, TitleStateView, WorldSummaryView } from "@ttd/bridge-types";
 import { playUiCue } from "../../audio/index.js";
+import { isDevOrE2eBoot } from "../hud/TopHudBar.js";
 import { useSimSession } from "../hud/use_world_session.js";
 import { UncontrolledTextInput } from "../input/UncontrolledTextInput.js";
 import type { OverlayMeta, OverlayProps } from "../shell/overlay_registry.js";
@@ -84,6 +85,15 @@ function GameMenuOverlay({ payload, onClose }: OverlayProps) {
     { kind: "character_detail", person_id: activePlayerId ?? "" },
     activePlayerId !== null && activePlayerId.length > 0,
   );
+
+  const successionQuery = useWindowQuery<SuccessionDetailView & { readonly kind: "succession_detail" }>(
+    "succession_detail", { kind: "succession_detail" }, activePlayerId !== null && activePlayerId.length > 0,
+  );
+  // If the gate cannot be read, leave the button open: the host still refuses an early retirement.
+  const canRetire = successionQuery.data?.can_retire_peacefully ?? successionQuery.error !== null;
+  const retireGatePending = successionQuery.loading && successionQuery.data === null;
+  // Subpages opened from the Title Screen go back to it, not to a pause menu for a world that is not there.
+  const openedFromTitle = activeOverlays.some((o) => o.id === "title_new_game");
 
   const refreshLocalList = async (): Promise<void> => {
     const persisted = await listPersistedSlots();
@@ -193,11 +203,7 @@ function GameMenuOverlay({ payload, onClose }: OverlayProps) {
       const base64 = diskBase64 ?? (isDesktopIpcAvailable() ? null : (MEMORY_SLOT_STORE.get(slotId)?.base64 ?? null));
       if (base64 === null) {
         playUiCue("refusal");
-        setStatus({
-          ok: false,
-          message: uiText(lang, "No saved bytes found for this slot.", "Không tìm thấy dữ liệu lưu cho ô này.", "未找到该槽位的存档数据。"),
-          errorCode: "host_storage_required",
-        });
+        setStatus({ ok: false, errorCode: "host_storage_required", message: uiText(lang, "No saved bytes found for this slot.", "Không tìm thấy dữ liệu lưu cho ô này.", "未找到该槽位的存档数据。") });
         return;
       }
       const reply = await postCommand({ kind: "load_ttd2", base64_bytes: base64 });
@@ -311,10 +317,7 @@ function GameMenuOverlay({ payload, onClose }: OverlayProps) {
   };
 
   const hasWorld = (worldQuery.data?.living_count ?? 0) > 0;
-  const hasEmbodiedPlayer =
-    worldQuery.data?.player_id !== null &&
-    worldQuery.data?.player_id !== undefined &&
-    worldQuery.data.player_id.length > 0;
+  const hasEmbodiedPlayer = activePlayerId !== null && activePlayerId.length > 0;
   const worldKnownEmpty = !worldQuery.loading && worldQuery.data !== null && worldQuery.data.living_count <= 0;
   const playthroughEnded = worldQuery.data?.playthrough_status === "ended";
   const canMutateWorld = hasWorld && !playthroughEnded && !busy;
@@ -373,19 +376,20 @@ function GameMenuOverlay({ payload, onClose }: OverlayProps) {
 
   const handleOpenSettings = (): void => {
     playUiCue("button_click");
-    onClose();
+    // Settings paints above this menu, so its Back / Esc returns here.
     if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("ttd:open-settings"));
   };
 
   const handleResumeOrClose = (): void => {
     onClose();
-    if (worldKnownEmpty && !activeOverlays.some((o) => o.id === "title_new_game")) {
+    if (worldKnownEmpty && !isDevOrE2eBoot() && !activeOverlays.some((o) => o.id === "title_new_game")) {
       openOverlay("title_new_game");
     }
   };
 
-  const activeSeed = query.data?.active_seed ?? "7";
+  const activeSeed = hasWorld ? (query.data?.active_seed ?? null) : null;
   const handleCopySeed = (): void => {
+    if (activeSeed === null) return;
     if (typeof navigator !== "undefined" && navigator.clipboard !== undefined) {
       void navigator.clipboard.writeText(activeSeed).catch(() => undefined);
     }
@@ -411,18 +415,20 @@ function GameMenuOverlay({ payload, onClose }: OverlayProps) {
     : uiText(lang, "Game menu", "Thực đơn trò chơi", "游戏菜单");
 
   const sceneSlot = page === "menu" ? (
-    <img src="/assets/art/places/5.webp" alt={uiText(lang, "Mountain sanctuary wall", "Sơn môn cổ đạo", "仙山古道")} style={{ width: "100%", height: 150, objectFit: "cover", objectPosition: "50% 35%", display: "block" }} />
+    <img src="/assets/art/places/5.webp" alt="" style={{ width: "100%", height: 150, objectFit: "cover", objectPosition: "50% 35%", display: "block" }} />
   ) : undefined;
 
   const footerNode = (
     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, width: "100%" }}>
       {page !== "menu" ? (
-        <button type="button" className="ttd-v1-footer-btn" disabled={busy} data-testid="btn-game-menu-back" onClick={() => { playUiCue("tab_switch"); setConfirmSlotAction(null); setPage("menu"); }}>
+        <button type="button" className="ttd-v1-footer-btn" disabled={busy} data-testid="btn-game-menu-back" onClick={() => { playUiCue("tab_switch"); setConfirmSlotAction(null); if (openedFromTitle) onClose(); else setPage("menu"); }}>
           {uiText(lang, "Back", "Quay lại", "返回")}
         </button>
       ) : null}
       <div style={{ flex: 1, minWidth: 0, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", lineHeight: 1.35 }}>
-        {uiText(lang, `World seed ${activeSeed} · ${seasonText}, year ${year} · v2.0.0`, `Hạt giống ${activeSeed} · ${seasonText}, năm ${year} · v2.0.0`, `世界种子 ${activeSeed} · ${seasonText}，第 ${year} 年 · v2.0.0`)}
+        {activeSeed === null
+          ? uiText(lang, "No world loaded · v2.0.0", "Chưa có thế giới nào · v2.0.0", "尚未载入世界 · v2.0.0")
+          : uiText(lang, `World seed ${activeSeed} · ${seasonText}, year ${year} · v2.0.0`, `Hạt giống ${activeSeed} · ${seasonText}, năm ${year} · v2.0.0`, `世界种子 ${activeSeed} · ${seasonText}，第 ${year} 年 · v2.0.0`)}
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
         {page === "menu" && (
@@ -430,7 +436,7 @@ function GameMenuOverlay({ payload, onClose }: OverlayProps) {
             {uiText(lang, "Credits & Licenses", "Thông tin & Giấy phép", "制作名单")}
           </button>
         )}
-        <button type="button" className="ttd-v1-footer-btn" disabled={busy} data-testid="btn-game-menu-copy-seed" onClick={handleCopySeed}>
+        <button type="button" className="ttd-v1-footer-btn" disabled={busy || activeSeed === null} data-testid="btn-game-menu-copy-seed" onClick={handleCopySeed}>
           {copiedSeed ? uiText(lang, "Copied", "Đã chép", "已复制") : uiText(lang, "Copy Seed", "Chép Seed", "复制种子")}
         </button>
       </div>
@@ -456,7 +462,7 @@ function GameMenuOverlay({ payload, onClose }: OverlayProps) {
 
           {page === "menu" && (
             <GameMenuMainPage
-              lang={lang} busy={busy} hasWorld={hasWorld} hasEmbodiedPlayer={hasEmbodiedPlayer} canMutateWorld={canMutateWorld}
+              lang={lang} busy={busy} hasWorld={hasWorld} hasEmbodiedPlayer={hasEmbodiedPlayer} canMutateWorld={canMutateWorld} canRetire={canRetire} retireGatePending={retireGatePending}
               obsActive={obsActive} confirmRetire={confirmRetire} confirmDetach={confirmDetach} confirmQuit={confirmQuit}
               hasDesktopQuit={quitDesktop !== null} detachTestId="btn-game-menu-detach-observer"
               onResume={handleResumeOrClose} onOpenSave={() => { playUiCue("tab_switch"); setPage("save"); }} onOpenLoad={() => { playUiCue("tab_switch"); setPage("load"); }}

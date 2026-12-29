@@ -37,6 +37,14 @@ function loadPlaywright() {
   );
 }
 
+/** Y200 runs need the dev import button, which a plain boot hides behind the Title Screen (T-105). */
+function resolveProbeUrl(rawUrl, skipY200) {
+  if (skipY200) return rawUrl;
+  const u = new URL(rawUrl);
+  if (!u.searchParams.has("e2e") && !u.searchParams.has("dev")) u.searchParams.set("e2e", "1");
+  return u.href;
+}
+
 function parseArgs(argv) {
   const opts = {
     url: "http://127.0.0.1:4175/",
@@ -802,7 +810,8 @@ async function bootLiveWorld(page, opts) {
     const importBtn = page.locator('[data-testid="btn-import-y200"]').first();
     const importVisible = await importBtn.isVisible().catch(() => false);
     if (importVisible) {
-      await importBtn.click({ timeout: 5000 });
+      // Disabled until the game data is indexed (T-132).
+      await importBtn.click({ timeout: 45000 });
       const livingHandle = await page.waitForFunction(
         () => {
           const el = document.querySelector('[data-testid="stat-living"]');
@@ -1196,7 +1205,7 @@ async function main() {
   };
 
   try {
-    await page.goto(opts.url, { waitUntil: "domcontentloaded", timeout: 30000 });
+    await page.goto(resolveProbeUrl(opts.url, opts.skipY200), { waitUntil: "domcontentloaded", timeout: 30000 });
     report.boot = await bootLiveWorld(page, opts);
 
     const targets = (manifest.screens ?? []).filter((entry) =>

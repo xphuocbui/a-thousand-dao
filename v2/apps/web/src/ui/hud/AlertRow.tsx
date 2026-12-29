@@ -109,7 +109,7 @@ const BLOCKING_DIVIDER_STYLE: CSSProperties = {
 };
 
 const OVERFLOW_CHIP_STYLE: CSSProperties = {
-  display: "inline-flex", alignItems: "center", justifyContent: "center", minWidth: 34, height: 32,
+  display: "inline-flex", alignItems: "center", justifyContent: "center", minWidth: 34, minHeight: 32,
   padding: "0 6px", borderRadius: "2px 2px 7px 7px",
   backgroundColor: "var(--ttd-lacquer-elevated)", border: "1px solid var(--ttd-brass-bright)",
   borderTop: "3px solid var(--ttd-brass-bright)",

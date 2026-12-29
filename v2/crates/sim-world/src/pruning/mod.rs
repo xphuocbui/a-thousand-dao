@@ -149,6 +149,172 @@ pub(crate) fn mark_pid_bit(bits: &mut [bool], pid: PersonId) {
     }
 }
 
+/// Returns `true` when an arc entry in `w_npc_arcs["active" | "arcs"]` is still active.
+/// Closed/terminal states or entries carrying `closed_season`/`ended_season` must never pin
+/// dead actors, items, or events in `S11_prune`.
+pub(crate) fn is_active_npc_arc(ad: &serde_json::Value) -> bool {
+    let Some(obj) = ad.as_object() else {
+        return false;
+    };
+    if obj.get("closed_season").is_some_and(|v| !v.is_null())
+        || obj.get("ended_season").is_some_and(|v| !v.is_null())
+    {
+        return false;
+    }
+    match obj
+        .get("state")
+        .or_else(|| obj.get("status"))
+        .and_then(serde_json::Value::as_str)
+    {
+        Some(s) => matches!(
+            s.trim().to_ascii_lowercase().as_str(),
+            "" | "seeded" | "stage_active" | "active" | "open"
+        ),
+        None => true,
+    }
+}
+
+/// Returns `true` when an entry in `w_npc_arcs["actor_claims"]` is unexpired at `abs_season`.
+pub(crate) fn is_active_actor_claim(entry: &serde_json::Value, abs_season: i64) -> bool {
+    let Some(obj) = entry.as_object() else {
+        return entry.as_str().is_some_and(|s| !s.trim().is_empty());
+    };
+    let until = obj
+        .get("until_season")
+        .or_else(|| obj.get("expires_season"))
+        .or_else(|| obj.get("expire_season"))
+        .and_then(|v| {
+            v.as_i64()
+                .or_else(|| v.as_f64().filter(|f| f.is_finite()).map(|f| f as i64))
+        });
+    match until {
+        Some(u) => u >= abs_season,
+        None => obj
+            .get("ref_id")
+            .or_else(|| obj.get("owner"))
+            .and_then(serde_json::Value::as_str)
+            .is_some_and(|s| !s.trim().is_empty()),
+    }
+}
+
+/// Extracts current `abs_season` from `db.world.w_clock`, falling back to `fallback_year * 4 + 1`.
+pub(crate) fn clock_abs_season(db: &WorldDb, fallback_year: i32) -> i64 {
+    if let Some(c) = db.world.w_clock.as_ref() {
+        if let Some(abs) = c
+            .get("abs_season")
+            .or_else(|| c.get("season_abs"))
+            .and_then(serde_json::Value::as_i64)
+        {
+            return abs;
+        }
+        if let Some(y) = c.get("year").and_then(serde_json::Value::as_i64) {
+            let s = c
+                .get("season_i")
+                .and_then(serde_json::Value::as_i64)
+                .or_else(|| {
+                    c.get("season")
+                        .and_then(serde_json::Value::as_i64)
+                        .map(|v| v.rem_euclid(4))
+                })
+                .unwrap_or(0);
+            return y.saturating_mul(4).saturating_add(s);
+        }
+    }
+    i64::from(fallback_year).saturating_mul(4).saturating_add(1)
+}
+
+/// Collects arc IDs of currently active arcs in `w_npc_arcs` so `item.extras["arc_id"]` uses a
+/// positive allowlist and items from evicted/closed arcs are never re-pinned (`RC-W3R5-02`).
+pub(crate) fn collect_active_arc_ids(db: &WorldDb) -> sim_core::OrdMap<String, ()> {
+    let mut out = sim_core::OrdMap::new();
+    let Some(arcs_map) = db.world.w_npc_arcs.as_ref() else {
+        return out;
+    };
+    let mut record = |ad: &serde_json::Value| {
+        if is_active_npc_arc(ad)
+            && let Some(aid) = ad
+                .get("arc_id")
+                .or_else(|| ad.get("id"))
+                .and_then(serde_json::Value::as_str)
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+        {
+            out.insert(aid.to_owned(), ());
+        }
+    };
+    for key in ["active", "arcs"] {
+        if let Some(serde_json::Value::Array(arr)) = arcs_map.get(key) {
+            for ad in arr {
+                record(ad);
+            }
+        }
+    }
+    for (k, v) in arcs_map.iter() {
+        if matches!(
+            k.as_str(),
+            "arcs"
+                | "active"
+                | "closed"
+                | "recent_closed"
+                | "recent_closed_ids"
+                | "history"
+                | "actor_claims"
+                | "pair_cooldowns"
+                | "closed_total"
+                | "fallback_timeout_total"
+        ) {
+            continue;
+        }
+        record(v);
+    }
+    out
+}
+
+/// Marks all people pinned by active arcs in `w_npc_arcs["arcs" | "active"]` or unexpired
+/// claims in `w_npc_arcs["actor_claims"]` at `abs_season`.
+pub(crate) fn mark_active_arc_people(db: &WorldDb, abs_season: i64, out: &mut [bool]) {
+    let Some(arcs_map) = db.world.w_npc_arcs.as_ref() else {
+        return;
+    };
+    for lk in ["arcs", "active"] {
+        if let Some(serde_json::Value::Array(arr)) = arcs_map.get(lk) {
+            for ad in arr {
+                if !is_active_npc_arc(ad) {
+                    continue;
+                }
+                if let Some(roles) = ad.get("roles").and_then(serde_json::Value::as_object) {
+                    for rv in roles.values() {
+                        if let Some(pid) = extract_pid_from_val(rv) {
+                            mark_pid_bit(out, pid);
+                        }
+                    }
+                }
+                if let Some(actors) = ad.get("actor_ids").and_then(serde_json::Value::as_array) {
+                    for av in actors {
+                        if let Some(pid) = extract_pid_from_val(av) {
+                            mark_pid_bit(out, pid);
+                        }
+                    }
+                }
+                for k in ["target_id", "lead_a", "lead_b"] {
+                    if let Some(t) = ad.get(k).and_then(extract_pid_from_val) {
+                        mark_pid_bit(out, t);
+                    }
+                }
+            }
+        }
+    }
+    if let Some(serde_json::Value::Object(claims)) = arcs_map.get("actor_claims") {
+        for (k, entry) in claims {
+            if is_active_actor_claim(entry, abs_season)
+                && let Some(pid) = fast_parse_person_id(k)
+            {
+                mark_pid_bit(out, pid);
+            }
+        }
+    }
+}
+
 /// Returns `true` when the world is running in read-only observer mode (`ADR-0002` / `ADR-0017`,
 /// `IC-W16-M2-04`): Spring `S11` dead-stranger compaction and `dao_lineages::enforce_cap` MUST NOT
 /// branch simulation-state mutations on observer watch flags or watchlists when this is `true`.
@@ -384,14 +550,15 @@ fn collect_pids_from_watch_container(v: &serde_json::Value, out: &mut [bool]) {
     }
 }
 
-fn collect_protected_people_bits(
+fn collect_protected_people_bits_from(
     db: &WorldDb,
     player_id: Option<PersonId>,
+    abs_season: i64,
     include_chronicle_and_ledgers: bool,
     include_watchlist: bool,
+    base_non_watch: &[bool],
 ) -> Vec<bool> {
-    let mut protected =
-        collect_non_watch_protected_entity_bits(db, player_id, include_chronicle_and_ledgers);
+    let mut protected = base_non_watch.to_vec();
     // Active auction consignors & Claim Box owners.
     for (_, auc) in db.auctions.iter() {
         if auc.status != "announced" && auc.status != "open" {
@@ -444,42 +611,8 @@ fn collect_protected_people_bits(
             }
         }
     }
-    // Active NPC arcs (scan BOTH v2 `w_npc_arcs["arcs"]` and v1 `w_npc_arcs["active"]` + `actor_claims`).
-    if let Some(arcs_map) = db.world.w_npc_arcs.as_ref() {
-        for lk in ["arcs", "active"] {
-            if let Some(serde_json::Value::Array(arr)) = arcs_map.get(lk) {
-                for ad in arr {
-                    if let Some(roles) = ad.get("roles").and_then(serde_json::Value::as_object) {
-                        for rv in roles.values() {
-                            if let Some(pid) = extract_pid_from_val(rv) {
-                                mark_pid_bit(&mut protected, pid);
-                            }
-                        }
-                    }
-                    if let Some(actors) = ad.get("actor_ids").and_then(serde_json::Value::as_array)
-                    {
-                        for av in actors {
-                            if let Some(pid) = extract_pid_from_val(av) {
-                                mark_pid_bit(&mut protected, pid);
-                            }
-                        }
-                    }
-                    for k in ["target_id", "lead_a", "lead_b"] {
-                        if let Some(t) = ad.get(k).and_then(extract_pid_from_val) {
-                            mark_pid_bit(&mut protected, t);
-                        }
-                    }
-                }
-            }
-        }
-        if let Some(serde_json::Value::Object(claims)) = arcs_map.get("actor_claims") {
-            for k in claims.keys() {
-                if let Some(pid) = fast_parse_person_id(k) {
-                    mark_pid_bit(&mut protected, pid);
-                }
-            }
-        }
-    }
+    // Active NPC arcs & unexpired `actor_claims` only (closed arcs / expired claims never pin).
+    mark_active_arc_people(db, abs_season, &mut protected);
     // Chronicle/biography event participants apply only to Spring stranger stubbing;
     // Winter dead-cast compaction checks blockers directly so non-cast slimming runs.
     if include_chronicle_and_ledgers {
@@ -519,40 +652,51 @@ pub fn s11_prune(
         ..PruneReport::default()
     };
     let include_watchlist = !is_readonly_observer_mode(db);
-    let protected: Vec<bool> = if bucket == 0 {
-        collect_protected_people_bits(db, player_id, true, include_watchlist)
-    } else if bucket == 3 {
-        collect_protected_people_bits(db, player_id, false, false)
-    } else {
-        Vec::new()
-    };
 
     match bucket {
         0 => {
-            // Spring (0): dead-stranger stubbing, event pruning, watch-retained snapshot.
+            // Spring (0): fuse shared non-watch entity bits & watched set across stranger
+            // stubbing, event pruning, and watch-retained snapshot (avoiding 3x rescans).
+            let non_watch_protected = collect_non_watch_protected_entity_bits(db, player_id, true);
+            let protected = collect_protected_people_bits_from(
+                db,
+                player_id,
+                abs_season,
+                true,
+                include_watchlist,
+                &non_watch_protected,
+            );
             report.compacted_strangers =
                 compact_dead_strangers_bits(db, year, player_id, cfg.retain_full_years, &protected);
-            report.pruned_events = prune_old_events(
+            let watched = events_auctions::collect_watched_ids(db);
+            report.pruned_events = events_auctions::prune_old_events_with_ctx(
                 db,
                 year,
                 player_id,
                 cfg.news_keep_years,
                 cfg.npc_agency_keep_years,
+                &non_watch_protected,
+                &watched,
             );
-            let snap = record_s11_watch_retained(
+            let snap = events_auctions::record_s11_watch_retained_with_watched(
                 db,
                 year,
-                player_id,
                 cfg.news_keep_years,
                 cfg.npc_agency_keep_years,
                 cfg.retain_full_years,
+                &watched,
             );
             report.watch_retained_recorded = true;
             report.watch_retained_events_count = snap.events_count;
         }
         1 => {
             // Summer (1): dead/unowned mundane item GC & expired event-state cleanup.
-            report.gc_items = gc_mundane_dead_and_unowned_items(db, year, cfg.lost_decay_years);
+            report.gc_items = items_clutter::gc_mundane_dead_and_unowned_items_at(
+                db,
+                year,
+                abs_season,
+                cfg.lost_decay_years,
+            );
             report.pruned_event_state = prune_expired_event_state(db, abs_season, player_id);
         }
         2 => {
@@ -569,6 +713,15 @@ pub fn s11_prune(
         }
         _ => {
             // Winter (3): dead-cast compaction (defers unblocked non-cast strangers to Spring!) & old auction pruning.
+            let non_watch_protected = collect_non_watch_protected_entity_bits(db, player_id, false);
+            let protected = collect_protected_people_bits_from(
+                db,
+                player_id,
+                abs_season,
+                false,
+                false,
+                &non_watch_protected,
+            );
             let use_cast_shard = db
                 .people
                 .iter()

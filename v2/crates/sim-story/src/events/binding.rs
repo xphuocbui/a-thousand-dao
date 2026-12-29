@@ -1,11 +1,14 @@
 //! Counterpart binding for events: picks, looks up or creates the NPC an event needs
 //! (v1 `EventTemplateSource._bind_npc`).
 
-use serde_json::json;
-use sim_core::{GodotPcg32, PersonId};
+use serde_json::{Value, json};
+use sim_core::{GodotPcg32, OrdMap, PersonId};
 use sim_data::PersonRecord;
 use sim_rules::cultivation::ladder;
 use sim_state::{Holder, WorldDb};
+
+/// Extras key on `EventStoryRecord` / `EventFollowupRecord` storing pinned multi-step actor IDs.
+pub const PINNED_ACTORS_KEY: &str = "pinned_actors";
 
 use crate::data_cache::story_data;
 use crate::events::conditions_custom::{attitude_of, person_by_cast_key};
@@ -76,6 +79,141 @@ pub fn rollback_bind(db: &mut WorldDb, bound: &BindResult) {
     }
 }
 
+/// Canonical role key used to pin bound actor IDs across multi-step event chains (`T-071`).
+#[must_use]
+pub fn actor_pin_role_key(spec: &NpcSpec) -> String {
+    match spec.mode.as_str() {
+        "" | "none" => String::new(),
+        "bound" => "other".to_owned(),
+        "cast_key" => format!("cast_key:{}", spec.cast_key),
+        "existing_sect" | "sect_mate" => "existing_sect".to_owned(),
+        "existing_any" | "known" => "existing_any".to_owned(),
+        "past_tie" => "past_tie".to_owned(),
+        "beast" => "beast".to_owned(),
+        "new" => {
+            if !spec.name.is_empty() {
+                format!("new:name:{}", spec.name)
+            } else {
+                String::new()
+            }
+        }
+        other => other.to_owned(),
+    }
+}
+
+/// Reads the `pinned_actors` role-to-actor-ID map from a story or follow-up `extras` map.
+#[must_use]
+pub fn load_pinned_actors(extras: &OrdMap<String, Value>) -> OrdMap<String, String> {
+    let mut out = OrdMap::new();
+    if let Some(obj) = extras.get(PINNED_ACTORS_KEY).and_then(Value::as_object) {
+        for (k, v) in obj {
+            if let Some(s) = v.as_str()
+                && !s.is_empty()
+            {
+                out.insert(k.clone(), s.to_owned());
+            }
+        }
+    }
+    out
+}
+
+/// Persists `pinned` into a story or follow-up `extras` map.
+pub fn save_pinned_actors(extras: &mut OrdMap<String, Value>, pinned: &OrdMap<String, String>) {
+    if pinned.is_empty() {
+        return;
+    }
+    let mut obj = serde_json::Map::new();
+    for (k, v) in pinned.iter() {
+        if !v.is_empty() {
+            obj.insert(k.clone(), Value::String(v.clone()));
+        }
+    }
+    if !obj.is_empty() {
+        extras.insert(PINNED_ACTORS_KEY.to_owned(), Value::Object(obj));
+    }
+}
+
+/// Returns `true` when `pinned` already locks a role required by `spec` and that locked actor
+/// is missing from `db.people` or dead without `allow_dead` (`T-071` + `T-061`).
+#[must_use]
+pub fn is_pinned_actor_dead_or_missing(
+    db: &WorldDb,
+    pinned: &OrdMap<String, String>,
+    spec: &NpcSpec,
+    allow_dead: bool,
+) -> bool {
+    let role_key = actor_pin_role_key(spec);
+    if role_key.is_empty() {
+        return false;
+    }
+    let pinned_id = pinned.get(&role_key).filter(|s| !s.is_empty()).or_else(|| {
+        (spec.mode == "bound")
+            .then(|| pinned.get("other").filter(|s| !s.is_empty()))
+            .flatten()
+    });
+    let Some(pid_s) = pinned_id else {
+        return false;
+    };
+    !person_by_str(db, pid_s).is_some_and(|p| p.alive || allow_dead)
+}
+
+/// Pins and binds the counterpart for a multi-step story or follow-up chain (`T-071`).
+///
+/// Once a role in `pinned_actors` is bound to an actor ID, subsequent stages reuse that exact
+/// actor ID and NEVER swap to a different actor. If the pinned actor died (and `!req.allow_dead`)
+/// or was removed from `db.people`, returns `None` so callers handle cancellation cleanly per
+/// `T-061`.
+pub fn bind_npc_pinned(
+    db: &mut WorldDb,
+    spec: &NpcSpec,
+    req: BindRequest<'_>,
+    pinned_actors: &mut OrdMap<String, String>,
+    rng: &mut GodotPcg32,
+) -> Option<BindResult> {
+    if matches!(spec.mode.as_str(), "" | "none") {
+        return Some(BindResult {
+            npc_id: String::new(),
+            spawned: None,
+            moved_from: None,
+        });
+    }
+    let role_key = actor_pin_role_key(spec);
+    if role_key.is_empty() {
+        return bind_npc_tracked(db, spec, req, rng);
+    }
+    let existing_pin = pinned_actors
+        .get(&role_key)
+        .filter(|s| !s.is_empty())
+        .cloned()
+        .or_else(|| {
+            (spec.mode == "bound")
+                .then(|| {
+                    pinned_actors
+                        .get("other")
+                        .filter(|s| !s.is_empty())
+                        .cloned()
+                })
+                .flatten()
+        });
+    if let Some(pinned_id) = existing_pin {
+        return person_by_str(db, &pinned_id)
+            .filter(|p| p.id != req.root_id && (p.alive || req.allow_dead))
+            .map(|p| BindResult {
+                npc_id: p.id.clone(),
+                spawned: None,
+                moved_from: None,
+            });
+    }
+    let bound = bind_npc_tracked(db, spec, req, rng)?;
+    if !bound.npc_id.is_empty() {
+        pinned_actors.insert(role_key, bound.npc_id.clone());
+        if spec.mode != "cast_key" && !pinned_actors.contains_key("other") {
+            pinned_actors.insert("other".to_owned(), bound.npc_id.clone());
+        }
+    }
+    Some(bound)
+}
+
 /// Binds the counterpart asked for by `spec`.
 ///
 /// Returns `None` when the event cannot run because nobody fits, and `Some("")` when it needs no
@@ -119,6 +257,11 @@ pub fn bind_npc_tracked(
             .filter(|p| p.alive && p.id != req.root_id)
             .map(|p| existing(p.id.clone())),
         "past_tie" => {
+            if !req.bound_npc.is_empty() {
+                return person_by_str(db, req.bound_npc)
+                    .filter(|p| p.id != req.root_id && !p.is_beast && (p.alive || req.allow_dead))
+                    .map(|p| existing(p.id.clone()));
+            }
             let pool = living_past_ties(db, person_by_str(db, req.root_id)?);
             let pick = pick(&pool, rng)?;
             // The old acquaintance comes to the root, as in v1 (rollback-safe on gate rejection).
@@ -134,6 +277,11 @@ pub fn bind_npc_tracked(
             })
         }
         "existing_sect" | "sect_mate" => {
+            if !req.bound_npc.is_empty() {
+                return person_by_str(db, req.bound_npc)
+                    .filter(|p| p.id != req.root_id && !p.is_beast && (p.alive || req.allow_dead))
+                    .map(|p| existing(p.id.clone()));
+            }
             let sid = sect.parse().ok()?;
             let pool: Vec<PersonId> = db
                 .by_sect(sid)
@@ -149,6 +297,11 @@ pub fn bind_npc_tracked(
                 .then(|| existing(pool[rng.rand_bounded(pool.len() as u32) as usize].to_string()))
         }
         "existing_any" | "known" => {
+            if !req.bound_npc.is_empty() {
+                return person_by_str(db, req.bound_npc)
+                    .filter(|p| p.id != req.root_id && !p.is_beast && (p.alive || req.allow_dead))
+                    .map(|p| existing(p.id.clone()));
+            }
             let pool: Vec<PersonId> = db
                 .living()
                 .iter()
@@ -182,6 +335,11 @@ pub fn bind_npc_tracked(
             }
         }
         "beast" => {
+            if !req.bound_npc.is_empty() {
+                return person_by_str(db, req.bound_npc)
+                    .filter(|p| p.id != req.root_id && p.is_beast && (p.alive || req.allow_dead))
+                    .map(|p| existing(p.id.clone()));
+            }
             let target = clamp_realm(realm + spec.realm_offset);
             if let Some(wb) = wild_beast(db, &place, target, is_player_root, rng) {
                 Some(existing(wb))
@@ -231,25 +389,48 @@ pub fn can_bind_ex(
         "cast_key" => {
             person_by_cast_key(db, &spec.cast_key).is_some_and(|p| p.alive && p.id != root.id)
         }
-        "past_tie" => !living_past_ties(db, root).is_empty(),
-        "existing_sect" | "sect_mate" => root.parsed_sect_id().is_some_and(|sid| {
-            db.by_sect(sid).iter().any(|&pid| {
-                db.people
-                    .get(pid)
-                    .is_some_and(|p| p.alive && !p.is_beast && p.id != root.id)
-            })
-        }),
-        "existing_any" | "known" => db.living().iter().any(|&pid| {
-            db.people.get(pid).is_some_and(|p| {
-                p.alive
-                    && !p.is_beast
-                    && !p.is_player
-                    && p.id != root.id
-                    && (p.met_player.unwrap_or(false)
-                        || attitude_of(p) != 0
-                        || p.cast_key.as_deref().is_some_and(|k| !k.is_empty()))
-            })
-        }),
+        "past_tie" => {
+            if !bound_npc.is_empty() {
+                person_by_str(db, bound_npc)
+                    .is_some_and(|p| p.id != root.id && !p.is_beast && (p.alive || allow_dead))
+            } else {
+                !living_past_ties(db, root).is_empty()
+            }
+        }
+        "existing_sect" | "sect_mate" => {
+            if !bound_npc.is_empty() {
+                person_by_str(db, bound_npc)
+                    .is_some_and(|p| p.id != root.id && !p.is_beast && (p.alive || allow_dead))
+            } else {
+                root.parsed_sect_id().is_some_and(|sid| {
+                    db.by_sect(sid).iter().any(|&pid| {
+                        db.people
+                            .get(pid)
+                            .is_some_and(|p| p.alive && !p.is_beast && p.id != root.id)
+                    })
+                })
+            }
+        }
+        "existing_any" | "known" => {
+            if !bound_npc.is_empty() {
+                person_by_str(db, bound_npc)
+                    .is_some_and(|p| p.id != root.id && !p.is_beast && (p.alive || allow_dead))
+            } else {
+                db.living().iter().any(|&pid| {
+                    db.people.get(pid).is_some_and(|p| {
+                        p.alive
+                            && !p.is_beast
+                            && !p.is_player
+                            && p.id != root.id
+                            && (p.met_player.unwrap_or(false)
+                                || attitude_of(p) != 0
+                                || p.cast_key.as_deref().is_some_and(|k| !k.is_empty()))
+                    })
+                })
+            }
+        }
+        "beast" if !bound_npc.is_empty() => person_by_str(db, bound_npc)
+            .is_some_and(|p| p.id != root.id && p.is_beast && (p.alive || allow_dead)),
         _ => true,
     }
 }

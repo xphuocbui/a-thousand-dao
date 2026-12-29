@@ -12,7 +12,6 @@ export interface TieGiangHoBadgesProps {
   readonly tie: ExtendedTieRowDto;
   readonly isDaoLu: boolean;
   readonly isFeud: boolean;
-  readonly isDisciple: boolean;
   readonly lang: UiLang;
 }
 
@@ -24,12 +23,25 @@ function pillStyle(bgVar: string, rimVar: string, fgVar: string): CSSProperties 
   };
 }
 
+function vendettaBody(tie: ExtendedTieRowDto, ambushPct: number | null, cooldown: number, lang: UiLang): string {
+  if (tie.in_player_region !== true) {
+    return uiText(lang, `${tie.target_name} is in another region and cannot ambush you for now.`, `${tie.target_name} đang ở khu vực khác, tạm thời không thể phục kích bạn.`, `${tie.target_name} 身在他域，暂时无法伏击你。`);
+  }
+  if (cooldown > 0) {
+    return uiText(lang, `${tie.target_name} shares your region but will not strike again for ${cooldown} season(s).`, `${tie.target_name} ở cùng khu vực nhưng sẽ chưa ra tay lại trong ${cooldown} mùa.`, `${tie.target_name} 与你同域，但 ${cooldown} 季内不会再出手。`);
+  }
+  const odds = ambushPct !== null ? ` (${ambushPct}%)` : "";
+  return uiText(lang, `${tie.target_name} shares your region and may ambush you this season${odds}.`, `${tie.target_name} ở cùng khu vực và có thể phục kích bạn trong mùa này${odds}.`, `${tie.target_name} 与你同域，本季可能伏击你${odds}。`);
+}
+
 /** Renders rich Giang Hồ status badges with hover tooltips (`Co-Residing`, `Hộ Pháp`, `Travel Guard`, `Vendetta Heat`, `Alarm Array`). */
-export function TieGiangHoBadges({ tie, isDaoLu, isFeud, isDisciple, lang }: TieGiangHoBadgesProps) {
+export function TieGiangHoBadges({ tie, isDaoLu, isFeud, lang }: TieGiangHoBadgesProps) {
+  if (!tie.alive) return null;
   const showCoReside = isDaoLu && tie.co_residing;
-  const showProtector = tie.protector_active === true || (isDisciple && tie.can_protect === true);
+  const protecting = tie.protector_active === true;
+  const showProtector = protecting || tie.can_protect === true;
   const showTravelGuard = tie.travel_guard_active === true;
-  const showFeudHeat = isFeud && (tie.in_player_region !== undefined || (tie.ambush_chance ?? 0) > 0 || (tie.vendetta_cooldown_left ?? 0) > 0);
+  const showFeudHeat = isFeud && (typeof tie.in_player_region === "boolean" || (tie.ambush_chance ?? 0) > 0 || (tie.vendetta_cooldown_left ?? 0) > 0);
   const showAlarm = isFeud && tie.alarm_protected === true;
 
   if (!showCoReside && !showProtector && !showTravelGuard && !showFeudHeat && !showAlarm) return null;
@@ -37,7 +49,7 @@ export function TieGiangHoBadges({ tie, isDaoLu, isFeud, isDisciple, lang }: Tie
   const cultPct = Math.round(tie.daolu_cult_pct ?? 8);
   const protBonus = Math.round(tie.protector_bonus_pct ?? 0);
   const guardRedPct = Math.max(0, Math.round((1 - (tie.travel_guard_hazard_mult ?? 0.8)) * 100));
-  const ambushPct = Math.round((tie.ambush_chance ?? 0) * 100);
+  const ambushPct = typeof tie.ambush_chance === "number" ? Math.round(tie.ambush_chance * 100) : null;
   const cdLeft = tie.vendetta_cooldown_left ?? 0;
 
   return (
@@ -68,25 +80,36 @@ export function TieGiangHoBadges({ tie, isDaoLu, isFeud, isDisciple, lang }: Tie
       {showProtector && (
         <span
           tabIndex={0}
-          style={pillStyle("var(--ttd-codex-known-bg)", "var(--ttd-brass-bright)", "var(--ttd-gold-tab)")}
+          data-testid={`tie-protector-${tie.tie_id}`}
+          data-active={protecting ? "true" : "false"}
+          style={pillStyle(protecting ? "var(--ttd-codex-known-bg)" : "var(--ttd-lacquer-bg)", protecting ? "var(--ttd-brass-bright)" : "var(--ttd-brass-dim)", "var(--ttd-gold-tab)")}
           {...createTooltipTriggerProps<HTMLSpanElement>({
             entityKey: `ui:rel:hophap:${tie.tie_id}`,
             inlineFallback: buildInlineTooltip(
               `ui:rel:hophap:${tie.tie_id}`,
               uiText(lang, "Breakthrough Protector (Hộ Pháp)", "Hộ Pháp Đột Phá", "突破护法"),
-              uiText(
-                lang,
-                `${tie.target_name} stands guard as Hộ Pháp during your breakthroughs.`,
-                `${tie.target_name} đứng ra Hộ Pháp khi bạn đột phá cảnh giới.`,
-                `${tie.target_name} 可在你突破时担任护法。`,
-              ),
+              protecting
+                ? uiText(
+                    lang,
+                    `${tie.target_name} is standing guard as Hộ Pháp for your breakthrough.`,
+                    `${tie.target_name} đang đứng ra Hộ Pháp cho lần đột phá của bạn.`,
+                    `${tie.target_name} 正为你的突破护法。`,
+                  )
+                : uiText(
+                    lang,
+                    `${tie.target_name} is of your realm or higher and bears no grudge, so they can stand guard as Hộ Pháp for a breakthrough.`,
+                    `${tie.target_name} có cảnh giới không thấp hơn bạn và không có thù oán, nên có thể Hộ Pháp khi bạn đột phá.`,
+                    `${tie.target_name} 境界不低于你且无仇怨，可在你突破时护法。`,
+                  ),
             ),
           })}
         >
           <img src="/assets/icons/ui/badge_star_dao.png" alt="" aria-hidden="true" width={12} height={12} style={{ objectFit: "contain" }} />
           {protBonus > 0
             ? uiText(lang, `Hộ Pháp (+${protBonus}%)`, `Hộ Pháp (+${protBonus}%)`, `护法 (+${protBonus}%)`)
-            : uiText(lang, "Hộ Pháp", "Hộ Pháp", "护法")}
+            : protecting
+              ? uiText(lang, "Hộ Pháp", "Hộ Pháp", "护法")
+              : uiText(lang, "Can be Hộ Pháp", "Có thể Hộ Pháp", "可任护法")}
         </span>
       )}
 
@@ -124,12 +147,7 @@ export function TieGiangHoBadges({ tie, isDaoLu, isFeud, isDisciple, lang }: Tie
             inlineFallback: buildInlineTooltip(
               `ui:rel:vendetta:${tie.tie_id}`,
               uiText(lang, "Vendetta Heat", "Độ Nguy Hiểm Thù Oán", "血仇威胁"),
-              uiText(
-                lang,
-                `Feud rivals in your region can ambush you (${ambushPct}% seasonal hazard).`,
-                `Kẻ thù cùng khu vực có thể phục kích bạn (${ambushPct}% nguy cơ mỗi mùa).`,
-                `同域宿敌每季有 ${ambushPct}% 概率伏击你。`,
-              ),
+              vendettaBody(tie, ambushPct, cdLeft, lang),
             ),
           })}
         >
@@ -137,7 +155,9 @@ export function TieGiangHoBadges({ tie, isDaoLu, isFeud, isDisciple, lang }: Tie
           {tie.in_player_region
             ? cdLeft > 0
               ? uiText(lang, `Vendetta Heat (CD ${cdLeft}s)`, `Thù Oán (Hồi ${cdLeft} mùa)`, `血仇 (冷却 ${cdLeft} 季)`)
-              : uiText(lang, `Vendetta Heat · ${ambushPct}% Ambush`, `Thù Oán · ${ambushPct}% Phục Kích`, `血仇 · ${ambushPct}% 伏击`)
+              : ambushPct !== null
+                ? uiText(lang, `Vendetta Heat · ${ambushPct}% Ambush`, `Thù Oán · ${ambushPct}% Phục Kích`, `血仇 · ${ambushPct}% 伏击`)
+                : uiText(lang, "Vendetta Heat · In your region", "Thù Oán · Cùng khu vực", "血仇 · 同在一域")
             : uiText(lang, "Distant Vendetta", "Thù Địch Ngoại Vực", "域外宿敌")}
         </span>
       )}
@@ -167,19 +187,27 @@ export function TieGiangHoBadges({ tie, isDaoLu, isFeud, isDisciple, lang }: Tie
   );
 }
 
+/** Explains that Visit plans a journey rather than leaving at once. */
+export function buildVisitTooltip(key: string, name: string, lang: UiLang) {
+  return buildInlineTooltip(
+    `ui:rel:visit:${key}`,
+    uiText(lang, "Visit", "Tới thăm", "拜访"),
+    uiText(lang, `Plan the journey to ${name} in Season Focus. Nothing is spent until you end the season.`, `Lên hành trình tới chỗ ${name} trong Trọng Tâm Mùa. Chưa tốn gì cho tới khi kết thúc mùa.`, `在本季重心中安排前往 ${name} 处的行程，结束本季前不会有任何消耗。`),
+  );
+}
+
 /** Builds rich Dispatch Errand tooltip summarizing cost, budget, and cooldown/shortfall reason. */
 export function buildErrandTooltip(tie: ExtendedTieRowDto, lang: UiLang) {
   const cost = tie.errand_cost_lt ?? 0;
-  const budget = tie.errand_budget_lt ?? 0;
   const cd = tie.errand_cooldown_left ?? 0;
   let body = uiText(
     lang,
-    `Send ${tie.target_name} on a regional errand (cost: ${formatLt(cost)}, budget: ${formatLt(budget)}).`,
-    `Phái ${tie.target_name} đi làm nhiệm vụ (chi phí: ${formatLt(cost)}, ngân sách: ${formatLt(budget)}).`,
-    `派遣 ${tie.target_name} 执行任务（费用：${formatLt(cost)}，预算：${formatLt(budget)}）。`,
+    `Send ${tie.target_name} on a regional errand (from ${formatLt(cost)}).`,
+    `Phái ${tie.target_name} đi làm nhiệm vụ (từ ${formatLt(cost)}).`,
+    `派遣 ${tie.target_name} 执行任务（${formatLt(cost)} 起）。`,
   );
-  if (tie.errand_reason === "errand_cooldown" && cd > 0) {
-    body = uiText(lang, `Errand on cooldown (${cd} season(s) left).`, `Đệ tử đang hồi sức (còn ${cd} mùa).`, `差遣冷却中（剩余 ${cd} 季）。`);
+  if (cd > 0) {
+    body = uiText(lang, `${tie.target_name} is already on an errand (${cd} season(s) left).`, `${tie.target_name} đang đi làm nhiệm vụ (còn ${cd} mùa).`, `${tie.target_name} 正在外执行差遣（剩余 ${cd} 季）。`);
   } else if (tie.errand_reason === "insufficient_stones") {
     body = uiText(lang, `Need ${formatLt(cost)} to fund this errand.`, `Cần ${formatLt(cost)} để cấp lộ phí.`, `需要 ${formatLt(cost)} 灵石作为盘缠。`);
   }

@@ -266,8 +266,22 @@ pub fn sort_eldest_first(db: &WorldDb, ids: &mut [PersonId]) {
 }
 
 /// Transitions living `dao_lu` spouses of `dead_id` to `"vowed_widow"` or `"widowed_open"`,
-/// recording `late_spouse` and `late_dao_lu` and clearing `spouse_id`.
+/// recording `late_spouse` and `late_dao_lu` (including `killer_id` when recorded on
+/// `dead.extras["last_death_killer"]` / `extras["killer_id"]`) and emitting `slain_kin` /
+/// `slain_mentor` memories on living kin and disciples when a killer is known.
 pub fn apply_widow_transition(db: &mut WorldDb, dead_id: PersonId, year: i32) -> Vec<PersonId> {
+    apply_widow_transition_with_killer(db, dead_id, year, None)
+}
+
+/// Variant of [`apply_widow_transition`] accepting an explicit `killer` ID (`T-071`),
+/// recording `killer_id` on `late_dao_lu` and emitting `slain_kin` / `slain_mentor` memories
+/// on living spouses, blood/sworn kin, and disciples.
+pub fn apply_widow_transition_with_killer(
+    db: &mut WorldDb,
+    dead_id: PersonId,
+    year: i32,
+    killer: Option<PersonId>,
+) -> Vec<PersonId> {
     let Some(dead) = db.people.get(dead_id) else {
         return Vec::new();
     };
@@ -275,26 +289,60 @@ pub fn apply_widow_transition(db: &mut WorldDb, dead_id: PersonId, year: i32) ->
     let dead_name = dead.name.clone();
     let dead_realm = dead.realm_index;
     let dead_born = dead.born_year;
+    let eff_killer = killer
+        .or_else(|| {
+            dead.extras
+                .get("last_death_killer")
+                .or_else(|| dead.extras.get("killer_id"))
+                .and_then(Value::as_str)
+                .and_then(crate::demographics::s2_people::fast_parse_person_id)
+        })
+        .filter(|&k| k != dead_id);
     let dead_spouse_id = dead
         .spouse_id
         .as_deref()
         .and_then(crate::demographics::s2_people::fast_parse_person_id);
+    let dead_parent_id = dead
+        .parent_id
+        .as_deref()
+        .and_then(crate::demographics::s2_people::fast_parse_person_id);
+    let dead_co_parent_id = dead
+        .co_parent_id
+        .as_deref()
+        .and_then(crate::demographics::s2_people::fast_parse_person_id);
     let mut spouses = Vec::new();
+    let mut kin_survivors = Vec::new();
+    let mut disciple_survivors = Vec::new();
     for &tid in db.ties_by_person(dead_id) {
         let Some(rec) = db.ties.get(tid) else {
             continue;
         };
-        let is_dl = rec
-            .pin
-            .as_ref()
-            .and_then(serde_json::Value::as_object)
-            .is_some_and(|p| p.contains_key("dao_lu"));
-        if is_dl
-            && let Some(other) = ties_ops::other_endpoint(rec, dead_id)
-            && db.people.get(other).is_some_and(|p| p.alive)
-            && !spouses.contains(&other)
-        {
+        let Some(pin) = rec.pin.as_ref().and_then(Value::as_object) else {
+            continue;
+        };
+        let Some(other) = ties_ops::other_endpoint(rec, dead_id) else {
+            continue;
+        };
+        let Some(other_p) = db.people.get(other) else {
+            continue;
+        };
+        if !other_p.alive {
+            continue;
+        }
+        if pin.contains_key("dao_lu") && !spouses.contains(&other) {
             spouses.push(other);
+        }
+        if !other_p.is_beast
+            && (pin.contains_key("kin") || pin.contains_key("ket_nghia"))
+            && !kin_survivors.contains(&other)
+        {
+            kin_survivors.push(other);
+        }
+        if !other_p.is_beast
+            && pin.get("su_do").and_then(Value::as_str) == Some(dead_s.as_str())
+            && !disciple_survivors.contains(&other)
+        {
+            disciple_survivors.push(other);
         }
     }
     // Same-season marriages set `spouse_id` synchronously before `S8b_ties` drains `w_tie_queue` (`RC-004`).
@@ -306,6 +354,44 @@ pub fn apply_widow_transition(db: &mut WorldDb, dead_id: PersonId, year: i32) ->
         spouses.push(sp_id);
     }
     spouses.sort_by(|a, b| a.cmp_numeric(*b));
+    if eff_killer.is_some() {
+        for &sp_id in &spouses {
+            if !kin_survivors.contains(&sp_id) {
+                kin_survivors.push(sp_id);
+            }
+        }
+        for par in [dead_parent_id, dead_co_parent_id].into_iter().flatten() {
+            if par != dead_id
+                && db.people.get(par).is_some_and(|p| p.alive && !p.is_beast)
+                && !kin_survivors.contains(&par)
+            {
+                kin_survivors.push(par);
+            }
+        }
+        for ch in children_of(db, dead_id) {
+            if ch != dead_id
+                && db.people.get(ch).is_some_and(|p| p.alive && !p.is_beast)
+                && !kin_survivors.contains(&ch)
+            {
+                kin_survivors.push(ch);
+            }
+        }
+        for &pid in db.living() {
+            let Some(p) = db.people.get(pid) else {
+                continue;
+            };
+            if pid != dead_id
+                && p.alive
+                && !p.is_beast
+                && p.master_id.as_deref() == Some(dead_s.as_str())
+                && !disciple_survivors.contains(&pid)
+            {
+                disciple_survivors.push(pid);
+            }
+        }
+        kin_survivors.sort_by(|a, b| a.cmp_numeric(*b));
+        disciple_survivors.sort_by(|a, b| a.cmp_numeric(*b));
+    }
     let dead_season_i = db
         .world
         .w_clock
@@ -323,6 +409,13 @@ pub fn apply_widow_transition(db: &mut WorldDb, dead_id: PersonId, year: i32) ->
         dead_mut.spouse_id = None;
         dead_mut.extras.shift_remove("co_residing_with");
         dead_mut.extras.shift_remove("co_residing");
+        if let Some(k) = eff_killer
+            && !dead_mut.extras.contains_key("last_death_killer")
+        {
+            dead_mut
+                .extras
+                .insert("last_death_killer".to_owned(), Value::String(k.to_string()));
+        }
     }
     let mut updated = Vec::new();
     for sp_id in spouses {
@@ -334,13 +427,18 @@ pub fn apply_widow_transition(db: &mut WorldDb, dead_id: PersonId, year: i32) ->
             sp.extras.shift_remove("co_residing");
             let status = widow_status_for(sp);
             sp.marital_status = Some(status.to_owned());
-            let late_rec = json!({
+            let mut late_rec = json!({
                 "id": dead_s,
                 "name": dead_name,
                 "realm_index": dead_realm,
                 "born_year": dead_born,
                 "death_year": year,
             });
+            if let Some(k) = eff_killer
+                && let Some(obj) = late_rec.as_object_mut()
+            {
+                obj.insert("killer_id".to_owned(), Value::String(k.to_string()));
+            }
             // Match v1 `families.gd:675`: `late_spouse` is the dead partner's name string;
             // structured metadata lives in `late_dao_lu`.
             sp.late_spouse = Some(Value::String(dead_name.clone()));
@@ -385,6 +483,44 @@ pub fn apply_widow_transition(db: &mut WorldDb, dead_id: PersonId, year: i32) ->
             },
         );
         db.mark_hook_dirty(sp_id);
+    }
+    if let Some(k) = eff_killer {
+        for kin_id in kin_survivors {
+            if kin_id != k
+                && crate::memories::record_slain_memory(
+                    db,
+                    kin_id,
+                    crate::memories::SlainMemoryInput {
+                        kind: "slain_kin",
+                        victim: dead_id,
+                        killer: k,
+                        event_id: "",
+                        year,
+                        season: dead_season_i,
+                    },
+                )
+            {
+                db.mark_hook_dirty(kin_id);
+            }
+        }
+        for disc_id in disciple_survivors {
+            if disc_id != k
+                && crate::memories::record_slain_memory(
+                    db,
+                    disc_id,
+                    crate::memories::SlainMemoryInput {
+                        kind: "slain_mentor",
+                        victim: dead_id,
+                        killer: k,
+                        event_id: "",
+                        year,
+                        season: dead_season_i,
+                    },
+                )
+            {
+                db.mark_hook_dirty(disc_id);
+            }
+        }
     }
     updated
 }

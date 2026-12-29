@@ -13,6 +13,9 @@ use crate::ticker::turn_verbs::{
     start_travel_turn_verb,
 };
 
+#[path = "host_turn_verbs_rollover.rs"]
+mod host_turn_verbs_rollover;
+
 fn verb_err(code: &str, message: impl Into<String>) -> Reply {
     Reply::Error {
         error: WireError {
@@ -150,10 +153,11 @@ fn exec_sectless_bounty_mission(host: &mut SimHost) -> bool {
                 })
         });
     let income_mult = host.game_data.as_deref().map_or(1.0, |gd| {
+        let cache_arc = std::sync::Arc::clone(&host.graph_cache);
         let graphs = crate::views::fight::fight_compile::CompileGraphs {
-            dao_graph: host.cached_dao_graph.as_deref(),
-            mastery_idx: host.cached_mastery_index.as_deref(),
-            way_catalog: host.cached_way_catalog.as_deref(),
+            dao_graph: cache_arc.dao_graph(),
+            mastery_idx: cache_arc.mastery_index(),
+            way_catalog: cache_arc.way_catalog_if_loaded(),
             ..Default::default()
         };
         let sheet = crate::views::fight::fight_compile::build_full_sheet(
@@ -266,24 +270,71 @@ impl SimHost {
         let Ok(player_pid) = self.session.player_id.parse::<PersonId>() else {
             return verb_err("no_player", "No active embodied player character.");
         };
-        let Some(player_snap) = self.db.people.get(player_pid).cloned() else {
+        let Some(mut player_snap) = self.db.people.get(player_pid).cloned() else {
             return verb_err("no_player", "No active embodied player character.");
         };
         if !player_snap.alive {
             return verb_err("life_over", "Your life has ended.");
         }
-        // RC5A-P1-01: Reject full-season turn verbs when season time has already been spent.
+        // RC5A-P1-01 / T-050: Reject full-season turn verbs when season time has already been
+        // spent unless the player explicitly opted in to Roll into Next Season.
+        let mut rolled_to: Option<(i32, u32)> = None;
         if !matches!(verb, TurnVerb::Cultivate) {
             let spent = player_snap
                 .season_time_used
                 .unwrap_or(self.session.season_time_used);
-            if spent > 1e-9 {
-                return verb_err(
-                    "season_spent",
-                    "Not enough season time remaining this season; pass the season first.",
-                );
+            let opt_in =
+                crate::actions::turn_cult::focus_rollover_opted_in(&self.session, &player_snap);
+            match crate::actions::turn_cult::evaluate_focus_rollover(spent, 1.0, opt_in) {
+                crate::actions::turn_cult::FocusBudgetDecision::Fits { .. } => {}
+                crate::actions::turn_cult::FocusBudgetDecision::Refuse { .. } => {
+                    return verb_err(
+                        "season_spent",
+                        "Not enough season time remaining this season; pass the season first.",
+                    );
+                }
+                crate::actions::turn_cult::FocusBudgetDecision::RollNextSeason { .. } => {
+                    if let Err((code, msg)) = self.preflight_turn_verb_for_rollover(
+                        verb,
+                        player_pid,
+                        &player_snap,
+                        target_id,
+                        manual_material_ids,
+                        catalyst_id,
+                    ) {
+                        return verb_err(code, msg);
+                    }
+                    let roll_out = self.step_with_observer(false, "cultivate", None);
+                    let consumed = self
+                        .db
+                        .people
+                        .get_mut(player_pid)
+                        .is_some_and(crate::actions::turn_cult::consume_focus_rollover_once);
+                    if consumed {
+                        self.recompute_sim_hash();
+                    }
+                    if roll_out.died || self.session.life_over || roll_out.blocker.is_some() {
+                        return self.outcome_to_season_report(roll_out);
+                    }
+                    if matches!(verb, TurnVerb::RetreatUntilRipe)
+                        && player_has_ripe_herb(self, target_id)
+                    {
+                        return self.outcome_to_season_report(roll_out);
+                    }
+                    rolled_to = Some((self.year, self.season));
+                    let Some(refreshed) = self.db.people.get(player_pid).cloned() else {
+                        return host_turn_verbs_rollover::annotate_rollover_err(
+                            verb_err("no_player", "No active embodied player character."),
+                            rolled_to,
+                        );
+                    };
+                    player_snap = refreshed;
+                }
             }
         }
+        let r_err = |code: &str, msg: String| {
+            host_turn_verbs_rollover::annotate_rollover_err(verb_err(code, msg), rolled_to)
+        };
 
         let mut max_steps = count.clamp(1, 400);
         let mut sectless_bounty = false;
@@ -294,9 +345,9 @@ impl SimHost {
                 if let Some(t) = target_id.map(str::trim).filter(|s| !s.is_empty()) {
                     let cur_loc = player_snap.location_id.as_deref().unwrap_or("");
                     if t != cur_loc {
-                        return verb_err(
+                        return r_err(
                             "not_at_place",
-                            "Travel to that location before exploring it.",
+                            "Travel to that location before exploring it.".into(),
                         );
                     }
                 }
@@ -320,15 +371,15 @@ impl SimHost {
                     sim_world::sects::members::is_at_sect_seat_or_hall(&self.db, sid, loc)
                 });
                 if !at_sect_site && !has_bounty {
-                    return verb_err(
+                    return r_err(
                         "not_at_mission_site",
-                        "No work here: go to your sect's headquarters or a bounty board.",
+                        "No work here: go to your sect's headquarters or a bounty board.".into(),
                     );
                 }
                 if current_year_mission_count(self, player_pid) >= mission_max_per_year(self) {
-                    return verb_err(
+                    return r_err(
                         "mission_cap_reached",
-                        "You have already completed the maximum missions this year.",
+                        "You have already completed the maximum missions this year.".into(),
                     );
                 }
                 if let Some((sid, _)) = active_sect {
@@ -340,9 +391,9 @@ impl SimHost {
                         .is_some_and(|st| st.standing < -10.0);
                     if !at_sect_site || hostile {
                         if !has_bounty {
-                            return verb_err(
+                            return r_err(
                                 "hostile_standing",
-                                "Your sect standing is too low to accept sect missions.",
+                                "Your sect standing is too low to accept sect missions.".into(),
                             );
                         }
                         sectless_bounty = true;
@@ -354,13 +405,13 @@ impl SimHost {
             }
             TurnVerb::Travel => {
                 let Some(dest) = target_id.filter(|s| !s.trim().is_empty()) else {
-                    return verb_err("invalid_place", "Travel requires target_id.");
+                    return r_err("invalid_place", "Travel requires target_id.".into());
                 };
                 let Some(pl_id) = parse_prefixed_id::<PlaceId>("l", dest) else {
-                    return verb_err("invalid_place", format!("No place '{dest}'."));
+                    return r_err("invalid_place", format!("No place '{dest}'."));
                 };
                 let Some(dest_pl) = self.db.places.get(pl_id) else {
-                    return verb_err("invalid_place", format!("No place '{dest}'."));
+                    return r_err("invalid_place", format!("No place '{dest}'."));
                 };
                 // RC15-5A-26: hidden / undiscovered places are not travel targets.
                 if !crate::views::is_place_visible(
@@ -369,31 +420,34 @@ impl SimHost {
                     &self.db,
                     self.observer_mode,
                 ) {
-                    return verb_err("unknown_place", "You have not heard of such a place.");
+                    return r_err(
+                        "unknown_place",
+                        "You have not heard of such a place.".into(),
+                    );
                 }
                 if player_snap.location_id.as_deref() == Some(dest) {
-                    return verb_err("already_there", "You are already at this location.");
+                    return r_err("already_there", "You are already at this location.".into());
                 }
                 match start_travel_turn_verb(self, pl_id) {
                     Ok(seas) => max_steps = max_steps.max(seas.min(12)),
-                    Err((code, msg)) => return verb_err(code, msg),
+                    Err((code, msg)) => return r_err(code, msg),
                 }
                 "travel"
             }
             TurnVerb::DrawTalisman => {
                 let Some(tpl) = target_id.filter(|s| !s.trim().is_empty()) else {
-                    return verb_err("unknown_talisman", "unknown talisman ''");
+                    return r_err("unknown_talisman", "unknown talisman ''".to_owned());
                 };
                 if let Err((code, msg)) =
                     exec_draw_talisman_turn_verb(self, tpl, manual_material_ids, catalyst_id)
                 {
-                    return verb_err(code, msg);
+                    return r_err(code, msg);
                 }
                 "draw_talisman"
             }
             TurnVerb::RetreatUntilRipe => {
                 let Some(recipe) = target_id.filter(|s| !s.trim().is_empty()) else {
-                    return verb_err("unknown_recipe", "unknown_recipe");
+                    return r_err("unknown_recipe", "unknown_recipe".into());
                 };
                 let valid = !recipe.starts_with("__")
                     && self.game_data.as_ref().is_some_and(|gd| {
@@ -402,13 +456,13 @@ impl SimHost {
                             || gd.items_herbs.herbs.get_by_key(recipe).is_some()
                     });
                 if !valid {
-                    return verb_err("unknown_recipe", "unknown_recipe");
+                    return r_err("unknown_recipe", "unknown_recipe".into());
                 }
                 // RC5A-P2-06: Do not burn a season if a matching herb is already ripe.
                 if player_has_ripe_herb(self, target_id) {
-                    return verb_err(
+                    return r_err(
                         "already_ripe",
-                        "A matching herb is already ripe to harvest.",
+                        "A matching herb is already ripe to harvest.".into(),
                     );
                 }
                 // RC14-5A-23 & RC14-5A-38: Drop `SettingsView` fallback (ADR-0007) and always clamp
@@ -595,9 +649,7 @@ impl SimHost {
         };
         let plan = {
             let gd_arc = self.game_data.clone();
-            let dao_arc = self.cached_dao_graph.clone();
-            let mi_arc = self.cached_mastery_index.clone();
-            let way_arc = self.cached_way_catalog.clone();
+            let cache_arc = std::sync::Arc::clone(&self.graph_cache);
             let template_lib = self.ticker_rt.event_engine.as_ref().map(|e| &e.templates);
             let ctx = crate::actions::ActionCtx {
                 year: self.year,
@@ -609,9 +661,9 @@ impl SimHost {
                 db: &mut self.db,
                 game_data: gd_arc.as_deref(),
                 template_lib,
-                dao_graph: dao_arc.as_deref(),
-                mastery_idx: mi_arc.as_deref(),
-                way_catalog: way_arc.as_deref(),
+                dao_graph: cache_arc.dao_graph(),
+                mastery_idx: cache_arc.mastery_index(),
+                way_catalog: cache_arc.way_catalog_if_loaded(),
                 observer_mode: &mut self.observer_mode,
                 storyteller_preset: &mut self.storyteller_preset,
                 storyteller_overrides: &mut self.storyteller_overrides,
@@ -642,9 +694,7 @@ impl SimHost {
         }
         let mut reply = {
             let gd_arc = self.game_data.clone();
-            let dao_arc = self.cached_dao_graph.clone();
-            let mi_arc = self.cached_mastery_index.clone();
-            let way_arc = self.cached_way_catalog.clone();
+            let cache_arc = std::sync::Arc::clone(&self.graph_cache);
             let template_lib = self.ticker_rt.event_engine.as_ref().map(|e| &e.templates);
             let mut ctx = crate::actions::ActionCtx {
                 year: self.year,
@@ -656,9 +706,9 @@ impl SimHost {
                 db: &mut self.db,
                 game_data: gd_arc.as_deref(),
                 template_lib,
-                dao_graph: dao_arc.as_deref(),
-                mastery_idx: mi_arc.as_deref(),
-                way_catalog: way_arc.as_deref(),
+                dao_graph: cache_arc.dao_graph(),
+                mastery_idx: cache_arc.mastery_index(),
+                way_catalog: cache_arc.way_catalog_if_loaded(),
                 observer_mode: &mut self.observer_mode,
                 storyteller_preset: &mut self.storyteller_preset,
                 storyteller_overrides: &mut self.storyteller_overrides,

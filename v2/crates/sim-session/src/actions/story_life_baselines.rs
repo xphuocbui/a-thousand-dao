@@ -187,3 +187,231 @@ fn compute_heir_van_dinh_rank(
     }
     rank
 }
+
+/// Clears non-divine heir baseline keys between lives so Rebirth and subsequent heirs never
+/// inherit stale ancestor thresholds (`T-022`).
+pub(super) fn clear_stale_session_heir_baselines(session: &mut sim_state::SessionState) {
+    let stale_keys: Vec<String> = session
+        .heir_baselines
+        .keys()
+        .filter(|k| !k.starts_with("__divine_"))
+        .cloned()
+        .collect();
+    for k in stale_keys {
+        session.heir_baselines.shift_remove(&k);
+    }
+}
+
+/// Propagates `old_pid`'s Great Project patronage to `heir_pid` while stamping
+/// `lineage_patron_ids[heir_pid] = old_pid` so heirs keep patron access without re-farming
+/// `great_project_patronage` fresh Karma (`session_succession.gd:2476`, `T-022`).
+pub(super) fn inherit_lineage_great_project_patronage(
+    db: &mut sim_state::WorldDb,
+    old_pid: sim_core::PersonId,
+    heir_pid: sim_core::PersonId,
+) {
+    let old_s = old_pid.to_string();
+    let heir_s = heir_pid.to_string();
+    for (_, gp) in db.great_projects.iter_mut() {
+        let is_old_patron = gp
+            .patron_ids
+            .as_ref()
+            .or_else(|| gp.extras.get("patron_ids"))
+            .and_then(Value::as_object)
+            .and_then(|m| m.get(&old_s))
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        if !is_old_patron {
+            continue;
+        }
+        let mut patrons = gp
+            .patron_ids
+            .as_ref()
+            .or_else(|| gp.extras.get("patron_ids"))
+            .and_then(Value::as_object)
+            .cloned()
+            .unwrap_or_default();
+        if !patrons
+            .get(&heir_s)
+            .and_then(Value::as_bool)
+            .unwrap_or(false)
+        {
+            patrons.insert(heir_s.clone(), Value::Bool(true));
+            gp.patron_ids = Some(Value::Object(patrons));
+            let mut lin = gp
+                .extras
+                .get("lineage_patron_ids")
+                .and_then(Value::as_object)
+                .cloned()
+                .unwrap_or_default();
+            lin.insert(heir_s.clone(), Value::String(old_s.clone()));
+            gp.extras
+                .insert("lineage_patron_ids".to_owned(), Value::Object(lin));
+        }
+    }
+}
+
+/// Materializes an NPC heir's lazy Natal Treasure tenure `(natal_base_seasons, natal_anchor_season)`
+/// into active player `natal_seasons` before player control begins (`codex-karmic-carryover.md` Rule 4c).
+pub(super) fn materialize_heir_natal_tenure(
+    db: &mut sim_state::WorldDb,
+    heir_pid: sim_core::PersonId,
+    abs_season: i64,
+) {
+    let Some(heir) = db.people.get_mut(heir_pid) else {
+        return;
+    };
+    let has_natal = heir
+        .natal_item_id
+        .as_deref()
+        .is_some_and(|s| !s.trim().is_empty());
+    if !has_natal {
+        heir.natal_seasons = None;
+        heir.natal_base_seasons = None;
+        heir.natal_anchor_season = None;
+        heir.natal_paused = None;
+        return;
+    }
+    let paused = heir.natal_paused.unwrap_or(false);
+    let base = heir.natal_base_seasons.unwrap_or(0).max(0) as f64;
+    let anchor = heir.natal_anchor_season.unwrap_or(-1);
+    let eff = if paused {
+        heir.natal_seasons.unwrap_or(base).max(base)
+    } else if anchor >= 0 {
+        let step = if sim_world::build_gen::person_has_capability(heir, 3) {
+            2.0
+        } else {
+            1.0
+        };
+        let elapsed = (abs_season - anchor).max(0) as f64;
+        (base + elapsed * step).max(heir.natal_seasons.unwrap_or(0.0))
+    } else {
+        heir.natal_seasons.unwrap_or(base).max(base)
+    };
+    heir.natal_seasons = Some(eff);
+    heir.natal_base_seasons = None;
+    heir.natal_anchor_season = None;
+}
+
+/// Preserves fixed-world common geography & Codex knowledge across Continue-mode succession
+/// while scrubbing per-life ephemeral clues, traversal trails, and local hidden reveals (`T-022`).
+pub(super) fn reset_knowledge_for_succession(
+    db: &mut sim_state::WorldDb,
+    session: &mut sim_state::SessionState,
+    gd: Option<&sim_data::GameData>,
+    old_pid: sim_core::PersonId,
+    next_pid: sim_core::PersonId,
+    can_write_codex: bool,
+) {
+    if can_write_codex {
+        // Carry predecessor's earned achievements onto session Codex before switching players.
+        if let Some(arr) = db
+            .people
+            .get(old_pid)
+            .and_then(|p| p.extras.get("achievements_unlocked"))
+            .and_then(Value::as_array)
+        {
+            let mut merged: Vec<String> = session
+                .knowledge
+                .get("achievements_unlocked")
+                .and_then(Value::as_array)
+                .map(|a| {
+                    a.iter()
+                        .filter_map(Value::as_str)
+                        .map(str::to_owned)
+                        .collect()
+                })
+                .unwrap_or_default();
+            for id in arr.iter().filter_map(Value::as_str) {
+                if !id.is_empty() && !merged.iter().any(|x| x == id) {
+                    merged.push(id.to_owned());
+                }
+            }
+            if !merged.is_empty() {
+                session.knowledge.insert(
+                    "achievements_unlocked".to_owned(),
+                    Value::Array(merged.into_iter().map(Value::String).collect()),
+                );
+            }
+        }
+        // Promote discovered secret IDs from per-life `found` into persistent Codex `known`.
+        let found_secret_keys: Vec<String> = match session.knowledge.get("found") {
+            Some(Value::Object(m)) => m
+                .iter()
+                .filter(|(k, v)| *v != &Value::Bool(false) && !is_local_place_key(k))
+                .map(|(k, _)| k.clone())
+                .collect(),
+            Some(Value::Array(a)) => a
+                .iter()
+                .filter_map(Value::as_str)
+                .filter(|k| !is_local_place_key(k))
+                .map(str::to_owned)
+                .collect(),
+            _ => Vec::new(),
+        };
+        if !found_secret_keys.is_empty() {
+            let mut known_map = match session.knowledge.get("known") {
+                Some(Value::Object(m)) => m.clone(),
+                Some(Value::Array(arr)) => {
+                    let mut m = serde_json::Map::new();
+                    for v in arr {
+                        if let Some(s) = v.as_str().map(str::trim).filter(|s| !s.is_empty()) {
+                            m.insert(s.to_owned(), Value::Bool(true));
+                        }
+                    }
+                    m
+                }
+                _ => serde_json::Map::new(),
+            };
+            for sk in found_secret_keys {
+                let key = if sk.contains(':') {
+                    sk
+                } else {
+                    format!("secret:{sk}")
+                };
+                known_map.insert(key, Value::Bool(true));
+            }
+            session
+                .knowledge
+                .insert("known".to_owned(), Value::Object(known_map));
+        }
+    }
+
+    // Strip any bare local place keys from Codex `known` / `seen` buckets while preserving all
+    // Codex book entries (`recipe:*`, `herb:*`, `variant:*`, `secret:*`, `cast:*`, `history:*`, etc.).
+    for bucket in ["known", "seen"] {
+        match session.knowledge.get_mut(bucket) {
+            Some(Value::Object(m)) => {
+                m.retain(|k, _| !is_local_place_key(k));
+            }
+            Some(Value::Array(a)) => {
+                a.retain(|v| v.as_str().is_none_or(|s| !is_local_place_key(s)));
+            }
+            _ => {}
+        }
+    }
+
+    // Clear per-life ephemeral discovery/local reveal keys only, then immediately re-seed
+    // fixed-world common geography (`overview_kinds`, `famous`, home region, loc & signposts).
+    for k in ["places", "found", "crossed", "clues"] {
+        session.knowledge.shift_remove(&k.to_owned());
+    }
+    crate::ticker::helpers_state::seed_initial_map_knowledge(db, session, gd, next_pid);
+    if let Some(loc) = db
+        .people
+        .get(next_pid)
+        .and_then(|p| p.location_id.clone())
+        .filter(|s| !s.is_empty())
+    {
+        crate::ticker::helpers_state::mark_person_visited_and_known_with_gd(
+            db, session, gd, next_pid, &loc,
+        );
+    }
+}
+
+fn is_local_place_key(key: &str) -> bool {
+    let trimmed = key.strip_prefix("place:").unwrap_or(key);
+    trimmed
+        .strip_prefix('l')
+        .is_some_and(|rest| !rest.is_empty() && rest.bytes().all(|b| b.is_ascii_digit()))
+}

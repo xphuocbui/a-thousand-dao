@@ -21,7 +21,7 @@ pub use breakdown::{Breakdown, BreakdownOp, BreakdownStep};
 pub use error::{SimError, SimResult};
 pub use ids::{
     ArcId, AuctionId, BeastId, ClanId, EventId, EventInstanceId, IdKey, ItemId, PersonId, PlaceId,
-    ProvinceId, RegionId, SectId, TieId, WarId,
+    ProvinceId, RegionId, SectId, TieId, WarId, parse_prefixed_id,
 };
 pub use ord_map::OrdMap;
 pub use rng::{GodotPcg32, fnv1a_32, fnv1a_32_str, fnv1a_64, fnv1a_64_str};

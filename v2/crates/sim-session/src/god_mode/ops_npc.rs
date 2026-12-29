@@ -51,12 +51,8 @@ pub(super) fn exec_npc_op(
 }
 
 fn refresh_person_power(host: &mut SimHost, pid: sim_core::PersonId, gd: &GameData) {
-    let dao_graph_arc = host
-        .ticker_rt
-        .cached_dao_graph
-        .clone()
-        .or_else(|| host.cached_dao_graph.clone());
-    if let Some(g) = dao_graph_arc.as_deref() {
+    let cache = std::sync::Arc::clone(&host.graph_cache);
+    if let Some(g) = cache.dao_graph() {
         let _ = sim_world::build_gen::generator::refresh_power_with_graph(&mut host.db, pid, g, gd);
     } else {
         let _ = sim_world::build_gen::generator::refresh_power(&mut host.db, pid, gd);
@@ -463,6 +459,8 @@ fn op_advance_realm(
             p.tree_points = Some(p.tree_points.unwrap_or(0) + delta_pts);
             if target_realm > cur_realm {
                 p.sun_dao_tam_realm_gained = None;
+                p.bt_fate = None;
+                p.extras.shift_remove("bt_fate");
             }
         }
         if target_realm >= 4 {
@@ -500,15 +498,10 @@ fn op_advance_realm(
     }
     mark_person_divine_touched(host, pid);
     if let Some(gd) = gd_arc.as_deref() {
-        let dao_graph_arc = host
-            .ticker_rt
-            .cached_dao_graph
-            .clone()
-            .or_else(|| host.cached_dao_graph.clone());
-        let build_cache = host.ticker_rt.cached_build_gen.clone();
+        let cache = std::sync::Arc::clone(&host.graph_cache);
         let s_abs = abs_season(host);
-        if is_promotion && let Some(g) = dao_graph_arc.as_deref() {
-            if let Some(bc) = build_cache.as_deref() {
+        if is_promotion && let Some(g) = cache.dao_graph() {
+            if let Some(bc) = cache.build_gen() {
                 let _ = sim_world::build_gen::generator::on_breakthrough_cached(
                     &mut host.db,
                     pid,

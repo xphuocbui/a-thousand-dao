@@ -163,11 +163,8 @@ pub(crate) const fn modal_blocker_code_msg(kind: ModalKind) -> (&'static str, &'
             "life_over",
             "Your life has ended; choose succession or end the playthrough.",
         ),
-        ModalKind::Perk => ("perk_pick_waiting", "Claim your pending perk first."),
-        ModalKind::WayGlimpse => (
-            "way_glimpse_waiting",
-            "Resolve your pending Way glimpse first.",
-        ),
+        ModalKind::Perk => ("perk_waiting", "Claim your pending perk first."),
+        ModalKind::WayGlimpse => ("glimpse_waiting", "Resolve your pending Way glimpse first."),
         ModalKind::TribulationReward => (
             "tribulation_reward_waiting",
             "Claim your tribulation reward first.",
@@ -210,6 +207,9 @@ fn command_guard_class(command: &Command) -> GuardClass {
             GuardClass::ZeroTimeLoadout
         }
         Command::CraftAction { action, .. } if matches!(action.trim(), "plant" | "harvest") => {
+            GuardClass::ZeroTimeLoadout
+        }
+        Command::WorldMiscOp { op, .. } if op.trim() == "set_focus_rollover_opt_in" => {
             GuardClass::ZeroTimeLoadout
         }
         Command::CraftAction { action, .. } if action.trim() == "slot_talisman" => {

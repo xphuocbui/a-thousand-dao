@@ -38,6 +38,11 @@ export function clusterHaloDiameterWorld(hullRadius: number): number {
   return Math.min(14.95, Math.max(5.46, hullRadius * 2.5));
 }
 
+/** Drawn sigil radius of a cluster: the ring, the painted halo and the picker hitbox all use this one value. */
+export function clusterVisualRadiusWorld(hullRadius: number): number {
+  return clusterHaloDiameterWorld(hullRadius) * 0.5;
+}
+
 /** Builds v1 animation parameters for a committed Mastery cluster halo. */
 export function computeClusterAnimParams(clusterId: number, masteryDim: number): HaloAnimParams {
   const dir = clusterId % 2 === 0 ? 1 : -1;

@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 use serde_json::Value;
 use sim_combat::compiler::{LibraryData, compile_library, constants_from_game_data};
 use sim_combat::types::Constants;
-use sim_core::{OrdMap, PersonId, PlaceId, ProvinceId, SectId};
+use sim_core::{OrdMap, PlaceId, ProvinceId, SectId};
 use sim_data::{DataVal, GameData, ItemRecord, PersonRecord};
 use sim_rules::character::beasts::BeastRecordView;
 use sim_rules::character::stat_sheet::{
@@ -29,6 +29,7 @@ use super::fight_companions::{
     build_side_tree_views, collect_tree_and_mastery_mods, merge_effects, parse_side_tree_ranks,
 };
 use super::fight_compile_loadout::combat_env_digest;
+use crate::host_graph_cache::{BeastsByOwnerIndex, owned_living_beasts};
 use crate::views::dao::way_state_from_person;
 use crate::views::{beast_loyalty, equipped_slot_map, extract_open_tree_nodes, extract_root_state};
 
@@ -46,6 +47,8 @@ pub struct CompileGraphs<'a> {
     pub equip_config: Option<&'a EquipConfig>,
     pub cong_phap_config: Option<&'a CongPhapConfig>,
     pub trait_effects: Option<&'a TraitEffects>,
+    pub hall_defs: Option<&'a OrdMap<String, HallStatDef>>,
+    pub beasts_by_owner: Option<&'a BeastsByOwnerIndex>,
 }
 
 /// Intermediate state produced by [`compute_full_sheet_bundle`] and reused by
@@ -112,28 +115,18 @@ pub(crate) fn collect_sheet_env_and_injuries(
     person: &PersonRecord,
     db: &WorldDb,
 ) -> (Vec<BeastRecordView>, OrdMap<String, i64>, bool, bool) {
+    collect_sheet_env_and_injuries_indexed(person, db, None)
+}
+
+#[must_use]
+pub(crate) fn collect_sheet_env_and_injuries_indexed(
+    person: &PersonRecord,
+    db: &WorldDb,
+    beasts_by_owner: Option<&BeastsByOwnerIndex>,
+) -> (Vec<BeastRecordView>, OrdMap<String, i64>, bool, bool) {
     let mut beasts = Vec::new();
     let mut injuries = OrdMap::new();
-    let mut candidate_ids: Vec<PersonId> = Vec::new();
-    if !person.beasts.is_empty() {
-        for raw_b in &person.beasts {
-            let bstr = raw_b
-                .as_str()
-                .or_else(|| raw_b.get("id").and_then(Value::as_str))
-                .map(str::trim)
-                .filter(|s| !s.is_empty());
-            if let Some(bs) = bstr
-                && let Ok(bid) = bs.parse::<PersonId>()
-                && !candidate_ids.contains(&bid)
-            {
-                candidate_ids.push(bid);
-            }
-        }
-        candidate_ids.sort_by_key(ToString::to_string);
-    } else {
-        candidate_ids.extend_from_slice(db.living());
-    }
-    for bid in candidate_ids {
+    for bid in owned_living_beasts(person, db, beasts_by_owner) {
         let Some(b) = db.people.get(bid) else {
             continue;
         };
@@ -454,37 +447,56 @@ pub(super) fn compute_full_sheet_bundle(
     };
 
     let (beasts_view, beast_injuries, at_home, at_sect_seat) =
-        collect_sheet_env_and_injuries(person, db);
+        collect_sheet_env_and_injuries_indexed(person, db, graphs.beasts_by_owner);
     let dormant_formations = collect_dormant_formations(person, db);
-    let hall_defs = build_hall_defs(gd);
-    let sect_halls = collect_sect_halls(person, db, gd, &hall_defs);
+    let owned_hall_defs;
+    let hall_defs = match graphs.hall_defs {
+        Some(defs) => defs,
+        None => {
+            owned_hall_defs = build_hall_defs(gd);
+            &owned_hall_defs
+        }
+    };
+    let sect_halls = collect_sect_halls(person, db, gd, hall_defs);
 
     // Phase 1 technique side-tree mods do not depend on equipped items; evaluate them BEFORE
     // `pre_sheet` so Phase 7 `controlled_linear` sees the exact same non-item `than_thuc_pct`,
     // `artifact_slots`, and `single_artifact` as `stat_sheet_phases.rs:437-462` (`RC505-P1-27`).
     let side_tech_mods = collect_side_tree_tech_mods(person, gd, &owned_items);
-    let pre_ctx = SheetContext {
-        beasts: &beasts_view,
-        beast_injured_seasons: Some(&beast_injuries),
-        sect_halls: (!sect_halls.is_empty()).then_some(&sect_halls),
-        hall_defs: (!hall_defs.is_empty()).then_some(&hall_defs),
-        at_sect_seat,
-        at_home,
-        dao_do_mods: &dao_do_mods,
-        side_tree_tech_mods: &side_tech_mods,
-        mastery_mods: &mastery_mods,
-        way_mods: &way_mods,
-        held_effects: &held_effects,
-        way_held_effects: &way_held_list,
-        dormant_formations: &dormant_formations,
-        trait_effects: trait_fx,
-        equip_config: Some(eq_cfg),
-        cong_phap_config: Some(cp_cfg),
-        ..SheetContext::default()
+    let item_ranks = parse_item_side_tree_ranks(person);
+    let side_item_mods = if item_ranks.is_empty() {
+        Vec::new()
+    } else {
+        let pre_ctx = SheetContext {
+            beasts: &beasts_view,
+            beast_injured_seasons: Some(&beast_injuries),
+            sect_halls: (!sect_halls.is_empty()).then_some(&sect_halls),
+            hall_defs: (!hall_defs.is_empty()).then_some(hall_defs),
+            at_sect_seat,
+            at_home,
+            dao_do_mods: &dao_do_mods,
+            side_tree_tech_mods: &side_tech_mods,
+            mastery_mods: &mastery_mods,
+            way_mods: &way_mods,
+            held_effects: &held_effects,
+            way_held_effects: &way_held_list,
+            dormant_formations: &dormant_formations,
+            trait_effects: trait_fx,
+            equip_config: Some(eq_cfg),
+            cong_phap_config: Some(cp_cfg),
+            ..SheetContext::default()
+        };
+        let pre_sheet = build_with_context(gd, person, &pre_ctx, &[]);
+        collect_side_tree_item_mods_with_ranks(
+            person,
+            gd,
+            &owned_items,
+            &equipped_ids,
+            eq_cfg,
+            &pre_sheet,
+            &item_ranks,
+        )
     };
-    let pre_sheet = build_with_context(gd, person, &pre_ctx, &[]);
-    let side_item_mods =
-        collect_side_tree_item_mods(person, gd, &owned_items, &equipped_ids, eq_cfg, &pre_sheet);
 
     let sheet_ctx = SheetContext {
         items: &owned_items,
@@ -492,7 +504,7 @@ pub(super) fn compute_full_sheet_bundle(
         beasts: &beasts_view,
         beast_injured_seasons: Some(&beast_injuries),
         sect_halls: (!sect_halls.is_empty()).then_some(&sect_halls),
-        hall_defs: (!hall_defs.is_empty()).then_some(&hall_defs),
+        hall_defs: (!hall_defs.is_empty()).then_some(hall_defs),
         at_sect_seat,
         at_home,
         dao_do_mods: &dao_do_mods,
@@ -610,18 +622,7 @@ pub(crate) fn collect_side_tree_tech_mods(
         .collect()
 }
 
-/// Phase 7 item side-tree modifiers evaluated via `controlled_linear` matching
-/// `sim_rules::character::stat_sheet_phases::apply_phase7_items` (`RC505-P1-27`).
-pub(crate) fn collect_side_tree_item_mods(
-    person: &PersonRecord,
-    gd: &GameData,
-    owned_items: &[ItemRecord],
-    equipped_ids: &[String],
-    eq_cfg: &EquipConfig,
-    pre_sheet: &StatSheet,
-) -> Vec<ModSource> {
-    use sim_rules::dao::side_tree::{LoadoutView, collect_mods as side_tree_collect_mods};
-    use sim_rules::items::{LinearControlOptions, controlled_linear};
+fn parse_item_side_tree_ranks(person: &PersonRecord) -> OrdMap<String, OrdMap<String, u32>> {
     let side_ranks = parse_side_tree_ranks(person);
     let mut item_ranks = OrdMap::new();
     for (k, v) in side_ranks.iter() {
@@ -629,9 +630,22 @@ pub(crate) fn collect_side_tree_item_mods(
             item_ranks.insert(k.clone(), v.clone());
         }
     }
-    if item_ranks.is_empty() {
-        return Vec::new();
-    }
+    item_ranks
+}
+
+/// Phase 7 item side-tree modifiers evaluated via `controlled_linear` matching
+/// `sim_rules::character::stat_sheet_phases::apply_phase7_items` (`RC505-P1-27`).
+fn collect_side_tree_item_mods_with_ranks(
+    person: &PersonRecord,
+    gd: &GameData,
+    owned_items: &[ItemRecord],
+    equipped_ids: &[String],
+    eq_cfg: &EquipConfig,
+    pre_sheet: &StatSheet,
+    item_ranks: &OrdMap<String, OrdMap<String, u32>>,
+) -> Vec<ModSource> {
+    use sim_rules::dao::side_tree::{LoadoutView, collect_mods as side_tree_collect_mods};
+    use sim_rules::items::{LinearControlOptions, controlled_linear};
     let (tech_views, item_views, slotted_cp) = build_side_tree_views(person, gd, owned_items);
     let raw_tt = sim_rules::character::rules::than_thuc_unscaled(person, gd, pre_sheet);
     let non_item_tt_pct = pre_sheet.total_except_kind("than_thuc_pct", ModKind::Item);
@@ -655,7 +669,7 @@ pub(crate) fn collect_side_tree_item_mods(
         slotted_cong_phap: &slotted_cp,
         equipped_ids,
         controlled_items: &pre_ctrl.used,
-        all_ranks: &item_ranks,
+        all_ranks: item_ranks,
     };
     side_tree_collect_mods(gd, &lv)
         .into_iter()

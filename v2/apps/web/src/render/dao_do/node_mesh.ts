@@ -206,7 +206,7 @@ void main() {
     dotRing = 1.0 - smoothstep(0.0, aa * 1.4, abs(dist - 0.95));
   } else if (stCode > 0.5) {
     dotRingCol = toLin(vec3(0.91, 0.85, 0.66));
-    dotRing = (1.0 - smoothstep(0.0, aa * 1.4, abs(dist - 0.98))) * 0.82;
+    dotRing = (1.0 - smoothstep(0.0, aa * 1.4, abs(dist - 0.98))) * 0.92;
   } else if (isCap > 0.5) {
     dotRingCol = toLin(vec3(0.61, 0.94, 0.83));
     dotRing = (1.0 - smoothstep(0.0, aa * 1.3, abs(dist - 0.95))) * 0.85;
@@ -214,7 +214,7 @@ void main() {
     dotRingCol = toLin(vec3(0.94, 0.78, 0.47));
     dotRing = (1.0 - smoothstep(0.0, aa * 1.3, abs(dist - 0.96))) * 0.85;
   }
-  vec3 farOut = mix(dotCol * (stCode < 0.5 ? 0.65 : 1.0), dotRingCol, clamp(dotRing, 0.0, 1.0));
+  vec3 farOut = mix(dotCol * (stCode < 0.5 ? 0.58 : 1.0), dotRingCol, clamp(dotRing, 0.0, 1.0));
   float farAlpha = max(dotBody * 0.94, dotRing * 0.90) * dimFactor;
   if (detailFade <= 0.005) {
     if (farAlpha < 0.015) discard;
@@ -228,7 +228,7 @@ void main() {
   float isOpen = step(2.5, stCode);
   float isPlanned = step(1.5, stCode) * (1.0 - isOpen) + step(0.5, isRoute) * (1.0 - isOpen);
   float isFrontier = step(0.5, stCode) * step(stCode, 1.5) * (1.0 - step(0.5, isRoute));
-  float stateBrightSrgb = isOpen > 0.5 ? 1.0 : (isPlanned > 0.5 ? 0.95 : (isFrontier > 0.5 ? 0.82 : 0.68));
+  float stateBrightSrgb = isOpen > 0.5 ? 1.0 : (isPlanned > 0.5 ? 0.97 : (isFrontier > 0.5 ? 0.95 : 0.62));
   float stateBrightLin = srgbToLin1(stateBrightSrgb);
 
   vec3 medRgb = vec3(0.0);
@@ -288,9 +288,9 @@ void main() {
     glowA = exp(-max(dist - 0.88, 0.0) * 4.2) * 0.52 * (1.0 - smoothstep(1.24, 1.46, dist));
   } else if (isFrontier > 0.5) {
     rimCol = toLin(vec3(0.91, 0.85, 0.66));
-    rimA = (1.0 - smoothstep(rimHalf - aa * 0.5, rimHalf + aa * 0.5, abs(dist - 1.01))) * 0.82;
+    rimA = (1.0 - smoothstep(rimHalf - aa * 0.5, rimHalf + aa * 0.5, abs(dist - 1.01))) * 0.94;
     glowCol = toLin(vec3(0.95, 0.88, 0.68));
-    glowA = exp(-max(dist - 0.90, 0.0) * 5.0) * 0.24 * (1.0 - smoothstep(1.22, 1.44, dist));
+    glowA = exp(-max(dist - 0.90, 0.0) * 5.0) * 0.40 * (1.0 - smoothstep(1.22, 1.44, dist));
   }
   if (isMastery > 0.5 && vKind >= 1.5 && vKind < 2.5) {
     float mRing = (1.0 - smoothstep(rimHalf - aa * 0.4, rimHalf + aa * 0.4, abs(dist - 1.08))) * 0.82;

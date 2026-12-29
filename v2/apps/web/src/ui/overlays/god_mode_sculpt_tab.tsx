@@ -236,7 +236,7 @@ export function GodModeSculptTab({
               onChange={(ev) => onSetAmount(ev.target.value)}
               style={{
                 flex: 1,
-                height: 24,
+                height: "var(--ttd-control-h-compact)",
                 padding: "0 6px",
                 borderRadius: 2,
                 border: "1px solid var(--ttd-sepia-line)",

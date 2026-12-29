@@ -11,6 +11,7 @@ use crate::demographics::s2_people::fast_parse_person_id;
 
 #[path = "events_auctions_aux.rs"]
 mod aux;
+pub(crate) use aux::record_s11_watch_retained_with_watched;
 pub use aux::{
     WatchRetainedSnapshot, prune_expired_event_state, prune_old_auctions, record_s11_watch_retained,
 };
@@ -286,7 +287,7 @@ impl EventIdSet {
     }
 }
 
-struct PersonIdSet {
+pub(crate) struct PersonIdSet {
     bits: Vec<bool>,
     extra: OrdMap<String, ()>,
 }
@@ -386,7 +387,7 @@ fn collect_arc_eids(arc: &Value, dst: &mut EventIdSet) {
     }
 }
 
-fn collect_watched_ids(db: &WorldDb) -> PersonIdSet {
+pub(crate) fn collect_watched_ids(db: &WorldDb) -> PersonIdSet {
     let mut out = PersonIdSet::new(db.people.next_id() as usize + 1);
     let push_container = |v: &Value, dst: &mut PersonIdSet| match v {
         Value::Array(arr) => {
@@ -541,6 +542,29 @@ pub fn prune_old_events(
     keep_years: i64,
     npc_agency_keep_years: i64,
 ) -> usize {
+    let protected_entity_bits =
+        crate::pruning::collect_non_watch_protected_entity_bits(db, player_id, true);
+    let watched = collect_watched_ids(db);
+    prune_old_events_with_ctx(
+        db,
+        year,
+        player_id,
+        keep_years,
+        npc_agency_keep_years,
+        &protected_entity_bits,
+        &watched,
+    )
+}
+
+pub(crate) fn prune_old_events_with_ctx(
+    db: &mut WorldDb,
+    year: i32,
+    player_id: Option<PersonId>,
+    keep_years: i64,
+    npc_agency_keep_years: i64,
+    protected_entity_bits: &[bool],
+    watched: &PersonIdSet,
+) -> usize {
     let cur_y = i64::from(year);
     let pid_str = player_id.map(|p| p.to_string()).unwrap_or_default();
     let eff_agency = npc_agency_keep_years.max(1);
@@ -555,6 +579,9 @@ pub fn prune_old_events(
         for key in ["arcs", "active"] {
             if let Some(Value::Array(arr)) = arcs_map.get(key) {
                 for arc in arr {
+                    if !crate::pruning::is_active_npc_arc(arc) {
+                        continue;
+                    }
                     collect_arc_eids(arc, &mut protected_eids);
                     if let Some(aid) = arc
                         .get("id")
@@ -567,13 +594,24 @@ pub fn prune_old_events(
                 }
             }
         }
-        for (_, v) in arcs_map.iter() {
-            collect_arc_eids(v, &mut protected_eids);
+        for (k, v) in arcs_map.iter() {
+            if matches!(
+                k.as_str(),
+                "arcs"
+                    | "active"
+                    | "closed"
+                    | "recent_closed"
+                    | "history"
+                    | "actor_claims"
+                    | "pair_cooldowns"
+            ) {
+                continue;
+            }
+            if crate::pruning::is_active_npc_arc(v) {
+                collect_arc_eids(v, &mut protected_eids);
+            }
         }
     }
-    let protected_entity_bits =
-        crate::pruning::collect_non_watch_protected_entity_bits(db, player_id, true);
-    let watched = collect_watched_ids(db);
     let mut to_remove: Vec<EventId> = Vec::new();
     let mut archived: Vec<Value> = Vec::new();
     for (eid, ev) in db.events.iter() {
@@ -655,13 +693,13 @@ pub fn prune_old_events(
             ev,
             ev_type,
             fast_or_expiring,
-            &protected_entity_bits,
+            protected_entity_bits,
             &active_arc_ids,
         ) {
             continue;
         }
 
-        if event_has_watched_participant(db, ev, &watched) {
+        if event_has_watched_participant(db, ev, watched) {
             archived.push(aux::make_archived_event_snapshot(ev, ev_type));
         }
         to_remove.push(eid);

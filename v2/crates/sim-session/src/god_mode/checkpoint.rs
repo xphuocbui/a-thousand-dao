@@ -371,13 +371,11 @@ pub(super) fn reset_and_hydrate_ticker_rt(host: &mut SimHost) {
         // RC15-5B-36: keep the host's prior `EventEngineConfig` across rollback/reset.
         sim_story::events::EventEngine::new(e.templates, e.config)
     });
+    host.beasts_cache.invalidate();
     host.ticker_rt = WorldTickerRuntime::default();
     host.ticker_rt.event_engine = ee;
-    host.ticker_rt.share_host_graphs(
-        host.cached_dao_graph.clone(),
-        host.cached_mastery_index.clone(),
-        host.cached_way_catalog.clone(),
-    );
+    host.ticker_rt
+        .share_host_cache(std::sync::Arc::clone(&host.graph_cache));
     host.ticker_rt
         .hydrate_after_load(&host.db, &host.session, host.game_data.as_deref());
 }
@@ -644,6 +642,7 @@ fn restore_checkpoint_by_slot(
         host.next_fight_seq = prev_fight_seq;
         host.session = prev_session;
         host.db = prev_db;
+        host.beasts_cache.invalidate();
         host.cached_sim_hash = prev_hash;
         return Err((
             "checkpoint_hash_mismatch",

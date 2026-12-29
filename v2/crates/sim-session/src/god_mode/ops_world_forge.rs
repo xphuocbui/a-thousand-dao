@@ -436,13 +436,9 @@ pub(crate) fn op_create_cultivator(
                 }
             }
         }
-        let dao_graph_arc = host
-            .ticker_rt
-            .cached_dao_graph
-            .clone()
-            .or_else(|| host.cached_dao_graph.clone());
-        if let Some(g) = dao_graph_arc.as_deref() {
-            let gb_opt = if let Some(bc) = host.ticker_rt.cached_build_gen.as_deref() {
+        let cache = std::sync::Arc::clone(&host.graph_cache);
+        if let Some(g) = cache.dao_graph() {
+            let gb_opt = if let Some(bc) = cache.build_gen() {
                 sim_world::build_gen::generator::generate_npc_build_cached(
                     &host.db,
                     pid,

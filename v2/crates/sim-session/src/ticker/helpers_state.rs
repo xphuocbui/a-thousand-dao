@@ -392,6 +392,37 @@ pub(crate) fn is_sandbox_authorized(session: &SessionState, db: &WorldDb) -> boo
     session.playthrough_mode == "sandbox" || is_sandbox_latched(db)
 }
 
+/// Resolves the recorded killer `PersonId` for a dead player across both
+/// `person.extras["last_death_killer" | "killer_id"]` and
+/// `session.last_death["killer" | "killer_id"]` so views and succession actions never diverge
+/// (`T-125`, `RC-055`).
+#[must_use]
+pub(crate) fn resolve_known_killer(
+    session: &SessionState,
+    person: Option<&sim_data::PersonRecord>,
+) -> Option<PersonId> {
+    let parse_val = |v: &Value| {
+        v.as_str()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .and_then(|s| s.parse::<PersonId>().ok())
+    };
+    person
+        .and_then(|p| {
+            p.extras
+                .get("last_death_killer")
+                .and_then(parse_val)
+                .or_else(|| p.extras.get("killer_id").and_then(parse_val))
+        })
+        .or_else(|| {
+            session
+                .last_death
+                .get("killer")
+                .and_then(parse_val)
+                .or_else(|| session.last_death.get("killer_id").and_then(parse_val))
+        })
+}
+
 /// Synchronizes canonical ADR-0017 `w_observer_state.{session_mode, readonly_observer,
 /// sandbox_latched}` (`RC16-5B-01`, `IC-W16-M3-INT-03`, `IC-W16-M2-04`).
 pub(crate) fn sync_observer_session_mode(

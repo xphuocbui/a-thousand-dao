@@ -80,6 +80,70 @@ export function normalizeWindowMode(raw: unknown): DesktopDisplayWindowMode {
   return "windowed";
 }
 
+/** Smallest window content area: the UI layout floor (`ui-scaling-rule.md`, v1 `UiScale.MIN_W/MIN_H`). */
+export const DESKTOP_WINDOW_FLOOR = { width: 1280, height: 720 } as const;
+
+/**
+ * The window's minimum on a display of `displaySize` (DIPs). A display smaller than the floor (1080p at 175 % OS
+ * scaling is 1097x617) lowers it, because the OS applies the minimum to fullscreen too and would push the UI off-screen.
+ * An axis the OS reports as non-finite or not positive keeps the full floor.
+ */
+export function resolveDesktopWindowFloor(displaySize: {
+  readonly width: number;
+  readonly height: number;
+}): { width: number; height: number } {
+  const clampAxis = (floor: number, size: number): number =>
+    Number.isFinite(size) && size >= 1 ? Math.min(floor, Math.floor(size)) : floor;
+  return {
+    width: clampAxis(DESKTOP_WINDOW_FLOOR.width, displaySize.width),
+    height: clampAxis(DESKTOP_WINDOW_FLOOR.height, displaySize.height),
+  };
+}
+
+/** The `BrowserWindow` surface `applyDesktopWindowMode` drives. */
+export interface DesktopWindowModeTarget {
+  isDestroyed(): boolean;
+  isFullScreen(): boolean;
+  setFullScreen(flag: boolean): void;
+  isSimpleFullScreen(): boolean;
+  setSimpleFullScreen(flag: boolean): void;
+  setMenuBarVisibility(visible: boolean): void;
+}
+
+/**
+ * Applies a display mode to the live window without rebuilding it (`frame` is fixed at creation, and a new
+ * window would drop the brokered sim port). On Windows and Linux, Chromium fullscreen is a borderless window
+ * at the display bounds with the native frame removed, never an exclusive mode, so `borderless` shares it.
+ * macOS fullscreen moves to its own Space; `borderless` there uses frameless simple fullscreen instead.
+ */
+export function applyDesktopWindowMode(
+  win: DesktopWindowModeTarget,
+  mode: DesktopDisplayWindowMode,
+  platform: NodeJS.Platform = process.platform,
+): boolean {
+  if (win.isDestroyed()) {
+    return false;
+  }
+  try {
+    const useSimple = platform === "darwin" && mode === "borderless";
+    const useFull = mode !== "windowed" && !useSimple;
+    win.setMenuBarVisibility(false);
+    // Leave the old mode before entering the new one; every settings save re-applies, so skip no-ops.
+    if (platform === "darwin" && !useSimple && win.isSimpleFullScreen()) {
+      win.setSimpleFullScreen(false);
+    }
+    if (win.isFullScreen() !== useFull) {
+      win.setFullScreen(useFull);
+    }
+    if (useSimple && !win.isSimpleFullScreen()) {
+      win.setSimpleFullScreen(true);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Builds default desktop settings with OS-locale fallback (100% ADR-0007 pure; zero `retreat_*`). */
 export function buildDefaultDesktopSettings(osLocale?: string | null): Record<string, unknown> {
   // Defaults mirror v1 `ui_windows.json` and Rust `SettingsView::default` (`audio_* = 80`, fullscreen).

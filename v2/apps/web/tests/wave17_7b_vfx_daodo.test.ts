@@ -433,9 +433,9 @@ describe("RC17-7B-02: Đạo Đồ v1 Celestial Astrolabe visual parity", () => 
       assert.deepEqual([em.edgeBytes[0], em.edgeBytes[1], em.edgeBytes[2]], [71, 60, 45]);
       assert.equal(em.glowMesh.renderOrder, 1.5);
 
-      // halo_mesh.ts suppresses uncommitted clusters outside Mastery Mode and warms toward antique gold.
+      // halo_mesh.ts suppresses locked clusters outside Mastery Mode (T-154 keeps unlocked ones softly visible) and warms toward antique gold.
       const haloSrc = fs.readFileSync(path.join(webSrc, "render/dao_do/halo_mesh.ts"), "utf8");
-      assert.match(haloSrc, /if\s*\(\s*uMasteryMode\s*<\s*0\.5\s*&&\s*stateCode\s*<\s*2\.5\s*\)\s*discard\s*;/);
+      assert.match(haloSrc, /if\s*\(\s*uMasteryMode\s*<\s*0\.5\s*&&\s*stateCode\s*<\s*1\.5\s*\)\s*discard\s*;/);
       assert.match(haloSrc, /vec3\(0\.94,\s*0\.82,\s*0\.48\)/);
 
       const fbTex = scope.createDataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1, RGBAFormat, UnsignedByteType);
@@ -451,7 +451,7 @@ describe("RC17-7B-02: Đạo Đồ v1 Celestial Astrolabe visual parity", () => 
       hm.syncCamera(0, 0, 41.54, 1280, 720, false);
       assert.equal(hm.material?.uniforms["uMasteryMode"]?.value, 0);
       const clusterData = hm.clusterTex?.image.data as Uint8Array;
-      assert.equal(clusterData[0], 2, "Cluster 2 unlocked-uncommitted encodes stateCode 2 (< 2.5 -> suppressed outside Mastery Mode)");
+      assert.equal(clusterData[0], 2, "Cluster 2 unlocked-uncommitted encodes stateCode 2 (> 1.5 -> soft halo outside Mastery Mode)");
       assert.equal(clusterData[4], 3, "Cluster 5 committed encodes stateCode 3 (> 2.5 -> visible)");
 
       // vortex_mesh.ts sets uAlpha=0.86, uGain=1.05, and removes blurry synthetic uOuterRim (0.0).

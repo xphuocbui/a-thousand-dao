@@ -6,6 +6,7 @@
 pub mod ambition;
 pub mod ambition_pull;
 pub mod arcs;
+pub mod avenge;
 pub mod colocation;
 pub mod config_loader;
 pub mod dao_lineages;
@@ -30,6 +31,7 @@ pub use arcs::{
     hydrate_claims_from_db, is_protected_close_bond_pair, is_protected_sworn_sibling_pair,
     preview_arc_loser_fatal_prob, resolve_arc_duel, stage4_spec_for_family,
 };
+pub use avenge::{AvengeResolution, AvengeTarget, find_avenge_target, resolve_avenge_milestone};
 pub use colocation::{
     ColocationConfig, ColocationResult, resolve_colocations, resolve_colocations_with_cfg,
     resolve_colocations_with_claims,

@@ -13,7 +13,7 @@ mod serde_bounds;
 use paged::PagedBalances;
 
 use serde::{Deserialize, Serialize};
-use sim_core::{IdKey, MAX_TABLE_ID, OrdMap, PersonId, SectId, SimError, SimResult};
+use sim_core::{IdKey, MAX_TABLE_ID, OrdMap, PersonId, SectId, SimError, SimResult, gmath};
 
 use checked_math::{
     checked_book_cause, checked_counter_add, checked_exact_ceiling, checked_non_player_credit,
@@ -182,6 +182,7 @@ impl MoneyLedger {
 
     /// Writes the balance that [`Self::balance`] reads for `holder`.
     fn set_balance(&mut self, holder: &Holder, amount: f64) {
+        let amount = gmath::norm_zero(amount);
         match holder {
             Holder::Player => self.player_balance = amount,
             Holder::Npc(id) if self.player_id == Some(*id) => self.player_balance = amount,
@@ -244,27 +245,6 @@ impl MoneyLedger {
 
     pub(crate) const fn player_balance_raw(&self) -> f64 {
         self.player_balance
-    }
-
-    /// Imports season book counters (`m_books`).
-    pub fn seed_books(
-        &mut self,
-        season_start_m: f64,
-        player_net: f64,
-        minted: OrdMap<String, f64>,
-        burned: OrdMap<String, f64>,
-        moved: OrdMap<String, f64>,
-    ) {
-        self.season_start_m = season_start_m;
-        self.player_net = player_net;
-        self.minted = minted;
-        self.burned = burned;
-        self.moved = moved;
-    }
-
-    /// Imports sect stipend table (`m_stipends.by_sect`).
-    pub fn seed_stipends(&mut self, by_sect: OrdMap<String, f64>) {
-        self.stipends_by_sect = by_sect;
     }
 
     /// Reads the exact balance of `holder` (`Holder::Npc(player_id)` is the player purse).
@@ -391,7 +371,7 @@ impl MoneyLedger {
 
         self.set_balance(from, new_from);
         self.set_balance(to, new_to);
-        self.player_net = next_player_net;
+        self.player_net = gmath::norm_zero(next_player_net);
         if let Some(next) = next_moved {
             set_counter(&mut self.moved, cause_key, next);
         }
@@ -430,7 +410,7 @@ impl MoneyLedger {
         };
         self.set_balance(to, new_bal);
         set_counter(&mut self.minted, cause.as_key(), next_minted);
-        self.player_net = next_player_net;
+        self.player_net = gmath::norm_zero(next_player_net);
         Ok(amount)
     }
 
@@ -490,7 +470,7 @@ impl MoneyLedger {
         };
         self.set_balance(from, new_from);
         set_counter(&mut self.burned, cause.as_key(), next_burned);
-        self.player_net = next_player_net;
+        self.player_net = gmath::norm_zero(next_player_net);
         Ok(actual)
     }
 
@@ -665,7 +645,7 @@ impl MoneyLedger {
 
     /// Snapshots `season_start_m` and clears season deltas for the start of a new season.
     pub fn begin_season(&mut self, people_order: &[PersonId], sect_order: &[SectId]) {
-        self.season_start_m = self.total_m(people_order, sect_order);
+        self.season_start_m = gmath::norm_zero(self.total_m(people_order, sect_order));
         self.minted = OrdMap::new();
         self.burned = OrdMap::new();
         self.moved = OrdMap::new();
@@ -712,26 +692,10 @@ impl MoneyLedger {
         self.intervention_depth > 0
     }
 
-    /// Replaces the stored sect stipend table (`m_stipends.by_sect`).
-    pub fn set_stipends_by_sect(&mut self, by_sect: OrdMap<String, f64>) {
-        self.stipends_by_sect = by_sect;
-    }
-
     /// Returns the configured reserve floor for market pool `key` (defaults to `0.0`).
     #[must_use]
     pub fn pool_reserve_floor(&self, key: &MarketKey) -> f64 {
         self.pool_reserve_floors.get(key).copied().unwrap_or(0.0)
-    }
-
-    /// Sets the reserve floor for market pool `key` (preserving non-finite values so
-    /// [`Self::check_finite`] rejects `NaN` identically to `INFINITY`).
-    pub fn set_pool_reserve_floor(&mut self, key: MarketKey, floor: f64) {
-        let clamped = if floor.is_finite() {
-            floor.max(0.0)
-        } else {
-            floor
-        };
-        self.pool_reserve_floors.insert(key, clamped);
     }
 
     fn is_player_holder(&self, holder: &Holder) -> bool {
@@ -759,6 +723,7 @@ pub(super) fn check_holder_id(holder: &Holder) -> SimResult<()> {
 }
 
 pub(super) fn set_counter(map: &mut OrdMap<String, f64>, key: &str, value: f64) {
+    let value = gmath::norm_zero(value);
     if let Some(entry) = map.get_mut(key) {
         *entry = value;
     } else {

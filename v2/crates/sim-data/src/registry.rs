@@ -73,7 +73,9 @@ use crate::loader::{AssetSource, OrderedKeyTree};
 use crate::registry_ingest::{
     ingest_realms, ingest_vfx_recipes, ingest_world_continent, opt_str, req_str, req_strict_u32,
 };
-use crate::shard::{LoadedSourceKind, discover_active_stems, load_logical_stem_ordered};
+use crate::shard::{
+    LoadedSourceKind, discover_active_stems, load_logical_stem, load_logical_stem_ordered,
+};
 use crate::stem_shapes::check_stem_shape;
 
 /// Loaded static definition bundle with typed interned registries.
@@ -385,14 +387,20 @@ impl GameData {
         let mut digest_builder = CastAssetDigestBuilder::default();
 
         for stem in stems {
-            let (value, order, kind, byte_len) = load_logical_stem_ordered(source, &stem)?;
+            let (value, order, kind, byte_len) = if stem_needs_key_order(&stem) {
+                let (v, o, k, l) = load_logical_stem_ordered(source, &stem)?;
+                (v, Some(o), k, l)
+            } else {
+                let (v, k, l) = load_logical_stem(source, &stem)?;
+                (v, None, k, l)
+            };
             check_file_shape(&stem, &value)?;
             digest_builder.record_stem(&stem, &value)?;
             let summary = summarize_file(&stem, kind, byte_len, &value);
-            data.ingest_stem(&stem, value, &order)?;
+            data.ingest_stem(&stem, value, order.as_ref())?;
             data.active_files.insert(stem, summary);
         }
-        check_required_stems(|stem| data.active_files.get(&stem.to_owned()).is_some())?;
+        check_required_stems(|stem| data.active_files.contains_key(stem))?;
         let diagrams_npc_use = data
             .crafting_diagrams
             .config
@@ -476,7 +484,12 @@ impl GameData {
         self.active_files.len()
     }
 
-    fn ingest_stem(&mut self, stem: &str, value: Value, order: &OrderedKeyTree) -> SimResult<()> {
+    fn ingest_stem(
+        &mut self,
+        stem: &str,
+        value: Value,
+        order: Option<&OrderedKeyTree>,
+    ) -> SimResult<()> {
         check_stem_shape(stem, &value)?;
         match stem {
             // World, geography, history, names, lore, provinces & map configs.
@@ -486,18 +499,18 @@ impl GameData {
             }
             "world_continent" => {
                 self.w_meta.map_version = req_str(&value, "map_version", stem)?;
-                ingest_world_continent(self, &value, Some(order))?;
+                ingest_world_continent(self, &value, order)?;
             }
             "world_provinces" => ingest_world_provinces_full(self, &value)?,
             "world_history" => {
                 self.w_meta.world_data_version =
                     req_strict_u32(&value, "world_data_version", stem)?;
                 self.w_meta.world_history_data_version = req_str(&value, "data_version", stem)?;
-                ingest_world_history_full(self, &value, Some(order))?;
+                ingest_world_history_full(self, &value, order)?;
             }
             "world_names" => self.world_names = parse_world_names(&value),
             "world_generation" => {
-                self.world_generation = parse_world_generation(&value, Some(order));
+                self.world_generation = parse_world_generation(&value, order);
             }
             "world_place_lore" => ingest_world_place_lore(self, &value)?,
             "world_map" => self.world_map_config = parse_world_map(&value),
@@ -506,7 +519,7 @@ impl GameData {
                 self.cast_ratings = parse_cast_ratings(&value)?;
             }
             // Combat & rankings.
-            "combat_engine" => self.combat_engine = parse_combat_engine(&value, Some(order)),
+            "combat_engine" => self.combat_engine = parse_combat_engine(&value, order),
             "combat_effects" => ingest_combat_effects(self, &value)?,
             "combat_library" => ingest_combat_library(self, &value)?,
             "combat_rules" => self.combat_rules = parse_combat_rules(&value),
@@ -518,7 +531,7 @@ impl GameData {
             "dao_do_map" => self.dao_do_map = parse_dao_do_map(&value)?,
             "dao_do_tree" => self.dao_do_tree = parse_dao_do_tree(&value),
             "dao_do_masteries" => {
-                self.dao_do_masteries = parse_dao_do_masteries(&value, Some(order));
+                self.dao_do_masteries = parse_dao_do_masteries(&value, order);
             }
             "dao_do_side_trees" => self.dao_do_side_trees = parse_dao_do_side_trees(&value),
             "dao_do_capabilities" => ingest_dao_do_capabilities(self, &value)?,
@@ -542,10 +555,10 @@ impl GameData {
                 self.character_attributes = parse_character_attributes(&value);
             }
             "character_elements" => {
-                self.character_elements = parse_character_elements(&value, Some(order));
+                self.character_elements = parse_character_elements(&value, order);
             }
             "character_stat_labels" => {
-                self.character_stat_labels = parse_character_stat_labels(&value, Some(order));
+                self.character_stat_labels = parse_character_stat_labels(&value, order);
             }
             "character_edges" => self.character_edges = parse_character_edges(&value),
             "traits" => ingest_traits_full(self, &value)?,
@@ -556,10 +569,10 @@ impl GameData {
             "tribulation_rules" => self.tribulation_rules = parse_tribulation_rules(&value),
             "tribulation_bosses" => ingest_tribulation_bosses(self, &value)?,
             "creatures_linh_thu" => {
-                self.creatures_linh_thu = parse_creatures_config(&value, Some(order));
+                self.creatures_linh_thu = parse_creatures_config(&value, order);
             }
             "creatures_linh_trung" => {
-                self.creatures_linh_trung = parse_creatures_config(&value, Some(order));
+                self.creatures_linh_trung = parse_creatures_config(&value, order);
             }
             // Stories, events, scripted world events & cast life.
             "events_stories" => ingest_events_stories_full(self, &value)?,
@@ -584,9 +597,9 @@ impl GameData {
             "economy" => self.economy = parse_economy_config(&value),
             "cave_abode" => self.cave_abode = parse_cave_abode(&value),
             "map_resources" => self.map_resources = parse_map_resources(&value),
-            "map_works" => self.map_works = parse_map_works(&value, Some(order)),
+            "map_works" => self.map_works = parse_map_works(&value, order),
             "province_buildings" => {
-                self.province_buildings = parse_province_buildings(&value, Some(order));
+                self.province_buildings = parse_province_buildings(&value, order);
             }
             "great_projects" => self.great_projects = parse_great_projects(&value)?,
             "travel_rules" => self.travel_rules = parse_travel_rules(&value),
@@ -601,7 +614,7 @@ impl GameData {
             // Presentation / UI / audio configs (zero silent drops).
             "audio_config" | "dao_do_edge_styles" | "dao_do_halos" | "sfx_recipes"
             | "tile_biome_art" | "ui_hud" | "ui_symbols" | "ui_terms" | "ui_windows" => {
-                ingest_presentation(&mut self.presentation, stem, &value, Some(order))
+                ingest_presentation(&mut self.presentation, stem, &value, order)
             }
             // Explicitly excluded non-gameplay stems (3 of 88):
             // - `services_llm`: LLM endpoint config (System #29 parked 2026-11-15).
@@ -618,6 +631,34 @@ impl GameData {
         }
         Ok(())
     }
+}
+
+/// Returns `true` for the 20 stems whose ingestors consume authored JSON key order.
+/// All remaining 65+ order-insensitive stems bypass [`OrderedKeyTree`] allocation.
+pub(crate) fn stem_needs_key_order(stem: &str) -> bool {
+    matches!(
+        stem,
+        "world_continent"
+            | "world_history"
+            | "world_generation"
+            | "combat_engine"
+            | "dao_do_masteries"
+            | "character_elements"
+            | "character_stat_labels"
+            | "creatures_linh_thu"
+            | "creatures_linh_trung"
+            | "map_works"
+            | "province_buildings"
+            | "audio_config"
+            | "dao_do_edge_styles"
+            | "dao_do_halos"
+            | "sfx_recipes"
+            | "tile_biome_art"
+            | "ui_hud"
+            | "ui_symbols"
+            | "ui_terms"
+            | "ui_windows"
+    )
 }
 
 fn summarize_file(

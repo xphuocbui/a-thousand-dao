@@ -97,8 +97,12 @@ pub(crate) fn charge_formation_lay_fuel_with_sheet(
     }
     let level_eff = diagram_level_eff(gd, &person, diag.level.max(1), def);
     let open_n = diagram_open_node_count(def, level_eff);
-    // RC16-5A-34 (`IC-W16-M1-11`): mirror Rule 9a occupancy (`occ <= slots_cap`) & reserve cap
-    // from `sim-combat/src/compiler/build_diagram.rs:108-120` so rejected diagrams never burn LT.
+    if open_n == 0 {
+        return false;
+    }
+    // RC16-5A-34 / RC-W3R1-02 (`IC-W16-M1-11`): mirror Rule 3/5/9a occupancy, empty/cleared
+    // placement no-op, empty open `-` penalty nodes, and reserve cap from `build_diagram.rs`
+    // so rejected or inactive diagrams never burn LT.
     let owned_sheet;
     let sheet = match precomputed_sheet {
         Some(sh) => sh,
@@ -132,26 +136,53 @@ pub(crate) fn charge_formation_lay_fuel_with_sheet(
     } else {
         diag.placement.iter().map(String::as_str).collect()
     };
-    let occ = if placement.is_empty() {
+    let pb_item_id = person
+        .slotted_phu_bao
+        .as_ref()
+        .and_then(|v| v.get("item_id"))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    let mut seen: Vec<&str> = Vec::new();
+    let mut has_pb = false;
+    let mut empty_open_neg: usize = 0;
+    let nodes = def
+        .fields
+        .get("nodes")
+        .and_then(DataVal::as_list)
+        .unwrap_or(&[]);
+    for (ni, node) in nodes.iter().enumerate() {
+        let unlock = node.get("unlock").and_then(DataVal::as_i64).unwrap_or(1);
+        if unlock > level_eff {
+            continue;
+        }
+        let aid = placement.get(ni).copied().unwrap_or("").trim();
+        if aid.is_empty() {
+            if node
+                .get("polarity")
+                .and_then(DataVal::as_str)
+                .unwrap_or("+")
+                == "-"
+            {
+                empty_open_neg += 1;
+            }
+            continue;
+        }
+        if aid == "phu_bao" || pb_item_id == Some(aid) {
+            has_pb = true;
+            continue;
+        }
+        if !seen.contains(&aid) {
+            seen.push(aid);
+        }
+    }
+    if seen.is_empty() && !has_pb {
+        return false;
+    }
+    let occ = if seen.is_empty() {
         open_n
     } else {
-        let mut seen: Vec<&str> = Vec::new();
-        let nodes = def
-            .fields
-            .get("nodes")
-            .and_then(DataVal::as_list)
-            .unwrap_or(&[]);
-        for (ni, node) in nodes.iter().enumerate() {
-            let unlock = node.get("unlock").and_then(DataVal::as_i64).unwrap_or(1);
-            if unlock > level_eff {
-                continue;
-            }
-            let aid = placement.get(ni).copied().unwrap_or("").trim();
-            if !aid.is_empty() && aid != "phu_bao" && !seen.contains(&aid) {
-                seen.push(aid);
-            }
-        }
-        seen.len()
+        seen.len() + empty_open_neg
     };
     let reserve_cap = gd
         .combat_library_meta

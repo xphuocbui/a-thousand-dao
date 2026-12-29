@@ -5,7 +5,8 @@
  */
 
 import type { CSSProperties } from "react";
-import type { SettingsPatch, SettingsView } from "@ttd/bridge-types";
+import type { SettingsPatch, SettingsView, WorldSummaryView } from "@ttd/bridge-types";
+import { useWindowQuery } from "../components/window_runtime.js";
 import { useActiveWindowTooltipRootKey } from "../components/WindowTooltipPortal.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../components/use_tooltip_trigger.js";
 import {
@@ -27,12 +28,14 @@ import {
 } from "./SettingsControls.js";
 import {
   RETREAT_WAKE_PREF_SPECS,
+  granularWakeFromSummary,
   readGranularWakePrefs,
   saveGranularWakePrefs,
+  withMasterWake,
   type RetreatWakePrefsMap,
 } from "../overlays/focus_comparison_helpers.js";
 import { getSharedFighterRegistry, type FighterRegistry } from "../../render/fight/living/fighter_registry.js";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export interface SettingsAccessDisplaySectionProps {
   readonly settings: SettingsView;
@@ -294,6 +297,12 @@ export interface SettingsRetreatSectionProps {
   readonly onApply: () => void;
 }
 
+/**
+ * Settings dialogs holding unapplied wake edits, with the save's keys they were made against. The settings
+ * filter unmounts this section while its dialog stays open, so the edits must outlive the component.
+ */
+const dirtyModalSavedWake = new WeakMap<Element, string>();
+
 /** Compact per-save Retreat Wake Preferences section using `<CapsuleSwitch>` (zero native checkboxes). */
 export function SettingsRetreatSection({
   busy,
@@ -315,16 +324,45 @@ export function SettingsRetreatSection({
   const onOff = (v: boolean): string => (v ? tx("on", "bật", "开") : tx("off", "tắt", "关"));
   const [localGranularWake, setLocalGranularWake] = useState<RetreatWakePrefsMap>(readGranularWakePrefs);
   const granularWake = granularWakeProp ?? localGranularWake;
-  const toggleGranular = (key: keyof RetreatWakePrefsMap): void => {
-    const next: RetreatWakePrefsMap = { ...granularWake, [key]: !granularWake[key] };
+  const applyGranular = (next: RetreatWakePrefsMap): void => {
     setLocalGranularWake(next);
     onChangeGranularWake?.(next);
-    saveGranularWakePrefs(next);
+  };
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const ownerModal = (): Element | null => sectionRef.current?.closest('[data-testid="settings-modal"]') ?? null;
+  const editGranular = (next: RetreatWakePrefsMap): void => {
+    editedRef.current = true;
+    const modal = ownerModal();
+    if (modal !== null) dirtyModalSavedWake.set(modal, savedWake ?? "");
+    applyGranular(next);
     onChangeWakeOnEvent(Object.values(next).some(Boolean));
   };
 
+  // Show the loaded save's six keys, not the last ones used on this device, until the player edits them.
+  const summaryQuery = useWindowQuery<WorldSummaryView & { readonly kind: "world_summary" }>(
+    "settings_retreat_wake",
+    { kind: "world_summary" },
+    hasActiveWorld,
+  );
+  const editedRef = useRef(false);
+  const savedWake = summaryQuery.data === null ? null : JSON.stringify(granularWakeFromSummary(summaryQuery.data, readGranularWakePrefs()));
+  const applyGranularRef = useRef(applyGranular);
+  applyGranularRef.current = applyGranular;
+  const onChangeWakeOnEventRef = useRef(onChangeWakeOnEvent);
+  onChangeWakeOnEventRef.current = onChangeWakeOnEvent;
+  useEffect(() => {
+    if (savedWake === null || editedRef.current) return;
+    const modal = ownerModal();
+    if (modal !== null && dirtyModalSavedWake.get(modal) === savedWake) return;
+    if (modal !== null) dirtyModalSavedWake.delete(modal);
+    const saved = JSON.parse(savedWake) as RetreatWakePrefsMap;
+    applyGranularRef.current(saved);
+    onChangeWakeOnEventRef.current(Object.values(saved).some(Boolean));
+  }, [savedWake]);
+
   return (
     <section
+      ref={sectionRef}
       style={sectionStyle}
       aria-label={tx("Retreat Wake Preferences", "Tùy chọn thức tỉnh bế quan", "闭关苏醒偏好")}
     >
@@ -349,7 +387,7 @@ export function SettingsRetreatSection({
           stateLabel={onOff(wakeOnEvent)}
           testId="toggle-retreat-wake-event"
           ariaLabel={tx("Wake on blocking event", "Thức tỉnh khi có biến cố", "遇重大事件苏醒")}
-          onChange={onChangeWakeOnEvent}
+          onChange={(next) => editGranular(withMasterWake(granularWake, next))}
         />
         <SettingsSwitchRow
           label={tx("Wake on cap", "Tỉnh khi hết hạn", "达上限苏醒")}
@@ -361,25 +399,19 @@ export function SettingsRetreatSection({
           onChange={onChangeWakeOnSeasonCap}
         />
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 4, paddingTop: 2 }} data-testid="settings-retreat-granular-prefs">
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", columnGap: 8, rowGap: 2, paddingTop: 2 }} data-testid="settings-retreat-granular-prefs">
         {RETREAT_WAKE_PREF_SPECS.map((spec) => {
-          const on = granularWake[spec.key];
+          const label = tx(spec.en, spec.vi, spec.zh);
           return (
-            <button
+            <SettingsSwitchRow
               key={spec.key}
-              type="button"
-              disabled={busy}
-              aria-pressed={on}
-              data-testid={`toggle-wake-pref-${spec.key}`}
-              className={`ttd-wood-btn ${on ? "ttd-tab-active" : ""}`}
-              style={{ justifyContent: "space-between", padding: "2px 6px", fontSize: 11 }}
-              onClick={() => toggleGranular(spec.key)}
-            >
-              <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                {tx(spec.en, spec.vi, spec.zh)}
-              </span>
-              <span style={{ fontSize: 10 }}>{on ? tx("On", "Bật", "开") : tx("Off", "Tắt", "关")}</span>
-            </button>
+              label={label}
+              checked={granularWake[spec.key]}
+              disabled={busy || !hasActiveWorld}
+              testId={`toggle-wake-pref-${spec.key}`}
+              ariaLabel={label}
+              onChange={(next) => editGranular({ ...granularWake, [spec.key]: next })}
+            />
           );
         })}
       </div>
@@ -411,7 +443,13 @@ export function SettingsRetreatSection({
           style={{ padding: "2px 9px", fontSize: "var(--ttd-text-xs)" }}
           disabled={busy || !hasActiveWorld}
           data-testid="btn-apply-retreat-wake"
-          onClick={onApply}
+          onClick={() => {
+            editedRef.current = false;
+            const modal = ownerModal();
+            if (modal !== null) dirtyModalSavedWake.delete(modal);
+            saveGranularWakePrefs(granularWake);
+            onApply();
+          }}
         >
           {tx("Apply", "Lưu", "保存")}
         </button>

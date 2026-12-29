@@ -447,7 +447,9 @@ pub(super) fn execute_rebirth_succession(
         return err("alloc_failed", "Could not allocate reborn character ID.");
     }
     let snap = (ctx.db.clone(), ctx.session.clone(), *ctx.observer_mode);
-    let (prev_realm, prev_name, prev_age, prev_cause, prev_origin, prev_killer) =
+    let prev_killer =
+        crate::ticker::helpers_state::resolve_known_killer(ctx.session, ctx.db.people.get(old_pid));
+    let (prev_realm, prev_name, prev_age, prev_cause, prev_origin, prev_birth_mode) =
         ctx.db.people.get(old_pid).map_or(
             (
                 0,
@@ -455,7 +457,7 @@ pub(super) fn execute_rebirth_succession(
                 0.0,
                 String::new(),
                 "wanderer".to_owned(),
-                None,
+                "thien_dinh".to_owned(),
             ),
             |p| {
                 (
@@ -468,10 +470,11 @@ pub(super) fn execute_rebirth_succession(
                         .or_else(|| p.extras.get("origin").and_then(Value::as_str))
                         .unwrap_or("wanderer")
                         .to_owned(),
-                    p.extras
-                        .get("last_death_killer")
-                        .and_then(Value::as_str)
-                        .and_then(parse_person_id),
+                    p.birth_mode
+                        .as_deref()
+                        .filter(|s| !s.is_empty())
+                        .unwrap_or("thien_dinh")
+                        .to_owned(),
                 )
             },
         );
@@ -523,6 +526,25 @@ pub(super) fn execute_rebirth_succession(
         old.equip_slots = None;
         old.extras
             .insert("prior_player".to_owned(), Value::Bool(true));
+        for stale in [
+            "sealing_job",
+            "multi_job",
+            "pending_project_name",
+            "extra_perk_picks",
+        ] {
+            old.extras.shift_remove(stale);
+        }
+        let dyn_old: Vec<String> = old
+            .extras
+            .keys()
+            .filter(|k| {
+                k.starts_with("utility_talisman:") || k.starts_with("utility_talisman_item:")
+            })
+            .cloned()
+            .collect();
+        for k in dyn_old {
+            old.extras.shift_remove(&k);
+        }
     }
     ctx.db.world.extras.shift_remove("ascension_ids");
     let remove_escrow = ctx
@@ -655,13 +677,20 @@ pub(super) fn execute_rebirth_succession(
     ctx.session.frontend.focus_baselines.clear();
     ctx.session.frontend.once_per_bottleneck = false;
     ctx.session.frontend.once_per_lifespan = false;
-    for k in ["places", "known", "found", "seen", "crossed", "clues"] {
-        ctx.session.knowledge.shift_remove(&k.to_owned());
-    }
-    if let Some(loc) = start_place.as_deref() {
-        crate::ticker::helpers::mark_person_visited_and_known(ctx.db, ctx.session, new_pid, loc);
-    }
+    let can_write_codex = !ctx.session.cheated
+        && prev_birth_mode == "thien_dinh"
+        && !crate::ticker::helpers_state::is_sandbox_authorized(ctx.session, ctx.db);
+    super::story_life_baselines::reset_knowledge_for_succession(
+        ctx.db,
+        ctx.session,
+        ctx.game_data,
+        old_pid,
+        new_pid,
+        can_write_codex,
+    );
+    super::story_life_baselines::clear_stale_session_heir_baselines(ctx.session);
     ctx.session.epitaph.clear();
+    ctx.session.last_death.clear();
     ctx.session.pending_event = Value::Null;
     ctx.session.pending_meta = Value::Null;
     ctx.session.pending_tribulation_reward = Value::Null;
@@ -674,7 +703,10 @@ pub(super) fn execute_rebirth_succession(
         .extras
         .shift_remove(&sim_story::events::PENDING_EVENT_EXTRAS_KEY.to_owned());
     ctx.session.continue_generation = ctx.session.continue_generation.max(1).saturating_add(1);
-    if !ctx.session.cheated && birth_mode == "thien_dinh" {
+    if !ctx.session.cheated
+        && birth_mode == "thien_dinh"
+        && !crate::ticker::helpers_state::is_sandbox_authorized(ctx.session, ctx.db)
+    {
         ctx.session.fated_continue_generation = ctx
             .session
             .fated_continue_generation

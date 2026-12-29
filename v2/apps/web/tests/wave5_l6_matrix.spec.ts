@@ -120,7 +120,7 @@ test("Wave 5 Lane 5A (1/2): Full L6 Matrix — 24 routes + fight + 8 overlays ×
   fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
 
   await page.setViewportSize({ width: 1920, height: 1080 });
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.goto("/?e2e=1", { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("stat-transport")).toHaveText("wasm-worker", { timeout: 60_000 });
   await page.getByTestId("btn-import-y200").click();
   await expect(page.getByTestId("stat-living")).toHaveText("5,112", { timeout: 45_000 });
@@ -339,7 +339,7 @@ test("Wave 5 Lane 5A (2/2): Photosensitivity (<=3 flash/s + reduced_motion), F1 
   await installWorkerCounter(page);
 
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.goto("/?e2e=1", { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("stat-transport")).toHaveText("wasm-worker", { timeout: 60_000 });
   await page.getByTestId("btn-import-y200").click();
   await expect(page.getByTestId("stat-living")).toHaveText("5,112", { timeout: 45_000 });

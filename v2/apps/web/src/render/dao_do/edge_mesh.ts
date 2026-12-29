@@ -11,6 +11,7 @@
 import * as THREE from "three";
 import type { ResourceScope } from "../resource_scope.js";
 import { createEdgeGlowMesh, type EdgePartitionSource } from "./edge_glow_mesh.js";
+import { EDGE_TONE_GLSL } from "./edge_tones.js";
 import {
   DEFAULT_OPEN_SCALE,
   EDGE_FLAG_CURVED,
@@ -120,6 +121,7 @@ export function precomputeArcParams(
 }
 
 const EDGE_VERT = /* glsl */ `
+${EDGE_TONE_GLSL}
 #ifdef EDGE_STRAIGHT
 attribute vec2 aEdgeA;
 attribute vec2 aEdgeB;
@@ -197,14 +199,14 @@ void main() {
   if (hasMotif > 0.5) {
     widthPx = clamp(uScale * 0.105, 1.35, 4.6);
     col = eInfo.rgb;
-    alpha = mix(0.84, 0.28, isM);
+    alpha = mix(MOTIF_ALPHA.x, MOTIF_ALPHA.y, isM);
   }
   if (isTrunk > 0.5) {
     widthPx = clamp(uScale * 0.105, 1.35, 4.6);
     col = hasMotif > 0.5 ? eInfo.rgb : vec3(1.0, 1.0, 1.0);
-    alpha = mix(0.95, 0.34, isM);
+    alpha = mix(TRUNK_ALPHA.x, TRUNK_ALPHA.y, isM);
     innerHalfPx = clamp(uScale * 0.055, 0.85, 2.0) * 0.5;
-    innerCol = vec3(1.0, 0.985, 0.93);
+    innerCol = TRUNK_INNER;
   }
   if (isGateCross > 0.5) {
     col = mix(vec3(0.84, 0.82, 0.78), vec3(0.42, 0.88, 0.76), clamp(uGateOpen, 0.0, 1.0));
@@ -223,12 +225,14 @@ void main() {
     alpha = mix(0.96, 0.50, isM);
     widthPx = max(2.0, uScale * 0.155);
   } else if ((cA >= 2.5 && cB >= 0.5) || (cB >= 2.5 && cA >= 0.5)) {
-    // Frontier reachable silk path radiating from Start / Open node (warm antique gold).
-    col = vec3(0.604, 0.455, 0.243);
-    alpha = mix(0.90, 0.36, isM);
-    widthPx = clamp(uScale * 0.11, 1.5, 5.2);
+    // Reachable next step from an open node: bright gold with a hot core, above every unwalked trunk.
+    col = FRONTIER_CORE;
+    alpha = mix(FRONTIER_ALPHA.x, FRONTIER_ALPHA.y, isM);
+    widthPx = clamp(uScale * 0.125, 1.8, 5.4);
+    innerHalfPx = clamp(uScale * 0.05, 0.8, 1.9) * 0.5;
+    innerCol = FRONTIER_INNER;
   } else if (dimA > 0.5 && dimB > 0.5) {
-    alpha *= 0.16;
+    alpha *= mix(DIM_FACTOR.x, DIM_FACTOR.y, isM);
   }
 
   float t = position.x, side = position.y;

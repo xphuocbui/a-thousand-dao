@@ -4,11 +4,6 @@
 //! bytes while native callers use [`FsAssetSource`] (base directory + optional
 //! whole-file override directory).
 
-use std::fmt;
-
-use serde::de::{self, DeserializeSeed, MapAccess, SeqAccess, Visitor};
-use serde::{Deserialize, Deserializer};
-use serde_json::{Map, Number, Value};
 use sim_core::{OrdMap, SimError, SimResult};
 
 /// Snapshot of top-level monolith `.json` files and shard manifest directories within one root.
@@ -294,11 +289,60 @@ pub(crate) fn validate_stem(stem: &str) -> SimResult<(String, String)> {
     Ok((mono_path, manifest_path))
 }
 
+/// Indexed in-memory layer mapping exact logical paths plus ASCII-lowercased lookup buckets.
+#[derive(Debug, Default, Clone)]
+struct MemoryLayer {
+    files: OrdMap<String, Vec<u8>>,
+    by_lower: OrdMap<String, Vec<String>>,
+}
+
+impl MemoryLayer {
+    fn is_empty(&self) -> bool {
+        self.files.is_empty()
+    }
+
+    fn insert(&mut self, logical_path: impl Into<String>, bytes: Vec<u8>) {
+        let key = logical_path.into().replace('\\', "/");
+        if self.files.insert(key.clone(), bytes).is_none() {
+            let low = key.to_ascii_lowercase();
+            if let Some(bucket) = self.by_lower.get_mut(&low) {
+                bucket.push(key);
+            } else {
+                self.by_lower.insert(low, vec![key]);
+            }
+        }
+    }
+
+    fn find_unique_ci(&self, key: &str) -> SimResult<Option<&[u8]>> {
+        let bucket = if key.bytes().all(|b| !b.is_ascii_uppercase()) {
+            self.by_lower.get(key)
+        } else {
+            let low = key.to_ascii_lowercase();
+            self.by_lower.get(&low)
+        };
+        let Some(keys) = bucket else {
+            return Ok(None);
+        };
+        if keys.len() > 1 {
+            return Err(SimError::Invariant {
+                reason: format!(
+                    "case-colliding asset paths '{}' and '{}' in same memory layer",
+                    keys[0], keys[1]
+                ),
+            });
+        }
+        Ok(keys
+            .first()
+            .and_then(|k| self.files.get(k))
+            .map(Vec::as_slice))
+    }
+}
+
 /// In-memory [`AssetSource`] suitable for WASM bundles and deterministic unit tests.
 #[derive(Debug, Default, Clone)]
 pub struct MemoryAssetSource {
-    files: OrdMap<String, Vec<u8>>,
-    override_files: OrdMap<String, Vec<u8>>,
+    files: MemoryLayer,
+    override_files: MemoryLayer,
 }
 
 impl MemoryAssetSource {
@@ -312,47 +356,25 @@ impl MemoryAssetSource {
     ///
     /// Path validation is deferred until read/exists calls so callers can populate fixtures directly.
     pub fn insert(&mut self, logical_path: impl Into<String>, bytes: Vec<u8>) {
-        let key = logical_path.into().replace('\\', "/");
-        self.files.insert(key, bytes);
+        self.files.insert(logical_path, bytes);
     }
 
     /// Inserts or replaces a whole-file override at `logical_path`.
     ///
     /// Path validation is deferred until read/exists calls so callers can populate fixtures directly.
     pub fn insert_override(&mut self, logical_path: impl Into<String>, bytes: Vec<u8>) {
-        let key = logical_path.into().replace('\\', "/");
-        self.override_files.insert(key, bytes);
-    }
-
-    fn find_unique_ci<'a>(
-        map: &'a OrdMap<String, Vec<u8>>,
-        key: &str,
-    ) -> SimResult<Option<&'a [u8]>> {
-        let mut found: Option<(&'a str, &'a [u8])> = None;
-        for (k, v) in map.iter() {
-            if k.eq_ignore_ascii_case(key) {
-                if let Some((prev_k, _)) = found {
-                    return Err(SimError::Invariant {
-                        reason: format!(
-                            "case-colliding asset paths '{prev_k}' and '{k}' in same memory layer"
-                        ),
-                    });
-                }
-                found = Some((k.as_str(), v.as_slice()));
-            }
-        }
-        Ok(found.map(|(_, bytes)| bytes))
+        self.override_files.insert(logical_path, bytes);
     }
 
     fn lookup(&self, key: &str) -> SimResult<Option<&[u8]>> {
-        let ov = Self::find_unique_ci(&self.override_files, key)?;
-        let base = Self::find_unique_ci(&self.files, key)?;
+        let ov = self.override_files.find_unique_ci(key)?;
+        let base = self.files.find_unique_ci(key)?;
         Ok(ov.or(base))
     }
 
-    fn collect_json_in_layer(map: &OrdMap<String, Vec<u8>>, prefix: &str) -> Vec<String> {
+    fn collect_json_in_layer(layer: &MemoryLayer, prefix: &str) -> Vec<String> {
         let mut out = Vec::new();
-        for key in map.keys() {
+        for key in layer.files.keys() {
             let Some(rest) = strip_prefix_ci(key, prefix) else {
                 continue;
             };
@@ -363,9 +385,9 @@ impl MemoryAssetSource {
         out
     }
 
-    fn collect_subdirs_in_layer(map: &OrdMap<String, Vec<u8>>, prefix: &str) -> Vec<String> {
+    fn collect_subdirs_in_layer(layer: &MemoryLayer, prefix: &str) -> Vec<String> {
         let mut out = Vec::new();
-        for key in map.keys() {
+        for key in layer.files.keys() {
             let Some(rest) = strip_prefix_ci(key, prefix) else {
                 continue;
             };
@@ -394,7 +416,7 @@ impl AssetSource for MemoryAssetSource {
 
     fn try_is_override_path(&self, logical_path: &str) -> SimResult<bool> {
         let key = validate_logical_path(logical_path)?;
-        Ok(Self::find_unique_ci(&self.override_files, &key)?.is_some())
+        Ok(self.override_files.find_unique_ci(&key)?.is_some())
     }
 
     fn exists_in_override(&self, logical_path: &str) -> bool {
@@ -407,7 +429,8 @@ impl AssetSource for MemoryAssetSource {
 
     fn read_bytes_in_override(&self, logical_path: &str) -> SimResult<Vec<u8>> {
         let key = validate_logical_path(logical_path)?;
-        Self::find_unique_ci(&self.override_files, &key)?
+        self.override_files
+            .find_unique_ci(&key)?
             .map(<[u8]>::to_vec)
             .ok_or(SimError::NotFound {
                 kind: "asset",
@@ -417,7 +440,8 @@ impl AssetSource for MemoryAssetSource {
 
     fn read_bytes_in_base(&self, logical_path: &str) -> SimResult<Vec<u8>> {
         let key = validate_logical_path(logical_path)?;
-        Self::find_unique_ci(&self.files, &key)?
+        self.files
+            .find_unique_ci(&key)?
             .map(<[u8]>::to_vec)
             .ok_or(SimError::NotFound {
                 kind: "asset",
@@ -457,11 +481,11 @@ impl AssetSource for MemoryAssetSource {
     }
 
     fn discover_layers(&self) -> SimResult<Option<Vec<AssetRootLayer>>> {
-        let layer_of = |map: &OrdMap<String, Vec<u8>>| -> AssetRootLayer {
+        let layer_of = |layer: &MemoryLayer| -> AssetRootLayer {
             let mut json_files = Vec::new();
             let mut shard_seen: OrdMap<String, ()> = OrdMap::new();
             let manifest_suffix = format!("/{}", crate::shard::SHARD_MANIFEST_FILE);
-            for key in map.keys() {
+            for key in layer.files.keys() {
                 if !key.contains('/') && strip_json_suffix_ci(key).is_some() {
                     json_files.push(key.clone());
                 } else if let Some(dir) = strip_suffix_ci(key, &manifest_suffix)
@@ -488,9 +512,9 @@ impl AssetSource for MemoryAssetSource {
 
     fn resolve_stem_kind(&self, stem: &str) -> SimResult<Option<crate::shard::LoadedSourceKind>> {
         let (mono_path, manifest_path) = validate_stem(stem)?;
-        let check_map = |map: &OrdMap<String, Vec<u8>>| {
-            let has_mono = Self::find_unique_ci(map, &mono_path)?.is_some();
-            let has_shard = Self::find_unique_ci(map, &manifest_path)?.is_some();
+        let check_layer = |layer: &MemoryLayer| {
+            let has_mono = layer.find_unique_ci(&mono_path)?.is_some();
+            let has_shard = layer.find_unique_ci(&manifest_path)?.is_some();
             if has_mono && has_shard {
                 Err(SimError::Invariant {
                     reason: format!(
@@ -506,195 +530,17 @@ impl AssetSource for MemoryAssetSource {
             }
         };
         let ov_kind = if !self.override_files.is_empty() {
-            check_map(&self.override_files)?
+            check_layer(&self.override_files)?
         } else {
             None
         };
-        let base_kind = check_map(&self.files)?;
+        let base_kind = check_layer(&self.files)?;
         Ok(ov_kind.or(base_kind))
     }
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 pub use crate::loader_fs::{FsAssetSource, MAX_ASSET_FILE_BYTES};
-
-/// Preserves exact authored JSON object key insertion order captured during
-/// [`parse_json_strict_ordered`], without enabling global `serde_json/preserve_order`.
-#[derive(Debug, Clone, Default)]
-pub enum OrderedKeyTree {
-    /// Scalar or null leaf (no child key ordering).
-    #[default]
-    Leaf,
-    /// JSON array carrying per-element child key-order trees.
-    Array(Vec<OrderedKeyTree>),
-    /// JSON object carrying keys in authored insertion order with per-key child trees.
-    Object(Vec<(String, OrderedKeyTree)>),
-}
-
-impl OrderedKeyTree {
-    /// Looks up a child key's order tree when `self` is [`OrderedKeyTree::Object`].
-    #[must_use]
-    pub fn get(&self, key: &str) -> Option<&Self> {
-        match self {
-            Self::Object(entries) => entries.iter().find(|(k, _)| k == key).map(|(_, v)| v),
-            _ => None,
-        }
-    }
-
-    /// Returns the authored `(key, child_tree)` slice when `self` is [`OrderedKeyTree::Object`].
-    #[must_use]
-    pub fn as_object_order(&self) -> Option<&[(String, Self)]> {
-        match self {
-            Self::Object(entries) => Some(entries.as_slice()),
-            _ => None,
-        }
-    }
-
-    /// Returns the element order slice when `self` is [`OrderedKeyTree::Array`].
-    #[must_use]
-    pub fn as_array(&self) -> Option<&[Self]> {
-        match self {
-            Self::Array(items) => Some(items.as_slice()),
-            _ => None,
-        }
-    }
-}
-
-/// Wrapper around [`serde_json::Value`] whose deserializer rejects duplicate object keys.
-#[derive(Debug, Clone)]
-pub struct StrictValue(pub Value);
-
-struct OrderedStrictValue(Value, OrderedKeyTree);
-
-struct OrderedStrictValueVisitor;
-
-impl<'de> Visitor<'de> for OrderedStrictValueVisitor {
-    type Value = OrderedStrictValue;
-
-    fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("any valid JSON value with unique object keys")
-    }
-
-    fn visit_bool<E: de::Error>(self, v: bool) -> Result<Self::Value, E> {
-        Ok(OrderedStrictValue(Value::Bool(v), OrderedKeyTree::Leaf))
-    }
-
-    fn visit_i64<E: de::Error>(self, v: i64) -> Result<Self::Value, E> {
-        Ok(OrderedStrictValue(
-            Value::Number(v.into()),
-            OrderedKeyTree::Leaf,
-        ))
-    }
-
-    fn visit_u64<E: de::Error>(self, v: u64) -> Result<Self::Value, E> {
-        Ok(OrderedStrictValue(
-            Value::Number(v.into()),
-            OrderedKeyTree::Leaf,
-        ))
-    }
-
-    fn visit_f64<E: de::Error>(self, v: f64) -> Result<Self::Value, E> {
-        Number::from_f64(v)
-            .map(|n| OrderedStrictValue(Value::Number(n), OrderedKeyTree::Leaf))
-            .ok_or_else(|| E::custom("non-finite JSON number"))
-    }
-
-    fn visit_str<E: de::Error>(self, v: &str) -> Result<Self::Value, E> {
-        Ok(OrderedStrictValue(
-            Value::String(v.to_owned()),
-            OrderedKeyTree::Leaf,
-        ))
-    }
-
-    fn visit_string<E: de::Error>(self, v: String) -> Result<Self::Value, E> {
-        Ok(OrderedStrictValue(Value::String(v), OrderedKeyTree::Leaf))
-    }
-
-    fn visit_unit<E: de::Error>(self) -> Result<Self::Value, E> {
-        Ok(OrderedStrictValue(Value::Null, OrderedKeyTree::Leaf))
-    }
-
-    fn visit_none<E: de::Error>(self) -> Result<Self::Value, E> {
-        Ok(OrderedStrictValue(Value::Null, OrderedKeyTree::Leaf))
-    }
-
-    fn visit_some<D: Deserializer<'de>>(self, deserializer: D) -> Result<Self::Value, D::Error> {
-        Deserialize::deserialize(deserializer)
-    }
-
-    fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Self::Value, A::Error> {
-        let mut items = Vec::new();
-        let mut order = Vec::new();
-        while let Some(elem) = seq.next_element::<OrderedStrictValue>()? {
-            items.push(elem.0);
-            order.push(elem.1);
-        }
-        Ok(OrderedStrictValue(
-            Value::Array(items),
-            OrderedKeyTree::Array(order),
-        ))
-    }
-
-    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
-        let mut out = Map::new();
-        let mut order = Vec::new();
-        while let Some(key) = map.next_key::<String>()? {
-            if out.contains_key(&key) {
-                return Err(de::Error::custom(format!(
-                    "duplicate JSON object key '{key}'"
-                )));
-            }
-            let val = map.next_value::<OrderedStrictValue>()?;
-            order.push((key.clone(), val.1));
-            out.insert(key, val.0);
-        }
-        Ok(OrderedStrictValue(
-            Value::Object(out),
-            OrderedKeyTree::Object(order),
-        ))
-    }
-}
-
-impl<'de> Deserialize<'de> for OrderedStrictValue {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        deserializer.deserialize_any(OrderedStrictValueVisitor)
-    }
-}
-
-impl<'de> Deserialize<'de> for StrictValue {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        OrderedStrictValue::deserialize(deserializer).map(|v| StrictValue(v.0))
-    }
-}
-
-/// Validates JSON strictly (rejecting any duplicate key at any nesting depth) and returns
-/// both [`Value`] and its authored [`OrderedKeyTree`].
-pub fn parse_json_strict_ordered(
-    bytes: &[u8],
-    context: &str,
-) -> SimResult<(Value, OrderedKeyTree)> {
-    let mut de = serde_json::Deserializer::from_slice(bytes);
-    let parsed = OrderedStrictValueVisitor
-        .deserialize(&mut de)
-        .map_err(|err| SimError::Invariant {
-            reason: format!("strict JSON parse failed in '{context}': {err}"),
-        })?;
-    de.end().map_err(|err| SimError::Invariant {
-        reason: format!("trailing JSON data in '{context}': {err}"),
-    })?;
-    Ok((parsed.0, parsed.1))
-}
-
-/// Validates JSON strictly (rejecting any duplicate key at any nesting depth) and returns [`Value`].
-pub fn parse_json_strict(bytes: &[u8], context: &str) -> SimResult<Value> {
-    parse_json_strict_ordered(bytes, context).map(|(v, _)| v)
-}
-
-/// Implements [`DeserializeSeed`] so `OrderedStrictValueVisitor` can run with `de.end()`.
-impl<'de> DeserializeSeed<'de> for OrderedStrictValueVisitor {
-    type Value = OrderedStrictValue;
-
-    fn deserialize<D: Deserializer<'de>>(self, deserializer: D) -> Result<Self::Value, D::Error> {
-        deserializer.deserialize_any(self)
-    }
-}
+pub use crate::loader_json::{
+    OrderedKeyTree, StrictValue, parse_json_strict, parse_json_strict_ordered,
+};

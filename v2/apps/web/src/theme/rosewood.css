@@ -2,6 +2,7 @@
 @import "./rosewood_kit.css";
 @import "./panel_v1_clone.css";
 @import "../ui/tooltip/tooltip_chrome.css";
+@import "../ui/overlays/overlay_scale.css";
 
 @font-face {
   font-family: "Literata";
@@ -106,6 +107,8 @@
   --ttd-text-large: calc(18px * var(--ttd-ui-scale, 1));
   --ttd-text-heading: calc(22px * var(--ttd-ui-scale, 1));
   --ttd-text-title: calc(28px * var(--ttd-ui-scale, 1));
+  --ttd-control-h: max(26px, calc(26px * var(--ttd-ui-scale, 1)));
+  --ttd-control-h-compact: max(24px, calc(24px * var(--ttd-ui-scale, 1)));
 }
 
 .ttd-shell-dev,

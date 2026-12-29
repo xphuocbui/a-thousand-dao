@@ -543,7 +543,10 @@ describe("Shipped diagram geometry (RC-W2E-02)", () => {
   });
 
   it("T2: draws neighbour links but sends orbs along feed links only", () => {
-    const def = CATALOG.get("tam_tai")!;
+    // The shipped tam_tai has feeds only (T-005 dropped its rule-less neighbour links), so the triangle is added here.
+    const shipped = CATALOG.get("tam_tai")!;
+    const adj = (a: number, b: number) => ({ kind: "adj", a, b, bend: 0.25, unlock: 1 }) as const;
+    const def: DiagramVisualCatalogEntry = { ...shipped, links: [adj(1, 2), adj(2, 3), adj(3, 1), ...shipped.links] };
     const diag = buildFormationDiagramData(boardFor("tam_tai", 3), def);
     assert.deepEqual(diag.links!.map((l) => [l.kind, l.a, l.b, l.bend]), [
       ["feed", 1, 4, 0], ["feed", 2, 4, 0], ["feed", 3, 4, 0], ["adj", 1, 2, 0.25], ["adj", 2, 3, 0.25], ["adj", 3, 1, 0.25],

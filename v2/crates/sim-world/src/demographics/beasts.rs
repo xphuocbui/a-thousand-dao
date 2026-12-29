@@ -751,3 +751,27 @@ fn colony_view(obj: &Map<String, Value>) -> ColonyRecordView {
         stat_bonuses: Default::default(),
     }
 }
+
+/// Releases all living beasts owned by `owner_id`.
+pub fn release_npc_beasts(db: &mut WorldDb, owner_id: PersonId) {
+    let beast_ids: Vec<PersonId> = db
+        .people
+        .get(owner_id)
+        .map(|p| {
+            p.beasts
+                .iter()
+                .filter_map(|v| v.as_str().and_then(|s| s.parse::<PersonId>().ok()))
+                .collect()
+        })
+        .unwrap_or_default();
+    for bid in beast_ids {
+        if let Some(b) = db.people.get_mut(bid) {
+            b.owner_id = None;
+            b.is_natal = Some(false);
+            b.bond_years = Some(0.0);
+        }
+    }
+    if let Some(owner) = db.people.get_mut(owner_id) {
+        owner.beasts.clear();
+    }
+}

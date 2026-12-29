@@ -5,7 +5,7 @@ use sim_core::OrdMap;
 use sim_data::DataVal;
 
 use super::prose::{ProseFilterContext, keyed_index, pick_clause};
-use super::prose_core_select::{normalize_schism_kind, slot_truthy, strings};
+use super::prose_core_select::{normalize_schism_kind, strings};
 
 const CAUSE_ELIGIBLE_COMP_IDS: &[&str] = &[
     "coloc_duel",
@@ -183,7 +183,7 @@ pub(super) fn resolve_cause_phrase(records: &DataVal, req: &CauseResolveCtx<'_>)
                 .unwrap_or_default();
         }
     }
-    let ckey = infer_cause_key(event_id, comp_id, ctx, slots);
+    let ckey = infer_cause_key(comp_id, ctx, slots);
     if ckey.is_empty() {
         return String::new();
     }
@@ -228,7 +228,6 @@ pub(super) fn resolve_cause_phrase(records: &DataVal, req: &CauseResolveCtx<'_>)
 }
 
 fn infer_cause_key(
-    event_id: &str,
     comp_id: &str,
     ctx: &ProseFilterContext,
     slots: &OrdMap<String, String>,
@@ -267,22 +266,8 @@ fn infer_cause_key(
         || fam == "mentor_betrayal"
         || slot("mem_kind") == "betrayal"
         || matches!(ctx.outcome.as_str(), "betrayal" | "betrayed_by_ally");
-    if is_betrayal {
-        let opts: &[&str] = match ctx.outcome.as_str() {
-            "grudge" => &["rivalry", "sect_standing", "border_claim", "trade_dispute"],
-            "theft" => &["relic_claim", "trade_dispute", "betrayal_motive"],
-            _ => &[
-                "betrayal_motive",
-                "betrayal_motive",
-                "betrayal_motive",
-                "sect_standing",
-                "relic_claim",
-                "trade_dispute",
-            ],
-        };
-        let i = keyed_index(&format!("prose:{event_id}:{comp_id}:ck"), opts.len()).unwrap_or(0);
-        return opts[i];
-    }
+
+    // 1. Explicit recorded `cause_kind` fact.
     let explicit = slot("cause_kind").to_ascii_lowercase();
     if !explicit.is_empty() {
         if explicit.contains("blood")
@@ -290,6 +275,8 @@ fn infer_cause_key(
             || explicit.contains("feud")
             || explicit.contains("revenge")
             || explicit.contains("kin")
+            || explicit.contains("slain_mentor")
+            || explicit.contains("master_slain")
         {
             return "blood_feud";
         }
@@ -299,7 +286,11 @@ fn infer_cause_key(
         }
         if explicit.contains("oath") || explicit.contains("betray") || explicit.contains("traitor")
         {
-            return "broken_oath";
+            return if is_betrayal {
+                "betrayal_motive"
+            } else {
+                "broken_oath"
+            };
         }
         if explicit.contains("border")
             || explicit.contains("land")
@@ -324,10 +315,24 @@ fn infer_cause_key(
         if explicit.contains("rival") {
             return "rivalry";
         }
+        if explicit.contains("honor") {
+            return "duel_honor";
+        }
+        if explicit.contains("ruin") || explicit.contains("delve") {
+            return "ruin_delve";
+        }
     }
+
+    // 2. Recorded emergent arc family.
     match fam {
         "blood_vendetta" => return "blood_feud",
-        "forbidden_bond" => return "forbidden_bond",
+        "forbidden_bond" => {
+            return if is_betrayal {
+                "betrayal_motive"
+            } else {
+                "forbidden_bond"
+            };
+        }
         "relic_scramble" => return "relic_claim",
         "mentor_betrayal" => return "betrayal_motive",
         "prodigy_rivalry" => return "rivalry",
@@ -336,14 +341,50 @@ fn infer_cause_key(
         "hermit_inheritance" => return "inheritance",
         _ => {}
     }
+
+    // 3. Recorded co-location hook fact.
     match slot("hook_kind") {
         "blood_feud" => return "blood_feud",
         "war_enemy" => return "war_enemy",
         "rival" => return "rivalry",
         "sect_duty" => return "sect_standing",
-        "courtship" => return "forbidden_bond",
+        "relic_contest" => return "relic_claim",
+        "trade" => return "trade_dispute",
+        "courtship" if !is_betrayal => return "forbidden_bond",
         _ => {}
     }
+
+    // 4. Recorded tie / memory facts (never hash-invented).
+    match slot("tie_kind").to_ascii_lowercase().as_str() {
+        "feud" | "blood_feud" => return "blood_feud",
+        "rival" | "enmity" => return "rivalry",
+        "war_enemy" => return "war_enemy",
+        _ => {}
+    }
+    let mk = {
+        let m = slot("mem_kind");
+        if !m.is_empty() {
+            m
+        } else {
+            slot("memory_kind")
+        }
+    }
+    .to_ascii_lowercase();
+    match mk.as_str() {
+        "slain_kin" | "slain_mentor" | "kin_slain" | "master_slain" => return "blood_feud",
+        "betrayal" => {
+            return if is_betrayal {
+                "betrayal_motive"
+            } else {
+                "broken_oath"
+            };
+        }
+        "relic_claim" => return "relic_claim",
+        "sect_fall" => return "war_enemy",
+        _ => {}
+    }
+
+    // 5. Explicit milestone, war, and schism event kinds.
     if ctx.kind == "avenge_fallen_kin"
         || matches!(ctx.outcome.as_str(), "avenged_kin" | "avenge_failed")
     {
@@ -363,7 +404,8 @@ fn infer_cause_key(
             "compact_enforce" => "",
             "vendetta" => "blood_feud",
             "relic" => "relic_claim",
-            _ => "border_claim",
+            "border" | "territory" => "border_claim",
+            _ => "",
         };
     }
     if comp_id == "sect_schism" {
@@ -378,36 +420,8 @@ fn infer_cause_key(
     if comp_id == "sect_shattered" {
         return "sect_schism";
     }
-    if matches!(
-        comp_id,
-        "coloc_duel" | "duel_win" | "duel_spar" | "duel_lethal" | "tick_duel_kill"
-    ) {
-        let is_lethal = slot_truthy(slots, "lethal")
-            || ctx.outcome == "lethal"
-            || matches!(comp_id, "duel_lethal" | "tick_duel_kill");
-        let opts: &[&str] = if is_lethal {
-            &[
-                "blood_feud",
-                "broken_oath",
-                "border_claim",
-                "relic_claim",
-                "war_enemy",
-            ]
-        } else {
-            &[
-                "duel_honor",
-                "rivalry",
-                "sect_standing",
-                "border_claim",
-                "relic_claim",
-                "trade_dispute",
-            ]
-        };
-        let i = keyed_index(&format!("prose:{event_id}:{comp_id}:ck"), opts.len()).unwrap_or(0);
-        return opts[i];
-    }
-    if matches!(comp_id, "arc_stage" | "arc_climax") {
-        return "general";
-    }
+
+    // Grounded fallback: when no true fact, memory, tie, item, or event kind justifies a motive,
+    // return empty so neutral factual prose is assembled without hash-invented causes (`T-071`).
     ""
 }

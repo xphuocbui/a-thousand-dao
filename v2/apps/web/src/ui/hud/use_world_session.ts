@@ -26,6 +26,7 @@ import {
 import {
   assertWireReplyOk, buildAdvanceSeasonCommand, executeImportY200, executeSessionCommand, setBoundedTooltip,
 } from "../shell/session_ops.js";
+import { isDevOrE2eBoot } from "./TopHudBar.js";
 import { CoalescedMutation } from "./coalesced_mutation.js";
 import { parseRealmCurves, type RealmCurveSpec } from "./hud_format.js";
 import {
@@ -35,7 +36,7 @@ import {
 } from "./session_mutation_queue.js";
 import { useSessionViews } from "./use_session_views.js";
 import {
-  SimSessionContext, useSimSession,
+  SimSessionContext, makeAutoTitle, reconcileAutoTitle, useSimSession,
   type ActiveOverlayEntry, type AdvanceSeasonOptions, type AdvanceSeasonResult, type SimSessionContextValue,
 } from "./world_session_types.js";
 import {
@@ -47,7 +48,7 @@ import { resetWorldModuleCaches, useWorldSeedRehydration, worldResetScopeFor, ty
 export {
   DEFAULT_SETTINGS, SHARED_CORE_DATA_FILES, SimSessionContext, borrowSharedClient,
   ensureSharedGameDataLoaded, ensureSharedWorldLoaded, getCachedSharedDataText,
-  makePlaceholderTip, notifySharedRevision, numericProvId, useSimSession, waitForSharedClient,
+  makePlaceholderTip, notifySharedRevision, numericProvId, reconcileAutoTitle, useSimSession, waitForSharedClient,
   type ActiveOverlayEntry, type AdvanceSeasonOptions, type AdvanceSeasonResult, type SimSessionContextValue,
 };
 
@@ -105,7 +106,18 @@ export function useWorldSession({ ledgerOpen = false }: WorldSessionOptions = {}
     trUiText("en", "Connecting simulation host...", "Đang kết nối máy chủ mô phỏng...", "正在连接模拟宿主..."),
   );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [activeOverlays, setActiveOverlays] = useState<ActiveOverlayEntry[]>([]);
+  const [activeOverlays, setActiveOverlays] = useState<ActiveOverlayEntry[]>(() =>
+    // First paint is already the Title Screen, so an empty map never flashes on a cold boot.
+    isDevOrE2eBoot() ? [] : [makeAutoTitle(null)],
+  );
+  const [reconnecting, setReconnectingState] = useState(false);
+  const setReconnecting = useCallback((v: boolean) => {
+    reconnectingRef.current = v;
+    setReconnectingState(v);
+  }, []);
+  // The host never connected, or its game data never loaded; `bootAttempt` reruns the connect effect.
+  const [bootFailed, setBootFailed] = useState(false);
+  const [bootAttempt, setBootAttempt] = useState(0);
   const [realmSpecs, setRealmSpecs] = useState<readonly RealmCurveSpec[]>([]);
 
   const txStatus = useCallback((en: string, vi: string, zh: string): string => {
@@ -190,6 +202,31 @@ export function useWorldSession({ ledgerOpen = false }: WorldSessionOptions = {}
     return () => { clearSharedRevisionBump(bumpRevision); };
   }, [bumpRevision]);
 
+  const loadBootData = useCallback((c: PortGameClient): void => {
+    const superseded = (): boolean => clientRef.current !== c || reconnectingRef.current;
+    setBootFailed(false);
+    mutationQueueRef.current.pause();
+    void ensureSharedGameDataLoaded((msg) => { if (!superseded()) setStatusMessage(msg); })
+      .then(async () => {
+        if (superseded()) return;
+        await replayPersistedSettingsToClient(c, () => clientRef.current !== c).catch((err: unknown) => reportMutationFailure("replay_settings", err));
+        if (superseded()) return;
+        setStatusMessage(`${txStatus("Connected", "Đã kết nối", "已连接")} (${c.transport})`);
+        bumpRevision();
+      })
+      .catch((err: unknown) => {
+        if (superseded() || isTransientReconnectError(err)) return;
+        setErrorMessage(err instanceof Error ? err.message : String(err));
+        setBootFailed(true);
+        setStatusMessage(txStatus("Data load failed", "Tải dữ liệu thất bại", "数据加载失败"));
+      })
+      .finally(() => {
+        if (superseded()) return;
+        mutationQueueRef.current.resume();
+        if (!mutationQueueRef.current.isRunning) drainQueuedMutationsRef.current();
+      });
+  }, [bumpRevision, txStatus]);
+
   useEffect(() => {
     let cancelled = false;
     let activeClient: PortGameClient | null = null;
@@ -208,7 +245,7 @@ export function useWorldSession({ ledgerOpen = false }: WorldSessionOptions = {}
             mutationQueue: mutationQueueRef.current,
             getReconnectGen: () => reconnectGenRef.current,
             bumpReconnectGen: () => ++reconnectGenRef.current,
-            setReconnecting: (v) => { reconnectingRef.current = v; },
+            setReconnecting,
             resetWorldCaches,
             bumpRevision,
             setStatusMessage,
@@ -228,37 +265,12 @@ export function useWorldSession({ ledgerOpen = false }: WorldSessionOptions = {}
           setStatusMessage(`${txStatus("Connected", "Đã kết nối", "已连接")} (${c.transport})`);
         }
         setRevision((r) => r + 1);
-        mutationQueueRef.current.pause();
-        void ensureSharedGameDataLoaded((msg) => {
-          if (!cancelled && !reconnectingRef.current) setStatusMessage(msg);
-        })
-          .then(async () => {
-            if (cancelled || reconnectingRef.current) return;
-            await replayPersistedSettingsToClient(c, () => cancelled).catch((err: unknown) => reportMutationFailure("replay_settings", err));
-            if (!cancelled && !reconnectingRef.current) {
-              setStatusMessage(`${txStatus("Connected", "Đã kết nối", "已连接")} (${c.transport})`);
-              bumpRevision();
-            }
-          })
-          .catch((err: unknown) => {
-            if (cancelled || reconnectingRef.current) return;
-            if (isTransientReconnectError(err)) return;
-            const msg = err instanceof Error ? err.message : String(err);
-            setErrorMessage(msg);
-            setStatusMessage(txStatus("Data load failed", "Tải dữ liệu thất bại", "数据加载失败"));
-          })
-          .finally(() => {
-            if (!cancelled && !reconnectingRef.current) {
-              mutationQueueRef.current.resume();
-              if (!mutationQueueRef.current.isRunning) {
-                drainQueuedMutationsRef.current();
-              }
-            }
-          });
+        loadBootData(c);
       })
       .catch((err: unknown) => {
         if (!cancelled && !(err instanceof DOMException && err.name === "AbortError")) {
           setErrorMessage(err instanceof Error ? err.message : String(err));
+          setBootFailed(true);
           setStatusMessage(txStatus("Connection failed", "Kết nối thất bại", "连接失败"));
         }
       });
@@ -271,13 +283,34 @@ export function useWorldSession({ ledgerOpen = false }: WorldSessionOptions = {}
       resetSharedSessionCachesIfOwner(activeClient);
       if (activeClient !== null) void activeClient.dispose();
     };
-  }, [bumpRevision, resetWorldCaches, txStatus]);
+  }, [bootAttempt, bumpRevision, loadBootData, resetWorldCaches, setReconnecting, txStatus]);
 
   const {
     settings, activeLocale, wireLocale, summaryView, activeLens, activeSpeed, hasPlayer, travelerScope,
     mapSnapshot, provinces, playerView, playerViewSettled, viewError,
   } = useSessionViews({ client, busy, observerModeActive, provinceOffset, ledgerOpen });
   const summary = summaryView.data;
+  const settledLivingCount = summary !== null && !summaryView.isStale && summaryView.error === null ? summary.living_count : null;
+  // The title covers the HUD's error surfaces, so a failed world read has to reach its notice as well.
+  const bootNotice = errorMessage ?? (summaryView.error !== null ? (viewError?.error ?? summaryView.error.message) : null);
+  const bootRetryable = bootFailed || summaryView.error !== null;
+  useEffect(() => {
+    if (reconnecting || isDevOrE2eBoot()) return;
+    setActiveOverlays((prev) => reconcileAutoTitle(prev, settledLivingCount, bootNotice, bootRetryable));
+  }, [activeOverlays, bootNotice, bootRetryable, reconnecting, settledLivingCount]);
+  const retryBoot = useCallback((): void => {
+    const c = clientRef.current;
+    setErrorMessage(null);
+    if (c === null || c.isDisposed) {
+      setBootFailed(false);
+      setClient(null);
+      setStatusMessage(txStatus("Connecting simulation host...", "Đang kết nối máy chủ mô phỏng...", "正在连接模拟宿主..."));
+      setBootAttempt((n) => n + 1);
+      return;
+    }
+    if (bootFailed) loadBootData(c);
+    bumpRevision(); // drops the failed views, so the shell and the title read them again
+  }, [bootFailed, bumpRevision, loadBootData, txStatus]);
   activeLocaleRef.current = activeLocale;
   hasPlayerRef.current = hasPlayer;
 
@@ -543,8 +576,8 @@ export function useWorldSession({ ledgerOpen = false }: WorldSessionOptions = {}
 
   const clearErrorMessage = useCallback(() => { setErrorMessage(null); }, []);
   const contextValue = useMemo<SimSessionContextValue>(
-    () => ({ client, revision, bumpRevision, observerModeActive, setObserverModeActive, postCommand, openOverlay, closeOverlay, activeOverlays, viewError }),
-    [activeOverlays, bumpRevision, client, closeOverlay, observerModeActive, openOverlay, postCommand, revision, setObserverModeActive, viewError],
+    () => ({ client, revision, bumpRevision, observerModeActive, setObserverModeActive, postCommand, openOverlay, closeOverlay, activeOverlays, viewError, retryBoot }),
+    [activeOverlays, bumpRevision, client, closeOverlay, observerModeActive, openOverlay, postCommand, retryBoot, revision, setObserverModeActive, viewError],
   );
 
   return {

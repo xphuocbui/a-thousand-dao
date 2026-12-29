@@ -35,7 +35,7 @@ test("Spike S3: WebGLRenderer renders non-blank scene and leaks 0 geometries/tex
     pageErrors.push(err.message);
   });
 
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.goto("/?e2e=1", { waitUntil: "domcontentloaded" });
 
   // Wait until the persistent WebGL canvas mounts and renders frames.
   await page.waitForFunction(() => {

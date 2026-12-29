@@ -562,7 +562,8 @@ fn pick_errand_herb<'a>(
         .map(|(_, _, h)| h)
 }
 
-/// Credits Karma once per life, guarding on `sandbox_latched` in `db` (`RC16-5B-17`).
+/// Credits Karma once per life, guarding on `sandbox_latched` in `db` (`RC16-5B-17`) and
+/// computing real Gen 2+ `fresh_bonus` (`T-022`, `RC-003`).
 pub(crate) fn credit_player_death_karma_checked(
     db: &WorldDb,
     gd: Option<&GameData>,
@@ -570,19 +571,47 @@ pub(crate) fn credit_player_death_karma_checked(
     person: &PersonRecord,
     ascended: bool,
 ) {
-    if crate::lifecycle::is_sandbox_latched(db) {
+    if crate::ticker::helpers_state::is_sandbox_authorized(session, db) {
         return;
     }
-    credit_player_death_karma_with_gd(gd, session, person, ascended);
+    let fresh =
+        crate::views::lifecycle::compute_fresh_karma_award(db, gd, session, person, ascended);
+    let earned = credit_player_death_karma_with_fresh(gd, session, person, ascended, fresh.total);
+    if !fresh.newly_credited.is_empty() {
+        let mut cred_map = session
+            .knowledge
+            .get("fresh_karma_credited")
+            .and_then(Value::as_object)
+            .cloned()
+            .unwrap_or_default();
+        for ck in fresh.newly_credited {
+            cred_map.insert(ck, Value::Bool(true));
+        }
+        session
+            .knowledge
+            .insert("fresh_karma_credited".to_owned(), Value::Object(cred_map));
+    }
+    if !fresh.breakdown.is_empty() {
+        session
+            .last_death
+            .insert("fresh_karma_breakdown".to_owned(), json!(fresh.breakdown));
+    }
+    session
+        .last_death
+        .insert("fresh_karma_bonus".to_owned(), json!(fresh.total));
+    session
+        .last_death
+        .insert("karma_earned".to_owned(), json!(earned));
 }
 
 /// Credits Karma once per life reading `known_per_karma` from `gd.meta_codex` (`RC505-P2-09`).
-pub(crate) fn credit_player_death_karma_with_gd(
+fn credit_player_death_karma_with_fresh(
     gd: Option<&GameData>,
     session: &mut SessionState,
     person: &PersonRecord,
     ascended: bool,
-) {
+    fresh_bonus: i64,
+) -> i64 {
     let bm = person.birth_mode.as_deref().unwrap_or("thien_dinh");
     let tainted = session.cheated
         || session.playthrough_mode == "sandbox"
@@ -612,11 +641,12 @@ pub(crate) fn credit_player_death_karma_with_gd(
         k_new: session.k_new_this_life.max(0),
         known_per_karma,
         ascended,
-        fresh_bonus: 0,
+        fresh_bonus,
     });
     if earned > 0 {
         session.karma = session.karma.saturating_add(earned);
     }
+    earned
 }
 
 /// Clears all pending mortal modal fields and DB pending event (`RC505-P1-21`).

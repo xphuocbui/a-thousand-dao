@@ -132,7 +132,7 @@ impl<'a> ser::Serializer for &'a mut Hasher {
     }
     fn serialize_f64(self, v: f64) -> Result<(), HashErr> {
         self.mix(0x203);
-        self.mix(v.to_bits());
+        self.mix(sim_core::gmath::norm_zero(v).to_bits());
         Ok(())
     }
     fn serialize_char(self, v: char) -> Result<(), HashErr> {

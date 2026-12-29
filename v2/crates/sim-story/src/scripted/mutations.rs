@@ -247,6 +247,7 @@ pub(super) fn apply_branch_mutations_ctx(
                             if !p.is_beast && p.age >= 0.92 * cur_r_life {
                                 p.aged_old = true;
                             }
+                            p.bt_fate = None;
                             p.extras.shift_remove("bt_fate");
                         }
                         p.realm_index = target_r;

@@ -641,13 +641,42 @@ pub fn is_protected_sworn_sibling_pair(db: &WorldDb, pid_a: PersonId, pid_b: Per
             .is_some_and(|f| !f.is_empty())
 }
 
+/// Shared arc-duel win probability for `lead_a` used by both `resolve_arc_duel` and
+/// `arcs_climax::resolve_stage_beat` so `preview_rng` loser prediction can never desync
+/// (`RC-W3R1-04`).
+pub(crate) fn arc_duel_win_chance_a(db: &WorldDb, lead_a: PersonId, lead_b: PersonId) -> f64 {
+    let realm_a = db.people.get(lead_a).map_or(0, |p| p.realm_index);
+    let realm_b = db.people.get(lead_b).map_or(0, |p| p.realm_index);
+    let bypass = db
+        .world
+        .w_storyteller_rules
+        .as_ref()
+        .and_then(|r| r.get("bypass_caps"))
+        .and_then(Value::as_bool)
+        == Some(true);
+    if bypass
+        && realm_a != realm_b
+        && let (Some(pa), Some(pb)) = (
+            db.people
+                .get(lead_a)
+                .and_then(|p| p.power)
+                .filter(|v| v.is_finite() && *v > 0.0),
+            db.people
+                .get(lead_b)
+                .and_then(|p| p.power)
+                .filter(|v| v.is_finite() && *v > 0.0),
+        )
+    {
+        return sim_world::demographics::duels::narrative_duel_win_chance(pa, pb, 1, true, true);
+    }
+    let diff = (realm_a - realm_b) as f64;
+    sim_core::gmath::clamp_f64(0.5 + 0.15 * diff, 0.10, 0.90)
+}
+
 /// Resolves an emergent arc duel with strict Mutation Bug #8 protection:
 /// sworn siblings (`ket_nghia` without active feud) can **NEVER** kill each other.
 pub fn resolve_arc_duel(db: &mut WorldDb, req: &ArcDuelRequest) -> ArcDuelOutcome {
-    let realm_a = db.people.get(req.lead_a).map_or(0, |p| p.realm_index);
-    let realm_b = db.people.get(req.lead_b).map_or(0, |p| p.realm_index);
-    let diff = (realm_a - realm_b) as f64;
-    let chance_a = sim_core::gmath::clamp_f64(0.5 + 0.15 * diff, 0.10, 0.90);
+    let chance_a = arc_duel_win_chance_a(db, req.lead_a, req.lead_b);
 
     let mut lrng = GodotPcg32::keyed(
         req.seed,

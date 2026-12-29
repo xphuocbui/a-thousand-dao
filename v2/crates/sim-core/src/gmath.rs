@@ -186,12 +186,14 @@ pub fn fposmod(x: f64, y: f64) -> f64 {
 }
 
 /// Snaps `x` to the nearest multiple of `step`, matching Godot's `snappedf`.
+///
+/// Normalizes `-0.0` to `+0.0` so deterministic hashing never sees negative zero.
 #[must_use]
 pub fn snappedf(x: f64, step: f64) -> f64 {
     if step != 0.0 {
-        libm::floor(x / step + 0.5) * step
+        norm_zero(libm::floor(x / step + 0.5) * step)
     } else {
-        x
+        norm_zero(x)
     }
 }
 
@@ -208,15 +210,29 @@ pub fn norm_zero(x: f64) -> f64 {
 }
 
 /// Clamps `x` to `[min(lo, hi), max(lo, hi)]` without panicking if bounds are unordered.
+///
+/// Normalizes `-0.0` to `+0.0` and clamps `NaN` inputs to `min(lo, hi)` (falling back to
+/// `0.0` when both bounds are `NaN`) so `NaN` cannot escape a clamped range.
 #[must_use]
 pub fn clamp_f64(x: f64, lo: f64, hi: f64) -> f64 {
-    let (lo, hi) = if lo > hi { (hi, lo) } else { (lo, hi) };
-    if x < lo {
-        lo
+    let (lo, hi) = match (lo.is_nan(), hi.is_nan()) {
+        (true, true) => return 0.0,
+        (true, false) => (hi, hi),
+        (false, true) => (lo, lo),
+        (false, false) => {
+            if lo > hi {
+                (hi, lo)
+            } else {
+                (lo, hi)
+            }
+        }
+    };
+    if x.is_nan() || x < lo {
+        norm_zero(lo)
     } else if x > hi {
-        hi
+        norm_zero(hi)
     } else {
-        x
+        norm_zero(x)
     }
 }
 
@@ -231,5 +247,23 @@ mod tests {
         assert_eq!(posmod(-1, 4), 3);
         assert_eq!(posmod(1, -4), -3);
         assert_eq!(posmod(i64::MIN, i64::MAX), i64::MAX - 1);
+    }
+
+    #[test]
+    fn snappedf_and_clamp_f64_normalize_neg_zero_and_guard_nan() {
+        assert_eq!(snappedf(-0.0, 0.0).to_bits(), 0.0_f64.to_bits());
+        assert_eq!(snappedf(-0.1, -1.0).to_bits(), 0.0_f64.to_bits());
+        assert_eq!(snappedf(-0.0, 0.25).to_bits(), 0.0_f64.to_bits());
+        assert_eq!(clamp_f64(-0.0, 0.0, 1.0).to_bits(), 0.0_f64.to_bits());
+        assert_eq!(clamp_f64(-5.0, -0.0, 1.0).to_bits(), 0.0_f64.to_bits());
+        assert_eq!(clamp_f64(5.0, -2.0, -0.0).to_bits(), 0.0_f64.to_bits());
+        assert_eq!(clamp_f64(f64::NAN, 2.0, 10.0), 2.0);
+        assert_eq!(clamp_f64(f64::NAN, 10.0, 2.0), 2.0);
+        assert_eq!(clamp_f64(f64::NAN, -0.0, 1.0).to_bits(), 0.0_f64.to_bits());
+        assert_eq!(clamp_f64(5.0, f64::NAN, 3.0), 3.0);
+        assert_eq!(clamp_f64(5.0, 3.0, f64::NAN), 3.0);
+        assert_eq!(clamp_f64(5.0, f64::NAN, f64::NAN), 0.0);
+        assert_eq!(clamp_f64(f64::INFINITY, 0.0, 1.0), 1.0);
+        assert_eq!(clamp_f64(f64::NEG_INFINITY, 0.0, 1.0), 0.0);
     }
 }

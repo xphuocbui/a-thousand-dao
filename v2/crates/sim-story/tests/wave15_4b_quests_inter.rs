@@ -631,6 +631,19 @@ fn rc15_4b_quests_p2_p3_sweep() -> Res {
         w.qm("spent_facts").and_then(|s| s.get("qt_p2_04|fact_u1")),
         Some(&json!(true))
     );
+    assert_eq!(
+        w.qm("spent_facts_order"),
+        Some(&json!(["qt_p2_04|fact_u1"]))
+    );
+    // Re-delivering same (tpl_id, fact_id) under a fresh quest id must keep Bool(true)
+    // and not duplicate spent_facts_order.
+    let mut o_nb2 = o_nb.clone();
+    o_nb2.id = format!("{}_dup", o_nb.id);
+    let _ = w.deliv(&o_nb2);
+    assert_eq!(
+        w.qm("spent_facts_order"),
+        Some(&json!(["qt_p2_04|fact_u1"]))
+    );
     let _ = ask_work(&mut w.db, gd(), w.p[0], w.p[1], 9, 4800);
     // P2-16: accept_quest enforces issuer co-location + active sect for source == "sect".
     w.db.quests.clear();

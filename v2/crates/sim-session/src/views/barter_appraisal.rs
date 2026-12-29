@@ -206,6 +206,7 @@ fn build_clone_b_state(
     cand_iid: ItemId,
     cand_item: &ItemRecord,
     slot_swap: (&str, Option<&str>),
+    beasts_by_owner: Option<&crate::host_graph_cache::BeastsByOwnerIndex>,
 ) -> (PersonRecord, WorldDb) {
     let (target_slot, displaced_id) = slot_swap;
     let mut npc_b = npc.clone();
@@ -252,17 +253,8 @@ fn build_clone_b_state(
     cand.qty = Some(1.0);
     db_b.upsert_item(cand_iid, cand);
 
-    let beasts: Vec<PersonId> = if !npc.beasts.is_empty() {
-        npc.beasts.iter().filter_map(|r| {
-            r.as_str().or_else(|| r.get("id").and_then(Value::as_str))?.trim().parse().ok()
-        }).collect()
-    } else {
-        db.living().to_vec()
-    };
-    for bid in beasts {
-        if let Some(b) = db.people.get(bid)
-            && b.is_beast && b.alive && b.owner_id.as_deref() == Some(npc.id.as_str())
-        {
+    for bid in crate::host_graph_cache::owned_living_beasts(npc, db, beasts_by_owner) {
+        if let Some(b) = db.people.get(bid) {
             db_b.upsert_person(bid, b.clone());
         }
     }
@@ -389,10 +381,24 @@ pub fn compute_mirror_eval_overrides_with_graphs(
                             npc, db, gd, k, lib, graphs, true,
                         ).ok();
                     }
-                    let (npc_b, db_b) =
-                        build_clone_b_state(db, npc_pid, npc, iid, item, (&slot, disp.as_deref()));
+                    let (npc_b, db_b) = build_clone_b_state(
+                        db,
+                        npc_pid,
+                        npc,
+                        iid,
+                        item,
+                        (&slot, disp.as_deref()),
+                        graphs.beasts_by_owner,
+                    );
+                    let graphs_b = CompileGraphs {
+                        beasts_by_owner: None,
+                        ..graphs
+                    };
                     let prof_b = cached_prof_a.as_ref().and_then(|_| {
-                        compile_person_profile_with_env_for_ranking(&npc_b, &db_b, gd, k, lib, graphs, true).ok()
+                        compile_person_profile_with_env_for_ranking(
+                            &npc_b, &db_b, gd, k, lib, graphs_b, true,
+                        )
+                        .ok()
                     });
                     if let (Some(prof_a), Some(prof_b)) = (cached_prof_a.as_ref(), prof_b) {
                         let mut seeds = [0_u64; N_MIRROR];
@@ -473,12 +479,7 @@ pub fn build_barter_appraisal(
         return invalid_appraisal(host, partner_id, "invalid_item", "Invalid item ID.");
     };
 
-    let graphs = CompileGraphs {
-        dao_graph: host.cached_dao_graph.as_deref(),
-        mastery_idx: host.cached_mastery_index.as_deref(),
-        way_catalog: host.cached_way_catalog.as_deref(),
-        ..CompileGraphs::default()
-    };
+    let graphs = host.cached_compile_graphs_for(Some(&npc.id));
     let (overrides, mirror_evals, mirror_fights_run) = compute_mirror_eval_overrides_with_graphs(
         &host.db, host.game_data.as_deref(), graphs,
         MirrorEvalInput { seed: host.seed, player_id: Some(player_pid), partner_id, give_item_ids, take_item_ids },
@@ -737,7 +738,7 @@ mod tests {
         }
         let npc = host.db.people.get(nid).expect("npc");
         let cand = host.db.items.get(p_iid).expect("cand");
-        let (npc_b, _) = build_clone_b_state(&host.db, nid, npc, p_iid, cand, ("weapon", Some("i11")));
+        let (npc_b, _) = build_clone_b_state(&host.db, nid, npc, p_iid, cand, ("weapon", Some("i11")), None);
         assert_eq!(npc_b.natal_item_id, None);
         assert_eq!((npc_b.natal_seasons, npc_b.natal_base_seasons, npc_b.natal_anchor_season, npc_b.natal_paused), (None, None, None, None));
     }

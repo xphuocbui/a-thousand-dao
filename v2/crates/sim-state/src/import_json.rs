@@ -8,7 +8,7 @@
 use serde::Serialize;
 use serde::de::{self, Deserialize, DeserializeSeed, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde_json::{Map, Value};
-use sim_core::{IdKey, MAX_TABLE_ID, OrdMap, PersonId, SimError, SimResult};
+use sim_core::{OrdMap, PersonId, SimError, SimResult};
 
 use crate::hydrate_godot::extract_pools;
 use crate::import_keys::{
@@ -483,7 +483,7 @@ pub fn import_godot_json_save(bytes: &[u8]) -> SimResult<ImportedSave> {
         }
     }
 
-    let session: SessionState =
+    let mut session: SessionState =
         serde_json::from_value(Value::Object(root)).map_err(|err| SimError::SaveCorrupt {
             reason: format!("failed to decode session envelope: {err}"),
         })?;
@@ -495,30 +495,21 @@ pub fn import_godot_json_save(bytes: &[u8]) -> SimResult<ImportedSave> {
             ),
         });
     }
-    if !(0..=3).contains(&session.season) {
-        return Err(SimError::SaveCorrupt {
-            reason: format!(
-                "invalid Godot save season {}, expected 0..=3",
-                session.season
-            ),
-        });
-    }
+    session.validate()?;
+    session.normalize_negative_zeros();
 
+    // `session.validate()` already enforced syntax and `<= MAX_TABLE_ID` on `player_id`.
     let player_id_parsed: Option<PersonId> = if session.player_id.is_empty() {
         None
     } else {
-        let pid: PersonId = session
-            .player_id
-            .parse()
-            .map_err(|err| SimError::SaveCorrupt {
-                reason: format!("invalid player_id '{}': {err}", session.player_id),
-            })?;
-        if pid.get() > MAX_TABLE_ID {
-            return Err(SimError::SaveCorrupt {
-                reason: format!("player_id '{pid}' exceeds {MAX_TABLE_ID}"),
-            });
-        }
-        Some(pid)
+        Some(
+            session
+                .player_id
+                .parse()
+                .map_err(|err| SimError::SaveCorrupt {
+                    reason: format!("invalid player_id '{}': {err}", session.player_id),
+                })?,
+        )
     };
 
     let pools = extract_pools(&mut raw_db.other)?;
@@ -551,6 +542,10 @@ pub fn import_godot_json_save(bytes: &[u8]) -> SimResult<ImportedSave> {
 
     let mut db = WorldDb::new();
     for (k, v) in next_id_obj {
+        if !WORLD_DB_TABLES.contains(&k.as_str()) {
+            unconsumed.push(format!("db.next_id.{k}"));
+            continue;
+        }
         let n = v
             .as_u64()
             .and_then(|x| u32::try_from(x).ok())
@@ -567,6 +562,7 @@ pub fn import_godot_json_save(bytes: &[u8]) -> SimResult<ImportedSave> {
         .saturating_mul(4)
         .saturating_add(session.season);
     import_money_table(&mut db, take_table(&mut tables, "money")?, &mut unconsumed)?;
+    db.ledger.normalize_negative_zeros();
     import_people(
         &mut db,
         take_table(&mut tables, "people")?,

@@ -399,12 +399,12 @@ pub fn execute_season(mut req: SeasonAdvance<'_, '_, '_, '_>) -> SeasonOutcome {
                     .as_ref()
                     .map(|(k, lib)| (k.as_ref(), lib.as_ref())),
                 ladder: req.runtime.cached_ratings_ladder.as_deref(),
-                dao_graph: req.runtime.cached_dao_graph.as_deref(),
-                mastery_idx: req.runtime.cached_mastery_idx.as_deref(),
-                way_catalog: req.runtime.cached_way_catalog.as_deref(),
-                equip_config: req.runtime.cached_equip_config.as_deref(),
-                cong_phap_config: req.runtime.cached_cong_phap_config.as_deref(),
-                trait_effects: req.runtime.cached_trait_effects.as_deref(),
+                dao_graph: req.runtime.graph_cache.dao_graph(),
+                mastery_idx: req.runtime.graph_cache.mastery_index(),
+                way_catalog: req.runtime.graph_cache.way_catalog_if_loaded(),
+                equip_config: req.runtime.graph_cache.equip_config(),
+                cong_phap_config: req.runtime.graph_cache.cong_phap_config(),
+                trait_effects: req.runtime.graph_cache.trait_effects(),
                 observer_mode: req.observer_only,
             },
             req.seed,
@@ -535,8 +535,8 @@ fn run_world_ticker_steps(
         }
     }
     let s2_out = run_s2_people_with_gd(db, gd, &s2_cfg, year, season, seed, rng);
-    if let (Some(data), Some(graph)) = (gd, rt.cached_dao_graph.as_deref()) {
-        if let Some(bg_cache) = rt.cached_build_gen.as_deref() {
+    if let (Some(data), Some(graph)) = (gd, rt.graph_cache.dao_graph()) {
+        if let Some(bg_cache) = rt.graph_cache.build_gen() {
             let env = sim_world::build_gen::BuildGenEnv {
                 graph,
                 gd: data,

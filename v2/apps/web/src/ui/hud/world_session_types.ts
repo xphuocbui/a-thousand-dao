@@ -48,6 +48,8 @@ export interface SimSessionContextValue {
   readonly activeOverlays: readonly ActiveOverlayEntry[];
   /** Failed shell view (summary, map, player, settings, ledger) with its Retry. */
   readonly viewError?: QueryErrorSource | null;
+  /** Repeats the failed boot step (connect, load game data, or read the world) behind the title's boot notice. */
+  readonly retryBoot?: () => void;
 }
 
 const DEFAULT_CONTEXT_VALUE: SimSessionContextValue = {
@@ -68,6 +70,39 @@ export const SimSessionContext = createContext<SimSessionContextValue>(DEFAULT_C
 /** Reads the single shared `SimHost` session context. */
 export function useSimSession(): SimSessionContextValue {
   return useContext(SimSessionContext);
+}
+
+const TITLE_OVERLAY_ID = "title_new_game";
+
+interface AutoTitlePayload {
+  readonly view: "title";
+  readonly auto: true;
+  /** Boot or world-loss error shown on the title, which covers the HUD's own error surfaces. */
+  readonly notice: string | null;
+  readonly retryable: boolean;
+}
+
+/** Builds the shell-opened Title Screen entry. */
+export function makeAutoTitle(notice: string | null, retryable = false): ActiveOverlayEntry {
+  const payload: AutoTitlePayload = { view: "title", auto: true, notice, retryable };
+  return { id: TITLE_OVERLAY_ID, subject: "", payload };
+}
+
+/**
+ * Keeps the Title Screen up exactly while the settled world is empty (`T-105`): opens it under any other
+ * overlay, and closes only the shell-opened (`auto`) one once a world is live. While `livingCount` is null
+ * (unknown) it neither opens nor closes anything, but still keeps the notice of an open auto title current.
+ */
+export function reconcileAutoTitle(
+  overlays: ActiveOverlayEntry[], livingCount: number | null, notice: string | null, retryable = false,
+): ActiveOverlayEntry[] {
+  const title = overlays.find((o) => o.id === TITLE_OVERLAY_ID);
+  const payload = title?.payload as Partial<AutoTitlePayload> | null | undefined;
+  const auto = payload?.auto === true ? payload : null;
+  if (livingCount !== null && livingCount > 0) return auto !== null ? overlays.filter((o) => o !== title) : overlays;
+  if (title === undefined) return livingCount === null ? overlays : [makeAutoTitle(notice, retryable), ...overlays];
+  if (auto === null || (auto.notice === notice && auto.retryable === retryable)) return overlays;
+  return overlays.map((o) => (o === title ? makeAutoTitle(notice, retryable) : o));
 }
 
 /** Selects the `.observer` traveler filter slot in non-detached observer mode or when no player exists (RC508-P1-03). */

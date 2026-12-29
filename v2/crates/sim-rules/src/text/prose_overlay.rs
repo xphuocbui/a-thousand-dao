@@ -117,7 +117,13 @@ pub(super) fn assemble(
     let mut core = core;
     if core_has_fronted_clause(&core) || peer_core.as_deref().is_some_and(core_has_fronted_clause) {
         let mut stripped = false;
-        for fp_tok in ["{frame}", "{open}, ", "{open_low}, "] {
+        for fp_tok in [
+            "{frame}",
+            "{open}, ",
+            "{open_low}, ",
+            "{coda_lead}: ",
+            "{inflect_cap}, ",
+        ] {
             if let Some(rest) = grammar.strip_prefix(fp_tok) {
                 grammar = rest.to_owned();
                 stripped = true;

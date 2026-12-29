@@ -7,14 +7,12 @@ use sim_api::{
     Command, FightPlaybackView, FrontendBlock, MapSnapshotView, Reply, SettingsView, TooltipView,
     WireError, WireRequest,
 };
-use sim_core::{GodotPcg32, OrdMap};
+use sim_core::{GodotPcg32, OrdMap, PersonId};
 use sim_data::GameData;
-use sim_rules::dao::mastery::MasteryIndex;
-use sim_rules::dao::tree::DaoDoGraph;
-use sim_rules::dao::way::DaoWayCatalog;
 use sim_state::{SessionState, WorldDb};
 use sim_story::events::{EventEngine, EventEngineConfig, stories::TemplateLibrary};
 
+use crate::host_graph_cache::{BeastsByOwnerCache, HostGraphCache};
 use crate::host_views::{build_map_snapshot, build_tooltip_detail};
 use crate::save::SavePayload;
 use crate::ticker::{
@@ -48,9 +46,8 @@ pub struct SimHost {
     pub(crate) session: SessionState,
     pub(crate) db: WorldDb,
     pub(crate) game_data: Option<Arc<GameData>>,
-    pub(crate) cached_dao_graph: Option<Arc<DaoDoGraph>>,
-    pub(crate) cached_mastery_index: Option<Arc<MasteryIndex>>,
-    pub(crate) cached_way_catalog: Option<Arc<DaoWayCatalog>>,
+    pub(crate) graph_cache: Arc<HostGraphCache>,
+    pub(crate) beasts_cache: BeastsByOwnerCache,
     pub(crate) last_fight: Option<FightPlaybackView>,
     pub(crate) practice_fights: OrdMap<String, FightPlaybackView>,
     pub(crate) next_fight_seq: u32,
@@ -80,9 +77,8 @@ impl Clone for SimHost {
             session,
             db: self.db.clone(),
             game_data: self.game_data.clone(),
-            cached_dao_graph: self.cached_dao_graph.clone(),
-            cached_mastery_index: self.cached_mastery_index.clone(),
-            cached_way_catalog: self.cached_way_catalog.clone(),
+            graph_cache: Arc::clone(&self.graph_cache),
+            beasts_cache: BeastsByOwnerCache::default(),
             last_fight: self.last_fight.clone(),
             practice_fights: self.practice_fights.clone(),
             next_fight_seq: self.next_fight_seq,
@@ -136,9 +132,8 @@ impl SimHost {
             session,
             db: WorldDb::new(),
             game_data: None,
-            cached_dao_graph: None,
-            cached_mastery_index: None,
-            cached_way_catalog: None,
+            graph_cache: Arc::new(HostGraphCache::empty()),
+            beasts_cache: BeastsByOwnerCache::default(),
             last_fight: None,
             practice_fights: OrdMap::new(),
             next_fight_seq: 1,
@@ -197,6 +192,7 @@ impl SimHost {
         self.session.rating_current = Default::default();
         self.session.rating_mirror_pending = serde_json::Value::Null;
         self.session.rating_mirror_current = serde_json::Value::Null;
+        self.beasts_cache.invalidate();
         let ee = self
             .ticker_rt
             .event_engine
@@ -204,6 +200,7 @@ impl SimHost {
             .map(|e| EventEngine::new(e.templates, EventEngineConfig::default()));
         self.ticker_rt = WorldTickerRuntime::default();
         self.ticker_rt.event_engine = ee;
+        self.ticker_rt.share_host_cache(Arc::clone(&self.graph_cache));
     }
 
     /// Copies hashed host-level play state into `SessionState` before a save
@@ -287,34 +284,20 @@ impl SimHost {
         }
     }
 
-    /// Attaches loaded static [`GameData`] definitions and precomputes Dao/Mastery/Way/Event engines.
+    /// Attaches loaded static [`GameData`] definitions and atomically replaces the unified
+    /// [`HostGraphCache`] shared with [`WorldTickerRuntime`] (`T-125`, `RC-054`).
     pub fn attach_game_data(&mut self, mut data: Arc<GameData>) {
         crate::views::combat_benchmark::clear_benchmark_cache_for_host(self.host_uid);
-        if !data.dao_do_map.nodes.is_empty() {
-            if let Ok(graph) = DaoDoGraph::from_map(&data.dao_do_map) {
-                let mi = MasteryIndex::build(&graph, &data.dao_do_masteries);
-                self.cached_mastery_index = Some(Arc::new(mi));
-                self.cached_dao_graph = Some(Arc::new(graph));
-            }
-        } else {
-            self.cached_dao_graph = None;
-            self.cached_mastery_index = None;
-        }
-        // Build `cached_way_catalog` lazily on demand instead of eagerly duplicating
-        // all 301 Ways (44,599 nodes / 60,251 edges) at startup.
-        self.cached_way_catalog = None;
-        self.ticker_rt.share_host_graphs(
-            self.cached_dao_graph.clone(),
-            self.cached_mastery_index.clone(),
-            self.cached_way_catalog.clone(),
-        );
         let lib = TemplateLibrary::from_game_data(&data);
         self.ticker_rt.event_engine = Some(EventEngine::new(lib, EventEngineConfig::default()));
         // When sole owner, drop the 8 event/story tables already cloned into `TemplateLibrary`
-        // (saves ~45-55 MiB in desktop/WASM single-host builds; `active_files` stays intact).
+        // BEFORE cloning `data` into `HostGraphCache` (saves ~45-55 MiB in single-host builds).
         if let Some(gd_mut) = Arc::get_mut(&mut data) {
             gd_mut.release_template_library_duplicates();
         }
+        let cache = Arc::new(HostGraphCache::from_game_data(Arc::clone(&data)));
+        self.graph_cache = Arc::clone(&cache);
+        self.ticker_rt.reset_for_game_data(cache);
         self.game_data = Some(data);
     }
 
@@ -347,11 +330,8 @@ impl SimHost {
         crate::god_mode::strip_checkpoint_token(&mut self.session);
         self.observer_mode = observer_mode;
         self.db = db;
-        self.ticker_rt.share_host_graphs(
-            self.cached_dao_graph.clone(),
-            self.cached_mastery_index.clone(),
-            self.cached_way_catalog.clone(),
-        );
+        self.beasts_cache.invalidate();
+        self.ticker_rt.share_host_cache(Arc::clone(&self.graph_cache));
         self.ticker_rt
             .hydrate_after_load(&self.db, &self.session, self.game_data.as_deref());
         self.recompute_sim_hash();
@@ -388,8 +368,22 @@ impl SimHost {
     }
 
     /// Mutable access to the live authoritative [`WorldDb`] (for tests/CLI benchmarks).
+    /// Invalidates the cached `beasts_by_owner` index so subsequent reads never observe stale beasts.
     pub fn db_mut(&mut self) -> &mut WorldDb {
+        self.beasts_cache.invalidate();
         &mut self.db
+    }
+
+    /// Read-only access to the unified [`HostGraphCache`] shared with [`WorldTickerRuntime`].
+    #[must_use]
+    pub fn graph_cache(&self) -> &HostGraphCache {
+        &self.graph_cache
+    }
+
+    /// Returns all living owned Spirit Beast IDs for `owner_id` in `O(1)` via the lazy host index.
+    #[must_use]
+    pub fn beasts_by_owner(&self, owner_id: &str) -> &[PersonId] {
+        self.beasts_cache.get_or_build(&self.db).get(owner_id)
     }
 
     /// Read-only access to the live [`SessionState`] envelope.

@@ -1,6 +1,6 @@
 //! Batched NPC settlement and floor-limited transfers on [`MoneyLedger`].
 
-use sim_core::{IdKey, MAX_TABLE_ID, OrdMap, PersonId, SimError, SimResult};
+use sim_core::{IdKey, MAX_TABLE_ID, OrdMap, PersonId, SimError, SimResult, gmath};
 
 use super::checked_math::{
     MAX_EXACT_WHOLE_STONES_F64, checked_book_cause, checked_bounded_f64_add,
@@ -125,8 +125,8 @@ impl MoneyLedger {
             for (&pid, &bal) in sim_npcs.iter() {
                 self.set_npc_slot(pid, bal);
             }
-            self.player_balance = sim_player_bal;
-            self.player_net = sim_player_net;
+            self.player_balance = gmath::norm_zero(sim_player_bal);
+            self.player_net = gmath::norm_zero(sim_player_net);
             if !cause_key.is_empty() {
                 set_counter(&mut self.moved, cause_key, sim_moved);
             }
@@ -472,13 +472,15 @@ impl MoneyLedger {
         }
         for (canon_idx, &touched) in pool_touched.iter().enumerate() {
             if touched {
-                self.pool_balances
-                    .insert(canon_keys[canon_idx].clone(), sim_pools[canon_idx]);
+                self.pool_balances.insert(
+                    canon_keys[canon_idx].clone(),
+                    gmath::norm_zero(sim_pools[canon_idx]),
+                );
             }
         }
         if player_touched {
-            self.player_balance = sim_player_bal;
-            self.player_net = sim_player_net;
+            self.player_balance = gmath::norm_zero(sim_player_bal);
+            self.player_net = gmath::norm_zero(sim_player_net);
         }
         if moved_any {
             set_counter(&mut self.moved, "basket", sim_moved_basket);
@@ -628,8 +630,8 @@ impl MoneyLedger {
             if !to_is_player && !matches!(to, Holder::Npc(_)) {
                 self.set_balance(to, sim_to_bal);
             }
-            self.player_balance = sim_player_bal;
-            self.player_net = sim_player_net;
+            self.player_balance = gmath::norm_zero(sim_player_bal);
+            self.player_net = gmath::norm_zero(sim_player_net);
             if !cause_key.is_empty() {
                 set_counter(&mut self.moved, cause_key, sim_moved);
             }
@@ -732,8 +734,8 @@ impl MoneyLedger {
             for (&pid, &bal) in sim_npcs.iter() {
                 self.set_npc_slot(pid, bal);
             }
-            self.player_balance = sim_player_bal;
-            self.player_net = sim_player_net;
+            self.player_balance = gmath::norm_zero(sim_player_bal);
+            self.player_net = gmath::norm_zero(sim_player_net);
             set_counter(&mut self.burned, cause.as_key(), sim_burned);
         }
         Ok(total)

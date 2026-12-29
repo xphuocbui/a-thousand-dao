@@ -446,6 +446,7 @@ pub(super) fn build_live_ratings_batch(
         equip_config: cached.equip_config,
         cong_phap_config: cached.cong_phap_config,
         trait_effects: cached.trait_effects,
+        ..CompileGraphs::default()
     };
     let ladder = match cached.ladder {
         Some(l) => l.clone(),

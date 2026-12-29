@@ -6,7 +6,10 @@ use sim_core::GodotPcg32;
 use sim_state::WorldDb;
 use sim_world::tick_ctx::TickCtx;
 
-use crate::events::binding::{BindRequest, bind_npc_tracked, rollback_bind};
+use crate::events::binding::{
+    BindRequest, bind_npc_pinned, bind_npc_tracked, is_pinned_actor_dead_or_missing,
+    load_pinned_actors, rollback_bind, save_pinned_actors,
+};
 use crate::events::engine::EventEngine;
 use crate::events::stories::{
     LiveEvent, can_pair_dao_lu, count_season_events, materialize_event, template_offers_dao_lu,
@@ -107,15 +110,29 @@ pub(super) fn drain_queue_impl(
                     continue;
                 }
                 let mut other_id = followup_other_id(&fu);
+                let mut pinned = load_pinned_actors(&fu.extras);
+                if crate::events::story_helpers::has_explicit_npc_spec(&tpl)
+                    && is_pinned_actor_dead_or_missing(
+                        db,
+                        &pinned,
+                        &tpl.gates.npc,
+                        tpl.allow_dead_other,
+                    )
+                {
+                    db.event_store.remove_followup(&fu.id);
+                    continue;
+                }
                 let mut bound_rec = None;
-                if other_id.is_empty() && crate::events::story_helpers::has_explicit_npc_spec(&tpl)
+                if (other_id.is_empty()
+                    || matches!(tpl.gates.npc.mode.as_str(), "cast_key" | "new"))
+                    && crate::events::story_helpers::has_explicit_npc_spec(&tpl)
                 {
                     let wseed = world_rng_seed(db);
                     let mut lrng = GodotPcg32::keyed(
                         wseed ^ abs_season as u64,
                         &format!("fu_bind:{}:{}:{}", fu.id, root_id, fu.event_id),
                     );
-                    let Some(bound) = bind_npc_tracked(
+                    let Some(bound) = bind_npc_pinned(
                         db,
                         &tpl.gates.npc,
                         BindRequest {
@@ -124,6 +141,7 @@ pub(super) fn drain_queue_impl(
                             allow_dead: tpl.allow_dead_other,
                             year,
                         },
+                        &mut pinned,
                         &mut lrng,
                     ) else {
                         continue;
@@ -250,22 +268,38 @@ pub(super) fn drain_queue_impl(
                     .and_then(Value::as_str)
                     .unwrap_or("")
                     .to_owned();
+                let mut pinned = load_pinned_actors(&srec.extras);
                 let mut bound_rec = None;
                 if crate::events::story_helpers::has_explicit_npc_spec(&tpl) {
+                    if is_pinned_actor_dead_or_missing(
+                        db,
+                        &pinned,
+                        &tpl.gates.npc,
+                        tpl.allow_dead_other,
+                    ) {
+                        engine.end_story(db, &srec.id, "failed", year, season, abs_season);
+                        continue;
+                    }
                     let wseed = world_rng_seed(db);
                     let mut lrng = GodotPcg32::keyed(
                         wseed ^ abs_season as u64,
                         &format!("story_bind:{}:{}:{}", srec.id, srec.stage, entry.event_id),
                     );
-                    let Some(bound) = bind_npc_tracked(
+                    let req_bound = if tpl.gates.npc.mode == "bound" {
+                        other_id.as_str()
+                    } else {
+                        ""
+                    };
+                    let Some(bound) = bind_npc_pinned(
                         db,
                         &tpl.gates.npc,
                         BindRequest {
                             root_id: &srec.root_id,
-                            bound_npc: &other_id,
+                            bound_npc: req_bound,
                             allow_dead: tpl.allow_dead_other,
                             year,
                         },
+                        &mut pinned,
                         &mut lrng,
                     ) else {
                         continue;
@@ -305,6 +339,18 @@ pub(super) fn drain_queue_impl(
                 }
                 ev.chain_id = srec.chain_id.clone();
                 srec.stage_fired = srec.stage.clone();
+                save_pinned_actors(&mut srec.extras, &pinned);
+                if !other_id.is_empty()
+                    && tpl.gates.npc.mode != "cast_key"
+                    && srec
+                        .scopes
+                        .get("other")
+                        .and_then(Value::as_str)
+                        .is_none_or(str::is_empty)
+                    && let Some(sc_obj) = srec.scopes.as_object_mut()
+                {
+                    sc_obj.insert("other".to_owned(), Value::String(other_id.clone()));
+                }
                 db.event_store.stories.insert(srec.id.clone(), srec);
                 crate::events::gates::mark_template_fired(db, &tpl, root_id, abs_season);
                 crate::events::gates::note_season_event(db, root_id, abs_season);
@@ -527,8 +573,30 @@ pub(super) fn finish_player_story_resolve_impl(
         {
             continue;
         }
+        let mut pinned = db
+            .event_store
+            .stories
+            .get(&live.story_instance_id)
+            .map(|r| load_pinned_actors(&r.extras))
+            .unwrap_or_default();
         let mut bound_rec = None;
         if crate::events::story_helpers::has_explicit_npc_spec(&next_tpl) {
+            if is_pinned_actor_dead_or_missing(
+                db,
+                &pinned,
+                &next_tpl.gates.npc,
+                next_tpl.allow_dead_other,
+            ) {
+                engine.end_story(
+                    db,
+                    &live.story_instance_id,
+                    "failed",
+                    year,
+                    season,
+                    abs_season,
+                );
+                continue;
+            }
             let wseed = world_rng_seed(db);
             let mut lrng = GodotPcg32::keyed(
                 wseed ^ abs_season as u64,
@@ -537,15 +605,21 @@ pub(super) fn finish_player_story_resolve_impl(
                     live.story_instance_id, next_stage_id, stg.event_id
                 ),
             );
-            let Some(bound) = bind_npc_tracked(
+            let req_bound = if next_tpl.gates.npc.mode == "bound" {
+                eff_npc.as_str()
+            } else {
+                ""
+            };
+            let Some(bound) = bind_npc_pinned(
                 db,
                 &next_tpl.gates.npc,
                 BindRequest {
                     root_id: &live.root_id,
-                    bound_npc: &eff_npc,
+                    bound_npc: req_bound,
                     allow_dead: next_tpl.allow_dead_other,
                     year,
                 },
+                &mut pinned,
                 &mut lrng,
             ) else {
                 continue;
@@ -586,6 +660,18 @@ pub(super) fn finish_player_story_resolve_impl(
         if let Some(rec) = db.event_store.stories.get_mut(&live.story_instance_id) {
             next_live.chain_id = rec.chain_id.clone();
             rec.stage_fired = next_stage_id.clone();
+            save_pinned_actors(&mut rec.extras, &pinned);
+            if !eff_npc.is_empty()
+                && next_tpl.gates.npc.mode != "cast_key"
+                && rec
+                    .scopes
+                    .get("other")
+                    .and_then(Value::as_str)
+                    .is_none_or(str::is_empty)
+                && let Some(sc_obj) = rec.scopes.as_object_mut()
+            {
+                sc_obj.insert("other".to_owned(), Value::String(eff_npc.clone()));
+            }
         }
         crate::events::gates::mark_template_fired(db, &next_tpl, &live.root_id, abs_season);
         crate::events::gates::note_season_event(db, &live.root_id, abs_season);

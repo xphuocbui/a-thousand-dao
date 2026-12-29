@@ -53,22 +53,15 @@ impl EventStore {
     /// Removes expired event flags (`kind == "flag"` or legacy empty kind with
     /// `0 <= expires_season <= current_season`), returning count removed.
     pub fn expire_flags(&mut self, current_season: i64) -> usize {
-        let expired: Vec<String> = self
-            .flags
-            .iter()
-            .filter_map(|(k, rec)| {
-                if rec.kind != "flag" && !rec.kind.is_empty() {
-                    return None;
-                }
-                rec.expires_season
-                    .filter(|&exp| exp >= 0 && exp <= current_season)
-                    .map(|_| k.clone())
-            })
-            .collect();
-        for key in &expired {
-            self.flags.shift_remove(key);
-        }
-        expired.len()
+        let before = self.flags.len();
+        self.flags.retain(|_, rec| {
+            if rec.kind != "flag" && !rec.kind.is_empty() {
+                return true;
+            }
+            !rec.expires_season
+                .is_some_and(|exp| exp >= 0 && exp <= current_season)
+        });
+        before - self.flags.len()
     }
 
     /// Returns clones of all scheduled follow-ups due on or before `current_season`.

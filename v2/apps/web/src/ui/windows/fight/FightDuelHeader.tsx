@@ -9,6 +9,7 @@ import type { SupportedUiLocale } from "../../../l10n/ui_text.js";
 import { playUiCue } from "../../../audio/ui_cues.js";
 import { COMBAT_JIAN_ICON } from "./fight_dashboard_data.js";
 import { trFight } from "./fight_l10n.js";
+import { exitFightToMap } from "./formation_esc.js";
 
 export interface FightDuelHeaderProps {
   readonly lang: SupportedUiLocale;
@@ -46,6 +47,10 @@ export function FightDuelHeader({
   onBackToFightTab,
   onRunNewDuel,
 }: FightDuelHeaderProps) {
+  // Opened straight on the board (Character sheet, build preflight) there is no fight behind the Formation tab.
+  const hasFight = durationSec > 0;
+  const lockFormationTab = tab === "formation" && !hasFight;
+
   return (
     <header className="ttd-fight-carved-strip" data-testid="fight-duel-header">
       <div className="ttd-fight-strip-scrim">
@@ -88,7 +93,9 @@ export function FightDuelHeader({
             type="button"
             className={`ttd-btn ttd-btn-compact ${tab === "formation" ? "ttd-btn-active" : ""}`}
             style={{ padding: "2px 8px", fontSize: "var(--ttd-text-xs)" }}
+            disabled={lockFormationTab}
             onClick={() => {
+              if (lockFormationTab) return;
               playUiCue("tab_switch");
               onToggleTab();
             }}
@@ -134,6 +141,17 @@ export function FightDuelHeader({
               type="button"
               className="ttd-btn ttd-btn-compact"
               style={{ padding: "2px 8px", fontSize: "var(--ttd-text-xs)" }}
+              onClick={exitFightToMap}
+              data-testid="btn-formation-back-map"
+            >
+              ← {trFight(lang, "Back to Map", "Quay Lại Bản Đồ", "返回地图")}
+            </button>
+          )}
+          {tab === "formation" && hasFight && (
+            <button
+              type="button"
+              className="ttd-btn ttd-btn-compact"
+              style={{ padding: "2px 8px", fontSize: "var(--ttd-text-xs)" }}
               onClick={() => {
                 playUiCue("tab_switch");
                 onBackToFightTab();
@@ -149,6 +167,7 @@ export function FightDuelHeader({
 
         <span
           className="ttd-heading-on-wood"
+          title={centerHeadline}
           style={{
             fontFamily: "var(--ttd-font-heading)",
             fontSize: "var(--ttd-text-large)",
@@ -163,7 +182,7 @@ export function FightDuelHeader({
           {centerHeadline}
         </span>
 
-        <div style={{ flex: 1, minWidth: 16, display: "flex", justifyContent: "flex-end", gap: 6 }}>
+        <div style={{ flex: 1, minWidth: "fit-content", display: "flex", justifyContent: "flex-end", gap: 6 }}>
           {showDevControls && (
             <button
               type="button"

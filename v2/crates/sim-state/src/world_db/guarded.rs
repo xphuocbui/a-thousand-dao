@@ -3,7 +3,7 @@
 //!
 //! All `try_upsert_*` methods reject IDs exceeding [`MAX_TABLE_ID`] explicitly instead of
 //! silently dropping rows, and all `mutate_*` closures snapshot indexed keys so mutations cannot
-//! leave any of the 9 private secondary indices or [`WorldDb::places_tile_epoch`] out of sync.
+//! leave any of the 10 private secondary indices or [`WorldDb::places_tile_epoch`] out of sync.
 
 use sim_core::{
     AuctionId, EventId, IdKey, ItemId, MAX_TABLE_ID, PersonId, PlaceId, ProvinceId, RegionId,
@@ -201,6 +201,27 @@ impl WorldDb {
         Ok(self.sects.remove(id))
     }
 
+    /// Removes a place record, refusing if any living resident sits at `id` or any item is
+    /// owned directly by `id`, and advancing [`Self::places_tile_epoch`] on removal so cached
+    /// travel matrices invalidate cleanly.
+    pub fn remove_place(&mut self, id: PlaceId) -> SimResult<Option<PlaceRecord>> {
+        if !self.by_place(id).is_empty() {
+            return Err(SimError::Invariant {
+                reason: format!("cannot remove occupied place '{id}'"),
+            });
+        }
+        if !self.items_by_owner(&id.to_string()).is_empty() {
+            return Err(SimError::Invariant {
+                reason: format!("cannot remove place '{id}' holding items"),
+            });
+        }
+        let removed = self.places.remove(id);
+        if removed.is_some() {
+            self.places_tile_epoch = self.places_tile_epoch.wrapping_add(1);
+        }
+        Ok(removed)
+    }
+
     // --- Guarded in-place record mutators keeping secondary indices automatically synced ---
 
     /// Mutates `people[id]` in place while automatically resyncing all person secondary indices
@@ -297,12 +318,24 @@ impl WorldDb {
         };
         if old_owner != new_owner {
             if let Some(owner) = old_owner {
-                indices::remove_vec_ordered(&mut self.items_by_owner, &owner, id, &self.items);
+                indices::detach_item_owner(
+                    &mut self.items_by_person,
+                    &mut self.items_by_owner,
+                    &owner,
+                    id,
+                    &self.items,
+                );
             }
             if let Some(owner) = new_owner
                 && !owner.is_empty()
             {
-                indices::put_vec(&mut self.items_by_owner, owner, id, Some(&self.items));
+                indices::attach_item_owner(
+                    &mut self.items_by_person,
+                    &mut self.items_by_owner,
+                    owner,
+                    id,
+                    Some(&self.items),
+                );
             }
         }
         if old_named && !new_named {
@@ -387,7 +420,7 @@ impl WorldDb {
             if let (Some(pa), Some(pb)) = (old_a, old_b) {
                 let pair = indices::canonical_pair(pa, pb);
                 if self.ties_pair.get(&pair) == Some(&id) {
-                    self.ties_pair.shift_remove(&pair);
+                    self.ties_pair.remove(&pair);
                     if let Some(other) = self.last_tie_of_pair(pa, pair) {
                         self.ties_pair.insert(pair, other);
                     }
@@ -417,6 +450,10 @@ impl WorldDb {
                 "by_place index out of sync"
             );
             debug_assert_eq!(self.by_clan, expected.by_clan, "by_clan index out of sync");
+            debug_assert_eq!(
+                self.items_by_person, expected.items_by_person,
+                "items_by_person index out of sync"
+            );
             debug_assert_eq!(
                 self.items_by_owner, expected.items_by_owner,
                 "items_by_owner index out of sync"

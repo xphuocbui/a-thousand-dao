@@ -10,11 +10,12 @@
 
 import * as THREE from "three";
 import type { ResourceScope } from "../resource_scope.js";
+import { resolveClusterGroupIndex } from "./cluster_domains.js";
 import {
   KEYSTONE_HALO_RADIUS_V1,
   NOTABLE_HALO_RADIUS_V1,
   START_HALO_RADIUS_V1,
-  clusterHaloDiameterWorld,
+  clusterVisualRadiusWorld,
   computeClusterAnimParams,
   computeNodeAnimParams,
   computeWayAnimParams,
@@ -30,6 +31,7 @@ import {
   type HaloTextureCache,
 } from "./medallion_atlas.js";
 import {
+  CB_MASTERY_ACCENTS,
   DEFAULT_OPEN_SCALE,
   MASTERY_GROUP_RGB,
   NODE_KIND_KEYSTONE,
@@ -40,6 +42,9 @@ import {
   type GraphStateOverlay,
   type WorldRect,
 } from "./types.js";
+
+/** Ring centre-line as a fraction of the cluster quad; the quad is scaled so the ring lands on the sigil radius. */
+export const CLUSTER_RING_AT = 0.88;
 
 /** 36 painted slots + Start Vortex (1) + Awakening Pulse (1) = 38 <= MAX_CACHED_HALOS (38). */
 export const MAX_PAINTED_HALOS = 36;
@@ -106,7 +111,8 @@ vec3 groupColor(float idx) {
   if (i == 15) return uGroupPalette[15];
   if (i == 16) return uGroupPalette[16];
   if (i == 17) return uGroupPalette[17];
-  return uGroupPalette[18];
+  if (i == 18) return uGroupPalette[18];
+  return vec3(0.94, 0.82, 0.48);
 }
 
 void main() {
@@ -118,23 +124,25 @@ void main() {
   float gIdx = floor(vMeta.b * 255.0 + 0.5);
   float isKeystone = step(0.5, vMeta.a);
 
-  // Outside Mastery Mode, suppress uncommitted cluster rings completely (matches v1/03_dao_do.png; RC17-7B-02).
-  if (uMasteryMode < 0.5 && stateCode < 2.5) discard;
+  // Outside Mastery Mode only clusters the player has reached (unlocked or committed) keep a halo.
+  if (uMasteryMode < 0.5 && stateCode < 1.5) discard;
 
   vec3 goldTint = vec3(0.94, 0.82, 0.48);
   vec3 rawCol = isKeystone > 0.5 ? vec3(0.91, 0.54, 0.30) : groupColor(gIdx);
-  vec3 col = mix(rawCol, goldTint, 0.58);
+  vec3 col = mix(rawCol, goldTint, 0.36);
   float baseAlpha = isKeystone > 0.5 ? 0.045 : 0.020;
   float ringAlpha = 0.0;
 
   if (stateCode > 2.5) {
     baseAlpha = 0.11;
     ringAlpha = exp(-abs(d - 0.88) * 32.0) * 0.44;
-    col = mix(rawCol, goldTint, 0.72);
+    col = mix(rawCol, goldTint, 0.42);
   } else if (stateCode > 1.5) {
-    baseAlpha = 0.075;
-    ringAlpha = exp(-abs(d - 0.88) * 32.0) * 0.42;
-    col = mix(rawCol, goldTint, 0.62);
+    // Unlocked but uncommitted: full strength while choosing in Mastery Mode, a soft reminder otherwise.
+    float quiet = uMasteryMode > 0.5 ? 1.0 : 0.62;
+    baseAlpha = 0.10 * quiet;
+    ringAlpha = exp(-abs(d - 0.88) * 32.0) * 0.42 * quiet;
+    col = mix(rawCol, goldTint, 0.30);
   } else {
     baseAlpha = 0.015;
   }
@@ -261,6 +269,7 @@ export function createHaloMesh(
   fallbackTex: THREE.DataTexture,
 ): HaloMeshHandle {
   const count = payload.clusters.length;
+  const paletteUniform = MASTERY_GROUP_RGB.map(([r, g, b]) => new THREE.Vector3(r, g, b));
   let clusterMesh: THREE.InstancedMesh | null = null;
   let clusterMat: THREE.ShaderMaterial | null = null;
   let clusterTex: THREE.DataTexture | null = null;
@@ -280,13 +289,12 @@ export function createHaloMesh(
     for (let i = 0; i < count; i += 1) {
       const hull = payload.clusters[i];
       posBuf[i * 2] = hull?.cx ?? 0; posBuf[i * 2 + 1] = hull?.cy ?? 0;
-      radBuf[i] = Math.max((hull?.radius ?? 4) * 0.48, 2.2); idxBuf[i] = i;
+      radBuf[i] = clusterVisualRadiusWorld(hull?.radius ?? 0) / CLUSTER_RING_AT; idxBuf[i] = i;
     }
     geom.setAttribute("aClusterPos", new THREE.InstancedBufferAttribute(posBuf, 2));
     geom.setAttribute("aClusterRadius", new THREE.InstancedBufferAttribute(radBuf, 1));
     geom.setAttribute("aClusterIdx", new THREE.InstancedBufferAttribute(idxBuf, 1));
 
-    const paletteUniform = MASTERY_GROUP_RGB.map(([r, g, b]) => new THREE.Vector3(r, g, b));
     clusterMat = scope.createShaderMaterial({
       vertexShader: HALO_VERT, fragmentShader: HALO_FRAG,
       side: THREE.DoubleSide, transparent: true, depthTest: false, depthWrite: false,
@@ -351,10 +359,14 @@ export function createHaloMesh(
       const o = i * 4;
       clusterBytes[o] = state;
       clusterBytes[o + 1] = hover;
-      clusterBytes[o + 2] = hull.groupIndex % 19;
+      clusterBytes[o + 2] = resolveClusterGroupIndex(hull, overlay.masteryGroupsByCluster);
       clusterBytes[o + 3] = hull.isKeystone ? 255 : 0;
     }
     clusterTex.needsUpdate = true;
+    MASTERY_GROUP_RGB.forEach((accent, i) => {
+      const [r, g, b] = overlay.colorblind ? (CB_MASTERY_ACCENTS.get(i) ?? accent) : accent;
+      paletteUniform[i]?.set(r, g, b);
+    });
   };
 
   const syncCamera = (
@@ -429,7 +441,7 @@ export function createHaloMesh(
             priority: 0,
             wx: hull.cx,
             wy: hull.cy,
-            radiusWorld: clusterHaloDiameterWorld(hull.radius) * 0.5,
+            radiusWorld: clusterVisualRadiusWorld(hull.radius),
             anim: computeClusterAnimParams(hull.clusterId, dim),
             url,
           });

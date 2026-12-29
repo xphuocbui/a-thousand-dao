@@ -3,6 +3,7 @@
  * Wave 17 Sub-Lane 6 regression suite (`RC17-6-01`, `RC17-6-02`).
  */
 import assert from "node:assert/strict";
+import { EventEmitter } from "node:events";
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -141,4 +142,103 @@ test("rc17_6_02_list_save_slots_recovers_bak_only_slot_after_quarantine", () => 
       fs.openSync = origOpen;
     }
   });
+});
+
+/** Minimal live-window stand-in that records every native call `applyDesktopWindowMode` makes. */
+function makeWindow({ full = false, simple = false } = {}) {
+  const calls = [];
+  return {
+    calls,
+    isDestroyed: () => false,
+    isFullScreen: () => full,
+    setFullScreen: (v) => { full = v; calls.push(`full:${v}`); },
+    isSimpleFullScreen: () => simple,
+    setSimpleFullScreen: (v) => { simple = v; calls.push(`simple:${v}`); },
+    setMenuBarVisibility: (v) => { calls.push(`menu:${v}`); },
+  };
+}
+
+test("t114_borderless_strips_the_native_frame_on_the_live_window_and_repeat_saves_are_no_ops", () => {
+  const { applyDesktopWindowMode } = require(path.join(desktopRoot, "dist", "main", "settings-store.js"));
+  const win = makeWindow();
+  assert.equal(applyDesktopWindowMode(win, "borderless", "win32"), true);
+  assert.deepEqual(win.calls, ["menu:false", "full:true"], "borderless must drop the frame, not maximize a framed window");
+  win.calls.length = 0;
+  // Every settings save re-sends `window_mode`: none of these may flicker the window.
+  applyDesktopWindowMode(win, "borderless", "win32");
+  applyDesktopWindowMode(win, "fullscreen", "win32");
+  assert.deepEqual(win.calls, ["menu:false", "menu:false"]);
+  win.calls.length = 0;
+  applyDesktopWindowMode(win, "windowed", "win32");
+  applyDesktopWindowMode(win, "windowed", "win32");
+  assert.deepEqual(win.calls, ["menu:false", "full:false", "menu:false"]);
+
+  // macOS keeps borderless in the current Space and leaves one mode before entering the other.
+  const mac = makeWindow({ full: true });
+  applyDesktopWindowMode(mac, "borderless", "darwin");
+  applyDesktopWindowMode(mac, "fullscreen", "darwin");
+  assert.deepEqual(mac.calls, ["menu:false", "full:false", "simple:true", "menu:false", "simple:false", "full:true"]);
+
+  assert.equal(applyDesktopWindowMode({ ...makeWindow(), isDestroyed: () => true }, "fullscreen"), false);
+  assert.equal(applyDesktopWindowMode({ ...makeWindow(), setFullScreen: () => { throw new Error("gone"); } }, "fullscreen", "win32"), false);
+});
+
+test("t114_main_window_uses_the_1280x720_content_floor", () => {
+  const { resolveDesktopWindowFloor } = require(path.join(desktopRoot, "dist", "main", "settings-store.js"));
+  assert.deepEqual(resolveDesktopWindowFloor({ width: 1920, height: 1080 }), { width: 1280, height: 720 });
+  assert.deepEqual(resolveDesktopWindowFloor({ width: 1280, height: 720 }), { width: 1280, height: 720 });
+  assert.deepEqual(
+    resolveDesktopWindowFloor({ width: 1097, height: 617 }), { width: 1097, height: 617 },
+    "a minimum above the display would push fullscreen content off-screen",
+  );
+  for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, 0, -1, 0.5]) {
+    assert.deepEqual(resolveDesktopWindowFloor({ width: bad, height: 617.6 }), { width: 1280, height: 617 }, `width ${bad}`);
+    assert.deepEqual(resolveDesktopWindowFloor({ width: 1097.9, height: bad }), { width: 1097, height: 720 }, `height ${bad}`);
+  }
+  const src = fs.readFileSync(path.join(desktopRoot, "src", "main", "index.ts"), "utf8");
+  assert.match(src, /minWidth: floor\.width,\s+minHeight: floor\.height,\s+useContentSize: true/);
+});
+
+test("t114_offscreen_windows_skip_the_display_clamp", () => {
+  const src = fs.readFileSync(path.join(desktopRoot, "src", "main", "index.ts"), "utf8");
+  assert.match(src, /const offscreen = IS_SPIKE_MODE \|\| IS_SMOKE_EXIT_MODE;/);
+  assert.match(src, /const floor = offscreen \? DESKTOP_WINDOW_FLOOR : resolveDesktopWindowFloor\(screen\.getPrimaryDisplay\(\)\.size\);/);
+  assert.match(src, /if \(!offscreen\) \{\s+followDisplayWindowFloor\(win, screen, floor\);/);
+});
+
+test("t114_window_floor_follows_the_display_and_stops_when_the_window_closes", () => {
+  const { followDisplayWindowFloor } = require(path.join(desktopRoot, "dist", "main", "window-floor.js"));
+  const screen = Object.assign(new EventEmitter(), { size: { width: 1920, height: 1080 } });
+  screen.getDisplayMatching = () => ({ size: screen.size });
+  const minimums = [];
+  let destroyed = false;
+  const win = Object.assign(new EventEmitter(), {
+    isDestroyed: () => destroyed,
+    getBounds: () => {
+      assert.equal(destroyed, false, "a destroyed window throws on getBounds");
+      return { x: 0, y: 0, width: 1280, height: 720 };
+    },
+    setMinimumSize: (w, h) => { minimums.push([w, h]); },
+  });
+  followDisplayWindowFloor(win, screen, { width: 1280, height: 720 });
+
+  win.emit("moved");
+  screen.emit("display-metrics-changed");
+  assert.deepEqual(minimums, [], "an unchanged floor must not touch the window");
+
+  screen.size = { width: 1097, height: 617 };
+  screen.emit("display-metrics-changed");
+  win.emit("moved");
+  assert.deepEqual(minimums, [[1097, 617]], "raising OS scaling must lower the minimum once");
+
+  screen.size = { width: 2560, height: 1440 };
+  win.emit("moved");
+  assert.deepEqual(minimums, [[1097, 617], [1280, 720]], "moving to a larger monitor must restore the floor");
+
+  destroyed = true;
+  screen.size = { width: 800, height: 600 };
+  screen.emit("display-metrics-changed");
+  win.emit("closed");
+  assert.equal(screen.listenerCount("display-metrics-changed"), 0, "closing must detach the app-wide screen listener");
+  assert.equal(minimums.length, 2);
 });

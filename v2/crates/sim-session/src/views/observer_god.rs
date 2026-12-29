@@ -23,7 +23,7 @@ use sim_core::{OrdMap, PersonId, PlaceId, SectId};
 use sim_data::GameData;
 use sim_state::{Holder, SessionState, WorldDb, parse_prefixed_id};
 
-use crate::god_mode::{GOD_MODE_OPS, story_seed_catalog};
+use crate::god_mode::{GOD_MODE_OPS, story_seed_catalog_localized};
 
 use self::observer_god_helpers::{
     collect_legend_wars, collect_observer_arcs, collect_observer_memorials, era_label, era_summary,
@@ -660,6 +660,18 @@ pub fn build_god_mode_state(
     )
 }
 
+/// Parameter bundle for localized [`build_god_mode_state_for`] (`T-125`, `RC-055`).
+pub struct GodModeStateParams<'a> {
+    pub host_uid: u64,
+    pub year: i32,
+    pub season: u32,
+    pub storyteller_preset: &'a str,
+    pub override_count: usize,
+    pub session: &'a SessionState,
+    pub db: Option<&'a WorldDb>,
+    pub locale: &'a str,
+}
+
 /// Builds live [`GodModeStateView`] using explicit host `(year, season)` so cooldown matches
 /// `checkpoint_cooldown_remaining` identically (`A#14`).
 #[must_use]
@@ -672,25 +684,46 @@ pub fn build_god_mode_state_at(
     session: &SessionState,
     db: Option<&WorldDb>,
 ) -> GodModeStateView {
-    let checkpoints = crate::god_mode::list_divine_checkpoints_for(host_uid, session);
+    build_god_mode_state_for(&GodModeStateParams {
+        host_uid,
+        year,
+        season,
+        storyteller_preset,
+        override_count,
+        session,
+        db,
+        locale: "en",
+    })
+}
+
+/// Builds live localized [`GodModeStateView`] honoring `locale` for story seed titles/summaries
+/// (`T-125`, `RC-055`).
+#[must_use]
+pub fn build_god_mode_state_for(params: &GodModeStateParams<'_>) -> GodModeStateView {
+    let checkpoints =
+        crate::god_mode::list_divine_checkpoints_for(params.host_uid, params.session);
     let newest = checkpoints.first();
-    let cur_abs_season = year
+    let cur_abs_season = params
+        .year
         .saturating_mul(4)
-        .saturating_add(i32::try_from(season).unwrap_or(0));
-    let cooldown =
-        crate::god_mode::checkpoint_cooldown_remaining_for(host_uid, session, cur_abs_season);
-    let sandbox_enabled = db.map_or_else(
-        || session.playthrough_mode == "sandbox",
-        |world| crate::god_mode::is_sandbox_authorized(session, world),
+        .saturating_add(i32::try_from(params.season).unwrap_or(0));
+    let cooldown = crate::god_mode::checkpoint_cooldown_remaining_for(
+        params.host_uid,
+        params.session,
+        cur_abs_season,
+    );
+    let sandbox_enabled = params.db.map_or_else(
+        || params.session.playthrough_mode == "sandbox",
+        |world| crate::god_mode::is_sandbox_authorized(params.session, world),
     );
     GodModeStateView {
         sandbox_enabled,
         has_divine_checkpoint: newest.is_some(),
-        storyteller_preset: storyteller_preset.to_owned(),
-        override_count: len_u32(override_count),
+        storyteller_preset: params.storyteller_preset.to_owned(),
+        override_count: len_u32(params.override_count),
         supported_ops: GOD_MODE_OPS.iter().map(|&s| s.to_owned()).collect(),
-        story_seeds: story_seed_catalog(),
-        last_op_summary: crate::god_mode::last_op_summary(session),
+        story_seeds: story_seed_catalog_localized(params.locale),
+        last_op_summary: crate::god_mode::last_op_summary(params.session),
         checkpoint_year: newest.map(|c| c.year),
         checkpoint_decree: newest.map(|c| c.decree_label.clone()),
         checkpoints: Some(checkpoints),

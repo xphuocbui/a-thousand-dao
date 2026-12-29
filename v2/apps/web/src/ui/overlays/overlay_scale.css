@@ -1,0 +1,45 @@
+/* Overlay scale rules (`T-114`): text grows with `--ttd-ui-scale`, so the boxes holding it must too. */
+
+.ttd-chrome-btn {
+  width: max(30px, calc(30px * var(--ttd-ui-scale, 1)));
+  height: max(30px, calc(30px * var(--ttd-ui-scale, 1)));
+}
+
+/* Settings dialog. `!important` beats the fixed inline px sizes on its shared rows. */
+
+section[data-testid="settings-modal"] {
+  width: calc(938px * var(--ttd-ui-scale, 1)) !important;
+  max-height: min(calc(920px * var(--ttd-ui-scale, 1)), calc(100vh - 44px)) !important;
+}
+
+[data-testid="settings-modal"] select {
+  width: auto !important;
+  height: auto !important;
+  min-width: calc(142px * var(--ttd-ui-scale, 1)) !important;
+  min-height: var(--ttd-control-h);
+}
+
+[data-testid="settings-modal"] input[type="number"] {
+  width: calc(64px * var(--ttd-ui-scale, 1)) !important;
+  height: var(--ttd-control-h) !important;
+}
+
+[data-testid="settings-modal"] .ttd-wood-btn,
+[data-testid="settings-modal"] .ttd-wood-btn > span {
+  font-size: var(--ttd-text-xs) !important;
+}
+
+/* Slider rows: fixed label and readout columns around the track. */
+[data-testid="settings-modal"] label > span:first-child:has(+ input[type="range"]) {
+  width: calc(128px * var(--ttd-ui-scale, 1)) !important;
+}
+
+[data-testid="settings-modal"] label > input[type="range"] + span {
+  width: calc(44px * var(--ttd-ui-scale, 1)) !important;
+}
+
+/* All 18 alert kinds scroll with the dialog instead of in a nested box that cut a row in half. */
+[data-testid="settings-alert-mutes"] > div:last-child {
+  max-height: none !important;
+  overflow-y: visible !important;
+}

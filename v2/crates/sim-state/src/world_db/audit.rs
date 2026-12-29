@@ -1,30 +1,9 @@
 //! Secondary-index, ledger, escrow-payer, and player-identity audits for [`WorldDb`].
 
 use serde_json::Value;
-use sim_core::{IdKey, OrdMap, PersonId, SectId, SimError, SimResult};
+use sim_core::{OrdMap, PersonId, SectId, SimError, SimResult};
 
 use super::{WorldDb, parse_prefixed_id};
-
-/// Zero-allocation canonical match check equivalent to `rec_id == id.to_string()`.
-#[inline]
-pub(super) fn id_matches<Id: IdKey>(id: Id, rec_id: &str) -> bool {
-    let Some(digits) = rec_id.strip_prefix(Id::PREFIX) else {
-        return false;
-    };
-    let bytes = digits.as_bytes();
-    if bytes.is_empty() || bytes.len() > 10 || bytes[0] == b'0' {
-        return false;
-    }
-    let mut acc: u64 = 0;
-    for &b in bytes {
-        let d = b.wrapping_sub(b'0');
-        if d > 9 {
-            return false;
-        }
-        acc = acc * 10 + u64::from(d);
-    }
-    acc == u64::from(id.get())
-}
 
 impl WorldDb {
     /// Verifies that every non-`Table` keyed map record carries `record.id == map_key` and
@@ -176,6 +155,11 @@ impl WorldDb {
         if self.by_clan != expected.by_clan {
             return Err(SimError::Invariant {
                 reason: "by_clan index mismatch".to_owned(),
+            });
+        }
+        if self.items_by_person != expected.items_by_person {
+            return Err(SimError::Invariant {
+                reason: "items_by_person index mismatch".to_owned(),
             });
         }
         if self.items_by_owner != expected.items_by_owner {

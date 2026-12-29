@@ -162,8 +162,7 @@ pub fn handle_save_to_slot(host: &mut SimHost, slot_id: &str, label: &str) -> Re
                 .parse::<sim_core::PersonId>()
                 .ok()
                 .and_then(|pid| host.db.people.get(pid));
-            let sandbox_mode = host.session.playthrough_mode == "sandbox"
-                || crate::views::lifecycle::lifecycle_achievements::is_sandbox_latched(&host.db);
+            let sandbox_mode = is_sandbox_authorized(&host.session, &host.db);
             if let Ok(mut reg) = slot_registry().lock() {
                 reg.insert(
                     (host.host_uid, clean_slot.to_owned()),
@@ -237,6 +236,9 @@ fn clear_all_pending_modals(host: &mut SimHost) {
 /// Switches playthrough conclusion state (`retire_peacefully` checks pinnacle realm + level cap
 /// and blocks on open modals; standard ending requires `life_over`).
 pub fn handle_end_playthrough(host: &mut SimHost, retire_peacefully: bool) -> Reply {
+    if retire_peacefully && host.observer_mode {
+        return err("observer_mode", "Action disabled while in observer mode.");
+    }
     let player_snap = host
         .session
         .player_id
@@ -249,6 +251,10 @@ pub fn handle_end_playthrough(host: &mut SimHost, retire_peacefully: bool) -> Re
                 "life_already_over",
                 "Cannot retire peacefully after life has ended.",
             );
+        }
+        if let Some(modal) = crate::actions::guards::highest_open_modal(&host.session, &host.db) {
+            let (code, msg) = crate::actions::guards::modal_blocker_code_msg(modal);
+            return err(code, msg);
         }
         let player_id = host.db.ledger.player_id();
         if let Some(blocker) =
@@ -334,6 +340,7 @@ pub fn handle_end_playthrough(host: &mut SimHost, retire_peacefully: bool) -> Re
             );
             if let Err(e) = host.db.try_switch_player(None) {
                 (host.db, host.session, host.observer_mode) = snap;
+                host.beasts_cache.invalidate();
                 return err(
                     "ledger_invariant",
                     format!("Failed to detach player ledger state: {e}"),
@@ -462,6 +469,7 @@ pub fn handle_possess_npc(host: &mut SimHost, person_id: &str) -> Reply {
     let local_pool = resolve_person_local_market_pool(&host.db, target);
     if let Err(e) = host.db.try_switch_player(Some(target)) {
         (host.db, host.session, host.observer_mode) = snap;
+        host.beasts_cache.invalidate();
         return err(
             "ledger_invariant",
             format!("Failed to possess cultivator ledger state: {e}"),
@@ -636,6 +644,7 @@ pub fn handle_finalize_sandbox_death(host: &mut SimHost) -> Reply {
     );
     if let Err(e) = host.db.try_switch_player(None) {
         (host.db, host.session, host.observer_mode) = snap;
+        host.beasts_cache.invalidate();
         return err(
             "ledger_invariant",
             format!("Failed to finalize sandbox death ledger state: {e}"),

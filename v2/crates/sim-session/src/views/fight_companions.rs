@@ -27,6 +27,7 @@ pub(super) fn collect_companions_json(
     db: &WorldDb,
     gd: &GameData,
     sheet: &StatSheet,
+    beasts_by_owner: Option<&crate::host_graph_cache::BeastsByOwnerIndex>,
 ) -> (Vec<Value>, Vec<Value>) {
     let b_cfg = &gd.creatures_linh_thu.config;
     let i_cfg = &gd.creatures_linh_trung.config;
@@ -66,10 +67,11 @@ pub(super) fn collect_companions_json(
         .unwrap_or_else(|| vec![1.0, 0.75, 0.55]);
     let mb_floor = cfg_f(b_cfg, "multi_beast_share_floor", 0.45);
 
-    // Iterate `person.beasts` directly when populated; fall back to `db.living()` ONLY on legacy
-    // test fixtures where `person.beasts` is empty (`RC14-5C-43`).
-    let mut candidate_ids: Vec<PersonId> = Vec::new();
-    if !person.beasts.is_empty() {
+    // Iterate `person.beasts` directly when populated; fall back to `owned_living_beasts`
+    // (`BeastsByOwnerIndex` or `db.living()`) ONLY on legacy fixtures where `person.beasts`
+    // is empty (`RC14-5C-43`, `T-125`).
+    let candidate_ids: Vec<PersonId> = if !person.beasts.is_empty() {
+        let mut ids: Vec<PersonId> = Vec::new();
         for raw_b in &person.beasts {
             let bstr = raw_b
                 .as_str()
@@ -78,15 +80,16 @@ pub(super) fn collect_companions_json(
                 .filter(|s| !s.is_empty());
             if let Some(bs) = bstr
                 && let Ok(bid) = bs.parse::<PersonId>()
-                && !candidate_ids.contains(&bid)
+                && !ids.contains(&bid)
             {
-                candidate_ids.push(bid);
+                ids.push(bid);
             }
         }
-        candidate_ids.sort_by_key(ToString::to_string);
+        ids.sort_by_key(ToString::to_string);
+        ids
     } else {
-        candidate_ids.extend_from_slice(db.living());
-    }
+        crate::host_graph_cache::owned_living_beasts(person, db, beasts_by_owner)
+    };
     let mut loyal_beasts: Vec<&PersonRecord> = Vec::new();
     for bid in candidate_ids {
         let Some(b) = db.people.get(bid) else {

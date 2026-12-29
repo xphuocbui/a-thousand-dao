@@ -15,6 +15,7 @@ import {
 } from "../../input/input_guards.js";
 import { syncFullScreenBackVisible } from "../../components/window_runtime.js";
 import { hasBlockingFightOverlay } from "./fight_screen_helpers.js";
+import { unwindFormationEsc } from "./formation_esc.js";
 import { isTribulationPlayback } from "./fight_playback_helpers.js";
 import type { PlaybackSpeed } from "./PlaybackBar.js";
 
@@ -411,6 +412,12 @@ export function useFightPlayback(params: UseFightPlaybackParams): void {
 
   useEffect(() => {
     const onFightEsc = (ev: Event): void => {
+      if (tabRef.current === "formation") {
+        // The board unwinds its own layers first; a log left open under it stays as it was.
+        ev.preventDefault();
+        unwindFormationEsc({ hasFight: (playbackRef.current?.duration_ms ?? 0) > 0, toFight: () => setTab("fight"), toMap: () => handleBackToMapRef.current() });
+        return;
+      }
       const action = resolveFightEscAction({
         logOpen: logOpenRef.current,
         tab: tabRef.current,

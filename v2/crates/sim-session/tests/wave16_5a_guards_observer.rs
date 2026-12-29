@@ -212,8 +212,8 @@ fn rc16_5a_01_modal_precedence_and_mutual_event_mercy_drain() -> Res {
             prep_preset: None,
         },
     );
-    assert_err(&ev_blocked, "perk_pick_waiting");
-    // RunTurnVerb MUST also report `perk_pick_waiting`, never `event_waiting` ahead of it.
+    assert_err(&ev_blocked, "perk_waiting");
+    // RunTurnVerb MUST also report `perk_waiting`, never `event_waiting` ahead of it.
     let tv_blocked = cmd(
         &mut host,
         Command::RunTurnVerb {
@@ -226,7 +226,7 @@ fn rc16_5a_01_modal_precedence_and_mutual_event_mercy_drain() -> Res {
             catalyst_id: None,
         },
     );
-    assert_err(&tv_blocked, "perk_pick_waiting");
+    assert_err(&tv_blocked, "perk_waiting");
     // Draining Perk unblocks Event!
     assert_ack(&cmd(
         &mut host,

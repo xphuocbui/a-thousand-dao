@@ -74,7 +74,7 @@ test("Wave 3a Lane 3D: Fight P4a 17 GLSL shaders, live Y200 RunPracticeFight, <=
     pageErrors.push(err.message);
   });
 
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.goto("/?e2e=1", { waitUntil: "domcontentloaded" });
   const fightBtn = page.getByTestId("btn-open-window-fight");
   if ((await fightBtn.count()) === 0 || !(await fightBtn.isVisible())) {
     await expect(page.getByTestId("btn-rail-more")).toBeVisible({ timeout: 20_000 });

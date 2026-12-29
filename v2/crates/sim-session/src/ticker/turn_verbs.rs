@@ -5,7 +5,9 @@
 mod talisman_inputs;
 #[path = "turn_verbs_craft.rs"]
 mod turn_verbs_craft;
-pub(crate) use turn_verbs_craft::{exec_draw_talisman_turn_verb, exec_explore_turn_verb};
+pub(crate) use turn_verbs_craft::{
+    exec_draw_talisman_turn_verb, exec_explore_turn_verb, preflight_draw_talisman_turn_verb,
+};
 
 use serde_json::{Value, json};
 use sim_core::{IdKey, PersonId, PlaceId};

@@ -19,6 +19,10 @@ export interface RawDiagramNodeSpec {
     readonly key?: string;
     readonly value?: number;
     readonly scope?: readonly string[];
+    /** `adj_mod` only: the tag an art in a linked node must carry. */
+    readonly tag?: string;
+    /** `gate` only: the condition the node's art waits for. */
+    readonly cond?: { readonly read?: string; readonly op?: string; readonly value?: number };
   };
 }
 

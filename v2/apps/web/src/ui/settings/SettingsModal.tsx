@@ -28,6 +28,7 @@ import {
 import { SettingsGameplaySection } from "./SettingsGameplaySection.js";
 import { SettingsAccessDisplaySection, SettingsRetreatSection } from "./SettingsRetreatSection.js";
 import { SettingsAlertMuteGrid } from "./SettingsAlertMuteGrid.js";
+import { SettingsUiScaleCapNote } from "./SettingsDisplaySection.js";
 import { DEFAULT_GRANULAR_WAKE_PREFS, readGranularWakePrefs, saveGranularWakePrefs, type RetreatWakePrefsMap } from "../overlays/focus_comparison_helpers.js";
 import {
   BUS_LABELS, DEFAULT_DISPLAY_PREFS, DEFAULT_RETREAT_WAKE_PREFS,
@@ -289,7 +290,7 @@ export function SettingsModal({
     }
   };
 
-  const showLanguage = matches("language locale english vietnamese chinese pseudo ngon ngu tieng viet 语言 中文 notification mute");
+  const showLanguage = matches("language locale english vietnamese chinese pseudo ngon ngu tieng viet 语言 中文 notification mute advisory alert thong bao canh bao 通知 提醒");
   const showAudio = matches("audio sound volume mute master music ambience sfx ui am thanh nhac nen hieu ung 音频 音效 音乐 音量 静音");
   const showTooltips = matches("tooltip delay lock warm grace depth timer middle click chu giai tre khoa 提示 延迟 锁定 深度");
   const showAccess = matches("accessibility reduced motion colorblind fighter style chibi scale display window fullscreen borderless hotkey hotkeys letter phim tat 快捷键 tro nang giam chuyen dong mu mau ti le man hinh 无障碍 减少动态 色盲 角色风格 缩放 窗口 全屏");
@@ -302,7 +303,7 @@ export function SettingsModal({
   const seasonLabel = formatSeason(summary?.season ?? 0, lang === "vi" || lang === "zh_CN" ? lang : "en");
 
   const headerFilter = (
-    <span style={{ display: "inline-flex", width: 176, flexShrink: 0 }}>
+    <span style={{ display: "inline-flex", width: "calc(176px * var(--ttd-ui-scale, 1))", flexShrink: 0 }}>
       <UncontrolledTextInput
         id="settings-filter-input"
         inputRef={filterInputRef}
@@ -329,11 +330,13 @@ export function SettingsModal({
         {tx("Back", "Quay lại", "返回")}
       </button>
       <span style={{ flex: 1, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }} data-testid="settings-footer-seed">
-        {tx(`World seed ${activeSeed} · ${seasonLabel}, year ${yearVal} · v2.0.0`, `Hạt giống ${activeSeed} · ${seasonLabel}, năm ${yearVal} · v2.0.0`, `世界种子 ${activeSeed} · ${seasonLabel}，第 ${yearVal} 年 · v2.0.0`)}
+        {!hasActiveWorld ? tx("No world loaded · v2.0.0", "Chưa có thế giới nào · v2.0.0", "尚未载入世界 · v2.0.0") : tx(`World seed ${activeSeed} · ${seasonLabel}, year ${yearVal} · v2.0.0`, `Hạt giống ${activeSeed} · ${seasonLabel}, năm ${yearVal} · v2.0.0`, `世界种子 ${activeSeed} · ${seasonLabel}，第 ${yearVal} 年 · v2.0.0`)}
       </span>
-      <button type="button" className="ttd-v1-footer-btn" disabled={busy} data-testid="btn-settings-copy-seed" onClick={handleCopySeed}>
-        {copiedSeed ? tx("Copied", "Đã chép", "已复制") : tx("Copy Seed", "Chép Seed", "复制种子")}
-      </button>
+      {hasActiveWorld && (
+        <button type="button" className="ttd-v1-footer-btn" disabled={busy} data-testid="btn-settings-copy-seed" onClick={handleCopySeed}>
+          {copiedSeed ? tx("Copied", "Đã chép", "已复制") : tx("Copy Seed", "Chép Seed", "复制种子")}
+        </button>
+      )}
     </div>
   );
 
@@ -368,6 +371,7 @@ export function SettingsModal({
                   <SettingsSectionHeading>
                     {tx("Accessibility & Tooltips", "Trợ năng & Chú giải", "无障碍与提示框")}
                   </SettingsSectionHeading>
+                  {showAccess && <SettingsUiScaleCapNote uiScale={uiScale} tx={tx} />}
                   {showAccess && (
                     <SettingsAccessDisplaySection
                       settings={settings}

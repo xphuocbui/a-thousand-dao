@@ -7,6 +7,8 @@ import type { CSSProperties } from "react";
 import {
   EntityLink, formatNum, formatRealm, navigateToWindow, resolvePortraitUrl, uiText, type UiLang,
 } from "../../components/index.js";
+import { createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
+import { buildVisitTooltip } from "./TieGiangHoRow.js";
 import {
   attitudeWord, computeSearchDimOpacity, resolveRealmCrestUrl, type MetAcquaintanceDto,
 } from "./tie_logic.js";
@@ -18,14 +20,16 @@ export interface MetCardProps {
   readonly dimmed: boolean;
   readonly lang: UiLang;
   readonly busy: boolean;
+  /** Where the player stands; `null` while unknown. */
+  readonly playerLocationId?: string | null;
   readonly onPin: (personId: string) => void;
-  readonly onVisit: (placeId: string) => void;
+  readonly onVisit: (placeId: string, placeName: string | null) => void;
 }
 
 const WOOD_BTN_STYLE: CSSProperties = { height: 26, padding: "2px 8px", gap: 4, fontSize: "var(--ttd-text-xs)" };
 
 export function MetCard({
-  met, sectName, pinned, dimmed, lang, busy, onPin, onVisit,
+  met, sectName, pinned, dimmed, lang, busy, playerLocationId = null, onPin, onVisit,
 }: MetCardProps) {
   const portrait = resolvePortraitUrl({
     person_id: met.id, name: met.name, age: met.age ?? 30, realm_index: met.realm_index,
@@ -39,16 +43,18 @@ export function MetCard({
   return (
     <article
       data-testid={`met-card-${met.id}`}
+      data-alive={met.alive ? "true" : "false"}
       style={{
         display: "flex", flexDirection: "column", gap: 6, padding: "6px 8px", borderRadius: 3,
-        backgroundColor: "var(--ttd-parchment-base)", border: "1px solid var(--ttd-parchment-border)",
+        backgroundColor: met.alive ? "var(--ttd-parchment-base)" : "var(--ttd-parchment-recess)",
+        border: `1px ${met.alive ? "solid" : "dashed"} var(--ttd-parchment-border)`,
         borderLeft: "3px solid var(--ttd-ink-sepia)", opacity: computeSearchDimOpacity(!dimmed, true),
         color: "var(--ttd-ink-dark)",
       }}
     >
       <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
         <div style={{ width: 46, height: 46, borderRadius: 2, overflow: "hidden", flexShrink: 0, border: "1.5px solid var(--ttd-brass-dim)", backgroundColor: "var(--ttd-lacquer-deep)" }}>
-          <img src={portrait} alt={met.name} width={46} height={46} decoding="sync" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top center", display: "block" }} />
+          <img src={portrait} alt={met.name} width={46} height={46} decoding="sync" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top center", display: "block", filter: met.alive ? undefined : "grayscale(0.85)" }} />
         </div>
         <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
@@ -63,7 +69,13 @@ export function MetCard({
               {formatRealm(met.realm_index, lang)}
             </span>
             <span>{resolvedSect}</span>
-            {placeLabel.length > 0 && <span>· {placeLabel}</span>}
+            {!met.alive && (
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 3, fontWeight: 600 }} data-testid={`met-deceased-${met.id}`}>
+                <img src="/assets/icons/ui/badge_memorial_tablet.png" alt="" aria-hidden="true" width={13} height={13} style={{ objectFit: "contain" }} />
+                {uiText(lang, "Deceased", "Đã mất", "已故")}
+              </span>
+            )}
+            {met.alive && placeLabel.length > 0 && <span>· {placeLabel}</span>}
           </div>
         </div>
       </div>
@@ -73,11 +85,13 @@ export function MetCard({
           <img src="/assets/icons/ui/status_star.png" alt="" aria-hidden="true" width={13} height={13} style={{ objectFit: "contain" }} />
           {pinned ? uiText(lang, "Unpin", "Bỏ ghim", "取消置顶") : uiText(lang, "Pin", "Ghim", "置顶")}
         </button>
-        {met.location_id && (
-          <button type="button" className="ttd-wood-btn" style={WOOD_BTN_STYLE} disabled={busy} data-testid={`btn-met-visit-${met.id}`} onClick={() => onVisit(met.location_id!)}>
-            <img src="/assets/icons/ui/win_places.png" alt="" aria-hidden="true" width={13} height={13} style={{ objectFit: "contain" }} />
-            {uiText(lang, "Visit", "Tới thăm", "拜访")}
-          </button>
+        {met.alive && met.location_id && met.location_id !== playerLocationId && (
+          <span style={{ display: "inline-flex" }} {...createTooltipTriggerProps<HTMLSpanElement>({ entityKey: `ui:rel:visit:${met.id}`, inlineFallback: buildVisitTooltip(met.id, met.name, lang) })}>
+            <button type="button" className="ttd-wood-btn" style={WOOD_BTN_STYLE} disabled={busy} data-testid={`btn-met-visit-${met.id}`} onClick={() => onVisit(met.location_id!, placeLabel.length > 0 ? placeLabel : null)}>
+              <img src="/assets/icons/ui/win_places.png" alt="" aria-hidden="true" width={13} height={13} style={{ objectFit: "contain" }} />
+              {uiText(lang, "Visit", "Tới thăm", "拜访")}
+            </button>
+          </span>
         )}
         <button type="button" className="ttd-wood-btn" style={WOOD_BTN_STYLE} onClick={() => navigateToWindow("character", met.id)}>
           <img src="/assets/icons/ui/win_character.png" alt="" aria-hidden="true" width={13} height={13} style={{ objectFit: "contain" }} />

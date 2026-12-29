@@ -1,24 +1,37 @@
 //! Secondary index cache, rebuild, audit, and incremental attach/detach helpers for [`WorldDb`].
 
-use sim_core::{IdKey, ItemId, OrdMap, PersonId, PlaceId, ProvinceId, SectId, Table, TieId};
+use rustc_hash::{FxBuildHasher, FxHashMap};
+use sim_core::{IdKey, ItemId, PersonId, PlaceId, ProvinceId, SectId, Table, TieId};
 
 use super::{WorldDb, parse_prefixed_id};
+
+/// Highest [`PersonId`] indexed directly in the dense `items_by_person` vector;
+/// sparse person IDs above this ceiling fall back to `items_by_owner` without OOM.
+pub(crate) const DENSE_PERSON_ITEMS_CAP: u32 = 262_144;
+
+/// Parses a canonical `"p<n>"` owner key within [`DENSE_PERSON_ITEMS_CAP`] without allocating.
+#[inline]
+pub(crate) fn dense_person_owner(owner_key: &str) -> Option<PersonId> {
+    let pid = PersonId::parse_str(owner_key)?;
+    (pid.get() <= DENSE_PERSON_ITEMS_CAP).then_some(pid)
+}
 
 #[derive(Default)]
 pub(super) struct BuiltIndices {
     pub(super) living: Vec<PersonId>,
-    pub(super) by_sect: OrdMap<SectId, Vec<PersonId>>,
-    pub(super) by_province: OrdMap<ProvinceId, Vec<PersonId>>,
-    pub(super) by_place: OrdMap<PlaceId, Vec<PersonId>>,
-    pub(super) by_clan: OrdMap<String, Vec<PersonId>>,
-    pub(super) items_by_owner: OrdMap<String, Vec<ItemId>>,
+    pub(super) by_sect: FxHashMap<SectId, Vec<PersonId>>,
+    pub(super) by_province: FxHashMap<ProvinceId, Vec<PersonId>>,
+    pub(super) by_place: FxHashMap<PlaceId, Vec<PersonId>>,
+    pub(super) by_clan: FxHashMap<String, Vec<PersonId>>,
+    pub(super) items_by_person: Vec<Vec<ItemId>>,
+    pub(super) items_by_owner: FxHashMap<String, Vec<ItemId>>,
     pub(super) items_by_named: Vec<ItemId>,
-    pub(super) ties_by_person: OrdMap<PersonId, Vec<TieId>>,
-    pub(super) ties_pair: OrdMap<(u32, u32), TieId>,
+    pub(super) ties_by_person: FxHashMap<PersonId, Vec<TieId>>,
+    pub(super) ties_pair: FxHashMap<(u32, u32), TieId>,
 }
 
 impl WorldDb {
-    /// Rebuilds all 9 private secondary indices deterministically from authoritative tables.
+    /// Rebuilds all private secondary indices deterministically from authoritative tables.
     pub fn rebuild_indices(&mut self) {
         let built = self.compute_indices();
         self.living = built.living;
@@ -26,6 +39,7 @@ impl WorldDb {
         self.by_province = built.by_province;
         self.by_place = built.by_place;
         self.by_clan = built.by_clan;
+        self.items_by_person = built.items_by_person;
         self.items_by_owner = built.items_by_owner;
         self.items_by_named = built.items_by_named;
         self.ties_by_person = built.ties_by_person;
@@ -42,16 +56,21 @@ impl WorldDb {
     pub(super) fn compute_indices(&self) -> BuiltIndices {
         let mut out = BuiltIndices {
             living: Vec::with_capacity(self.people.len()),
-            by_sect: OrdMap::with_capacity(self.sects.len()),
-            by_province: OrdMap::with_capacity(self.provinces.len()),
-            by_place: OrdMap::with_capacity(self.places.len()),
-            by_clan: OrdMap::with_capacity(self.people.len() / 8),
-            items_by_owner: OrdMap::with_capacity(self.people.len().min(self.items.len())),
-            items_by_named: Vec::new(),
-            ties_by_person: OrdMap::with_capacity(
-                self.people.len().min(self.ties.len().saturating_mul(2)),
+            by_sect: FxHashMap::with_capacity_and_hasher(self.sects.len(), FxBuildHasher),
+            by_province: FxHashMap::with_capacity_and_hasher(self.provinces.len(), FxBuildHasher),
+            by_place: FxHashMap::with_capacity_and_hasher(self.places.len(), FxBuildHasher),
+            by_clan: FxHashMap::with_capacity_and_hasher(self.people.len() / 8, FxBuildHasher),
+            items_by_person: Vec::new(),
+            items_by_owner: FxHashMap::with_capacity_and_hasher(
+                (self.items.len() / 4).min(4_096),
+                FxBuildHasher,
             ),
-            ties_pair: OrdMap::with_capacity(self.ties.len()),
+            items_by_named: Vec::new(),
+            ties_by_person: FxHashMap::with_capacity_and_hasher(
+                self.people.len().min(self.ties.len().saturating_mul(2)),
+                FxBuildHasher,
+            ),
+            ties_pair: FxHashMap::with_capacity_and_hasher(self.ties.len(), FxBuildHasher),
         };
         for (id, p) in self.people.iter() {
             if !p.alive {
@@ -79,7 +98,15 @@ impl WorldDb {
             if let Some(owner) = it.owner_id.as_deref()
                 && !owner.is_empty()
             {
-                push_vec_str(&mut out.items_by_owner, owner, id);
+                if let Some(pid) = dense_person_owner(owner) {
+                    let idx = pid.get() as usize;
+                    if out.items_by_person.len() <= idx {
+                        out.items_by_person.resize_with(idx + 1, Vec::new);
+                    }
+                    out.items_by_person[idx].push(id);
+                } else {
+                    push_vec_str(&mut out.items_by_owner, owner, id);
+                }
             }
             if it.named.as_deref().is_some_and(|s| !s.is_empty()) {
                 out.items_by_named.push(id);
@@ -167,7 +194,13 @@ impl WorldDb {
             return;
         };
         if let Some(owner) = it.owner_id.clone() {
-            remove_vec_ordered(&mut self.items_by_owner, &owner, id, &self.items);
+            detach_item_owner(
+                &mut self.items_by_person,
+                &mut self.items_by_owner,
+                &owner,
+                id,
+                &self.items,
+            );
         }
         if it.named.as_deref().is_some_and(|s| !s.is_empty()) {
             remove_ordered(&mut self.items_by_named, id, &self.items);
@@ -182,7 +215,13 @@ impl WorldDb {
         let is_named = it.named.as_deref().is_some_and(|s| !s.is_empty());
         let order = (!is_new_tail).then_some(&self.items);
         if let Some(o) = owner {
-            put_vec(&mut self.items_by_owner, o, id, order);
+            attach_item_owner(
+                &mut self.items_by_person,
+                &mut self.items_by_owner,
+                o,
+                id,
+                order,
+            );
         }
         if is_named {
             put_item(&mut self.items_by_named, id, order);
@@ -208,7 +247,7 @@ impl WorldDb {
         if let (Some(pa), Some(pb)) = (a, b) {
             let pair = canonical_pair(pa, pb);
             if self.ties_pair.get(&pair) == Some(&id) {
-                self.ties_pair.shift_remove(&pair);
+                self.ties_pair.remove(&pair);
                 if let Some(other) = self.last_tie_of_pair(pa, pair) {
                     self.ties_pair.insert(pair, other);
                 }
@@ -270,7 +309,7 @@ pub(crate) fn is_ascii_no_upper(s: &str) -> bool {
 }
 
 fn push_clan_key(
-    map: &mut OrdMap<String, Vec<PersonId>>,
+    map: &mut FxHashMap<String, Vec<PersonId>>,
     p: &sim_data::PersonRecord,
     id: PersonId,
 ) {
@@ -325,7 +364,7 @@ pub(crate) fn put_item<Id: IdKey, T>(vec: &mut Vec<Id>, id: Id, order: Option<&T
 }
 
 pub(crate) fn put_vec<K: Eq + std::hash::Hash, Id: IdKey, T>(
-    map: &mut OrdMap<K, Vec<Id>>,
+    map: &mut FxHashMap<K, Vec<Id>>,
     key: K,
     id: Id,
     order: Option<&Table<Id, T>>,
@@ -337,7 +376,47 @@ pub(crate) fn put_vec<K: Eq + std::hash::Hash, Id: IdKey, T>(
     }
 }
 
-fn push_vec<K: Eq + std::hash::Hash, V>(map: &mut OrdMap<K, Vec<V>>, key: K, val: V) {
+pub(crate) fn attach_item_owner<T>(
+    items_by_person: &mut Vec<Vec<ItemId>>,
+    items_by_owner: &mut FxHashMap<String, Vec<ItemId>>,
+    owner: String,
+    id: ItemId,
+    order: Option<&Table<ItemId, T>>,
+) {
+    if let Some(pid) = dense_person_owner(&owner) {
+        let idx = pid.get() as usize;
+        if items_by_person.len() <= idx {
+            items_by_person.resize_with(idx + 1, Vec::new);
+        }
+        put_item(&mut items_by_person[idx], id, order);
+    } else {
+        put_vec(items_by_owner, owner, id, order);
+    }
+}
+
+pub(crate) fn detach_item_owner<T>(
+    items_by_person: &mut Vec<Vec<ItemId>>,
+    items_by_owner: &mut FxHashMap<String, Vec<ItemId>>,
+    owner: &str,
+    id: ItemId,
+    table: &Table<ItemId, T>,
+) {
+    if let Some(pid) = dense_person_owner(owner) {
+        let idx = pid.get() as usize;
+        if let Some(vec) = items_by_person.get_mut(idx) {
+            remove_ordered(vec, id, table);
+            if vec.is_empty() && idx + 1 == items_by_person.len() {
+                while items_by_person.last().is_some_and(Vec::is_empty) {
+                    items_by_person.pop();
+                }
+            }
+        }
+    } else {
+        remove_vec_ordered_str(items_by_owner, owner, id, table);
+    }
+}
+
+fn push_vec<K: Eq + std::hash::Hash, V>(map: &mut FxHashMap<K, Vec<V>>, key: K, val: V) {
     if let Some(vec) = map.get_mut(&key) {
         vec.push(val);
     } else {
@@ -345,7 +424,7 @@ fn push_vec<K: Eq + std::hash::Hash, V>(map: &mut OrdMap<K, Vec<V>>, key: K, val
     }
 }
 
-fn push_vec_str<V>(map: &mut OrdMap<String, Vec<V>>, key: &str, val: V) {
+fn push_vec_str<V>(map: &mut FxHashMap<String, Vec<V>>, key: &str, val: V) {
     if let Some(vec) = map.get_mut(key) {
         vec.push(val);
     } else {
@@ -367,7 +446,7 @@ pub(crate) fn remove_ordered<Id: IdKey, T>(vec: &mut Vec<Id>, id: Id, table: &Ta
 }
 
 pub(crate) fn remove_vec_ordered<K: Eq + std::hash::Hash, Id: IdKey, T>(
-    map: &mut OrdMap<K, Vec<Id>>,
+    map: &mut FxHashMap<K, Vec<Id>>,
     key: &K,
     id: Id,
     table: &Table<Id, T>,
@@ -379,7 +458,24 @@ pub(crate) fn remove_vec_ordered<K: Eq + std::hash::Hash, Id: IdKey, T>(
         false
     };
     if remove_entry {
-        map.shift_remove(key);
+        map.remove(key);
+    }
+}
+
+fn remove_vec_ordered_str<Id: IdKey, T>(
+    map: &mut FxHashMap<String, Vec<Id>>,
+    key: &str,
+    id: Id,
+    table: &Table<Id, T>,
+) {
+    let remove_entry = if let Some(vec) = map.get_mut(key) {
+        remove_ordered(vec, id, table);
+        vec.is_empty()
+    } else {
+        false
+    };
+    if remove_entry {
+        map.remove(key);
     }
 }
 

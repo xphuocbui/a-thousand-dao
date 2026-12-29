@@ -422,7 +422,7 @@ fn m19_possess_lifecycle_and_detach_conserve_money_and_isolate_hosts() -> TestRe
     assert!((cash(&host, Holder::Player) - purse0).abs() < 1.0);
 
     host.session_mut().pending_tribulation_reward = json!({"choices": [{"reward_id": "a"}]});
-    refused(&mut host, DETACH, "pending_tribulation_reward")?;
+    refused(&mut host, DETACH, "tribulation_reward_waiting")?;
     host.session_mut().pending_tribulation_reward = Value::Null;
     let held = cash(&host, Holder::Player);
     post_ok(&mut host, DETACH)?;

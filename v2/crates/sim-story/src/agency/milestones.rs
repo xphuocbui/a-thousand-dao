@@ -15,6 +15,8 @@ pub const MILESTONE_CLAIM_OWNER: &str = "milestone";
 pub const DEFAULT_MILESTONE_DUR_MIN: i64 = 3;
 /// Default maximum duration in seasons for a milestone (`npc_agency.json`).
 pub const DEFAULT_MILESTONE_DUR_MAX: i64 = 6;
+/// Cooldown in seasons after a failed `avenge_fallen_kin` attempt so weak survivors can train.
+const AVENGE_FAIL_COOLDOWN_SEASONS: i64 = 40;
 
 const MILESTONE_KINDS: &[(&str, &str)] = &[
     ("seclusion_trial", "seclusion_insight"),
@@ -115,7 +117,11 @@ pub fn milestone_mem_already_seen(kind_id: &str, mem_counts: &OrdMap<String, u32
         "found_branch_clan" => mem_counts.contains_key("founded_clan"),
         "ruin_pilgrimage" => mem_counts.contains_key("ruin_pilgrimage"),
         "avenge_fallen_kin" => {
-            mem_counts.contains_key("duel_win") && mem_counts.contains_key("duel_defeat")
+            let has_grievance = mem_counts.contains_key("slain_kin")
+                || mem_counts.contains_key("slain_mentor")
+                || mem_counts.contains_key("kin_slain")
+                || mem_counts.contains_key("master_slain");
+            !has_grievance || mem_counts.contains_key("avenged_kin")
         }
         _ => false,
     }
@@ -369,36 +375,74 @@ pub(crate) fn step_milestones_precollected(
                         .and_then(Value::as_i64)
                         .unwrap_or(ctx.abs_season),
                     m.get("is_sc").and_then(Value::as_bool).unwrap_or(is_sc),
+                    m.get("target_killer_id")
+                        .and_then(Value::as_str)
+                        .and_then(|s| s.parse::<PersonId>().ok()),
+                    m.get("victim_id")
+                        .and_then(Value::as_str)
+                        .and_then(|s| s.parse::<PersonId>().ok()),
                 )
             });
-        if let Some((kind, primary, finish_season, ms_is_sc)) = active_ms {
+        if let Some((kind, primary, finish_season, ms_is_sc, target_killer, victim_id)) = active_ms
+        {
             if ctx.abs_season < finish_season {
                 continue;
             }
             claims.release(pid, Some(MILESTONE_CLAIM_OWNER));
             crate::agency::arcs::clear_persisted_actor_claim(db, pid, Some(MILESTONE_CLAIM_OWNER));
             res.resolved += 1;
-            crate::agency::dao_lineages::apply_milestone_lineage_hook(
-                db, pid, &kind, ctx.year, ctx.season,
-            );
-            record_memory(
-                db,
-                pid,
-                json!({
-                    "yr": ctx.year,
-                    "s": ctx.season,
-                    "kind": primary,
-                    "tag": primary,
-                    "milestone": kind,
-                }),
-            );
+            let mut avenge_news_killer: Option<PersonId> = None;
+            let mut avenge_news_victim: Option<PersonId> = None;
+            let mut allow_milestone_news = true;
+            let mut avenge_failed = false;
+            if kind == "avenge_fallen_kin" {
+                match crate::agency::avenge::resolve_avenge_milestone(
+                    db,
+                    pid,
+                    target_killer,
+                    victim_id,
+                    ctx,
+                ) {
+                    crate::agency::avenge::AvengeResolution::Avenged {
+                        killer_id,
+                        victim_id: v_id,
+                        ..
+                    } => {
+                        avenge_news_killer = Some(killer_id);
+                        avenge_news_victim = v_id;
+                    }
+                    crate::agency::avenge::AvengeResolution::Failed { .. } => {
+                        allow_milestone_news = false;
+                        avenge_failed = true;
+                    }
+                    crate::agency::avenge::AvengeResolution::TargetGone => {
+                        allow_milestone_news = false;
+                    }
+                }
+            } else {
+                crate::agency::dao_lineages::apply_milestone_lineage_hook(
+                    db, pid, &kind, ctx.year, ctx.season,
+                );
+                record_memory(
+                    db,
+                    pid,
+                    json!({
+                        "yr": ctx.year,
+                        "s": ctx.season,
+                        "kind": primary,
+                        "tag": primary,
+                        "milestone": kind,
+                    }),
+                );
+            }
             let mut h = sim_core::rng::FNV1A_32_OFFSET_BASIS;
             h = sim_core::rng::fnv1a_32_continue(h, b"ms_done:");
             h = crate::agency::ambition::hash_u64_dec(h, u64::from(pid.as_u32()));
             h = sim_core::rng::fnv1a_32_continue(h, b":");
             h = crate::agency::ambition::hash_i64_dec(h, ctx.abs_season);
             let mut lrng = GodotPcg32::from_seed(ctx.seed ^ u64::from(h));
-            let emit_news = ms_is_sc && lrng.rand_bounded(12) == 0;
+            let emit_news = allow_milestone_news
+                && (avenge_news_killer.is_some() || (ms_is_sc && lrng.rand_bounded(12) == 0));
             let news_name = if let Some(p) = db.people.get_mut(pid) {
                 let ag_val = p
                     .agent
@@ -410,8 +454,16 @@ pub(crate) fn step_milestones_precollected(
                         "last_notable_season".to_owned(),
                         Value::Number(ctx.abs_season.into()),
                     );
+                    if avenge_failed {
+                        ag.insert(
+                            "avenge_cooldown_until".to_owned(),
+                            Value::Number((ctx.abs_season + AVENGE_FAIL_COOLDOWN_SEASONS).into()),
+                        );
+                    }
                 }
-                p.has_ledger_or_biography_milestone = Some(true);
+                if allow_milestone_news {
+                    p.has_ledger_or_biography_milestone = Some(true);
+                }
                 emit_news.then(|| p.name.clone())
             } else {
                 None
@@ -424,6 +476,16 @@ pub(crate) fn step_milestones_precollected(
                     let mut tp = OrdMap::new();
                     tp.insert("vi".to_owned(), Value::String(text_vi));
                     tp.insert("en".to_owned(), Value::String(text_en.clone()));
+                    let mut people = vec![Value::String(pid.to_string())];
+                    let ev_data = avenge_news_killer.map(|kid| {
+                        people.push(Value::String(kid.to_string()));
+                        json!({
+                            "cause_kind": "blood_feud",
+                            "outcome": "avenged_kin",
+                            "killer_id": kid.to_string(),
+                            "victim_id": avenge_news_victim.map(|v| v.to_string()).unwrap_or_default(),
+                        })
+                    });
                     db.upsert_event(
                         eid,
                         EventRecord {
@@ -435,7 +497,8 @@ pub(crate) fn step_milestones_precollected(
                             text: text_en,
                             text_params: Some(tp),
                             news: Some(true),
-                            people: vec![Value::String(pid.to_string())],
+                            people,
+                            data: ev_data,
                             ..EventRecord::default()
                         },
                     );
@@ -449,6 +512,16 @@ pub(crate) fn step_milestones_precollected(
         if claims.is_claimed(pid, None) {
             continue;
         }
+        let on_avenge_cd = db
+            .people
+            .get(pid)
+            .and_then(|p| p.agent.as_ref())
+            .and_then(|a| a.get("avenge_cooldown_until"))
+            .and_then(Value::as_i64)
+            .is_some_and(|u| ctx.abs_season < u);
+        let avenge_target = (!on_avenge_cd)
+            .then(|| crate::agency::avenge::find_avenge_target(db, pid))
+            .flatten();
         let mut seen_mask = 0_u16;
         let mut unseen_count = 0_usize;
         let mut unseen_buf = [0_usize; MILESTONE_KINDS.len()];
@@ -460,6 +533,9 @@ pub(crate) fn step_milestones_precollected(
             for m in &p.memories {
                 if let Some(mk) = m.get("kind").and_then(Value::as_str) {
                     for (idx, &(_, primary)) in MILESTONE_KINDS.iter().enumerate() {
+                        if idx == 9 {
+                            continue;
+                        }
                         if mk.eq_ignore_ascii_case(primary)
                             || (idx == 3 && mk.eq_ignore_ascii_case("forged_art"))
                             || (idx == 4 && mk.eq_ignore_ascii_case("sought_protege"))
@@ -472,6 +548,10 @@ pub(crate) fn step_milestones_precollected(
             if !has_sect {
                 // `usurp_elder_seat` (7) and `claim_sect_elder_seat` (8) require sect membership.
                 seen_mask |= (1_u16 << 7) | (1_u16 << 8);
+            }
+            if avenge_target.is_none() {
+                // `avenge_fallen_kin` (9) requires a true living slain-kin / slain-mentor killer (`T-071`).
+                seen_mask |= 1_u16 << 9;
             }
         }
         for idx in 0..MILESTONE_KINDS.len() {
@@ -490,10 +570,12 @@ pub(crate) fn step_milestones_precollected(
         h = crate::agency::ambition::hash_u64_dec(h, u64::from(ctx.season));
         let mut lrng = GodotPcg32::from_seed(ctx.seed ^ u64::from(h));
 
-        let pick_idx = if unseen_count > 0 {
+        let pick_idx = if avenge_target.is_some() {
+            9
+        } else if unseen_count > 0 {
             unseen_buf[lrng.rand_bounded(unseen_count as u32) as usize]
         } else {
-            const REPEATABLE: [usize; 6] = [0, 1, 2, 4, 6, 9];
+            const REPEATABLE: [usize; 5] = [0, 1, 2, 4, 6];
             REPEATABLE[lrng.rand_bounded(REPEATABLE.len() as u32) as usize]
         };
         let pick = MILESTONE_KINDS[pick_idx];
@@ -507,16 +589,30 @@ pub(crate) fn step_milestones_precollected(
                 .agent
                 .get_or_insert_with(|| Value::Object(serde_json::Map::new()));
             if let Some(ag) = ag_val.as_object_mut() {
-                ag.insert(
-                    "milestone".to_owned(),
-                    json!({
-                        "kind": pick.0,
-                        "primary": pick.1,
-                        "started_season": ctx.abs_season,
-                        "finish_season": finish_season,
-                        "is_sc": is_sc,
-                    }),
-                );
+                let mut ms_payload = json!({
+                    "kind": pick.0,
+                    "primary": pick.1,
+                    "started_season": ctx.abs_season,
+                    "finish_season": finish_season,
+                    "is_sc": is_sc,
+                });
+                if pick_idx == 9
+                    && let Some(ref target) = avenge_target
+                    && let Some(obj) = ms_payload.as_object_mut()
+                {
+                    obj.insert(
+                        "target_killer_id".to_owned(),
+                        Value::String(target.killer_id.to_string()),
+                    );
+                    if let Some(vid) = target.victim_id {
+                        obj.insert("victim_id".to_owned(), Value::String(vid.to_string()));
+                    }
+                    obj.insert(
+                        "motive_kind".to_owned(),
+                        Value::String(target.motive_kind.to_owned()),
+                    );
+                }
+                ag.insert("milestone".to_owned(), ms_payload);
             }
             crate::agency::arcs::sync_persisted_actor_claim(
                 db,

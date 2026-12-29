@@ -285,11 +285,8 @@ pub(crate) fn handle_new_game_with_opts(host: &mut SimHost, req: NewGameRequest<
                     abs,
                 );
             }
-            host.ticker_rt.share_host_graphs(
-                host.cached_dao_graph.clone(),
-                host.cached_mastery_index.clone(),
-                host.cached_way_catalog.clone(),
-            );
+            host.ticker_rt
+                .share_host_cache(std::sync::Arc::clone(&host.graph_cache));
             host.storyteller_preset = canon_preset;
             host.storyteller_overrides.clear();
             host.recompute_sim_hash();

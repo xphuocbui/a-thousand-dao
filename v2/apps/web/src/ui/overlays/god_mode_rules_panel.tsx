@@ -169,8 +169,8 @@ export function GodModeRulesPanel({
                     data-testid={`god-dial-spin-${spec.key}`}
                     onChange={(ev) => updateDial(spec.key, spec.min, spec.max, Number.parseFloat(ev.target.value))}
                     style={{
-                      width: 56,
-                      height: 22,
+                      width: "calc(56px * var(--ttd-ui-scale, 1))",
+                      height: "var(--ttd-control-h-compact)",
                       padding: "0 4px",
                       borderRadius: 2,
                       border: "1px solid var(--ttd-sepia-line)",

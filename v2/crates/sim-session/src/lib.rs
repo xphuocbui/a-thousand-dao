@@ -8,6 +8,7 @@ pub mod host;
 mod host_commands;
 mod host_dispatch;
 mod host_frontend;
+pub mod host_graph_cache;
 pub mod host_views;
 pub mod lifecycle;
 pub mod lifecycle_new_game;

@@ -157,15 +157,15 @@ export function CustomBirthBuilder({ value, busy, cbMode, lang, onChange }: Cust
                 {uiText(lang, t.en, t.vi, t.zh)}
               </span>
               {([-5, -1] as const).map((d) => (
-                <button key={d} type="button" className="ttd-wood-btn" style={{ minWidth: 28, padding: "1px 4px", fontSize: 11 }} disabled={busy || cur <= 1} data-testid={`btn-talent-${t.id}-${d === -5 ? "m5" : "m1"}`} onClick={() => setTalent(t.id, cur + d)}>
+                <button key={d} type="button" className="ttd-wood-btn" style={{ minWidth: "calc(28px * var(--ttd-ui-scale, 1))", padding: "1px 4px", fontSize: "var(--ttd-text-xs)" }} disabled={busy || cur <= 1} data-testid={`btn-talent-${t.id}-${d === -5 ? "m5" : "m1"}`} onClick={() => setTalent(t.id, cur + d)}>
                   {d === -5 ? "−5" : "−1"}
                 </button>
               ))}
-              <strong style={{ minWidth: 28, textAlign: "center", fontSize: "var(--ttd-text-compact)", fontVariantNumeric: "tabular-nums" }} data-testid={`val-talent-${t.id}`}>
+              <strong style={{ minWidth: "calc(28px * var(--ttd-ui-scale, 1))", textAlign: "center", fontSize: "var(--ttd-text-compact)", fontVariantNumeric: "tabular-nums" }} data-testid={`val-talent-${t.id}`}>
                 {cur}
               </strong>
               {([1, 5] as const).map((d) => (
-                <button key={d} type="button" className="ttd-wood-btn" style={{ minWidth: 28, padding: "1px 4px", fontSize: 11 }} disabled={busy || cur >= 100} data-testid={`btn-talent-${t.id}-${d === 5 ? "p5" : "p1"}`} onClick={() => setTalent(t.id, cur + d)}>
+                <button key={d} type="button" className="ttd-wood-btn" style={{ minWidth: "calc(28px * var(--ttd-ui-scale, 1))", padding: "1px 4px", fontSize: "var(--ttd-text-xs)" }} disabled={busy || cur >= 100} data-testid={`btn-talent-${t.id}-${d === 5 ? "p5" : "p1"}`} onClick={() => setTalent(t.id, cur + d)}>
                   {d === 5 ? "+5" : "+1"}
                 </button>
               ))}
@@ -200,15 +200,15 @@ export function CustomBirthBuilder({ value, busy, cbMode, lang, onChange }: Cust
               {active && (
                 <>
                   {([-10, -1] as const).map((d) => (
-                    <button key={d} type="button" className="ttd-wood-btn" style={{ minWidth: 30, padding: "1px 4px", fontSize: 11 }} disabled={busy || purity <= 10} data-testid={`btn-elem-${el.id}-${d === -10 ? "m10" : "m1"}`} onClick={() => stepPurity(el.id, d)}>
+                    <button key={d} type="button" className="ttd-wood-btn" style={{ minWidth: "calc(30px * var(--ttd-ui-scale, 1))", padding: "1px 4px", fontSize: "var(--ttd-text-xs)" }} disabled={busy || purity <= 10} data-testid={`btn-elem-${el.id}-${d === -10 ? "m10" : "m1"}`} onClick={() => stepPurity(el.id, d)}>
                       {d === -10 ? "−10" : "−1"}
                     </button>
                   ))}
-                  <strong style={{ minWidth: 28, textAlign: "center", fontSize: "var(--ttd-text-compact)", fontVariantNumeric: "tabular-nums" }} data-testid={`val-elem-${el.id}`}>
+                  <strong style={{ minWidth: "calc(28px * var(--ttd-ui-scale, 1))", textAlign: "center", fontSize: "var(--ttd-text-compact)", fontVariantNumeric: "tabular-nums" }} data-testid={`val-elem-${el.id}`}>
                     {purity}
                   </strong>
                   {([1, 10] as const).map((d) => (
-                    <button key={d} type="button" className="ttd-wood-btn" style={{ minWidth: 30, padding: "1px 4px", fontSize: 11 }} disabled={busy || purity >= 100} data-testid={`btn-elem-${el.id}-${d === 10 ? "p10" : "p1"}`} onClick={() => stepPurity(el.id, d)}>
+                    <button key={d} type="button" className="ttd-wood-btn" style={{ minWidth: "calc(30px * var(--ttd-ui-scale, 1))", padding: "1px 4px", fontSize: "var(--ttd-text-xs)" }} disabled={busy || purity >= 100} data-testid={`btn-elem-${el.id}-${d === 10 ? "p10" : "p1"}`} onClick={() => stepPurity(el.id, d)}>
                       {d === 10 ? "+10" : "+1"}
                     </button>
                   ))}

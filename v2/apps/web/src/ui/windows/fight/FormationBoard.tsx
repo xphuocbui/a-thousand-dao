@@ -17,10 +17,11 @@ import type {
 } from "@ttd/bridge-types";
 import { playUiCue } from "../../../audio/ui_cues.js";
 import type { PortGameClient } from "../../../client/port_protocol.js";
-import { InlineSymbol } from "../../components/InlineSymbol.js";
+import { closeWindowTooltipTop, isWindowTooltipOpen } from "../../components/WindowTooltipPortal.js";
 import { useWindowLocale } from "../../components/window_runtime.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
 import { FormationCanvasSvg } from "./FormationCanvasSvg.js";
+import { FormationDiagramList } from "./FormationDiagramList.js";
 import { FormationGuardInspector } from "./FormationGuardInspector.js";
 import { FormationPrepChoicesSection } from "./FormationPrepChoicesSection.js";
 import {
@@ -28,27 +29,36 @@ import {
   buildSetFightPrepCommand,
   hydratePrepTalismanId,
 } from "./FormationPrepPanel.js";
+import { FormationRaisePanel } from "./FormationRaisePanel.js";
 import { trFight } from "./fight_l10n.js";
 import {
   BOARD_LAYOUT,
   COL_STYLE,
   CONDITIONS,
-  GUARD_MODES,
   HEAD_STYLE,
   LAY_MODES,
   PRESETS,
   filterPrepTalismans,
+  formatArtOptionLabel,
   formatConditionLabel,
   formatGuardModeLabel,
   formatLayModeLabel,
   formatPresetLabel,
+  guardModeChoices,
   loadTalismanUseMap,
 } from "./formation_board_helpers.js";
+import { bindFormationEscStep } from "./formation_esc.js";
 import {
   describeGuardPolicyLayers,
   loadFormationDiagramCatalog,
   type DiagramVisualCatalogEntry,
 } from "./formation_figures.js";
+import {
+  buildRaisePreview,
+  isSlotLocked,
+  loadFormationProgressionConfig,
+  type FormationProgressionConfig,
+} from "./formation_progression.js";
 import {
   buildApplyAdvisorPrepPresetCommand,
   buildSetCombatBeltPillCommand,
@@ -82,6 +92,7 @@ export function FormationBoard({ client, disabled = false, onRunPractice, onBoar
   const [ownedTalismans, setOwnedTalismans] = useState<readonly TalismanItemDto[]>([]);
   const [plainArts, setPlainArts] = useState<readonly PlainArtEntryDto[]>([]);
   const [diagramCatalog, setDiagramCatalog] = useState<ReadonlyMap<string, DiagramVisualCatalogEntry>>(() => new Map());
+  const [progression, setProgression] = useState<FormationProgressionConfig | null>(null);
   const [beltPills, setBeltPills] = useState<readonly ItemCardDto[]>([]);
   const [selectedBeltPill, setSelectedBeltPill] = useState("");
   const [playerRealmIndex, setPlayerRealmIndex] = useState<number | null>(null);
@@ -105,6 +116,9 @@ export function FormationBoard({ client, disabled = false, onRunPractice, onBoar
     mountedRef.current = true;
     void loadFormationDiagramCatalog().then((cat) => {
       if (mountedRef.current) setDiagramCatalog(cat);
+    });
+    void loadFormationProgressionConfig().then((cfg) => {
+      if (mountedRef.current) setProgression(cfg);
     });
     return () => {
       mountedRef.current = false;
@@ -177,6 +191,13 @@ export function FormationBoard({ client, disabled = false, onRunPractice, onBoar
     }
   }, [client, locale]);
 
+  // Bound after the diagram list's filter step (child effects run first), so an open tooltip closes before it.
+  useEffect(() => bindFormationEscStep(() => {
+    if (!isWindowTooltipOpen()) return false;
+    closeWindowTooltipTop();
+    return true;
+  }), []);
+
   useEffect(() => {
     void refresh(preset);
   }, [preset, refresh]);
@@ -216,6 +237,13 @@ export function FormationBoard({ client, disabled = false, onRunPractice, onBoar
   const defenseTalismans = filterPrepTalismans(ownedTalismans, talismanUseMap, "prep_defense", playerRealmIndex);
   const activeDiag = view?.diagrams.find((d) => d.id === view.active_diagram_id) ?? null;
   const catalogEntry = view?.active_diagram_id ? (diagramCatalog.get(view.active_diagram_id) ?? null) : null;
+  const raisePreview = view !== null && catalogEntry !== null && progression !== null
+    ? buildRaisePreview(view, catalogEntry, progression, playerRealmIndex)
+    : null;
+  const diagramKnown = activeDiag?.unlocked ?? true;
+  const slotUnlockLv = activeSlot === null ? 1 : (activeSlot.unlock_level ?? catalogEntry?.nodes[activeSlot.slot_index]?.unlock ?? 1);
+  const slotLocked = activeSlot !== null && isSlotLocked(activeSlot, diagramKnown, activeDiag?.slot_count ?? view?.slots.length ?? 0);
+  const chosenArtName = view?.art_pool.find((a) => a.art_id === chosenArt)?.name ?? chosenArt;
   const guardLayers = describeGuardPolicyLayers(guardMode, activeSlot?.condition);
 
   const guardLayersTip = createTooltipTriggerProps<HTMLSpanElement>({
@@ -254,52 +282,14 @@ export function FormationBoard({ client, disabled = false, onRunPractice, onBoar
   return (
     <div style={BOARD_LAYOUT} data-testid="formation-board">
       {/* Left: 50 Diagrams List */}
-      <section style={COL_STYLE}>
-        <div style={HEAD_STYLE}>
-          <strong style={{ fontFamily: "var(--ttd-font-heading)", color: "var(--ttd-brass)" }}>
-            {trFight(locale, "Diagrams", "Trận Đồ", "阵图")} ({view?.diagrams.length ?? 0})
-          </strong>
-        </div>
-        <div style={{ flex: 1, overflowY: "auto", padding: 6, display: "flex", flexDirection: "column", gap: 4 }} data-testid="formation-diagram-list">
-          {(view?.diagrams ?? []).map((diag) => {
-            const isActive = view?.active_diagram_id === diag.id;
-            const lockedTip = createTooltipTriggerProps<HTMLButtonElement>({
-              entityKey: `ui:formation:diag:${diag.id}`,
-              inlineFallback: !diag.unlocked
-                ? buildInlineTooltip(`ui:formation:diag:${diag.id}`, diag.name, trFight(locale, "Diagram not unlocked yet", "Chưa mở khóa trận đồ", "尚未解锁此阵图"))
-                : undefined,
-              disabled: diag.unlocked,
-            });
-            return (
-              <button
-                key={diag.id}
-                type="button"
-                className={`ttd-btn ttd-btn-compact ${isActive ? "ttd-btn-active" : ""}`}
-                disabled={isDisabled || !diag.unlocked}
-                style={{
-                  textAlign: "left",
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  padding: "5px 8px",
-                  whiteSpace: "normal",
-                }}
-                onClick={() => void sendCommand(trFight(locale, `Set diagram: ${diag.name}`, `Đã chọn trận đồ: ${diag.name}`, `已切换阵图：${diag.name}`), { kind: "set_diagram", preset_slot: preset, diagram_id: diag.id })}
-                data-testid={`btn-diagram-${diag.id}`}
-                {...lockedTip}
-              >
-                <span style={{ display: "inline-flex", alignItems: "center", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  <InlineSymbol id={diag.unlocked ? "bullet_seal" : "lock"} size={14} gapRight={4} />
-                  <span>{diag.name}</span>
-                </span>
-                <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)", marginLeft: 6, whiteSpace: "nowrap", flexShrink: 0 }}>
-                  G{diag.grade} · {diag.slot_count}s
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
+      <FormationDiagramList
+        diagrams={view?.diagrams ?? []}
+        catalog={diagramCatalog}
+        activeDiagramId={view?.active_diagram_id ?? null}
+        locale={locale}
+        disabled={isDisabled}
+        onSelect={(diag) => void sendCommand(trFight(locale, `Set diagram: ${diag.name}`, `Đã chọn trận đồ: ${diag.name}`, `已切换阵图：${diag.name}`), { kind: "set_diagram", preset_slot: preset, diagram_id: diag.id })}
+      />
 
       {/* Center: Interactive Lacquered Array Canvas */}
       <section style={COL_STYLE}>
@@ -359,6 +349,8 @@ export function FormationBoard({ client, disabled = false, onRunPractice, onBoar
           preset={preset}
           safeSlotIndex={safeSlotIndex}
           locale={locale}
+          strength={raisePreview?.strengthNow ?? null}
+          strengthExact={raisePreview?.state !== "unknown"}
           onSelectSlot={(idx, cond, artId) => {
             setSelectedSlot(idx);
             setChosenCond(cond);
@@ -367,6 +359,15 @@ export function FormationBoard({ client, disabled = false, onRunPractice, onBoar
               const artObj = view?.art_pool.find((a) => a.art_id === artId);
               if (artObj !== undefined) setGuardMode(artObj.guard_mode || "auto");
             }
+          }}
+        />
+        <FormationRaisePanel
+          preview={raisePreview}
+          entry={catalogEntry}
+          locale={locale}
+          disabled={isDisabled || !(activeDiag?.unlocked ?? false)}
+          onRaise={() => {
+            if (activeDiag !== null) void sendCommand(trFight(locale, `Raised ${activeDiag.name}`, `Đã nâng cấp ${activeDiag.name}`, `已提升 ${activeDiag.name}`), { kind: "raise_diagram", diagram_id: activeDiag.id });
           }}
         />
       </section>
@@ -394,6 +395,11 @@ export function FormationBoard({ client, disabled = false, onRunPractice, onBoar
               {activeSlot?.art_name ?? activeSlot?.art_id ?? trFight(locale, "(empty slot)", "(ô trống)", "（空位）")}
               {activeSlot?.condition ? ` · ${formatConditionLabel(activeSlot.condition, locale)}` : ""}
             </div>
+            {slotLocked && diagramKnown && (
+              <div style={{ marginTop: 4, color: "var(--ttd-amber-wood)" }} data-testid="formation-slot-locked-note">
+                {trFight(locale, `Locked: opens at diagram level ${slotUnlockLv}.`, `Chưa mở: cần trận đồ cấp ${slotUnlockLv}.`, `未解锁：阵图达到 ${slotUnlockLv} 级后开启。`)}
+              </div>
+            )}
           </div>
 
           <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
@@ -413,7 +419,7 @@ export function FormationBoard({ client, disabled = false, onRunPractice, onBoar
             >
               {(view?.art_pool ?? []).map((a) => (
                 <option key={a.art_id} value={a.art_id}>
-                  {a.name} ({a.element}, {a.cooldown_s.toFixed(1)}s)
+                  {formatArtOptionLabel(a, locale)}
                 </option>
               ))}
             </select>
@@ -438,10 +444,10 @@ export function FormationBoard({ client, disabled = false, onRunPractice, onBoar
           </label>
 
           <div style={{ display: "flex", gap: 6 }}>
-            <button type="button" className="ttd-btn ttd-btn-commit" disabled={isDisabled || chosenArt.length === 0} data-testid="btn-formation-place-art" onClick={() => void sendCommand(trFight(locale, `Placed ${chosenArt} in slot ${safeSlotIndex + 1}`, `Đã gắn ${chosenArt} vào ô ${safeSlotIndex + 1}`, `已将 ${chosenArt} 装配至阵眼 ${safeSlotIndex + 1}`), { kind: "place_diagram_art", preset_slot: preset, slot_index: safeSlotIndex, art_id: chosenArt, condition: chosenCond || null })}>
+            <button type="button" className="ttd-btn ttd-btn-commit" disabled={isDisabled || slotLocked || chosenArt.length === 0} data-testid="btn-formation-place-art" onClick={() => void sendCommand(trFight(locale, `Placed ${chosenArtName} in slot ${safeSlotIndex + 1}`, `Đã gắn ${chosenArtName} vào ô ${safeSlotIndex + 1}`, `已将 ${chosenArtName} 装配至阵眼 ${safeSlotIndex + 1}`), { kind: "place_diagram_art", preset_slot: preset, slot_index: safeSlotIndex, art_id: chosenArt, condition: chosenCond || null })}>
               {trFight(locale, "Place Art", "Gắn Pháp Thuật", "装配法术")}
             </button>
-            <button type="button" className="ttd-btn" disabled={isDisabled} data-testid="btn-formation-clear-slot" onClick={() => void sendCommand(trFight(locale, `Cleared slot ${safeSlotIndex + 1}`, `Đã xóa ô ${safeSlotIndex + 1}`, `已清空阵眼 ${safeSlotIndex + 1}`), { kind: "place_diagram_art", preset_slot: preset, slot_index: safeSlotIndex, art_id: null, condition: null })}>
+            <button type="button" className="ttd-btn" disabled={isDisabled || slotLocked} data-testid="btn-formation-clear-slot" onClick={() => void sendCommand(trFight(locale, `Cleared slot ${safeSlotIndex + 1}`, `Đã xóa ô ${safeSlotIndex + 1}`, `已清空阵眼 ${safeSlotIndex + 1}`), { kind: "place_diagram_art", preset_slot: preset, slot_index: safeSlotIndex, art_id: null, condition: null })}>
               {trFight(locale, "Clear", "Xóa", "清空")}
             </button>
           </div>
@@ -468,17 +474,13 @@ export function FormationBoard({ client, disabled = false, onRunPractice, onBoar
             </div>
             <div style={{ display: "flex", gap: 6 }}>
               <select className="ttd-input" value={guardMode} onChange={(ev) => setGuardMode(ev.currentTarget.value)} data-testid="select-art-guard">
-                {GUARD_MODES.map((g) => (<option key={g} value={g}>{formatGuardModeLabel(g, locale)}</option>))}
+                {guardModeChoices(guardMode).map((g) => (<option key={g} value={g}>{formatGuardModeLabel(g, locale)}</option>))}
               </select>
               <button type="button" className="ttd-btn ttd-btn-compact" disabled={isDisabled || chosenArt.length === 0} data-testid="btn-set-art-guard" onClick={() => void sendCommand(trFight(locale, `Guard set: ${formatGuardModeLabel(guardMode, locale)}`, `Đã đặt hộ thân: ${formatGuardModeLabel(guardMode, locale)}`, `已设守御：${formatGuardModeLabel(guardMode, locale)}`), { kind: "set_art_guard", art_id: chosenArt, guard_mode: guardMode })}>
                 {trFight(locale, "Set", "Đặt", "设定")}
               </button>
             </div>
           </label>
-
-          <button type="button" className="ttd-btn ttd-btn-compact" disabled={isDisabled || view?.active_diagram_id === null || view === null || !(activeDiag?.unlocked ?? false)} data-testid="btn-raise-diagram" onClick={() => { if (view?.active_diagram_id) void sendCommand(trFight(locale, `Raised ${view.active_diagram_id}`, `Đã nâng cấp ${view.active_diagram_id}`, `已提升 ${view.active_diagram_id}`), { kind: "raise_diagram", diagram_id: view.active_diagram_id }); }}>
-            {trFight(locale, "Raise Diagram Level", "Nâng Cấp Trận Đồ", "提升阵图等级")}
-          </button>
 
           <FormationGuardInspector
             locale={locale}

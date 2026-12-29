@@ -1,4 +1,4 @@
-//! Additional eager-index setters on [`WorldDb`] keeping all 9 secondary indices in sync.
+//! Additional eager-index setters on [`WorldDb`] keeping all 10 secondary indices in sync.
 
 use sim_core::{
     IdKey, ItemId, MAX_TABLE_ID, PersonId, PlaceId, ProvinceId, SimError, SimResult, TieId,
@@ -41,8 +41,7 @@ impl WorldDb {
             "auctions" => self.auctions.next_id(),
             _ => 1,
         };
-        let key = table.to_owned();
-        let persisted_floor = self.next_ids.get(&key).copied().unwrap_or(1);
+        let persisted_floor = self.next_ids.get(table).copied().unwrap_or(1);
         let id = table_floor.max(persisted_floor).max(1);
         let set_floor = |db: &mut Self, table: &str, floor: u32| match table {
             "people" => db.people.set_next_id_floor(floor),
@@ -58,12 +57,20 @@ impl WorldDb {
         };
         if id > MAX_TABLE_ID {
             let cap = MAX_TABLE_ID + 1;
-            self.next_ids.insert(key, cap);
+            if let Some(slot) = self.next_ids.get_mut(table) {
+                *slot = cap;
+            } else {
+                self.next_ids.insert(table.to_owned(), cap);
+            }
             set_floor(self, table, cap);
             return None;
         }
         let next = id.saturating_add(1);
-        self.next_ids.insert(key, next);
+        if let Some(slot) = self.next_ids.get_mut(table) {
+            *slot = next;
+        } else {
+            self.next_ids.insert(table.to_owned(), next);
+        }
         set_floor(self, table, next);
         Some(id)
     }
@@ -292,7 +299,6 @@ impl WorldDb {
     /// hook refresh whenever `id`'s location or realm changes (`npc-relationships-built.md`).
     pub fn mark_hook_dirty_with_pinned(&mut self, id: PersonId) {
         self.mark_hook_dirty(id);
-        let id_s = id.to_string();
         let mut partners: Vec<PersonId> = Vec::new();
         for &tid in self.ties_by_person(id) {
             let Some(tie) = self.ties.get(tid) else {
@@ -306,7 +312,11 @@ impl WorldDb {
             if !has_hook_pin {
                 continue;
             }
-            let other_s = if tie.a == id_s { &tie.b } else { &tie.a };
+            let other_s = if id.matches_str(&tie.a) {
+                &tie.b
+            } else {
+                &tie.a
+            };
             if let Ok(other_id) = other_s.parse::<PersonId>()
                 && other_id != id
                 && self.people.get(other_id).is_some()

@@ -20,6 +20,7 @@ import type {
   ItemCardDto,
   PendingModalPayload,
   SettingsView,
+  WorldSummaryView,
 } from "@ttd/bridge-types";
 
 moduleApi.registerHooks({
@@ -255,6 +256,30 @@ describe("Wave 18 8A Mandatory P1 Regression Tests (RC18-8A-01..05)", () => {
     const settingsSrc = fs.readFileSync(path.join(SRC, "ui/settings/SettingsModal.tsx"), "utf8");
     assert.ok(settingsSrc.includes("filterInputRef.current?.focus({ preventScroll: true })"));
     assert.ok(settingsSrc.includes('maxHeight="min(920px, calc(100vh - 44px))"'));
+  });
+
+  it("RC-W3CL05-07: the Settings footer offers a world seed to copy only while a world is loaded", () => {
+    const render = (living_count: number): string => {
+      const summary: Partial<WorldSummaryView> = { living_count, year: 200, season: 0 };
+      return renderToStaticMarkup(
+        createElement(SettingsModal, {
+          open: true,
+          settings: makeSampleSettings(),
+          summary: summary as WorldSummaryView,
+          worldSeed: "42",
+          audioEngine: new AudioBusEngine(),
+          l10n: new L10nStore(),
+          busy: false,
+          onPatchSettings: () => undefined,
+          onClose: () => undefined,
+        }),
+      );
+    };
+    const empty = render(0);
+    assert.ok(empty.includes("No world loaded") && !empty.includes("World seed"));
+    assert.ok(!empty.includes("btn-settings-copy-seed"));
+    const loaded = render(5112);
+    assert.ok(loaded.includes("World seed 42") && loaded.includes("btn-settings-copy-seed"));
   });
 
   it("RC18-8A-03 (P1): MapContextMenu clears/pauses hover tooltips, hides OnboardingHintBanner, and clamps above bottom HUD", () => {

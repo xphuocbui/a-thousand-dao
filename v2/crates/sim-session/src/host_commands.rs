@@ -359,31 +359,9 @@ impl SimHost {
             Command::WorldMiscOp { ref op, .. }
                 if matches!(op.trim(), "retire_peacefully" | "end_playthrough") =>
             {
-                let retire = op.trim() == "retire_peacefully";
-                if retire && self.observer_mode {
-                    return err("observer_mode", "Action disabled while in observer mode.");
-                }
-                let reply = crate::lifecycle::handle_end_playthrough(self, retire);
-                if matches!(reply, Reply::ActionAck { .. }) {
-                    self.recompute_sim_hash();
-                    if let Reply::ActionAck {
-                        action,
-                        message,
-                        audio_cues,
-                        ..
-                    } = reply
-                    {
-                        return Reply::ActionAck {
-                            action,
-                            message,
-                            state_hash: U64Str::from_u64(self.sim_hash()),
-                            audio_cues,
-                        };
-                    }
-                }
-                reply
+                lifecycle::handle_end_playthrough(self, op.trim() == "retire_peacefully")
             }
-            other => self.dispatch_domain_command(other),
+            other => self.dispatch_with_focus_rollover(other),
         }
     }
 
@@ -552,7 +530,7 @@ impl SimHost {
         }
     }
 
-    fn dispatch_domain_command(&mut self, command: Command) -> Reply {
+    pub(crate) fn dispatch_domain_command(&mut self, command: Command) -> Reply {
         let modal_closer = matches!(
             command,
             Command::WayApply { .. }
@@ -577,24 +555,15 @@ impl SimHost {
             }
             _ => None,
         };
-        if matches!(
+        let needs_way_catalog = matches!(
             command,
             Command::WayGlimpse { .. }
                 | Command::WayApply { .. }
                 | Command::WayUnallocate { .. }
                 | Command::UseItem { .. }
-        ) && self.cached_way_catalog.is_none()
-            && let Some(gd) = self.game_data.as_deref()
-            && !gd.dao_ways.is_empty()
-        {
-            self.cached_way_catalog = Some(Arc::new(
-                sim_rules::dao::way::DaoWayCatalog::from_game_data_unchecked(gd),
-            ));
-        }
+        );
         let gd_arc = self.game_data.clone();
-        let dao_arc = self.cached_dao_graph.clone();
-        let mi_arc = self.cached_mastery_index.clone();
-        let way_arc = self.cached_way_catalog.clone();
+        let cache_arc = Arc::clone(&self.graph_cache);
         let template_lib = self.ticker_rt.event_engine.as_ref().map(|e| &e.templates);
         let known_replay_ids: Vec<String> = self
             .practice_fights
@@ -612,9 +581,13 @@ impl SimHost {
             db: &mut self.db,
             game_data: gd_arc.as_deref(),
             template_lib,
-            dao_graph: dao_arc.as_deref(),
-            mastery_idx: mi_arc.as_deref(),
-            way_catalog: way_arc.as_deref(),
+            dao_graph: cache_arc.dao_graph(),
+            mastery_idx: cache_arc.mastery_index(),
+            way_catalog: if needs_way_catalog {
+                cache_arc.way_catalog()
+            } else {
+                cache_arc.way_catalog_if_loaded()
+            },
             observer_mode: &mut self.observer_mode,
             storyteller_preset: &mut self.storyteller_preset,
             storyteller_overrides: &mut self.storyteller_overrides,
@@ -720,28 +693,65 @@ impl SimHost {
     }
 
     fn handle_run_practice_fight(&mut self, opponent_id: Option<&str>, seed: &U64Str) -> Reply {
+        if self.observer_mode {
+            return err("observer_mode", "Action disabled while in observer mode.");
+        }
+        if let Some(refused) = self.check_embodied_mortal_ready() {
+            return refused;
+        }
+        if let Some(blocked) = self.pending_blocker_reply() {
+            return blocked;
+        }
+        let Ok(player_pid) = self.session.player_id.trim().parse::<PersonId>() else {
+            return err("no_player", "No active embodied player character.");
+        };
+        if crate::host_graph_cache::player_has_blocking_multi_job(&self.db, player_pid) {
+            return err(
+                "multi_action_active",
+                "Finish or cancel the active multi-season action before starting a practice fight.",
+            );
+        }
         let Some(gd) = self.game_data.as_deref() else {
             return err(
                 "game_data_not_loaded",
                 "RunPracticeFight requires loaded GameData",
             );
         };
-        let seed_u64 = seed.to_u64().unwrap_or(self.seed);
+        let Ok(seed_u64) = seed.to_u64() else {
+            return err(
+                "invalid_seed",
+                format!("Invalid practice fight seed '{}'.", seed.0),
+            );
+        };
+        let (clean_opp, opp_needs_ways) =
+            match crate::host_graph_cache::validate_practice_opponent(opponent_id, player_pid, &self.db)
+            {
+                Ok(v) => v,
+                Err((code, msg)) => return err(code, msg),
+            };
+        let load_ways = opp_needs_ways
+            || self
+                .db
+                .people
+                .get(player_pid)
+                .is_some_and(|p| p.way_nodes_open.is_some());
+        let graphs = self
+            .graph_cache
+            .compile_graphs(load_ways, Some(self.beasts_cache.get_or_build(&self.db)));
         let fight_id = format!("practice_{}", self.next_fight_seq);
-        self.next_fight_seq = self.next_fight_seq.saturating_add(1);
-        match v_fight::run_live_practice_fight(
+        match v_fight::run_live_practice_fight_with_graphs(
             fight_id.clone(),
-            opponent_id,
+            clean_opp,
             seed_u64,
             &self.session,
             &self.db,
             gd,
+            graphs,
         ) {
             Ok(playback) => {
-                // RC5A-P3-01: Bound `practice_fights` cache to prevent unbounded growth.
+                self.next_fight_seq = self.next_fight_seq.saturating_add(1);
                 while self.practice_fights.len() >= MAX_PRACTICE_FIGHTS {
-                    let oldest = self.practice_fights.keys().next().cloned();
-                    let Some(oldest) = oldest else {
+                    let Some(oldest) = self.practice_fights.keys().next().cloned() else {
                         break;
                     };
                     let _ = self.practice_fights.shift_remove(&oldest);

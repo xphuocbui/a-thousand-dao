@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 use sim_core::PersonId;
 use sim_state::WorldDb;
 
-pub use families::{Families, apply_widow_transition};
+pub use families::{Families, apply_widow_transition, apply_widow_transition_with_killer};
 pub use tie_inherit::{CloseTies, close_ties};
 pub use tie_tick::{TieOp, TieTickResult, harden, hook_pass, run_s8b_ties};
 pub use ties_ops::{

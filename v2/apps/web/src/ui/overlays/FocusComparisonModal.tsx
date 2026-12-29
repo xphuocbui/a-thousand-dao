@@ -6,11 +6,13 @@
  * season / lifespan / 5-tier risk chips, disabled reasons, Travel utility talisman
  * toggles (`suc_dia` / `an_than`), Closed-Door Retreat duration + `"To Bottleneck"`
  * preview + 6 granular wake prefs, and stages the selected focus/travel for End Turn.
+ * Opening it for another destination, or clearing the destination, drops the previous
+ * journey's posture, talismans and ETA.
  */
 
 import { reportMutationFailure } from "../components/mutation_feedback.js";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import type { AbodeDetailView, CharacterView } from "@ttd/bridge-types";
+import type { AbodeDetailView, CharacterView, InventoryView, PlaceDetailView, WorldSummaryView } from "@ttd/bridge-types";
 import { playUiCue } from "../../audio/index.js";
 import type { OverlayMeta, OverlayProps } from "../shell/overlay_registry.js";
 import { QueryErrorNotice } from "../components/QueryErrorNotice.js";
@@ -24,15 +26,24 @@ import {
   useWindowLocale,
   useWindowQuery,
 } from "../components/index.js";
+import { FocusRetreatControls, FocusTravelControls } from "./focus_comparison_controls.js";
 import {
-  RETREAT_WAKE_PREF_SPECS,
+  CLEARED_FOCUS_PLAN,
+  HEART_DEMON_SECLUSION_THRESHOLD,
   buildFocusComparisonOptions,
+  countTravelTalismans,
+  effectiveTravelSeasons,
   estimateSeasonsToBottleneck,
+  estimateTravelSeasonsRaw,
+  granularWakeFromSummary,
+  projectSeclusion,
   readGranularWakePrefs,
   saveGranularWakePrefs,
+  travelTalismanValues,
   type FocusComparisonPayload,
   type FocusRiskTier,
   type RetreatWakePrefsMap,
+  type RoutePosture,
   type StagedTurnPlan,
 } from "./focus_comparison_helpers.js";
 
@@ -70,37 +81,96 @@ function FocusComparisonModal({ payload, onClose }: OverlayProps) {
     { kind: "abode_detail" },
   );
 
+  const summaryQuery = useWindowQuery<WorldSummaryView & { readonly kind: "world_summary" }>(
+    "focus_cmp_summary",
+    { kind: "world_summary" },
+  );
+
   const player = playerQuery.data;
-  const hasAbode = cfg.hasAbode ?? Boolean(abodeQuery.data?.has_abode);
-  const bottleneckSeasons = useMemo(() => estimateSeasonsToBottleneck(player), [player]);
+  const abode = abodeQuery.data;
+  const hasAbode = cfg.hasAbode ?? Boolean(abode?.has_abode);
+  const playerPlaceId = player?.location_id ?? null;
+  const atHome = Boolean(abode?.has_abode) && playerPlaceId !== null && abode?.place_id === playerPlaceId;
+  const bottleneckSeasons = useMemo(() => estimateSeasonsToBottleneck(player, atHome), [atHome, player]);
 
   const [selectedId, setSelectedId] = useState<string>(cfg.preselectId ?? cfg.currentFocusId ?? "cultivate");
-  const [retreatSeasons, setRetreatSeasons] = useState<number>(() => Math.max(1, Math.min(40, bottleneckSeasons)));
+  const [retreatDraft, setRetreatDraft] = useState<number | null>(null);
   const [sucDia, setSucDia] = useState(false);
   const [anThan, setAnThan] = useState(false);
-  const [wakePrefs, setWakePrefs] = useState<RetreatWakePrefsMap>(readGranularWakePrefs);
+  const [posture, setPosture] = useState<RoutePosture>(cfg.routePosture ?? "fastest");
+  const [destinationCleared, setDestinationCleared] = useState(false);
+  const [wakeDraft, setWakeDraft] = useState<RetreatWakePrefsMap | null>(null);
+  const [storedWake] = useState<RetreatWakePrefsMap>(readGranularWakePrefs);
+  const retreatSeasons = retreatDraft ?? bottleneckSeasons;
+  const wakePrefs = wakeDraft ?? granularWakeFromSummary(summaryQuery.data, storedWake);
+
+  const targetPlaceId = destinationCleared ? null : (cfg.targetPlaceId ?? null);
+  const targetPlaceName = destinationCleared ? null : (cfg.targetPlaceName ?? null);
+  const canTravelTarget = targetPlaceId !== null && targetPlaceId.length > 0 && targetPlaceId !== playerPlaceId;
 
   useEffect(() => {
     setSelectedId(cfg.preselectId ?? cfg.currentFocusId ?? "cultivate");
-  }, [cfg.preselectId, cfg.currentFocusId]);
+  }, [cfg.preselectId, cfg.currentFocusId, cfg.targetPlaceId]);
+
+  // A journey's choices belong to one destination: never carry them to the next.
+  useEffect(() => {
+    setDestinationCleared(false);
+    setPosture(cfg.routePosture ?? "fastest");
+    setSucDia(false);
+    setAnThan(false);
+  }, [cfg.routePosture, cfg.targetPlaceId]);
+
+  const originQuery = useWindowQuery<PlaceDetailView & { readonly kind: "place_detail" }>(
+    "focus_cmp_origin",
+    { kind: "place_detail", place_id: playerPlaceId ?? "" },
+    canTravelTarget && playerPlaceId !== null && playerPlaceId.length > 0,
+  );
+  const targetQuery = useWindowQuery<PlaceDetailView & { readonly kind: "place_detail" }>(
+    "focus_cmp_target",
+    { kind: "place_detail", place_id: targetPlaceId ?? "" },
+    canTravelTarget,
+  );
+  const talismanQuery = useWindowQuery<InventoryView & { readonly kind: "inventory" }>(
+    "focus_cmp_talismans",
+    { kind: "inventory", filter: null, category: "talisman", offset: 0, limit: 200 },
+    canTravelTarget,
+  );
+  const talismanItems = talismanQuery.data?.items ?? null;
+  const held = useMemo(() => (talismanItems === null ? null : countTravelTalismans(talismanItems)), [talismanItems]);
+  const talismanValues = useMemo(() => travelTalismanValues(talismanItems ?? []), [talismanItems]);
+
+  const travelSeasonsRaw =
+    estimateTravelSeasonsRaw({ from: originQuery.data?.tile, to: targetQuery.data?.tile, realmIndex: player?.realm_index ?? 0, posture }) ??
+    cfg.travelSeasons ??
+    1;
 
   const options = useMemo(
     () =>
       buildFocusComparisonOptions({
         lang,
         player,
-        targetPlaceId: cfg.targetPlaceId ?? null,
-        targetPlaceName: cfg.targetPlaceName ?? null,
-        travelSeasons: cfg.travelSeasons ?? 1,
+        targetPlaceId,
+        targetPlaceName,
+        travelSeasons: travelSeasonsRaw,
         retreatSeasons,
         sucDia,
         anThan,
         hasAbode,
+        atHome,
+        routePosture: posture,
+        targetDanger: targetQuery.data?.danger ?? null,
+        talismanValues,
       }),
-    [anThan, cfg.targetPlaceId, cfg.targetPlaceName, cfg.travelSeasons, hasAbode, lang, player, retreatSeasons, sucDia],
+    [anThan, atHome, hasAbode, lang, player, posture, retreatSeasons, sucDia, talismanValues, targetPlaceId, targetPlaceName, targetQuery.data?.danger, travelSeasonsRaw],
   );
 
   const selectedOpt = options.find((o) => o.id === selectedId && o.enabled) ?? options.find((o) => o.enabled) ?? options[0];
+
+  // Season options outgrow a 720p screen: keep the chosen card and its controls in view.
+  const selectedCardId = selectedOpt?.id;
+  useEffect(() => {
+    dialogRef.current?.querySelector(`[data-testid="focus-card-${selectedCardId}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [selectedCardId]);
 
   const derivedCheckReason = useMemo(() => {
     if (cfg.checkFocusReason && cfg.checkFocusReason.length > 0) return cfg.checkFocusReason;
@@ -109,7 +179,7 @@ function FocusComparisonModal({ payload, onClose }: OverlayProps) {
       if (req > 0 && player.tu_vi >= req) {
         return uiText(lang, "Cultivation bottleneck reached — consider attempting Breakthrough before continuing.", "Đã chạm bình cảnh tu vi — hãy cân nhắc Đột Phá trước khi tu tiếp.", "已达修为瓶颈——建议先尝试破境再继续修行。");
       }
-      if (player.tam_ma >= 60) {
+      if (player.tam_ma >= HEART_DEMON_SECLUSION_THRESHOLD) {
         return uiText(lang, "Heart demon unrest is high — seclusion carries elevated risk.", "Tâm ma đang dâng cao — bế quan có nguy cơ tẩu hỏa.", "心魔躁动偏高——深度闭关存在较高风险。");
       }
     }
@@ -117,10 +187,27 @@ function FocusComparisonModal({ payload, onClose }: OverlayProps) {
   }, [cfg.checkFocusReason, lang, player]);
 
   const toggleWakePref = (key: keyof RetreatWakePrefsMap): void => {
-    const next: RetreatWakePrefsMap = { ...wakePrefs, [key]: !wakePrefs[key] };
-    setWakePrefs(next);
-    saveGranularWakePrefs(next);
-    playUiCue("tab_switch");
+    setWakeDraft({ ...wakePrefs, [key]: !wakePrefs[key] });
+  };
+
+  const stagePlan = (plan: StagedTurnPlan, toastTitle: string): void => {
+    cfg.onConfirm?.(plan);
+    if (typeof window === "undefined") return;
+    window.dispatchEvent(new CustomEvent("ttd:stage-turn-focus", { detail: plan }));
+    window.dispatchEvent(new CustomEvent("ttd:toast", { detail: { kind: "notice", title: toastTitle } }));
+  };
+
+  const handleClearDestination = (): void => {
+    playUiCue("button_click");
+    setDestinationCleared(true);
+    setPosture("fastest");
+    setSucDia(false);
+    setAnThan(false);
+    setSelectedId("cultivate");
+    // Only a journey that is already staged has to be taken back from the turn bar.
+    if (cfg.currentFocusId === "travel") {
+      stagePlan(CLEARED_FOCUS_PLAN, uiText(lang, "Journey cleared: cultivating this season", "Đã bỏ hành trình: mùa này tu luyện", "已取消行程：本季改为修炼"));
+    }
   };
 
   const handleConfirm = (): void => {
@@ -128,21 +215,25 @@ function FocusComparisonModal({ payload, onClose }: OverlayProps) {
       playUiCue("refusal");
       return;
     }
+    const isTravel = selectedOpt.id === "travel";
+    const spendSucDia = sucDia && (held?.sucDia ?? 0) > 0;
+    const spendAnThan = anThan && (held?.anThan ?? 0) > 0;
     const plan: StagedTurnPlan = {
       focusId: selectedOpt.id,
-      targetId: selectedOpt.id === "travel" ? (cfg.targetPlaceId ?? null) : null,
-      targetName: selectedOpt.id === "travel" ? (cfg.targetPlaceName ?? null) : null,
-      seasons: selectedOpt.id === "closed_door" ? retreatSeasons : 1,
-      ...(cfg.routePosture !== undefined ? { routePosture: cfg.routePosture } : {}),
-      ...(selectedOpt.id === "travel" ? { travelTalismans: { suc_dia: sucDia, an_than: anThan } } : {}),
+      targetId: isTravel ? targetPlaceId : null,
+      targetName: isTravel ? targetPlaceName : null,
+      seasons: isTravel ? effectiveTravelSeasons(travelSeasonsRaw, spendSucDia) : selectedOpt.id === "closed_door" ? retreatSeasons : 1,
+      ...(isTravel ? { routePosture: posture, travelTalismans: { suc_dia: spendSucDia, an_than: spendAnThan } } : {}),
       ...(selectedOpt.id === "closed_door" ? { wakePrefs } : {}),
     };
     if (selectedOpt.id === "closed_door") {
+      saveGranularWakePrefs(wakePrefs);
       void dispatchWindowCommand({
         kind: "set_retreat_wake_prefs",
         wake_on_event: Object.values(wakePrefs).some(Boolean),
-        wake_on_season_cap: true,
-        max_seasons: retreatSeasons,
+        // The season cap bounds herb-waiting retreats only; keep the player's saved value.
+        wake_on_season_cap: summaryQuery.data?.retreat_wake_on_season_cap ?? true,
+        max_seasons: summaryQuery.data?.retreat_max_seasons ?? 20,
         wake_quest_deadline: wakePrefs.quest_deadline,
         wake_watched_auction: wakePrefs.watched_auction,
         wake_upkeep_shortfall: wakePrefs.upkeep_shortfall,
@@ -152,23 +243,10 @@ function FocusComparisonModal({ payload, onClose }: OverlayProps) {
       }).then((res) => { if (!res.ok) reportMutationFailure("set_retreat_wake_prefs", Object.assign(new Error(res.message), { errorCode: res.errorCode }), lang); });
     }
     playUiCue("button_click");
-    cfg.onConfirm?.(plan);
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("ttd:stage-turn-focus", { detail: plan }));
-      window.dispatchEvent(
-        new CustomEvent("ttd:toast", {
-          detail: {
-            kind: "notice",
-            title: uiText(
-              lang,
-              `Focus staged: ${selectedOpt.title}`,
-              `Đã chọn trọng tâm: ${selectedOpt.title}`,
-              `已安排本季重心：${selectedOpt.title}`,
-            ),
-          },
-        }),
-      );
-    }
+    stagePlan(
+      plan,
+      uiText(lang, `Focus staged: ${selectedOpt.title}`, `Đã chọn trọng tâm: ${selectedOpt.title}`, `已安排本季重心：${selectedOpt.title}`),
+    );
     onClose();
   };
 
@@ -235,7 +313,7 @@ function FocusComparisonModal({ payload, onClose }: OverlayProps) {
               display: "flex",
               flexDirection: "column",
               gap: 6,
-              maxHeight: 460,
+              maxHeight: "min(460px, calc(100vh - 210px))",
               overflowY: "auto",
               padding: 6,
               borderRadius: 3,
@@ -280,6 +358,7 @@ function FocusComparisonModal({ payload, onClose }: OverlayProps) {
                       width: "100%",
                       border: "none",
                       background: "transparent",
+                      fontFamily: "inherit",
                       padding: 0,
                       textAlign: "left",
                       cursor: opt.enabled ? "pointer" : "not-allowed",
@@ -325,79 +404,28 @@ function FocusComparisonModal({ payload, onClose }: OverlayProps) {
                   </button>
 
                   {opt.id === "travel" && opt.enabled && (
-                    <div
-                      style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, paddingTop: 4, borderTop: "1px solid var(--ttd-parchment-border)" }}
-                      data-testid="focus-travel-talismans"
-                    >
-                      <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", fontWeight: 600 }}>
-                        {uiText(lang, "Travel Talismans:", "Phù Hành Trình:", "行旅符箓：")}
-                      </span>
-                      <button
-                        type="button"
-                        className={`ttd-wood-btn ${sucDia ? "ttd-tab-active" : ""}`}
-                        aria-pressed={sucDia}
-                        data-testid="toggle-talisman-suc_dia"
-                        onClick={() => { playUiCue("tab_switch"); setSucDia((v) => !v); }}
-                      >
-                        {sucDia ? "✓ " : ""}
-                        {uiText(lang, "Súc Địa Phù (−35% time)", "Súc Địa Phù (−35% mùa)", "缩地符（缩短行程）")}
-                      </button>
-                      <button
-                        type="button"
-                        className={`ttd-wood-btn ${anThan ? "ttd-tab-active" : ""}`}
-                        aria-pressed={anThan}
-                        data-testid="toggle-talisman-an_than"
-                        onClick={() => { playUiCue("tab_switch"); setAnThan((v) => !v); }}
-                      >
-                        {anThan ? "✓ " : ""}
-                        {uiText(lang, "Ẩn Thân Phù (Low risk)", "Ẩn Thân Phù (Giảm nguy)", "隐身符（降低风险）")}
-                      </button>
-                    </div>
+                    <FocusTravelControls
+                      lang={lang}
+                      posture={posture}
+                      sucDia={sucDia}
+                      anThan={anThan}
+                      held={held}
+                      onPosture={setPosture}
+                      onSucDia={setSucDia}
+                      onAnThan={setAnThan}
+                      onClear={handleClearDestination}
+                    />
                   )}
 
                   {opt.id === "closed_door" && isSelected && (
-                    <div
-                      style={{ display: "flex", flexDirection: "column", gap: 6, paddingTop: 5, borderTop: "1px solid var(--ttd-parchment-border)" }}
-                      data-testid="focus-retreat-controls"
-                    >
-                      <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                        <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", fontWeight: 600 }}>
-                          {uiText(lang, "Retreat Duration:", "Thời lượng bế quan:", "闭关季数：")}
-                        </span>
-                        <button type="button" className="ttd-wood-btn" data-testid="btn-retreat-minus" onClick={() => setRetreatSeasons((s) => Math.max(1, s - 1))}>−</button>
-                        <strong style={{ minWidth: 26, textAlign: "center", fontSize: "var(--ttd-text-compact)" }} data-testid="retreat-seasons-val">
-                          {retreatSeasons}
-                        </strong>
-                        <button type="button" className="ttd-wood-btn" data-testid="btn-retreat-plus" onClick={() => setRetreatSeasons((s) => Math.min(40, s + 1))}>+</button>
-                        <button
-                          type="button"
-                          className="ttd-wood-btn"
-                          data-testid="btn-retreat-to-bottleneck"
-                          onClick={() => { playUiCue("tab_switch"); setRetreatSeasons(bottleneckSeasons); }}
-                        >
-                          {uiText(lang, `To Bottleneck (~${bottleneckSeasons}s)`, `Đến Bình Cảnh (~${bottleneckSeasons} mùa)`, `至瓶颈（约${bottleneckSeasons}季）`)}
-                        </button>
-                      </div>
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }} data-testid="focus-retreat-wake-prefs">
-                        {RETREAT_WAKE_PREF_SPECS.map((spec) => {
-                          const on = wakePrefs[spec.key];
-                          return (
-                            <button
-                              key={spec.key}
-                              type="button"
-                              aria-pressed={on}
-                              className={`ttd-wood-btn ${on ? "ttd-tab-active" : ""}`}
-                              style={{ fontSize: "var(--ttd-text-xs)", padding: "2px 7px" }}
-                              data-testid={`focus-wake-pref-${spec.key}`}
-                              onClick={() => toggleWakePref(spec.key)}
-                            >
-                              {on ? "✓ " : ""}
-                              {uiText(lang, spec.en, spec.vi, spec.zh)}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
+                    <FocusRetreatControls
+                      lang={lang}
+                      projection={projectSeclusion(player, retreatSeasons, atHome)}
+                      bottleneckSeasons={bottleneckSeasons}
+                      wakePrefs={wakePrefs}
+                      onSeasons={setRetreatDraft}
+                      onToggleWake={toggleWakePref}
+                    />
                   )}
                 </div>
               );

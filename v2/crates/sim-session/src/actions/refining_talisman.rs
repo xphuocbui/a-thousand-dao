@@ -219,7 +219,7 @@ pub(crate) fn op_artifact_upgrade(
     } else {
         None
     };
-    let next_season = match crate::actions::check_season_budget(ctx, pid, 1.0) {
+    let next_season = match crate::actions::refining::check_refining_season_budget(ctx, pid, 1.0) {
         Ok(v) => v,
         Err(r) => return *r,
     };
@@ -589,7 +589,7 @@ pub(super) fn op_reattune_masterwork_art(
     if pool.len() > 1 && !cur_art.is_empty() {
         pool.retain(|a| a != &cur_art);
     }
-    let next_season = match crate::actions::check_season_budget(ctx, pid, 1.0) {
+    let next_season = match crate::actions::refining::check_refining_season_budget(ctx, pid, 1.0) {
         Ok(v) => v,
         Err(r) => return *r,
     };

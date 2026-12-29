@@ -7,7 +7,8 @@ use sim_state::WorldDb;
 use sim_world::tick_ctx::TickCtx;
 
 use crate::events::binding::{
-    BindRequest, BindResult, bind_npc_tracked, can_bind_ex, rollback_bind,
+    BindRequest, BindResult, bind_npc_pinned, bind_npc_tracked, can_bind_ex,
+    is_pinned_actor_dead_or_missing, load_pinned_actors, rollback_bind, save_pinned_actors,
 };
 use crate::events::conditions::{ConditionEnv, evaluate_condition};
 use crate::events::engine::EventEngine;
@@ -29,6 +30,7 @@ pub(super) enum PreflightStage0 {
 pub(super) struct PreflightStage0Ready {
     pub(super) stage_id: String,
     pub(super) stage_npc: String,
+    pub(super) pinned_actors: OrdMap<String, String>,
     pub(super) bound: Option<BindResult>,
     pub(super) tpl: EventTemplate,
 }
@@ -117,21 +119,28 @@ pub(super) fn preflight_stage0(
     }
     let stage_vars = stage_env.vars;
     let mut stage_npc = other_for_env.to_owned();
+    let mut pinned_actors = OrdMap::new();
     let mut bound_rec = None;
     if crate::events::story_helpers::has_explicit_npc_spec(&tpl) {
         let mut lrng = GodotPcg32::keyed(
             ctx.seed,
             &format!("story0_bind:{}:{}:{}", st_def.id, root_id, first_stg.id),
         );
-        let bound = bind_npc_tracked(
+        let req_bound = if tpl.gates.npc.mode == "bound" {
+            stage_npc.as_str()
+        } else {
+            ""
+        };
+        let bound = bind_npc_pinned(
             db,
             &tpl.gates.npc,
             BindRequest {
                 root_id,
-                bound_npc: &stage_npc,
+                bound_npc: req_bound,
                 allow_dead: tpl.allow_dead_other,
                 year: ctx.year,
             },
+            &mut pinned_actors,
             &mut lrng,
         )?;
         if !bound.npc_id.is_empty() {
@@ -173,6 +182,7 @@ pub(super) fn preflight_stage0(
     Some(PreflightStage0::Immediate(Box::new(PreflightStage0Ready {
         stage_id: first_stg.id.clone(),
         stage_npc,
+        pinned_actors,
         bound: bound_rec,
         tpl,
     })))
@@ -186,6 +196,21 @@ pub(super) fn finalize_stage0(
     root_id: &str,
     abs_season: i64,
 ) -> LiveEvent {
+    if let Some(srec) = db.event_store.stories.get_mut(instance_id) {
+        srec.stage_fired = pf.stage_id.clone();
+        save_pinned_actors(&mut srec.extras, &pf.pinned_actors);
+        if !pf.stage_npc.is_empty()
+            && pf.tpl.gates.npc.mode != "cast_key"
+            && srec
+                .scopes
+                .get("other")
+                .and_then(Value::as_str)
+                .is_none_or(str::is_empty)
+            && let Some(sc_obj) = srec.scopes.as_object_mut()
+        {
+            sc_obj.insert("other".to_owned(), Value::String(pf.stage_npc.clone()));
+        }
+    }
     let ev = materialize_event(
         db,
         &pf.tpl,
@@ -195,9 +220,6 @@ pub(super) fn finalize_stage0(
         "story",
         &pf.stage_id,
     );
-    if let Some(srec) = db.event_store.stories.get_mut(instance_id) {
-        srec.stage_fired = pf.stage_id.clone();
-    }
     mark_template_fired(db, &pf.tpl, root_id, abs_season);
     ev
 }
@@ -210,6 +232,8 @@ enum NpcDrainCommit {
     Story {
         inst_id: String,
         stage: String,
+        pinned: OrdMap<String, String>,
+        other_id: String,
         tpl: EventTemplate,
     },
     Hook {
@@ -287,9 +311,23 @@ pub(super) fn drain_npc_queue_entries(
                     continue;
                 }
                 let mut other_id = crate::events::validator::followup_other_id(&fu);
-                if other_id.is_empty() && crate::events::story_helpers::has_explicit_npc_spec(&tpl)
+                let mut pinned = load_pinned_actors(&fu.extras);
+                if crate::events::story_helpers::has_explicit_npc_spec(&tpl)
+                    && is_pinned_actor_dead_or_missing(
+                        db,
+                        &pinned,
+                        &tpl.gates.npc,
+                        tpl.allow_dead_other,
+                    )
                 {
-                    let Some(bound) = bind_npc_tracked(
+                    db.event_store.remove_followup(&fu.id);
+                    continue;
+                }
+                if (other_id.is_empty()
+                    || matches!(tpl.gates.npc.mode.as_str(), "cast_key" | "new"))
+                    && crate::events::story_helpers::has_explicit_npc_spec(&tpl)
+                {
+                    let Some(bound) = bind_npc_pinned(
                         db,
                         &tpl.gates.npc,
                         BindRequest {
@@ -298,6 +336,7 @@ pub(super) fn drain_npc_queue_entries(
                             allow_dead: tpl.allow_dead_other,
                             year: ctx.year,
                         },
+                        &mut pinned,
                         &mut lrng,
                     ) else {
                         continue;
@@ -365,16 +404,39 @@ pub(super) fn drain_npc_queue_entries(
                     .and_then(Value::as_str)
                     .unwrap_or("")
                     .to_owned();
+                let mut pinned = load_pinned_actors(&srec.extras);
                 if crate::events::story_helpers::has_explicit_npc_spec(&tpl) {
-                    let Some(bound) = bind_npc_tracked(
+                    if is_pinned_actor_dead_or_missing(
+                        db,
+                        &pinned,
+                        &tpl.gates.npc,
+                        tpl.allow_dead_other,
+                    ) {
+                        engine.end_story(
+                            db,
+                            &srec.id,
+                            "failed",
+                            ctx.year,
+                            ctx.season,
+                            ctx.abs_season,
+                        );
+                        continue;
+                    }
+                    let req_bound = if tpl.gates.npc.mode == "bound" {
+                        other_id.as_str()
+                    } else {
+                        ""
+                    };
+                    let Some(bound) = bind_npc_pinned(
                         db,
                         &tpl.gates.npc,
                         BindRequest {
                             root_id: &srec.root_id,
-                            bound_npc: &other_id,
+                            bound_npc: req_bound,
                             allow_dead: tpl.allow_dead_other,
                             year: ctx.year,
                         },
+                        &mut pinned,
                         &mut lrng,
                     ) else {
                         continue;
@@ -412,6 +474,8 @@ pub(super) fn drain_npc_queue_entries(
                     NpcDrainCommit::Story {
                         inst_id: srec.id,
                         stage: srec.stage,
+                        pinned,
+                        other_id,
                         tpl,
                     },
                 ))
@@ -573,7 +637,27 @@ pub(super) fn drain_npc_queue_entries(
                 db.event_store.remove_followup(&fid);
                 mark_template_fired(db, &tpl, &entry.root_id, ctx.abs_season);
             }
-            NpcDrainCommit::Story { tpl, .. } => {
+            NpcDrainCommit::Story {
+                inst_id,
+                pinned,
+                other_id,
+                tpl,
+                ..
+            } => {
+                if let Some(rec) = db.event_store.stories.get_mut(&inst_id) {
+                    save_pinned_actors(&mut rec.extras, &pinned);
+                    if !other_id.is_empty()
+                        && tpl.gates.npc.mode != "cast_key"
+                        && rec
+                            .scopes
+                            .get("other")
+                            .and_then(Value::as_str)
+                            .is_none_or(str::is_empty)
+                        && let Some(sc_obj) = rec.scopes.as_object_mut()
+                    {
+                        sc_obj.insert("other".to_owned(), Value::String(other_id));
+                    }
+                }
                 mark_template_fired(db, &tpl, &entry.root_id, ctx.abs_season);
             }
             NpcDrainCommit::Hook { tpl } => {

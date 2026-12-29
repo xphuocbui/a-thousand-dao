@@ -186,7 +186,7 @@ impl DataVal {
     #[must_use]
     pub fn get(&self, key: &str) -> Option<&DataVal> {
         match self {
-            Self::Map(map) => map.get(&key.to_owned()),
+            Self::Map(map) => map.get(key),
             _ => None,
         }
     }

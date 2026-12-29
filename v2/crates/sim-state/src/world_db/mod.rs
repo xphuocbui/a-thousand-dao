@@ -1,7 +1,7 @@
 //! Authoritative 22-table [`WorldDb`] backed by dense monotonic [`Table`]s and private indices.
 //!
-//! All secondary indices (`living`, `by_sect`, `by_province`, `by_place`, `by_clan`,
-//! `items_by_owner`, `items_by_named`, `ties_by_person`, `ties_pair`) are private,
+//! All 10 secondary indices (`living`, `by_sect`, `by_province`, `by_place`, `by_clan`,
+//! `items_by_person`, `items_by_owner`, `items_by_named`, `ties_by_person`, `ties_pair`) are private,
 //! skipped during `TTD2` serialization (rebuilt deterministically on decode via
 //! [`WorldDb::rebuild_indices`]), updated eagerly via setters, and verified by [`WorldDb::audit`].
 
@@ -10,7 +10,9 @@ mod guarded;
 mod indices;
 mod setters;
 
+use rustc_hash::FxHashMap;
 use serde::{Deserialize, Serialize};
+pub use sim_core::parse_prefixed_id;
 use sim_core::{
     AuctionId, EventId, IdKey, ItemId, MAX_TABLE_ID, OrdMap, PersonId, PlaceId, ProvinceId,
     RegionId, SectId, SimError, SimResult, Table, TieId,
@@ -190,25 +192,6 @@ pub(crate) fn check_next_id(next_id: u32) -> SimResult<()> {
     Ok(())
 }
 
-/// Parses a Godot legacy table ID with a specified prefix (`"v12"` -> `ProvinceId(12)`).
-///
-/// Rejects leading zeros, `+` signs, and non-ASCII digits to match `sim-core` `FromStr`.
-pub fn parse_prefixed_id<Id: sim_core::IdKey>(prefix: &str, raw: &str) -> Option<Id> {
-    let bytes = raw.strip_prefix(prefix)?.as_bytes();
-    if bytes.is_empty() || bytes.len() > 10 || bytes[0] == b'0' {
-        return None;
-    }
-    let mut acc: u64 = 0;
-    for &b in bytes {
-        let d = b.wrapping_sub(b'0');
-        if d > 9 {
-            return None;
-        }
-        acc = acc * 10 + u64::from(d);
-    }
-    Id::from_raw(u32::try_from(acc).ok()?)
-}
-
 /// Authoritative world database storing all 22 tables, [`MoneyLedger`], and private indices.
 ///
 /// Secondary indices are skipped on serialization and automatically rebuilt via
@@ -302,21 +285,23 @@ pub struct WorldDb {
     #[serde(skip)]
     pub(crate) living: Vec<PersonId>,
     #[serde(skip)]
-    pub(crate) by_sect: OrdMap<SectId, Vec<PersonId>>,
+    pub(crate) by_sect: FxHashMap<SectId, Vec<PersonId>>,
     #[serde(skip)]
-    pub(crate) by_province: OrdMap<ProvinceId, Vec<PersonId>>,
+    pub(crate) by_province: FxHashMap<ProvinceId, Vec<PersonId>>,
     #[serde(skip)]
-    pub(crate) by_place: OrdMap<PlaceId, Vec<PersonId>>,
+    pub(crate) by_place: FxHashMap<PlaceId, Vec<PersonId>>,
     #[serde(skip)]
-    pub(crate) by_clan: OrdMap<String, Vec<PersonId>>,
+    pub(crate) by_clan: FxHashMap<String, Vec<PersonId>>,
     #[serde(skip)]
-    pub(crate) items_by_owner: OrdMap<String, Vec<ItemId>>,
+    pub(crate) items_by_person: Vec<Vec<ItemId>>,
+    #[serde(skip)]
+    pub(crate) items_by_owner: FxHashMap<String, Vec<ItemId>>,
     #[serde(skip)]
     pub(crate) items_by_named: Vec<ItemId>,
     #[serde(skip)]
-    pub(crate) ties_by_person: OrdMap<PersonId, Vec<TieId>>,
+    pub(crate) ties_by_person: FxHashMap<PersonId, Vec<TieId>>,
     #[serde(skip)]
-    pub(crate) ties_pair: OrdMap<(u32, u32), TieId>,
+    pub(crate) ties_pair: FxHashMap<(u32, u32), TieId>,
     /// Monotonic epoch incremented on place insert, place `tile` change, or `rebuild_indices`.
     #[serde(skip)]
     pub(crate) places_tile_epoch: u64,
@@ -383,9 +368,28 @@ impl WorldDb {
         self.by_clan.get(&key).map_or(&[], Vec::as_slice)
     }
 
+    /// Items owned by `person_id` via O(1) dense lookup (no string allocation for normal IDs).
+    #[must_use]
+    pub fn items_by_person(&self, person_id: PersonId) -> &[ItemId] {
+        if person_id.get() <= indices::DENSE_PERSON_ITEMS_CAP {
+            self.items_by_person
+                .get(person_id.get() as usize)
+                .map_or(&[], Vec::as_slice)
+        } else {
+            let key = person_id.to_string();
+            self.items_by_owner.get(&key).map_or(&[], Vec::as_slice)
+        }
+    }
+
     /// Items owned by `owner_key` (`"p1"`, `"l220"`, `"market:..."`, `"auction:..."`).
     #[must_use]
     pub fn items_by_owner(&self, owner_key: &str) -> &[ItemId] {
+        if let Some(pid) = indices::dense_person_owner(owner_key) {
+            return self
+                .items_by_person
+                .get(pid.get() as usize)
+                .map_or(&[], Vec::as_slice);
+        }
         self.items_by_owner
             .get(owner_key)
             .map_or(&[], Vec::as_slice)
@@ -534,7 +538,13 @@ impl WorldDb {
             return Ok(());
         }
         if let Some(owner) = old_owner {
-            indices::remove_vec_ordered(&mut self.items_by_owner, &owner, id, &self.items);
+            indices::detach_item_owner(
+                &mut self.items_by_person,
+                &mut self.items_by_owner,
+                &owner,
+                id,
+                &self.items,
+            );
         }
         if let Some(it) = self.items.get_mut(id) {
             it.owner_id = owner_id.clone();
@@ -542,7 +552,13 @@ impl WorldDb {
         if let Some(owner) = owner_id
             && !owner.is_empty()
         {
-            indices::put_vec(&mut self.items_by_owner, owner, id, Some(&self.items));
+            indices::attach_item_owner(
+                &mut self.items_by_person,
+                &mut self.items_by_owner,
+                owner,
+                id,
+                Some(&self.items),
+            );
         }
         self.debug_assert_item_indexed(id);
         Ok(())
@@ -737,7 +753,7 @@ fn verify_table_ids<Id: IdKey, T>(
 ) -> SimResult<()> {
     for (id, rec) in table.iter() {
         let actual = id_of(rec);
-        if !audit::id_matches(id, actual) {
+        if !id.matches_str(actual) {
             return Err(SimError::SaveCorrupt {
                 reason: format!("{label}[{id}].id '{actual}' does not match key '{id}'"),
             });

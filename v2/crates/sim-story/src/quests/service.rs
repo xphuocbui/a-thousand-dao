@@ -617,8 +617,17 @@ pub fn deliver_quest(
                 .and_then(Value::as_object)
                 .cloned()
                 .unwrap_or_default();
-            spent.insert(pair_key, Value::Bool(true));
+            let inserted = spent.insert(pair_key.clone(), Value::Bool(true)).is_none();
             meta.insert("spent_facts".to_owned(), Value::Object(spent));
+            if inserted {
+                let mut order = meta
+                    .get("spent_facts_order")
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .unwrap_or_default();
+                order.push(Value::String(pair_key));
+                meta.insert("spent_facts_order".to_owned(), Value::Array(order));
+            }
             db.world.extras.insert("w_quest_meta".to_owned(), meta);
         }
     }

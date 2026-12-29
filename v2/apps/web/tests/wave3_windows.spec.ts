@@ -84,7 +84,7 @@ test("Wave 3a Lane 3F: 10 auto-registered WindowHost panels, live Y200 data, his
 
   fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
 
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.goto("/?e2e=1", { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("stat-transport")).toHaveText("wasm-worker", {
     timeout: 20_000,
   });

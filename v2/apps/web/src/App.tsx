@@ -528,7 +528,7 @@ export function App() {
         onZoomOut={() => { mapHostRef.current?.zoomOut(); setIsNearZoom((mapHostRef.current?.mapScene.info().pxPerTile ?? 0) >= 6.0); }}
         onResetView={() => { mapHostRef.current?.resetView(); setIsNearZoom(false); }}
       />
-      {!observerModeActive && (
+      {!observerModeActive && worldLoaded && (
         <TurnControls
           focus={stagedFocus.focusId}
           stagedTargetName={stagedFocus.targetName} stagedSeasons={stagedFocus.seasons} season={summary?.season ?? 0}

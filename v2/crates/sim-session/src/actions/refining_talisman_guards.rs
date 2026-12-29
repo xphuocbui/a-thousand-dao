@@ -247,7 +247,7 @@ pub(in crate::actions::refining) fn op_attune_natal(
             "That artifact is already attuned as your natal treasure.",
         );
     }
-    let next_season = match crate::actions::check_season_budget(ctx, pid, 1.0) {
+    let next_season = match crate::actions::refining::check_refining_season_budget(ctx, pid, 1.0) {
         Ok(v) => v,
         Err(r) => return *r,
     };

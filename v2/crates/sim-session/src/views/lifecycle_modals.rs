@@ -81,7 +81,7 @@ pub fn build_pending_modal_for(
                         lang.pick("Lifespan exhausted", "Thọ nguyên cạn kiệt", "寿元耗尽")
                             .to_owned()
                     }),
-                sandbox_active: session.playthrough_mode == "sandbox",
+                sandbox_active: crate::ticker::helpers_state::is_sandbox_authorized(session, db),
             },
         };
     }
@@ -89,9 +89,15 @@ pub fn build_pending_modal_for(
     if let Some(first_offer) = session.pending_perk_offer.first() {
         let offers = expand_perk_offers(first_offer, &session.pending_perk_offer, gd);
         if !offers.is_empty() {
-            let resumed = first_offer.get("resumed").and_then(Value::as_bool).unwrap_or_else(|| {
-                session.pending_perk_context.to_ascii_lowercase().contains("resum")
-            });
+            let resumed = first_offer
+                .get("resumed")
+                .and_then(Value::as_bool)
+                .unwrap_or_else(|| {
+                    session
+                        .pending_perk_context
+                        .to_ascii_lowercase()
+                        .contains("resum")
+                });
             let prompt = crate::ticker::lineage_boot::localized_perk_prompt(
                 &session.pending_perk_context,
                 locale,

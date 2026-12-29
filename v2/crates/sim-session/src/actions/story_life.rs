@@ -7,7 +7,7 @@ use sim_state::WorldDb;
 use sim_story::interaction::service::{call_sworn_sibling_help, co_reside_dao_lu, separate_dao_lu};
 use sim_story::succession::{
     heir_karma_cost, inherit_abode, is_eligible_heir, list_eligible_heirs,
-    try_settle_heir_estate_ex,
+    try_settle_heir_estate_with_priorities,
 };
 use sim_world::auctions::cleanup_for_detach;
 use sim_world::provinces::great_projects::{contribute_project, start_refinement_order};
@@ -17,7 +17,11 @@ use crate::actions::{
 };
 use crate::views::resolve_person_id;
 
-use super::story_life_baselines::capture_heir_achievement_baselines;
+use super::story_life_baselines::{
+    capture_heir_achievement_baselines, clear_stale_session_heir_baselines,
+    inherit_lineage_great_project_patronage, materialize_heir_natal_tenure,
+    reset_knowledge_for_succession,
+};
 use super::story_rebirth::{
     SucceedLifeOpts, abode_reattune_fee_lt, apply_reattune_full_grade, execute_rebirth_succession,
     handle_gp_access_action, release_declined_abode,
@@ -276,13 +280,8 @@ pub fn succeed_life_cmd_full(opts: &SucceedLifeOpts<'_>, ctx: &mut ActionCtx<'_>
     if heir_id.map(str::trim).is_none_or(str::is_empty) && opts.has_rebirth_request() {
         return execute_rebirth_succession(old_pid, opts, ctx);
     }
-    let known_killer = ctx
-        .db
-        .people
-        .get(old_pid)
-        .and_then(|p| p.extras.get("last_death_killer"))
-        .and_then(Value::as_str)
-        .and_then(parse_person_id);
+    let known_killer =
+        crate::ticker::helpers_state::resolve_known_killer(ctx.session, ctx.db.people.get(old_pid));
     let next_pid = match heir_id.filter(|s| !s.is_empty()) {
         Some(raw) => {
             let Some(cid) = parse_person_id(raw) else {
@@ -331,36 +330,40 @@ pub fn succeed_life_cmd_full(opts: &SucceedLifeOpts<'_>, ctx: &mut ActionCtx<'_>
         release_declined_abode(ctx.db, old_pid);
         0
     };
-    let settlement =
-        match try_settle_heir_estate_ex(ctx.db, old_pid, next_pid, inherited_abode_grade > 0) {
-            Ok(s) => s,
-            Err(e) => {
-                (*ctx.db, *ctx.session, *ctx.observer_mode) = snap;
-                return err("succession_error", e.to_string());
+    let mut parsed_priority_ids: Vec<sim_core::ItemId> = Vec::new();
+    if let Some(p_ids) = priority_item_ids {
+        for raw_iid in p_ids {
+            if let Some(iid) = parse_item_id(raw_iid)
+                && !parsed_priority_ids.contains(&iid)
+            {
+                parsed_priority_ids.push(iid);
             }
-        };
+        }
+    }
+    let settlement = match try_settle_heir_estate_with_priorities(
+        ctx.db,
+        old_pid,
+        next_pid,
+        inherited_abode_grade > 0,
+        &parsed_priority_ids,
+    ) {
+        Ok(s) => s,
+        Err(e) => {
+            (*ctx.db, *ctx.session, *ctx.observer_mode) = snap;
+            return err("succession_error", e.to_string());
+        }
+    };
+    let mut abode_reattuned = false;
     if reattune_abode_opt == Some(true) && inherited_abode_grade > 0 {
         let target_grade = orig_abode_grade.max(inherited_abode_grade);
         let fee = abode_reattune_fee_lt(target_grade);
         if let Ok(full_grade) = apply_reattune_full_grade(ctx.db, next_pid, target_grade, fee) {
             inherited_abode_grade = full_grade;
+            abode_reattuned = true;
         }
     }
-    if let Some(p_ids) = priority_item_ids.filter(|v| !v.is_empty()) {
-        let old_s = old_pid.to_string();
-        let next_s = next_pid.to_string();
-        for raw_iid in p_ids {
-            if let Some(iid) = crate::actions::parse_item_id(raw_iid)
-                && ctx.db.items.get(iid).is_some_and(|it| {
-                    it.owner_id.as_deref() == Some(old_s.as_str())
-                        && it.lost != Some(true)
-                        && it.extras.get("destroyed_year").is_none_or(Value::is_null)
-                })
-            {
-                let _ = ctx.db.set_item_owner(iid, Some(next_s.clone()));
-            }
-        }
-    }
+    inherit_lineage_great_project_patronage(ctx.db, old_pid, next_pid);
+    materialize_heir_natal_tenure(ctx.db, next_pid, ctx.abs_season());
     // RC16-5A-04 (`IC-W16-M3-INT-04`): release promoted heir's active NPC arcs & ActorClaims.
     if let Some(claims) = ctx.claims.as_deref_mut() {
         crate::ticker::helpers_cycles::release_possessed_npc_arcs(
@@ -432,15 +435,18 @@ pub fn succeed_life_cmd_full(opts: &SucceedLifeOpts<'_>, ctx: &mut ActionCtx<'_>
     ctx.session.frontend.focus_baselines.clear();
     ctx.session.frontend.once_per_bottleneck = false;
     ctx.session.frontend.once_per_lifespan = false;
-    for k in ["places", "known", "found", "seen", "crossed", "clues"] {
-        ctx.session.knowledge.shift_remove(&k.to_owned());
-    }
-    let heir_loc = ctx
-        .db
-        .people
-        .get(next_pid)
-        .and_then(|p| p.location_id.clone())
-        .unwrap_or_default();
+    let can_write_codex = !ctx.session.cheated
+        && prev_birth_mode == "thien_dinh"
+        && !crate::ticker::helpers_state::is_sandbox_authorized(ctx.session, ctx.db);
+    reset_knowledge_for_succession(
+        ctx.db,
+        ctx.session,
+        ctx.game_data,
+        old_pid,
+        next_pid,
+        can_write_codex,
+    );
+    let heir_stage = ctx.db.people.get(next_pid).map_or(0, |p| p.stage.max(0));
     if let Some(np) = ctx.db.people.get_mut(next_pid) {
         np.season_time_used = Some(0.0);
         // Clear inherited travel/NPC agent state (`RC16-5A-04`).
@@ -458,7 +464,7 @@ pub fn succeed_life_cmd_full(opts: &SucceedLifeOpts<'_>, ctx: &mut ActionCtx<'_>
         np.breakthrough_ages = None;
         np.hoa_than_root_tier = None;
         np.player_milestones = None;
-        if reattune_abode_opt == Some(true) && inherited_abode_grade > 0 {
+        if abode_reattuned {
             np.abode_unpaid = Some(0);
             np.extras
                 .insert("abode_reattuned".to_owned(), Value::Bool(true));
@@ -468,15 +474,8 @@ pub fn succeed_life_cmd_full(opts: &SucceedLifeOpts<'_>, ctx: &mut ActionCtx<'_>
                 .insert("extra_perk_picks".to_owned(), json!(extra_perk_cnt));
         }
     }
-    if !heir_loc.is_empty() {
-        crate::ticker::helpers::mark_person_visited_and_known(
-            ctx.db,
-            ctx.session,
-            next_pid,
-            &heir_loc,
-        );
-    }
     ctx.session.epitaph.clear();
+    ctx.session.last_death.clear();
     ctx.session.pending_event = Value::Null;
     ctx.session.pending_meta = Value::Null;
     ctx.session.pending_tribulation_reward = Value::Null;
@@ -540,24 +539,16 @@ pub fn succeed_life_cmd_full(opts: &SucceedLifeOpts<'_>, ctx: &mut ActionCtx<'_>
         .extras
         .shift_remove(&sim_story::events::PENDING_EVENT_EXTRAS_KEY.to_owned());
     ctx.session.continue_generation = ctx.session.continue_generation.max(1).saturating_add(1);
-    // RC5A-P1-22: Track fated Continue-mode generation (`1 -> 2 -> 3`) for `continue_generation` achievement.
-    if !ctx.session.cheated && prev_birth_mode == "thien_dinh" {
+    // RC5A-P1-22 / T022-P2-01: Track fated Continue-mode generation (`1 -> 2 -> 3`) for
+    // `continue_generation` achievement, gated on `!cheated && thien_dinh && !sandbox_authorized`.
+    if can_write_codex {
         ctx.session.fated_continue_generation = ctx
             .session
             .fated_continue_generation
             .max(1)
             .saturating_add(1);
     }
-    let stale_keys: Vec<String> = ctx
-        .session
-        .heir_baselines
-        .keys()
-        .filter(|k| !k.starts_with("__divine_"))
-        .cloned()
-        .collect();
-    for k in stale_keys {
-        ctx.session.heir_baselines.shift_remove(&k);
-    }
+    clear_stale_session_heir_baselines(ctx.session);
     for (k, v) in
         capture_heir_achievement_baselines(ctx.db, ctx.game_data, next_pid, inherited_abode_grade)
     {
@@ -567,6 +558,7 @@ pub fn succeed_life_cmd_full(opts: &SucceedLifeOpts<'_>, ctx: &mut ActionCtx<'_>
         ("from", json!(old_pid.to_string())),
         ("heir_id", json!(next_pid.to_string())),
         ("start_realm", json!(heir_realm)),
+        ("start_stage", json!(heir_stage)),
         ("start_year", json!(ctx.year)),
         ("heirlooms_count", json!(settlement.heirlooms_moved)),
         ("misc_count", json!(settlement.misc_moved)),

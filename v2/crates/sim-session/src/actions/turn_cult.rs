@@ -676,3 +676,99 @@ pub fn set_retreat_wake_prefs_ex<const N: usize>(
         format!("event={eff_event} cap={wake_on_season_cap} max={clamped}"),
     )
 }
+
+/// Persisted opt-in key on `SessionState::retreat_wake_prefs` allowing crafting and retreat
+/// verbs hitting the `>=50%` focus-yield cliff (or `spent > 1e-9` full-season gate) to roll the
+/// remaining season into the next season before executing at full yield (`T-050`).
+pub const FOCUS_ROLLOVER_PREF_KEY: &str = "focus_rollover_next_season";
+/// Persistent per-character opt-in flag on `PersonRecord::extras` (`T-050`).
+pub const FOCUS_ROLLOVER_EXTRA_KEY: &str = "roll_into_next_season";
+/// One-shot confirmation flag on `PersonRecord::extras`, consumed when a rollover runs (`T-050`).
+pub const FOCUS_ROLLOVER_ONCE_KEY: &str = "roll_into_next_season_once";
+/// Rule 9 Group 3 focus-yield cliff (`season_time_used > 0.50` leaves `< 50%` focus yield).
+pub const FOCUS_FULL_YIELD_CLIFF: f64 = 0.50;
+
+/// Result of checking remaining season focus against an action's season cost.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum FocusBudgetDecision {
+    /// Enough time remains in the current season (`spent + cost <= 1.0`).
+    Fits { next_used: f64 },
+    /// Opt-in absent/false: preserve exact default refusal (`"season_spent"`).
+    Refuse { remaining_fraction: f64 },
+    /// Opt-in enabled: roll the remaining fraction into the next season first.
+    RollNextSeason { remaining_fraction: f64 },
+}
+
+/// Returns `true` when the player explicitly opted in to next-season focus rollover.
+#[must_use]
+pub(crate) fn focus_rollover_opted_in(
+    session: &sim_state::SessionState,
+    person: &PersonRecord,
+) -> bool {
+    session
+        .retreat_wake_prefs
+        .get(FOCUS_ROLLOVER_PREF_KEY)
+        .copied()
+        .unwrap_or(false)
+        || person
+            .extras
+            .get(FOCUS_ROLLOVER_EXTRA_KEY)
+            .and_then(Value::as_bool)
+            == Some(true)
+        || person
+            .extras
+            .get(FOCUS_ROLLOVER_ONCE_KEY)
+            .and_then(Value::as_bool)
+            == Some(true)
+}
+
+/// Consumes any one-shot rollover confirmation flag on `person`, returning `true` if removed.
+pub(crate) fn consume_focus_rollover_once(person: &mut PersonRecord) -> bool {
+    person.extras.shift_remove(FOCUS_ROLLOVER_ONCE_KEY).is_some()
+}
+
+/// Evaluates whether `cost` fits in the current season, refuses, or rolls into the next season.
+#[must_use]
+pub fn evaluate_focus_rollover(spent: f64, cost: f64, opt_in: bool) -> FocusBudgetDecision {
+    let clamped = if spent.is_finite() { spent.clamp(0.0, 1.0) } else { 1.0 };
+    let remaining_fraction = (1.0 - clamped).clamp(0.0, 1.0);
+    if clamped + cost <= 1.0 + 1e-9 {
+        return FocusBudgetDecision::Fits {
+            next_used: (clamped + cost).min(1.0),
+        };
+    }
+    if opt_in {
+        FocusBudgetDecision::RollNextSeason { remaining_fraction }
+    } else {
+        FocusBudgetDecision::Refuse { remaining_fraction }
+    }
+}
+
+/// Updates the persistent next-season focus-rollover opt-in flag (`T-050`).
+pub fn set_focus_rollover_opt_in(enabled: bool, ctx: &mut ActionCtx<'_>) -> Reply {
+    ctx.session.retreat_wake_prefs.insert(FOCUS_ROLLOVER_PREF_KEY.to_owned(), enabled);
+    if let Some(pid) = crate::actions::strict_player_id(ctx)
+        && let Some(p) = ctx.db.people.get_mut(pid)
+    {
+        p.extras.insert(FOCUS_ROLLOVER_EXTRA_KEY.to_owned(), Value::Bool(enabled));
+        if !enabled {
+            p.extras.shift_remove(FOCUS_ROLLOVER_ONCE_KEY);
+        }
+    }
+    ack("set_focus_rollover_opt_in", format!("focus_rollover={enabled}"))
+}
+
+/// Sets or clears the one-shot next-season focus-rollover confirmation flag (`T-050`).
+pub fn set_focus_rollover_once(enabled: bool, ctx: &mut ActionCtx<'_>) -> Reply {
+    let Some(pid) = crate::actions::strict_player_id(ctx) else {
+        return err("no_player", "No active embodied player character.");
+    };
+    if let Some(p) = ctx.db.people.get_mut(pid) {
+        if enabled {
+            p.extras.insert(FOCUS_ROLLOVER_ONCE_KEY.to_owned(), Value::Bool(true));
+        } else {
+            p.extras.shift_remove(FOCUS_ROLLOVER_ONCE_KEY);
+        }
+    }
+    ack("set_focus_rollover_opt_in", format!("focus_rollover_once={enabled}"))
+}

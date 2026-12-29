@@ -29,12 +29,12 @@ use self::checkpoint::{
     LAST_OP_SUMMARY_KEY, bump_state_revision, commit_divine_checkpoint, read_checkpoint_token,
     restore_staged_checkpoint, stage_divine_checkpoint,
 };
-pub(crate) use crate::lifecycle::is_sandbox_authorized;
 pub(crate) use self::checkpoint::{
     alloc_host_uid, checkpoint_cooldown_remaining_for, clear_checkpoints_for_host,
     list_divine_checkpoints_for, restore_divine_checkpoint_keys, strip_checkpoint_token,
     take_divine_checkpoint_keys,
 };
+pub(crate) use crate::lifecycle::is_sandbox_authorized;
 
 /// Canonical list of all supported `god_mode_op` verbs.
 pub const GOD_MODE_OPS: &[&str] = &[
@@ -399,7 +399,7 @@ pub(super) fn dispatch_god_op_unchecked(
     host: &mut SimHost,
     args: &GodModeArgs<'_>,
 ) -> Result<GodOpOutcome, (&'static str, String)> {
-    match args.op.trim() {
+    let res = match args.op.trim() {
         "grant_stones"
         | "drain_stones"
         | "grant_dao_points"
@@ -428,7 +428,9 @@ pub(super) fn dispatch_god_op_unchecked(
         | "shatter_sect"
         | "bless_bloodline" => ops_world::exec_world_op(host, args).map(GodOpOutcome::Applied),
         other => Err(("unknown_god_op", format!("Unknown god_mode_op '{other}'"))),
-    }
+    };
+    host.beasts_cache.invalidate();
+    res
 }
 
 fn is_stale_revision_request(host: &SimHost, text: Option<&str>) -> bool {

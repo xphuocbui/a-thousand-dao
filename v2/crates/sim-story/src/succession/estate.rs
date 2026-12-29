@@ -44,7 +44,7 @@ pub fn settle_heir_estate_ex(
     new_pid: PersonId,
     abode_inherited: bool,
 ) -> EstateSettlement {
-    match settle_heir_estate_inner(db, old_pid, new_pid, abode_inherited) {
+    match settle_heir_estate_inner(db, old_pid, new_pid, abode_inherited, &[]) {
         Ok(out) => out,
         Err((mut out, err)) => {
             out.switch_error = Some(err.to_string());
@@ -61,7 +61,57 @@ pub fn try_settle_heir_estate_ex(
     new_pid: PersonId,
     abode_inherited: bool,
 ) -> SimResult<EstateSettlement> {
-    settle_heir_estate_inner(db, old_pid, new_pid, abode_inherited).map_err(|(_, err)| err)
+    try_settle_heir_estate_with_priorities(db, old_pid, new_pid, abode_inherited, &[])
+}
+
+/// Fallible variant of [`try_settle_heir_estate_ex`] prioritizing player-pinned
+/// `priority_item_ids` (up to `DEFAULT_HEIRLOOM_MAX`) inside heirloom selection BEFORE
+/// uninherited items are marked `lost = true` (`T-022`, `RC-003`, `RC24-018`).
+pub fn try_settle_heir_estate_with_priorities(
+    db: &mut WorldDb,
+    old_pid: PersonId,
+    new_pid: PersonId,
+    abode_inherited: bool,
+    priority_item_ids: &[ItemId],
+) -> SimResult<EstateSettlement> {
+    settle_heir_estate_inner(db, old_pid, new_pid, abode_inherited, priority_item_ids)
+        .map_err(|(_, err)| err)
+}
+
+/// Read-only preflight validating predecessor, living non-beast heir, and player-switch readiness
+/// before cloning or mutating any estate state (`T-022`, `RC-003`).
+fn preflight_heir_settlement(db: &WorldDb, old_pid: PersonId, new_pid: PersonId) -> SimResult<()> {
+    if db.people.get(old_pid).is_none() {
+        return Err(sim_core::SimError::NotFound {
+            kind: "person",
+            id: old_pid.to_string(),
+        });
+    }
+    if old_pid == new_pid {
+        return Err(sim_core::SimError::Invariant {
+            reason: format!(
+                "heir '{new_pid}' cannot be the same person as predecessor '{old_pid}'"
+            ),
+        });
+    }
+    let heir = db
+        .people
+        .get(new_pid)
+        .ok_or_else(|| sim_core::SimError::NotFound {
+            kind: "person",
+            id: new_pid.to_string(),
+        })?;
+    if !heir.alive {
+        return Err(sim_core::SimError::Invariant {
+            reason: format!("heir '{new_pid}' is not alive"),
+        });
+    }
+    if heir.is_beast {
+        return Err(sim_core::SimError::Invariant {
+            reason: format!("heir '{new_pid}' is a spirit beast"),
+        });
+    }
+    db.can_switch_player(Some(new_pid))
 }
 
 fn settle_heir_estate_inner(
@@ -69,9 +119,13 @@ fn settle_heir_estate_inner(
     old_pid: PersonId,
     new_pid: PersonId,
     abode_inherited: bool,
+    priority_item_ids: &[ItemId],
 ) -> Result<EstateSettlement, (EstateSettlement, sim_core::SimError)> {
+    if let Err(err) = preflight_heir_settlement(db, old_pid, new_pid) {
+        return Err((EstateSettlement::default(), err));
+    }
     let db_snap = db.clone();
-    match settle_heir_estate_txn(db, old_pid, new_pid, abode_inherited) {
+    match settle_heir_estate_txn(db, old_pid, new_pid, abode_inherited, priority_item_ids) {
         Ok(out) => Ok(out),
         Err(err) => {
             *db = db_snap;
@@ -85,6 +139,7 @@ fn settle_heir_estate_txn(
     old_pid: PersonId,
     new_pid: PersonId,
     abode_inherited: bool,
+    priority_item_ids: &[ItemId],
 ) -> SimResult<EstateSettlement> {
     let mut out = EstateSettlement::default();
     let (heir_realm, heir_loc) = db
@@ -105,8 +160,14 @@ fn settle_heir_estate_txn(
             item_ids.push(*aid);
         }
     }
-    let mut heirlooms: Vec<(u8, i64, i64, String, ItemId)> = Vec::new();
-    let mut misc: Vec<(i64, f64, String, ItemId)> = Vec::new();
+    let mut dedup_pins: Vec<ItemId> = Vec::new();
+    for &pin_id in priority_item_ids {
+        if !dedup_pins.contains(&pin_id) {
+            dedup_pins.push(pin_id);
+        }
+    }
+    let mut heirlooms: Vec<(u8, usize, i64, i64, String, ItemId)> = Vec::new();
+    let mut misc: Vec<(usize, i64, f64, String, ItemId)> = Vec::new();
     for iid in item_ids {
         let Some(it) = db.items.get(iid) else {
             continue;
@@ -124,7 +185,7 @@ fn settle_heir_estate_txn(
         }
         let kind = it.kind.as_deref().unwrap_or("");
         let is_bt = is_breakthrough_item(it);
-        let is_planted = kind == "herb" && is_planted_herb(it);
+        let is_planted = kind == "herb" && super::abode::is_planted_herb(it);
         let tier_too_high =
             matches!(kind, "cong_phap" | "manual") && it.tier.unwrap_or(0) > heir_realm + 1;
         if is_bt || tier_too_high {
@@ -159,7 +220,8 @@ fn settle_heir_estate_txn(
                 .and_then(Value::as_array)
                 .is_some_and(|arr| arr.iter().any(|t| t.as_str() == Some("phu_bao")));
         let is_eq = dead_equipped.iter().any(|e| e == &it.id);
-        let priority = if is_asc {
+        let pin_pos = dedup_pins.iter().position(|&id| id == iid);
+        let natural_priority = if is_asc {
             4
         } else if is_named {
             3
@@ -173,32 +235,48 @@ fn settle_heir_estate_txn(
         let tier = it.tier.unwrap_or(0);
         let rarity = it.rarity.unwrap_or(1);
         let val = it.value.unwrap_or(0.0);
-        if priority > 0 {
-            heirlooms.push((priority, tier, rarity, it.id.clone(), iid));
+        if let Some(pidx) = pin_pos {
+            heirlooms.push((5, pidx, tier, rarity, it.id.clone(), iid));
+        } else if natural_priority > 0 {
+            heirlooms.push((
+                natural_priority,
+                usize::MAX,
+                tier,
+                rarity,
+                it.id.clone(),
+                iid,
+            ));
         } else {
-            misc.push((rarity, val, it.id.clone(), iid));
+            misc.push((usize::MAX, rarity, val, it.id.clone(), iid));
         }
     }
     heirlooms.sort_by(|a, b| {
         b.0.cmp(&a.0)
-            .then_with(|| b.1.cmp(&a.1))
+            .then_with(|| a.1.cmp(&b.1))
             .then_with(|| b.2.cmp(&a.2))
-            .then_with(|| a.3.cmp(&b.3))
+            .then_with(|| b.3.cmp(&a.3))
+            .then_with(|| a.4.cmp(&b.4))
     });
-    misc.sort_by(|a, b| {
-        b.0.cmp(&a.0)
-            .then_with(|| b.1.total_cmp(&a.1))
-            .then_with(|| a.2.cmp(&b.2))
-    });
-
+    // Overflow pinned items beyond `DEFAULT_HEIRLOOM_MAX` stay eligible for misc slots in pin order.
     let mut moved_ids: Vec<ItemId> = Vec::new();
-    for (_, _, _, _, iid) in heirlooms.into_iter().take(DEFAULT_HEIRLOOM_MAX) {
-        if db.set_item_owner(iid, Some(new_str.clone())).is_ok() {
-            out.heirlooms_moved += 1;
-            moved_ids.push(iid);
+    for (idx, (prio, pidx, _, rarity, id_str, iid)) in heirlooms.into_iter().enumerate() {
+        if idx < DEFAULT_HEIRLOOM_MAX {
+            if db.set_item_owner(iid, Some(new_str.clone())).is_ok() {
+                out.heirlooms_moved += 1;
+                moved_ids.push(iid);
+            }
+        } else if prio == 5 {
+            let val = db.items.get(iid).and_then(|it| it.value).unwrap_or(0.0);
+            misc.push((pidx, rarity, val, id_str, iid));
         }
     }
-    for (_, _, _, iid) in misc.into_iter().take(DEFAULT_MISC_ITEM_CAP) {
+    misc.sort_by(|a, b| {
+        a.0.cmp(&b.0)
+            .then_with(|| b.1.cmp(&a.1))
+            .then_with(|| b.2.total_cmp(&a.2))
+            .then_with(|| a.3.cmp(&b.3))
+    });
+    for (_, _, _, _, iid) in misc.into_iter().take(DEFAULT_MISC_ITEM_CAP) {
         if db.set_item_owner(iid, Some(new_str.clone())).is_ok() {
             out.misc_moved += 1;
             moved_ids.push(iid);
@@ -223,9 +301,9 @@ fn settle_heir_estate_txn(
         for &hiid in db.items_by_owner(&new_str) {
             if let Some(hit) = db.items.get(hiid)
                 && hit.kind.as_deref() == Some("herb")
-                && is_planted_herb(hit)
+                && super::abode::is_planted_herb(hit)
             {
-                if let Some(p) = planted_plot_index(hit) {
+                if let Some(p) = super::abode::planted_plot_index(hit) {
                     if p < max_plots as i64 && !used_plots.contains(&p) {
                         used_plots.push(p);
                     }
@@ -268,7 +346,7 @@ fn settle_heir_estate_txn(
             continue;
         }
         if it_snap.kind.as_deref() == Some("herb")
-            && is_planted_herb(&it_snap)
+            && super::abode::is_planted_herb(&it_snap)
             && !is_breakthrough_item(&it_snap)
             && abode_inherited
         {
@@ -296,8 +374,9 @@ fn settle_heir_estate_txn(
         }
     }
 
-    // 2. Estate tax (50%) + realm purse cap (excess circulates to detached-aware active market pool —
-    // `RC6-04-P1-32`, `RC6-04-P2-20`, `RC16-4B-P0-01`, `IC-W16-M2-03`).
+    // 2. Estate tax (50%) + realm purse cap: excess circulates to an active market pool when
+    // available, or burns cleanly via `MoneyCause::Custom("estate_tax")` (zero phantom Stash —
+    // `T-022`, `RC-003`, `linh-thach-money-only.md`).
     let old_loc = db
         .people
         .get(old_pid)
@@ -306,10 +385,6 @@ fn settle_heir_estate_txn(
     let old_sink_mk: Option<MarketKey> =
         crate::quests::stage_items::resolve_active_market_fallback(db, old_loc.as_deref())
             .map(MarketKey);
-    let sink = old_sink_mk.as_ref().map_or_else(
-        || Holder::Stash(MarketKey("estate_tax".to_owned())),
-        |mk| Holder::Pool(mk.clone()),
-    );
     let old_holder = if db.ledger.player_id() == Some(old_pid) {
         Holder::Player
     } else {
@@ -348,12 +423,19 @@ fn settle_heir_estate_txn(
             )?;
         }
         if tax_excess > 0.0 {
-            out.taxed_to_sink += db.ledger.transfer(
-                &old_holder,
-                &sink,
-                tax_excess,
-                &MoneyCause::Moved("estate_tax".to_owned()),
-            )?;
+            out.taxed_to_sink += match old_sink_mk.as_ref() {
+                Some(mk) => db.ledger.transfer(
+                    &old_holder,
+                    &Holder::Pool(mk.clone()),
+                    tax_excess,
+                    &MoneyCause::Moved("estate_tax".to_owned()),
+                )?,
+                None => db.ledger.burn(
+                    &old_holder,
+                    tax_excess,
+                    &MoneyCause::Custom("estate_tax".to_owned()),
+                )?,
+            };
         }
     }
 
@@ -431,12 +513,19 @@ fn settle_heir_estate_txn(
     if old_pid != new_pid {
         let dead_rem = db.ledger.balance(&Holder::Npc(old_pid));
         if dead_rem > 0.0 {
-            db.ledger.transfer(
-                &Holder::Npc(old_pid),
-                &sink,
-                dead_rem,
-                &MoneyCause::Moved("estate_tax_dust".to_owned()),
-            )?;
+            out.taxed_to_sink += match old_sink_mk.as_ref() {
+                Some(mk) => db.ledger.transfer(
+                    &Holder::Npc(old_pid),
+                    &Holder::Pool(mk.clone()),
+                    dead_rem,
+                    &MoneyCause::Moved("estate_tax_dust".to_owned()),
+                )?,
+                None => db.ledger.burn(
+                    &Holder::Npc(old_pid),
+                    dead_rem,
+                    &MoneyCause::Custom("estate_tax".to_owned()),
+                )?,
+            };
         }
     }
 
@@ -540,33 +629,13 @@ fn settle_heir_estate_txn(
             .collect();
         heir.extras
             .insert("start_realm_this_life".to_owned(), json!(heir_realm));
-        heir.extras.shift_remove("breakthrough_ages");
-        heir.extras.shift_remove("hoa_than_root_tier");
-        heir.extras.shift_remove("player_milestones");
     }
+    super::abode::scrub_succession_extras(db, old_pid, new_pid);
 
     // 6. Inherit eligible & over-realm heirloom spirit insect colonies (`RC15-4B-P1-09`).
     super::abode::inherit_insect_colonies(db, new_pid, prev_colonies_raw, max_inherit_realm);
 
     Ok(out)
-}
-
-fn planted_plot_index(it: &ItemRecord) -> Option<i64> {
-    let plot_val = it.plot.as_ref().or_else(|| it.extras.get("plot"))?;
-    match plot_val {
-        Value::Number(n) => n.as_i64().filter(|&p| p >= 0),
-        Value::String(s) => s.trim().parse::<i64>().ok().filter(|&p| p >= 0),
-        Value::Object(m) => m
-            .get("index")
-            .or_else(|| m.get("plot"))
-            .or_else(|| m.get("slot"))
-            .and_then(|v| {
-                v.as_i64()
-                    .or_else(|| v.as_str().and_then(|s| s.trim().parse::<i64>().ok()))
-            })
-            .filter(|&p| p >= 0),
-        _ => None,
-    }
 }
 
 fn equipped_item_ids(db: &WorldDb, pid: PersonId) -> Vec<String> {
@@ -672,22 +741,4 @@ fn is_breakthrough_item(it: &ItemRecord) -> bool {
         return true;
     }
     false
-}
-
-fn is_planted_herb(it: &ItemRecord) -> bool {
-    let plot_val = it.plot.as_ref().or_else(|| it.extras.get("plot"));
-    match plot_val {
-        Some(Value::Number(n)) => n.as_i64().is_some_and(|p| p >= 0),
-        Some(Value::String(s)) => {
-            let t = s.trim();
-            if let Ok(n) = t.parse::<i64>() {
-                n >= 0
-            } else {
-                !t.is_empty()
-            }
-        }
-        Some(Value::Object(m)) => !m.is_empty(),
-        Some(Value::Bool(true)) => true,
-        _ => false,
-    }
 }

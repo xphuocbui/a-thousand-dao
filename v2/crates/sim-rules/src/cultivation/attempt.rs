@@ -310,6 +310,8 @@ pub fn enter_next_realm(person: &mut PersonRecord, gd: &GameData) -> i64 {
     person.attempt_log.clear();
     person.cap_used = None;
     person.sun_dao_tam_realm_gained = None;
+    person.bt_fate = None;
+    person.extras.shift_remove("bt_fate");
     points
 }
 

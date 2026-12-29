@@ -528,10 +528,10 @@ describe("U02 — Settings Sanitization, Display Persistence & Storyteller Prese
     assert.ok(listSrc.includes("disabled={busy || !canSave || isAutosave}"));
     assert.ok(listSrc.includes("onSetConfirm(null)"), "Cancel button disarms cleanly");
 
-    // TitleNewGameModal contracts: sessionless backdrop non-dismissible, active world arms confirmNewGame,
+    // TitleNewGameModal contracts: sessionless backdrop non-dismissible (except dev / e2e boots, T-105), active world arms confirmNewGame,
     // digit-only seed validation, NFC name normalization, Observer start toggle, and title_new_game kept mounted under game_menu.
     const titleSrc = fs.readFileSync(path.join(SRC, "ui/overlays/TitleNewGameModal.tsx"), "utf8");
-    assert.ok(titleSrc.includes("const canDismissBackdrop = Boolean(data?.has_active_world) && !busy"));
+    assert.ok(titleSrc.includes("const canDismissBackdrop = (hasWorld || devOrE2e) && !busy"));
     assert.ok(titleSrc.includes("if (Boolean(data?.has_active_world) && !confirmNewGame)"));
     assert.ok(titleSrc.includes('normalize("NFC").trim()'));
     assert.ok(titleSrc.includes("!/^\\d+$/.test(rawSeed)"));

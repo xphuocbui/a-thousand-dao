@@ -464,6 +464,101 @@ fn colony_species(cd: &Map<String, Value>) -> Option<&str> {
         .filter(|s| !s.is_empty())
 }
 
+/// Scrubs stale ancestor/per-life `extras` keys on the newly promoted heir and transient
+/// flags on the dead predecessor (`T-022`, `RC-003`).
+pub(super) fn scrub_succession_extras(db: &mut WorldDb, old_pid: PersonId, new_pid: PersonId) {
+    if let Some(old) = db.people.get_mut(old_pid) {
+        for stale in [
+            "sealing_job",
+            "multi_job",
+            "pending_project_name",
+            "extra_perk_picks",
+        ] {
+            old.extras.shift_remove(stale);
+        }
+        let dyn_old: Vec<String> = old
+            .extras
+            .keys()
+            .filter(|k| {
+                k.starts_with("utility_talisman:") || k.starts_with("utility_talisman_item:")
+            })
+            .cloned()
+            .collect();
+        for k in dyn_old {
+            old.extras.shift_remove(&k);
+        }
+    }
+    if let Some(heir) = db.people.get_mut(new_pid) {
+        for stale in [
+            "breakthrough_ages",
+            "hoa_than_root_tier",
+            "player_milestones",
+            "prior_player",
+            "last_death_killer",
+            "death_season",
+            "ascended",
+            "ending_kind",
+            "_death_ties_flushed",
+            "last_tribulation_result",
+            "extra_perk_picks",
+            "abode_reattuned",
+            "pending_project_name",
+            "natal_attuned_this_season",
+            "revealed_places",
+            "dao_stele_karma_boons",
+        ] {
+            heir.extras.shift_remove(stale);
+        }
+        let dyn_stale: Vec<String> = heir
+            .extras
+            .keys()
+            .filter(|k| {
+                k.starts_with("utility_talisman:") || k.starts_with("utility_talisman_item:")
+            })
+            .cloned()
+            .collect();
+        for k in dyn_stale {
+            heir.extras.shift_remove(&k);
+        }
+    }
+}
+
+pub(super) fn planted_plot_index(it: &ItemRecord) -> Option<i64> {
+    let plot_val = it.plot.as_ref().or_else(|| it.extras.get("plot"))?;
+    match plot_val {
+        Value::Number(n) => n.as_i64().filter(|&p| p >= 0),
+        Value::String(s) => s.trim().parse::<i64>().ok().filter(|&p| p >= 0),
+        Value::Object(m) => m
+            .get("index")
+            .or_else(|| m.get("plot"))
+            .or_else(|| m.get("slot"))
+            .and_then(|v| {
+                v.as_i64()
+                    .or_else(|| v.as_str().and_then(|s| s.trim().parse::<i64>().ok()))
+            })
+            .filter(|&p| p >= 0),
+        _ => None,
+    }
+}
+
+pub(super) fn is_planted_herb(it: &ItemRecord) -> bool {
+    let plot_val = it.plot.as_ref().or_else(|| it.extras.get("plot"));
+    match plot_val {
+        Some(Value::Number(n)) => n.as_i64().is_some_and(|p| p >= 0),
+        Some(Value::String(s)) => {
+            let t = s.trim();
+            if let Ok(n) = t.parse::<i64>() {
+                n >= 0
+            } else {
+                !t.is_empty()
+            }
+        }
+        Some(Value::Object(m)) => !m.is_empty(),
+        Some(Value::Bool(true)) => true,
+        _ => false,
+    }
+}
+
 /// Transfers eligible & over-realm heirloom spirit insect colonies to `heir_pid` (`RC15-4B-P1-09`).
 pub(super) fn inherit_insect_colonies(
     db: &mut WorldDb,

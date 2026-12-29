@@ -238,6 +238,7 @@ export class DaoDoScene implements ManagedScene {
     }
     this.overlayPayload = this.payload;
     this.overlay = overlay;
+    this.picker.setPickableClusters(overlay.masteryMode ? null : new Set([...overlay.unlockedMasteryClusters, ...overlay.activeMasteryClusters]));
     this.cameraCtrl.setReducedMotion(overlay.reducedMotion);
     if (overlay.reducedMotion) {
       this.animTimeSec = 0;

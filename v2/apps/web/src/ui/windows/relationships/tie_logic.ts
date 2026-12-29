@@ -135,6 +135,36 @@ export function resolveRealmCrestUrl(realmIndex: number): string {
   return REALM_CREST_URLS[idx] ?? REALM_CREST_URLS[0]!;
 }
 
+export type TieKind =
+  | "dao_lu" | "sworn" | "master" | "disciple" | "kin" | "feud" | "enmity"
+  | "rival" | "debt" | "companion" | "friend" | "other";
+
+const TIE_KIND_TOKENS: ReadonlyArray<readonly [TieKind, readonly string[]]> = [
+  ["dao_lu", ["dao_lu", "spouse"]],
+  ["sworn", ["ket_nghia", "sworn"]],
+  ["disciple", ["disciple", "do_nhi"]],
+  ["master", ["master", "su_phu"]],
+  ["feud", ["feud"]],
+  ["enmity", ["enmity"]],
+  ["rival", ["rival"]],
+  ["debt", ["debt"]],
+  ["kin", ["kin", "family", "parent", "child", "sibling", "blood"]],
+  ["companion", ["companion"]],
+  ["friend", ["friend", "ban_huu"]],
+];
+
+/** Resolves what a tie is from the view's own `is_disciple` and `category`, then its label. */
+export function resolveTieKind(tie: Pick<ExtendedTieRowDto, "is_disciple" | "category" | "label"> & { readonly role?: string }): TieKind {
+  if (tie.is_disciple || tie.role?.toLowerCase() === "disciple") return "disciple";
+  for (const source of [tie.category.toLowerCase(), tie.label.toLowerCase()]) {
+    // `soft` and `enmity` only say how the tie is stored; the label names it.
+    if (source === "soft" || (source === "enmity" && tie.label.toLowerCase() !== "enmity")) continue;
+    const hit = TIE_KIND_TOKENS.find(([, tokens]) => tokens.some((t) => source.includes(t)));
+    if (hit !== undefined) return hit[0];
+  }
+  return tie.category.toLowerCase() === "enmity" ? "enmity" : "other";
+}
+
 /** Classifies a tie row into v1's 3 primary ledger groups: `pinned`, `feud`, or `soft`. */
 export function classifyTieGroup(tie: ExtendedTieRowDto): TieGroup {
   const cat = tie.category.toLowerCase();

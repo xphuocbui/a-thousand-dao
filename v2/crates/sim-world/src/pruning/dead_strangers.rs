@@ -7,7 +7,7 @@
 use serde_json::{Value, json};
 use sim_core::{IdKey, OrdMap, PersonId, fnv1a_32_str};
 use sim_data::PersonRecord;
-use sim_state::WorldDb;
+use sim_state::{Holder, WorldDb};
 
 use crate::demographics::s2_people::fast_parse_person_id;
 
@@ -86,6 +86,52 @@ pub(crate) fn compact_dead_strangers_bits(
     })
 }
 
+fn collect_event_and_beast_ref_bits(db: &WorldDb) -> Vec<bool> {
+    let mut bits = vec![false; db.people.next_id() as usize + 1];
+    for (_, ev) in db.events.iter() {
+        for pv in &ev.people {
+            if let Some(pid) = crate::pruning::extract_pid_from_val(pv) {
+                crate::pruning::mark_pid_bit(&mut bits, pid);
+            }
+        }
+        if let Some(data) = ev.data.as_ref().and_then(Value::as_object) {
+            for &dk in crate::pruning::events_auctions::EVENT_ACTOR_DATA_KEYS {
+                if let Some(pid) = data.get(dk).and_then(crate::pruning::extract_pid_from_val) {
+                    crate::pruning::mark_pid_bit(&mut bits, pid);
+                }
+            }
+        }
+    }
+    for fu in db.event_store.followups.values() {
+        if let Some(pid) = fast_parse_person_id(fu.root_id.trim()) {
+            crate::pruning::mark_pid_bit(&mut bits, pid);
+        }
+        crate::pruning::collect_person_ids_recursive(&fu.scopes, &mut bits);
+    }
+    for row in db.standing.values() {
+        if let Some(pid) = fast_parse_person_id(row.person.trim()) {
+            crate::pruning::mark_pid_bit(&mut bits, pid);
+        }
+    }
+    for (_, p) in db.people.iter() {
+        for bv in &p.beasts {
+            if let Some(pid) = crate::pruning::extract_pid_from_val(bv) {
+                crate::pruning::mark_pid_bit(&mut bits, pid);
+            }
+        }
+        for rel in [
+            p.parent_id.as_deref(),
+            p.co_parent_id.as_deref(),
+            p.master_id.as_deref(),
+        ] {
+            if let Some(pid) = rel.and_then(fast_parse_person_id) {
+                crate::pruning::mark_pid_bit(&mut bits, pid);
+            }
+        }
+    }
+    bits
+}
+
 fn compact_dead_strangers_impl(
     db: &mut WorldDb,
     year: i32,
@@ -98,10 +144,11 @@ fn compact_dead_strangers_impl(
     }
     let cur_y = i64::from(year);
     let readonly_obs = crate::pruning::is_readonly_observer_mode(db);
+    let ref_bits = collect_event_and_beast_ref_bits(db);
     let mut to_stub: Vec<PersonId> = Vec::new();
+    let mut to_remove_beasts: Vec<PersonId> = Vec::new();
     for (pid, p) in db.people.iter() {
         if p.alive
-            || p.compacted == Some(true)
             || p.cast_compacted == Some(true)
             || p.is_player
             || Some(pid) == player_id
@@ -129,10 +176,31 @@ fn compact_dead_strangers_impl(
         if !db.ties_by_person(pid).is_empty() {
             continue;
         }
+        let pidx = pid.get() as usize;
+        if p.is_beast
+            && p.owner_id.as_deref().is_none_or(str::is_empty)
+            && !ref_bits.get(pidx).copied().unwrap_or(false)
+            && db.ledger.balance(&Holder::Npc(pid)) == 0.0
+            && !db.ledger.has_escrow_for_payer(&p.id)
+            && db.items_by_owner(&p.id).is_empty()
+        {
+            to_remove_beasts.push(pid);
+            continue;
+        }
+        if p.compacted == Some(true) {
+            continue;
+        }
         to_stub.push(pid);
     }
 
-    let count = to_stub.len();
+    let mut count = 0_usize;
+    for pid in to_remove_beasts {
+        if db.remove_person(pid).ok().flatten().is_some() {
+            db.ratings.shift_remove(&pid.to_string());
+            count += 1;
+        }
+    }
+    count += to_stub.len();
     for pid in to_stub {
         if let Some(old) = db.people.get(pid).cloned() {
             let mut kept_extras = OrdMap::new();

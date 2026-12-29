@@ -283,7 +283,7 @@ impl SimHost {
             }
             ViewReq::Settings => Reply::Settings(self.settings.clone()),
             ViewReq::CharacterDetail { person_id } => {
-                let graphs = self.cached_compile_graphs();
+                let graphs = self.cached_compile_graphs_for(person_id.as_deref());
                 match v_char::build_character_detail_with_graphs(
                     person_id.as_deref(),
                     &self.session,
@@ -323,9 +323,9 @@ impl SimHost {
                     session: &self.session,
                     db: &self.db,
                     game_data: self.game_data.as_deref(),
-                    dao_graph: self.cached_dao_graph.as_deref(),
-                    mastery_idx: self.cached_mastery_index.as_deref(),
-                    way_catalog: self.cached_way_catalog.as_deref(),
+                    dao_graph: self.graph_cache.dao_graph(),
+                    mastery_idx: self.graph_cache.mastery_index(),
+                    way_catalog: self.graph_cache.way_catalog(),
                 }) {
                     Some(view) => Reply::DaoDoState(view),
                     None => not_found("no character available for DaoDoState"),
@@ -358,9 +358,9 @@ impl SimHost {
                     session: &self.session,
                     db: &self.db,
                     gd,
-                    dao_graph: self.cached_dao_graph.as_deref(),
-                    mastery_idx: self.cached_mastery_index.as_deref(),
-                    way_catalog: self.cached_way_catalog.as_deref(),
+                    dao_graph: self.graph_cache.dao_graph(),
+                    mastery_idx: self.graph_cache.mastery_index(),
+                    way_catalog: self.graph_cache.way_catalog(),
                 }) {
                     Some(view) => Reply::DaoDoNodeDetail(view),
                     None => not_found(&format!("unknown Dao Do node #{node_id} or character")),
@@ -385,8 +385,8 @@ impl SimHost {
                         session: &self.session,
                         db: &self.db,
                         gd,
-                        dao_graph: self.cached_dao_graph.as_deref(),
-                        mastery_idx: self.cached_mastery_index.as_deref(),
+                        dao_graph: self.graph_cache.dao_graph(),
+                        mastery_idx: self.graph_cache.mastery_index(),
                     },
                 ) {
                     Some(view) => Reply::DaoDoClusterMastery(view),
@@ -406,7 +406,7 @@ impl SimHost {
                     &self.session,
                     &self.db,
                     gd,
-                    self.cached_way_catalog.as_deref(),
+                    self.graph_cache.way_catalog(),
                 ) {
                     Some(view) => Reply::DaoWayGraph(view),
                     None => not_found(&format!("unknown Dao Way '{way_id}'")),
@@ -416,7 +416,7 @@ impl SimHost {
                 person_id,
                 preset_slot,
             } => {
-                let graphs = self.cached_compile_graphs();
+                let graphs = self.cached_compile_graphs_for(person_id.as_deref());
                 match v_fight::build_formation_board_with_graphs(
                     person_id.as_deref(),
                     &preset_slot,
@@ -542,11 +542,12 @@ impl SimHost {
                 ))
             }
             ViewReq::TribulationDetail => {
-                Reply::TribulationDetail(v_life::build_tribulation_detail_localized(
+                Reply::TribulationDetail(v_life::build_tribulation_detail_with_graphs(
                     &self.session,
                     &self.db,
                     self.game_data.as_deref(),
                     &self.settings.locale,
+                    self.cached_compile_graphs(),
                 ))
             }
             ViewReq::CodexState => Reply::CodexState(v_life::build_codex_state_with_locale(
@@ -594,11 +595,12 @@ impl SimHost {
                 &self.db,
                 self.game_data.as_deref(),
             )),
-            ViewReq::BeastsDetail => Reply::BeastsDetail(v_craft::build_beasts_detail_with_locale(
+            ViewReq::BeastsDetail => Reply::BeastsDetail(v_craft::build_beasts_detail_indexed(
                 &self.session,
                 &self.db,
                 self.game_data.as_deref(),
                 &self.settings.locale,
+                Some(self.beasts_cache.get_or_build(&self.db)),
             )),
             ViewReq::BarterDetail { partner_id } => Reply::BarterDetail(
                 v_craft::build_barter_detail_for(partner_id.as_deref(), &self.session, &self.db),
@@ -664,13 +666,13 @@ impl SimHost {
                     is_obs,
                 ))
             }
-            ViewReq::ObserverDashboard => {
-                Reply::ObserverDashboard(v_obs::build_observer_dashboard_with_gd(
+            ViewReq::ObserverDashboard => Reply::ObserverDashboard(
+                v_obs::build_observer_dashboard_with_gd(
                     &v_obs::ObserverDashboardParams {
                         year: self.year,
                         season: self.season,
                         observer_mode: self.observer_mode,
-                        sandbox_enabled: self.session.playthrough_mode == "sandbox",
+                        sandbox_enabled: crate::ticker::helpers_state::is_sandbox_authorized(&self.session, &self.db),
                         storyteller_preset: &self.storyteller_preset,
                         locale: &self.settings.locale,
                         watched_targets: &self.watched_targets,
@@ -679,27 +681,32 @@ impl SimHost {
                     },
                     Some(&self.session),
                     self.game_data.as_deref(),
-                ))
-            }
-            ViewReq::GodModeState => Reply::GodModeState(v_obs::build_god_mode_state_at(
-                self.host_uid,
-                self.year,
-                self.season,
-                &self.storyteller_preset,
-                self.storyteller_overrides.len(),
-                &self.session,
-                Some(&self.db),
+                ),
+            ),
+            ViewReq::GodModeState => Reply::GodModeState(v_obs::build_god_mode_state_for(
+                &v_obs::GodModeStateParams {
+                    host_uid: self.host_uid, year: self.year, season: self.season,
+                    storyteller_preset: &self.storyteller_preset,
+                    override_count: self.storyteller_overrides.len(),
+                    session: &self.session, db: Some(&self.db), locale: &self.settings.locale,
+                },
             )),
         }
     }
 
-    fn cached_compile_graphs(&self) -> v_fight::fight_compile::CompileGraphs<'_> {
-        v_fight::fight_compile::CompileGraphs {
-            dao_graph: self.cached_dao_graph.as_deref(),
-            mastery_idx: self.cached_mastery_index.as_deref(),
-            way_catalog: self.cached_way_catalog.as_deref(),
-            ..v_fight::fight_compile::CompileGraphs::default()
-        }
+    pub(crate) fn cached_compile_graphs(&self) -> v_fight::fight_compile::CompileGraphs<'_> {
+        self.cached_compile_graphs_for(None)
+    }
+
+    pub(crate) fn cached_compile_graphs_for(
+        &self,
+        person_id: Option<&str>,
+    ) -> v_fight::fight_compile::CompileGraphs<'_> {
+        let load_ways = crate::views::resolve_person_id(person_id, &self.session, &self.db)
+            .and_then(|pid| self.db.people.get(pid))
+            .is_some_and(|p| p.way_nodes_open.is_some());
+        self.graph_cache
+            .compile_graphs(load_ways, Some(self.beasts_cache.get_or_build(&self.db)))
     }
 
     fn dispatch_fight_playback(&self, fight_id: Option<&str>) -> Reply {

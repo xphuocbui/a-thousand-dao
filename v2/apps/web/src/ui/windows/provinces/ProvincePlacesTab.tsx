@@ -60,6 +60,8 @@ export interface ProvincePlacesTabProps {
   readonly lang: UiLang;
   readonly busy: boolean;
   readonly onJumpTile: (tile: readonly [number, number], label: string) => void;
+  /** Approximate seasons to reach a map tile, or `null` while the player's position is unknown. */
+  readonly travelEtaSeasons?: (tile: readonly [number, number]) => number | null;
   readonly onTravelPlace: (place: ProvincePlaceDto) => void;
   readonly onExploreProvince: (place: ProvincePlaceDto | null) => void;
 }
@@ -73,6 +75,7 @@ export function ProvincePlacesTab({
   lang,
   busy,
   onJumpTile,
+  travelEtaSeasons,
   onTravelPlace,
   onExploreProvince,
 }: ProvincePlacesTabProps) {
@@ -239,6 +242,7 @@ export function ProvincePlacesTab({
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
           {province.places.map((pl) => {
             const alreadyHere = playerLocationId !== null && playerLocationId === pl.id;
+            const eta = alreadyHere ? null : (travelEtaSeasons?.(pl.tile) ?? null);
             return (
               <article key={pl.id} style={{ ...PANEL_CARD_STYLE, backgroundColor: alreadyHere ? "var(--ttd-row-paper-sel)" : "var(--ttd-row-paper)" }}>
                 <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
@@ -274,6 +278,11 @@ export function ProvincePlacesTab({
                       >
                         {uiText(lang, "Danger", "Nguy hiểm", "危险")} {formatNum(pl.danger, 1)}
                       </span>
+                      {eta !== null && (
+                        <span style={PILL_BADGE_STYLE} data-testid={`province-place-eta-${pl.id}`}>
+                          {uiText(lang, `~${eta} season${eta === 1 ? "" : "s"} away`, `Cách ~${eta} mùa`, `约 ${eta} 季路程`)}
+                        </span>
+                      )}
                       <span>({pl.tile[0]}, {pl.tile[1]})</span>
                     </div>
                   </div>
@@ -288,6 +297,7 @@ export function ProvincePlacesTab({
                     type="button"
                     className="ttd-btn ttd-btn-compact ttd-btn-commit"
                     disabled={busy || alreadyHere}
+                    data-testid={`btn-province-travel-${pl.id}`}
                     title={alreadyHere ? uiText(lang, "Already at this place.", "Đang ở địa điểm này.", "已在此处。") : undefined}
                     onClick={() => onTravelPlace(pl)}
                   >

@@ -458,7 +458,7 @@ pub(super) fn op_multi_begin(
 }
 
 pub(super) fn op_multi_step(pid: PersonId, ctx: &mut ActionCtx<'_>) -> Reply {
-    let next_season = match crate::actions::check_season_budget(ctx, pid, 1.0) {
+    let next_season = match crate::actions::refining::check_refining_season_budget(ctx, pid, 1.0) {
         Ok(v) => v,
         Err(r) => return *r,
     };

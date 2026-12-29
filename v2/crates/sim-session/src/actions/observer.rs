@@ -130,22 +130,6 @@ fn prune_unwatched_from_db(ctx: &mut ActionCtx<'_>, clean_id: &str) {
     }
 }
 
-/// Returns `true` when sandbox/God Mode actions are authorized (`playthrough_mode == "sandbox"`
-/// or imported v1 `w_observer_state["sandbox_latched"] == true`, `RC16-5A-30`).
-pub(crate) fn has_sandbox_consent(
-    session: &sim_state::SessionState,
-    db: &sim_state::WorldDb,
-) -> bool {
-    session.playthrough_mode == "sandbox"
-        || db
-            .world
-            .w_observer_state
-            .as_ref()
-            .and_then(|m| m.get("sandbox_latched"))
-            .and_then(Value::as_bool)
-            == Some(true)
-}
-
 fn observer_cap(ctx: &ActionCtx<'_>, key: &str, fallback: usize) -> usize {
     ctx.game_data
         .and_then(|gd| gd.observer_mode.caps.get(key))
@@ -164,29 +148,18 @@ pub fn set_observer_mode(enabled: bool, detach: bool, ctx: &mut ActionCtx<'_>) -
     }
     let eff_enabled = enabled || detach;
     let needs_detach_check = detach && !ctx.session.player_id.is_empty();
-    let needs_blocker_check =
-        !ctx.session.life_over && ((eff_enabled && !*ctx.observer_mode) || needs_detach_check);
+    let needs_blocker_check = (eff_enabled && !*ctx.observer_mode) || needs_detach_check;
     if needs_blocker_check {
-        if !ctx.session.pending_perk_offer.is_empty() {
-            return err("perk_waiting", "Claim your pending perk first.");
+        if let Some(modal) = crate::actions::guards::highest_open_modal(ctx.session, ctx.db) {
+            // Post-death detach settles the dead host and clears stale modals below; observer
+            // peek (`detach == false`) and living detach must respect all canonical modal guards.
+            if !(detach && modal == crate::actions::guards::ModalKind::LifeOver) {
+                let (code, msg) = crate::actions::guards::modal_blocker_code_msg(modal);
+                return err(code, msg);
+            }
         }
-        if crate::actions::has_pending_value(&ctx.session.pending_way_glimpse) {
-            return err("glimpse_waiting", "Resolve your pending Way glimpse first.");
-        }
-        if crate::actions::has_pending_value(&ctx.session.pending_tribulation_reward) {
-            return err(
-                "pending_tribulation_reward",
-                "Claim your pending Heavenly Tribulation reward before detaching.",
-            );
-        }
-        // RC5A-P1-04: Ignore empty/shell `pending_event` objects consistently.
-        if crate::actions::story::has_real_pending_event(&ctx.session.pending_event) {
-            return err("event_waiting", "Resolve pending events before detaching.");
-        }
-        if crate::actions::has_pending_value(&ctx.session.pending_mercy) {
-            return err("mercy_waiting", "Choose mercy outcome before detaching.");
-        }
-        if let Some(pid) = parse_person_id(&ctx.session.player_id)
+        if !ctx.session.life_over
+            && let Some(pid) = parse_person_id(&ctx.session.player_id)
             && let Some(p) = ctx.db.people.get(pid)
         {
             // RC16-5A-32 (`game_session.gd:15188-15241`): active Phù Bảo `sealing_job` is
@@ -352,7 +325,9 @@ pub fn set_observer_mode(enabled: bool, detach: bool, ctx: &mut ActionCtx<'_>) -
             .and_then(|r| r.get("bypass_caps"))
             .and_then(Value::as_bool)
             == Some(true);
-        if !eff_enabled && (bypass_active || ctx.session.playthrough_mode == "sandbox") {
+        if !eff_enabled
+            && (bypass_active || crate::lifecycle::is_sandbox_authorized(ctx.session, ctx.db))
+        {
             ctx.session.cheated = true;
             ctx.session.playthrough_mode = "sandbox".to_owned();
         }
@@ -600,7 +575,7 @@ pub fn set_storyteller_rules(
             format!("invalid storyteller preset '{preset}'"),
         );
     };
-    let sandbox_consent = has_sandbox_consent(ctx.session, ctx.db);
+    let sandbox_consent = crate::lifecycle::is_sandbox_authorized(ctx.session, ctx.db);
     // RC15-5A-02 / RC16-5A-30: Read-Only Observer (no sandbox consent) cannot activate sandbox/bypass_caps.
     let is_observer = ctx.session.player_id.trim().is_empty()
         && (*ctx.observer_mode || ctx.session.playthrough_mode == "observer");
