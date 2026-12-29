@@ -1,5 +1,9 @@
 import { defineConfig } from "@playwright/test";
 
+const useSwiftShader = Boolean(
+  process.env["CI"] || process.env["TTD_PW_SWIFTSHADER"] === "1",
+);
+
 export default defineConfig({
   testDir: "./tests",
   testMatch: "**/*.spec.ts",
@@ -12,12 +16,17 @@ export default defineConfig({
     baseURL: "http://127.0.0.1:4173",
     viewport: { width: 1280, height: 720 },
     headless: true,
+    ...(useSwiftShader ? {} : { channel: "chromium" }),
     launchOptions: {
       args: [
         "--headless=new",
-        "--enable-unsafe-swiftshader",
-        "--use-gl=angle",
-        "--use-angle=swiftshader-webgl",
+        ...(useSwiftShader
+          ? [
+              "--enable-unsafe-swiftshader",
+              "--use-gl=angle",
+              "--use-angle=swiftshader-webgl",
+            ]
+          : ["--use-gl=angle", "--use-angle=d3d11"]),
         "--js-flags=--expose-gc",
       ],
     },
