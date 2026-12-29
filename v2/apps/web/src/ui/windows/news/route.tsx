@@ -14,11 +14,11 @@ import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_regis
 import { WindowHostFooter, useWindowDynamicTitle } from "../../shell/WindowHostFooterContext.js";
 import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
 import {
-  ERROR_NOTICE_STYLE, NOTICE_STYLE, formatSeason, formatUserCommandError,
-  uiText, useWindowLocale, useWindowQuery, warmImageUrls,
+  NOTICE_STYLE, formatSeason, uiText, useWindowLocale, useWindowQuery, warmImageUrls,
 } from "../../components/index.js";
 import { PRIMARY_NEWS_TABS, classifyV1NewsBucket, resolveSeasonIcon, type ExtendedNewsRowDto } from "./news_helpers.js";
 import { NewsRowCard } from "./NewsRowCard.js";
+import { QueryErrorNotice } from "../../components/QueryErrorNotice.js";
 
 if (typeof document !== "undefined") {
   void import("./news.css");
@@ -295,7 +295,7 @@ function NewsPanel(_props: WindowRouteProps) {
         )}
 
         {query.loading && data === null && <div style={NOTICE_STYLE}>{uiText(lang, "Loading world chronicle...", "Đang tải tin tức thế giới...", "正在载入天下纪事...")}</div>}
-        {query.error !== null && <div style={ERROR_NOTICE_STYLE} role="alert">{formatUserCommandError({ ok: false, message: query.error, errorCode: null }, lang)}</div>}
+        <QueryErrorNotice query={query} lang={lang} />
 
         {showDualSections && (
           <section className="ttd-v1-inset ttd-news-section" data-testid="news-section-chronicles">

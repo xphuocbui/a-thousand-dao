@@ -77,14 +77,12 @@ fn all_85_active_stems_load_full_typed_payloads_with_exact_counts() {
         .sum();
     assert_eq!(tmpl_choices, 639);
 
-    assert_eq!(data.events_cultivation.templates.len(), 1);
+    assert_eq!(data.events_cultivation.templates.len(), 12);
     assert_eq!(
         data.events_cultivation
             .templates
-            .iter()
-            .next()
-            .expect("cultivation template")
-            .2
+            .get_by_key("ev_dao_glimpse_insight")
+            .expect("ev_dao_glimpse_insight")
             .choices
             .len(),
         2

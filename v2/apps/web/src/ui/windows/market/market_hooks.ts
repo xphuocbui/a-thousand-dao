@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { AuctionSummaryDto, InventoryView } from "@ttd/bridge-types";
 import { fold } from "../../../l10n/text_norm.js";
-import { fetchWindowView, type UiLang } from "../../components/index.js";
+import { fetchWindowView, useWindowLocale, type UiLang } from "../../components/index.js";
 import {
   matchesMarketBuyCategory,
   matchesMarketSellCategory,
@@ -97,6 +97,7 @@ export function useMarketExtraInventory(
   readonly extraInvItems: readonly ExtendedMarketItemDto[];
   readonly invPageError: string | null;
 } {
+  const lang = useWindowLocale();
   const [extraInvItems, setExtraInvItems] = useState<readonly ExtendedMarketItemDto[]>([]);
   const [invPageError, setInvPageError] = useState<string | null>(null);
 
@@ -106,7 +107,7 @@ export function useMarketExtraInventory(
       setInvPageError(null);
       return undefined;
     }
-    let cancelled = false;
+    const controller = new AbortController();
     setInvPageError(null);
     const offsets: number[] = [];
     for (let off = 500; off < total; off += 500) offsets.push(off);
@@ -118,19 +119,17 @@ export function useMarketExtraInventory(
           category: null,
           offset,
           limit: 500,
-        })
+        }, undefined, controller.signal)
           .then((r) => ({ items: r.items as readonly ExtendedMarketItemDto[], err: null as string | null }))
           .catch((e: unknown) => ({ items: [] as readonly ExtendedMarketItemDto[], err: e instanceof Error ? e.message : String(e) })),
       ),
     ).then((chunks) => {
-      if (cancelled) return;
+      if (controller.signal.aborted) return;
       setExtraInvItems(chunks.flatMap((c) => c.items));
       setInvPageError(chunks.find((c) => c.err !== null)?.err ?? null);
     });
-    return () => {
-      cancelled = true;
-    };
-  }, [total, initialLen, revision]);
+    return () => controller.abort();
+  }, [total, initialLen, lang, revision]);
 
   return { extraInvItems, invPageError };
 }

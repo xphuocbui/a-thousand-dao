@@ -5,27 +5,63 @@
  * Named exports only so `overlay_registry.ts` skips this module.
  */
 
-import { useEffect, useRef, useState, type MutableRefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
 import type {
   CharacterFinderView,
   CharacterView,
+  Command,
   ObserverDashboardView,
   PendingModalView,
   PlaceDetailView,
+  ViewReq,
+  WireReply,
   WorldLegendsView,
   WorldSummaryView,
 } from "@ttd/bridge-types";
 import { playUiCue } from "../../audio/index.js";
-import { fetchWindowView, jumpToProvinceTile } from "../components/window_runtime.js";
+import { reportMutationFailure, warnBackgroundFailure } from "../components/mutation_feedback.js";
+import { fetchWindowView, jumpToProvinceTile, useWindowLocale } from "../components/window_runtime.js";
 import type { ObserverRunSpeed, SpotlightEntry } from "../hud/ObserverHudSuite.js";
 import type { SeasonPausePayload } from "../hud/SeasonPauseBanner.js";
 import type { ToastItem } from "../hud/ToastStack.js";
 import type { ObserverHotkeyAction } from "../hud/shell_hotkeys_helpers.js";
 import type { ObserverSpeed } from "../shell/shell_host_helpers.js";
 import { uiText, type UiLang } from "../components/panel_styles.js";
+import { assertWireReplyOk } from "../shell/session_ops.js";
 import { computePendingSig, evaluateRunUntilStop, type RunUntilState } from "./hud_overlays_helpers.js";
 import { notifyObserverPeekReadOnly } from "./hud_overlays_observer.js";
 import { emitGodMapPickResult, getGodSessionSnapshot } from "./god_mode_state_store.js";
+
+/** Reads one HUD view in the background; the returned cleanup aborts it and drops a late reply. */
+export function pollWindowView<T extends WireReply>(view: ViewReq, onData: (data: T) => void): () => void {
+  const controller = new AbortController();
+  fetchWindowView<T>(view, { autoImportWorld: false }, controller.signal).then(
+    (data) => { if (!controller.signal.aborted) onData(data); },
+    (err: unknown) => { if (!controller.signal.aborted) warnBackgroundFailure(view.kind, err); },
+  );
+  return () => controller.abort();
+}
+
+/** Watchlist commands; each success bumps the revision, each refusal is shown to the player. */
+export function useObserverWatchCommands(postCommand: (command: Command) => Promise<WireReply>, lang: UiLang): {
+  readonly handleCycleStar: (kind: string, id: string, nextStar: 1 | 2) => void;
+  readonly handleToggleWatchPerson: (pid: string, watched: boolean) => void;
+  readonly handleWatchAllLeads: (pids: readonly string[]) => void;
+} {
+  const sendWatchCommand = useCallback((command: Command): void => {
+    postCommand(command).then(assertWireReplyOk).catch((err: unknown) => reportMutationFailure(command.kind, err, lang));
+  }, [lang, postCommand]);
+  const handleCycleStar = useCallback((_kind: string, id: string, nextStar: 1 | 2): void => {
+    sendWatchCommand({ kind: "world_misc_op", op: "set_watch_star", target_id: id, aux_id: String(nextStar), flag: null });
+  }, [sendWatchCommand]);
+  const handleToggleWatchPerson = useCallback((pid: string, watched: boolean): void => {
+    sendWatchCommand({ kind: "observer_watch", watch_kind: "person", target_id: pid, watched });
+  }, [sendWatchCommand]);
+  const handleWatchAllLeads = useCallback((pids: readonly string[]): void => {
+    for (const pid of pids) sendWatchCommand({ kind: "observer_watch", watch_kind: "person", target_id: pid, watched: true });
+  }, [sendWatchCommand]);
+  return { handleCycleStar, handleToggleWatchPerson, handleWatchAllLeads };
+}
 
 /** Subscribes to `ttd:toast`, `ttd:season-pause`, and `ttd:map-context-menu` (with God Mode Pick-on-Map interception). */
 export function useHudShellDomEvents(opts: {
@@ -87,6 +123,7 @@ export function useObserverAuxiliaryViews(
   readonly legendsData: WorldLegendsView | null;
   readonly finderRows: CharacterFinderView["rows"];
 } {
+  const windowLocale = useWindowLocale();
   const [legendsData, setLegendsData] = useState<WorldLegendsView | null>(null);
   const [finderRows, setFinderRows] = useState<CharacterFinderView["rows"]>([]);
 
@@ -97,21 +134,13 @@ export function useObserverAuxiliaryViews(
       setFinderRows([]);
       return undefined;
     }
-    let cancelled = false;
-    void fetchWindowView<WorldLegendsView & { readonly kind: "world_legends" }>(
-      { kind: "world_legends" },
-      { autoImportWorld: false },
-    )
-      .then((res) => { if (!cancelled) setLegendsData(res); })
-      .catch(() => undefined);
-    void fetchWindowView<CharacterFinderView & { readonly kind: "character_finder" }>(
+    const stopLegends = pollWindowView<WorldLegendsView & { readonly kind: "world_legends" }>({ kind: "world_legends" }, setLegendsData);
+    const stopFinder = pollWindowView<CharacterFinderView & { readonly kind: "character_finder" }>(
       { kind: "character_finder", query: "", realm_filter: null, sect_filter: null, alive_only: true, offset: 0, limit: 24 },
-      { autoImportWorld: false },
-    )
-      .then((res) => { if (!cancelled) setFinderRows(res.rows); })
-      .catch(() => undefined);
-    return () => { cancelled = true; };
-  }, [hasWorld, isObserverActive, revision, obsRefreshNonce]);
+      (res) => setFinderRows(res.rows),
+    );
+    return () => { stopLegends(); stopFinder(); };
+  }, [hasWorld, isObserverActive, revision, obsRefreshNonce, windowLocale]);
 
   return { legendsData, finderRows };
 }
@@ -149,7 +178,7 @@ export function useContinuousSpotlightFollow(
           jumpToProvinceTile(pl.tile, 8);
         }
       })
-      .catch(() => undefined);
+      .catch((err: unknown) => warnBackgroundFailure("spotlight_follow", err));
     return () => { cancelled = true; };
   }, [followedPid, isObserverActive, onClearFollow, revision]);
 }

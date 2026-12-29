@@ -12,16 +12,7 @@ import process from "node:process";
 
 function loadFusesModule() {
   const req = createRequire(import.meta.url);
-  try {
-    return req("@electron/fuses");
-  } catch {
-    // Resolve `@electron/fuses` via `electron-builder`'s dependency tree (pnpm isolated store).
-    const builderEntry = req.resolve("electron-builder");
-    const appBuilderReq = createRequire(builderEntry);
-    const appBuilderLib = appBuilderReq.resolve("app-builder-lib");
-    const nestedReq = createRequire(appBuilderLib);
-    return nestedReq("@electron/fuses");
-  }
+  return req("@electron/fuses");
 }
 
 export async function applyProductionFuses(exePath) {

@@ -7,6 +7,61 @@
       "title": "Ngộ Đạo Khoảnh Khắc (Glimpse of The Way)",
       "text": "Giữa lúc tĩnh tọa cảm ứng thiên địa linh khí, một tia đạo vận chợt lóe lên trong thức hải. Những mạch lý vốn tách rời bỗng nối liền thành hình, mở ra mấy con đường lớn để ngươi lựa chọn một Đạo làm căn cơ.",
       "log": "{root} cảm ngộ thiên địa đạo vận và chạm tới ngưỡng cửa của Đạo."
+    },
+    "ev_cult_meridian_resonance": {
+      "title": "Linh Mạch Cộng Hưởng",
+      "text": "Trong buổi tĩnh tọa tại {place}, chu thiên vận chuyển bỗng khớp nhịp với mạch linh khí dưới lòng đất. Từng luồng chân khí xoay tròn nhẹ bẫng, báo hiệu một cơ hội hiếm có để thúc đẩy tu vi.",
+      "log": "{root} tĩnh tọa cộng hưởng linh mạch tại {place}."
+    },
+    "ev_cult_heart_demon_whisper": {
+      "title": "Tâm Ma Đê Ngữ Trong Tĩnh Thất",
+      "text": "Đêm sâu vắng lặng tại {place}, hơi thở vừa lắng xuống thì những bóng hình cố nhân và nỗi chấp niệm cũ lại trỗi dậy trong thức hải, thì thầm chất vấn con đường tu hành của ngươi.",
+      "log": "{root} đối diện tâm ma đê ngữ trong lúc tĩnh tu tại {place}."
+    },
+    "ev_cult_bottleneck_clarity": {
+      "title": "Bình Cảnh Khai Ngộ",
+      "text": "Tu vi đã chạm đỉnh cảnh giới, vách ngăn vô hình trong đan điền bỗng rung nhẹ giữa lúc tĩnh tọa tại {place}. Qua khe hở mong manh, ngươi cảm nhận được quy luật vận hành của tầng cảnh giới kế tiếp.",
+      "log": "{root} đạt được khai ngộ trước bình cảnh tại {place}."
+    },
+    "ev_cult_dan_doc_purge": {
+      "title": "Tẩy Tủy Khử Đan Độc",
+      "text": "Khi nội thị kinh mạch trong tĩnh thất tại {place}, ngươi nhận ra lớp cặn dược lực tích tụ từ các lần phục đan trước đây đang làm chậm dòng chảy linh khí quanh đan điền.",
+      "log": "{root} vận công bài trừ đan độc tại {place}."
+    },
+    "ev_cult_spirit_vein_tide": {
+      "title": "Địa Mạch Linh Triều",
+      "text": "Dưới nền đá tại {place} bỗng vang lên tiếng ù trầm; địa mạch đột ngột dâng trào một đợt linh triều đậm đặc, sương linh khí trắng xóa cuộn quanh chỗ ngươi đang tĩnh tọa.",
+      "log": "{root} gặp đợt địa mạch linh triều tại {place}."
+    },
+    "ev_cult_five_elements_cycle": {
+      "title": "Ngũ Hành Tương Sinh",
+      "text": "Giữa buổi sớm tĩnh lặng tại {place}, ngũ hành linh khí quanh thân bất chợt nối vòng tương sinh: thủy nhuận mộc, mộc sinh hỏa, luân chuyển nhịp nhàng trước mắt ngươi.",
+      "log": "{root} chiêm nghiệm vòng ngũ hành tương sinh tại {place}."
+    },
+    "ev_cult_starlight_meditation": {
+      "title": "Tinh Quang Nhập Khiếu",
+      "text": "Đêm thu đông trời quang mây tạnh tại {place}, ánh sao lạnh lẽo như sương bạc đổ xuống đỉnh đầu, khiến thần thức trở nên trong suốt lạ thường.",
+      "log": "{root} đón tinh quang tĩnh tọa trong đêm thanh vắng tại {place}."
+    },
+    "ev_cult_ancient_stele_dream": {
+      "title": "Mộng Kiến Cổ Bi",
+      "text": "Khi nhập định sâu tại {place}, trong thức hải bỗng hiện lên một tấm bia đá cổ phủ đầy rêu xanh; từng nét chữ khắc sâu tỏa sáng mơ hồ như lời truyền thụ của tiền nhân.",
+      "log": "{root} mộng thấy văn bia cổ tu sĩ khi nhập định tại {place}."
+    },
+    "ev_cult_dew_condensation": {
+      "title": "Linh Lộ Ngưng Đọng",
+      "text": "Sau suốt đêm thổ nạp tại {place}, hơi linh khí tản ra hòa cùng sương mai ngưng thành những giọt linh lộ óng ánh trên đám cỏ dại quanh chỗ ngồi.",
+      "log": "{root} bắt gặp linh lộ ngưng đọng lúc tảng sáng tại {place}."
+    },
+    "ev_cult_dao_heart_mirror": {
+      "title": "Đạo Tâm Minh Kính",
+      "text": "Trong khoảnh khắc tĩnh lặng tuyệt đối tại {place}, thức hải phẳng lặng như mặt gương đồng, soi rõ mọi đúng sai được mất kể từ ngày ngươi bước chân vào tiên đồ.",
+      "log": "{root} soi chiếu đạo tâm trong khoảnh khắc tĩnh lặng tại {place}."
+    },
+    "ev_cult_seclusion_dawn_emergence": {
+      "title": "Xuất Quan Kiến Nhật",
+      "text": "Sau những ngày dài chuyên tâm khổ tu tại {place}, khi đẩy cửa đón ánh nắng sớm, ngươi chợt nhận ra từng tiếng gió qua kẽ lá và dòng linh khí quanh mình đều rõ ràng hơn trước gấp bội.",
+      "log": "{root} cảm nhận khí cơ đổi mới sau kỳ khổ tu tại {place}."
     }
   }
 }

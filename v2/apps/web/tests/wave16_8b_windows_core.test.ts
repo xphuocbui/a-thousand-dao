@@ -476,8 +476,11 @@ describe("Wave 16 8B P2 regression tests (3/3)", () => {
     assert.match(readWin("beasts", "InsectsTab.tsx"), /playGameSfx\("beast_tame"\)/);
   });
 
-  it("RC16-8B-P2-02: FormationBoard calls notifyWindowRuntimeRevision() after successful command", () => {
-    assert.match(readWin("fight", "FormationBoard.tsx"), /notifyWindowRuntimeRevision\(\)/);
+  it("RC16-8B-P2-02: a successful FormationBoard command bumps the revision once, through postFightWire", () => {
+    const board = readWin("fight", "FormationBoard.tsx");
+    assert.match(board, /await postFightWire\(client, \{ kind: "command", command, locale \}\)/);
+    assert.doesNotMatch(board, /notifyWindowRuntimeRevision/);
+    assert.match(readWin("fight", "game_data_loader.ts"), /notifySharedRevision\(commandRevisionScope\(req\.command\.kind\)\)/);
   });
 
   it("RC16-8B-P2-03: portrait_resolver normalizes Vietnamese sex tokens (nam/nu/nữ)", () => {

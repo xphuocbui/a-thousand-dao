@@ -17,7 +17,7 @@ use crate::views::fight::fight_compile::fight_compile_extra::{
     diagram_reserve_share, parse_known_diagrams, resolve_diagram_id, resolve_tech_template,
     tpl_elements,
 };
-use crate::views::story::ties_config_from_gd;
+use crate::views::story::{compute_blended_tie_affinity, resolve_active_pin, ties_config_from_gd};
 use crate::views::{humanize_stat_or_art_label, sect_name};
 
 /// Computed `(natal_seasons, natal_bonus_pct, natal_paused)` for a character's natal artifact.
@@ -161,8 +161,7 @@ pub(super) fn build_cong_phap_slot_dto(
         layer < max_l && layer >= realm_layer_cap
     });
     let usable = clean_tid.map(|k| {
-        technique_entry_with_gd(person, k, gd)
-            .is_none_or(|entry| cong_phap_usable(lc, &entry))
+        technique_entry_with_gd(person, k, gd).is_none_or(|entry| cong_phap_usable(lc, &entry))
     });
     let lore = tpl
         .map(|d| d.lore.trim())
@@ -194,16 +193,8 @@ pub(super) fn build_tie_summaries(
     gd: Option<&GameData>,
     abs_season: i64,
 ) -> Vec<CharacterTieSummaryDto> {
-    const PIN_PRIORITY: [&str; 7] = [
-        "dao_lu",
-        "spouse",
-        "su_do",
-        "ket_nghia",
-        "kin",
-        "patron",
-        "sworn",
-    ];
     let tcfg = ties_config_from_gd(gd);
+    let subject_rec = db.people.get(pid);
     let self_id = pid.to_string();
     let mut out = Vec::new();
     for &tid in db.ties_by_person(pid) {
@@ -216,20 +207,7 @@ pub(super) fn build_tie_summaries(
             .ok()
             .and_then(|oid| db.people.get(oid));
         let other_name = other_rec.map_or_else(|| other_id.clone(), |p| p.name.clone());
-        let active_pin = tie.pin.as_ref().and_then(Value::as_object).and_then(|m| {
-            for key in PIN_PRIORITY {
-                if m.get(key).is_some_and(super::super::is_pin_entry_active) {
-                    return Some(key.to_owned());
-                }
-            }
-            let mut rem: Vec<&String> = m
-                .iter()
-                .filter(|(_, v)| super::super::is_pin_entry_active(v))
-                .map(|(k, _)| k)
-                .collect();
-            rem.sort();
-            rem.first().map(|k| (*k).clone())
-        });
+        let active_pin = resolve_active_pin(tie);
         let has_self_feud = tie
             .feud
             .as_ref()
@@ -259,12 +237,15 @@ pub(super) fn build_tie_summaries(
                 .or_else(|| (!soft_kind.is_empty()).then(|| soft_kind.to_owned()))
                 .unwrap_or_else(|| "soft".to_owned())
         };
-        let soft_val = (sim_world::ties::soft_s(&tcfg, tie, pid, abs_season) as f64) / 100.0;
-        let score = if matches!(soft_kind, "enmity" | "rival") {
-            -soft_val
-        } else {
-            soft_val
-        };
+        let score = compute_blended_tie_affinity(
+            &tcfg,
+            tie,
+            pid,
+            &self_id,
+            subject_rec,
+            other_rec,
+            abs_season,
+        );
         let other_life = other_rec.map(|o| estimate_person_lifespan(o, gd));
         out.push(CharacterTieSummaryDto {
             target_id: other_id.clone(),
@@ -380,7 +361,10 @@ pub(super) fn resolve_character_profile_extras(
     let bt_talisman_used = person.talisman_used.unwrap_or(false)
         || person
             .extras
-            .get(&format!("breakthrough_talisman_used:{}", person.realm_index))
+            .get(&format!(
+                "breakthrough_talisman_used:{}",
+                person.realm_index
+            ))
             .and_then(Value::as_bool)
             == Some(true);
     let known_diagrams: Vec<String> = parse_known_diagrams(person).keys().cloned().collect();
@@ -389,12 +373,9 @@ pub(super) fn resolve_character_profile_extras(
         .get("bought_sect_starter_companion")
         .and_then(Value::as_bool)
         .unwrap_or(false);
-    let renown = person
-        .extras
-        .get("renown")
-        .or_else(|| person.extras.get("danh_vong"))
-        .and_then(Value::as_f64)
-        .unwrap_or_else(|| sheet.total("renown"));
+    let renown = crate::views::fight::fight_compile::fight_compile_life::resolve_person_renown(
+        person, sheet,
+    );
     let birth_mode = person
         .birth_mode
         .as_deref()
@@ -531,7 +512,11 @@ pub(super) fn resolve_character_profile_extras(
 
 fn resolve_social_status(person: &PersonRecord, db: &WorldDb) -> Option<String> {
     if let Some(sid) = person.spouse_id.as_deref().filter(|s| !s.trim().is_empty()) {
-        if let Some(sp) = sid.parse::<PersonId>().ok().and_then(|id| db.people.get(id)) {
+        if let Some(sp) = sid
+            .parse::<PersonId>()
+            .ok()
+            .and_then(|id| db.people.get(id))
+        {
             if sp.alive {
                 return Some(format!("dao_lu:{}", sp.name));
             }
@@ -572,7 +557,11 @@ pub(super) fn append_extra_stat_rows(
     extras: &CharacterProfileExtras,
     metrics: ExtraStatMetrics,
 ) {
-    let ExtraStatMetrics { hp_ratio, ll_max, slotted_arts } = metrics;
+    let ExtraStatMetrics {
+        hp_ratio,
+        ll_max,
+        slotted_arts,
+    } = metrics;
     let push_if_missing =
         |dst: &mut Vec<StatSheetRowDto>, key: &str, label: &str, unit: &str, val: f64| {
             if dst.iter().any(|r| r.key == key) {
@@ -593,8 +582,8 @@ pub(super) fn append_extra_stat_rows(
     let qi_regen_per_s =
         (ll_max * 0.04 * (1.0 + regen_inc / 100.0) + sheet.total("linh_luc_regen")).max(0.0);
     let qi_cost_red = sheet.total("art_cost_pct") + sheet.total("qi_cost_reduction_pct");
-    let qi_burn_per_s = ((f64::from(slotted_arts) * 1.8) * (1.0 - qi_cost_red / 100.0).max(0.1))
-        .max(0.0);
+    let qi_burn_per_s =
+        ((f64::from(slotted_arts) * 1.8) * (1.0 - qi_cost_red / 100.0).max(0.1)).max(0.0);
     let diag_reserve = person
         .diagram
         .as_ref()
@@ -623,7 +612,13 @@ pub(super) fn append_extra_stat_rows(
         "flag",
         if extras.provisional { 1.0 } else { 0.0 },
     );
-    push_if_missing(rows, "qi_regen_per_s", "Qi Regen / s", "flat", qi_regen_per_s);
+    push_if_missing(
+        rows,
+        "qi_regen_per_s",
+        "Qi Regen / s",
+        "flat",
+        qi_regen_per_s,
+    );
     push_if_missing(rows, "qi_burn_per_s", "Qi Burn / s", "flat", qi_burn_per_s);
     push_if_missing(
         rows,

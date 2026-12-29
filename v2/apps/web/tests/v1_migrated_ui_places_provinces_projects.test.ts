@@ -370,8 +370,8 @@ describe("U19 — Place art, 21 Province buildings, 10 Great Projects & Discover
     // PlacesPanelOverlay: place: prefix normalization, province pagination, jump/travel/explore/abode, discovery section.
     assert.ok(fs.readFileSync(path.join(SRC_UI, "overlays/places_view_state.ts"), "utf8").includes("function normalizePlaceSubject("));
     assert.ok(placesSrc.includes('data-testid="places-province-list-error"'));
-    assert.ok(placesSrc.includes('data-testid="places-detail-error"'));
-    assert.ok(placesSrc.includes("formatUserCommandError({ ok: false, message: query.error, errorCode: null }, lang)"));
+    // The shared notice localizes the error and offers Retry (T-130).
+    assert.match(placesSrc, /<QueryErrorNotice query=\{query\}[^>]*testId="places-detail-error"/);
     assert.equal(placesSrc.includes(">{query.error}<"), false, "PlacesPanelOverlay must never render raw {query.error}");
     assert.ok(discoverySrc.includes('data-testid="btn-great-project-pledge"'));
     assert.ok(discoverySrc.includes('data-testid="btn-great-project-fund"'));

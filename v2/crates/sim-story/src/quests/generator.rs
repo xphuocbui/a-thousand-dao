@@ -10,8 +10,8 @@ pub use crate::quests::default_templates::default_templates;
 use crate::quests::generator_helpers::{
     compute_formula_c_deadline, convert_template, has_unannotated_reach_stage,
     human_stage_objective, legendary_min_realm_index, player_stage_at_max_realm,
-    resolve_offer_outcomes, template_has_unspent_fact, tpl_needs_non_offerer_target,
-    unspent_targets_for,
+    resolve_offer_outcomes, template_has_unspent_fact, tier_draw_share,
+    tpl_needs_non_offerer_target, unspent_targets_for,
 };
 use crate::quests::generator_slots::resolve_quest_slots;
 use crate::quests::service_outcomes::QuestOutcomeEntry;
@@ -389,11 +389,53 @@ pub fn generate_offer_with_fact_kind(
             params.place_id, params.source, params.abs_season, params.offer_idx
         ),
     );
-    let total_w: f64 = eligible.iter().map(|t| t.weight.max(0.1)).sum();
+    // Two-stage tier-share draw backed by `quest_rules.json["tiers"][tier]["share"]` (`T-063`):
+    // pick an eligible tier proportional to its authored share, then pick a template inside
+    // that tier weighted by `t.weight`.
+    let tier_order = ["errand", "ordinary", "major", "legendary"];
+    let mut tier_buckets: Vec<(&str, f64, Vec<&QuestTemplate>)> = Vec::new();
+    for tier in tier_order {
+        let bucket: Vec<&QuestTemplate> = eligible
+            .iter()
+            .copied()
+            .filter(|t| t.kind == tier)
+            .collect();
+        if !bucket.is_empty() {
+            let share = tier_draw_share(tier);
+            tier_buckets.push((tier, share, bucket));
+        }
+    }
+    let other_bucket: Vec<&QuestTemplate> = eligible
+        .iter()
+        .copied()
+        .filter(|t| !tier_order.contains(&t.kind.as_str()))
+        .collect();
+    if !other_bucket.is_empty() {
+        tier_buckets.push(("other", 0.25, other_bucket));
+    }
+    let chosen_pool: &[&QuestTemplate] = if tier_buckets.len() > 1 {
+        let total_share: f64 = tier_buckets.iter().map(|(_, s, _)| s.max(1e-6)).sum();
+        let tier_roll = f64::from(lrng.randf()) * total_share;
+        let mut t_acc = 0.0;
+        let mut picked = 0usize;
+        for (idx, (_, s, _)) in tier_buckets.iter().enumerate() {
+            t_acc += s.max(1e-6);
+            if tier_roll <= t_acc {
+                picked = idx;
+                break;
+            }
+        }
+        &tier_buckets[picked].2
+    } else if let Some((_, _, only)) = tier_buckets.first() {
+        only.as_slice()
+    } else {
+        &eligible
+    };
+    let total_w: f64 = chosen_pool.iter().map(|t| t.weight.max(0.1)).sum();
     let pick_w = f64::from(lrng.randf()) * total_w;
     let mut acc = 0.0;
-    let mut tpl = eligible[0];
-    for cand in &eligible {
+    let mut tpl = chosen_pool[0];
+    for cand in chosen_pool {
         acc += cand.weight.max(0.1);
         if pick_w <= acc {
             tpl = cand;

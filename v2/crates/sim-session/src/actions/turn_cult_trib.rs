@@ -672,6 +672,11 @@ pub(super) fn run_tribulation_step(
             mobj.insert("player_tribulation_survived".to_owned(), Value::Bool(true));
         }
     }
+    crate::actions::combat_settle_life::grant_tribulation_calamity_marks(
+        ctx.db,
+        pid,
+        sheet.held_effects(),
+    );
     Ok(true)
 }
 

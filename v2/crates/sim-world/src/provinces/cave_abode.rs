@@ -239,14 +239,22 @@ pub fn set_home_array_density(place: &mut PlaceRecord, density: f64) {
     place.qi = Some(Value::Object(qi_obj));
 }
 
-/// F1: cost to raise an abode to `grade` (2-5) for `realm`; **free (`0`) for grade 1**.
+/// Maps Cave Abode Grade `g` (`1..=5`) to its anchored wealth-tier index `g - 1` (`0..=4`),
+/// decoupling abode raise/upkeep budgets from owner `realm_index` (`RC-036` / `T-045`).
 #[must_use]
-pub fn grade_cost(grade: i64, realm_index: i64) -> i64 {
+pub fn grade_tier_index(grade: i64) -> i64 {
+    grade.clamp(1, 5) - 1
+}
+
+/// F1: cost to raise an abode to `grade` (2-5), anchored to `linh_thach_max[grade - 1]`;
+/// **free (`0`) for grade 1** (`RC-036`: eliminates the 3,750× realm-timing exploit).
+#[must_use]
+pub fn grade_cost(grade: i64, _realm_index: i64) -> i64 {
     if grade <= 1 {
         return 0;
     }
     let cfg = cave_abode_config();
-    let bud = cached_realm_lt_max(realm_index);
+    let bud = cached_realm_lt_max(grade_tier_index(grade));
     let frac = cfg
         .grade_cost_frac
         .get(&grade.to_string())
@@ -255,12 +263,13 @@ pub fn grade_cost(grade: i64, realm_index: i64) -> i64 {
     gmath::round(bud * frac) as i64
 }
 
-/// F2: seasonal upkeep for a `grade`-`1..=5` abode given owner `realm_index` and Thổ purity `tho`.
+/// F2: seasonal upkeep for a `grade`-`1..=5` abode anchored to `linh_thach_max[grade - 1]`
+/// and discounted by Thổ purity `tho` (`RC-036`).
 #[must_use]
-pub fn grade_upkeep(grade: i64, realm_index: i64, tho: f64) -> i64 {
+pub fn grade_upkeep(grade: i64, _realm_index: i64, tho: f64) -> i64 {
     let cfg = cave_abode_config();
     let mw = map_works_subset();
-    let bud = cached_realm_lt_max(realm_index);
+    let bud = cached_realm_lt_max(grade_tier_index(grade));
     let idx = (grade.clamp(1, cfg.upkeep_frac.len() as i64) - 1) as usize;
     let frac = cfg.upkeep_frac[idx];
     let cut = gmath::clamp_f64(tho * mw.tho_upkeep_cut_per_purity, 0.0, 0.9);

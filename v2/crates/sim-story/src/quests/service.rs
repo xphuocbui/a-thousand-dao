@@ -531,6 +531,25 @@ pub fn deliver_quest(
     if is_defense_bounty && !crisis_reg.is_empty() {
         crate::evergreen::record_defense_bounty_completed(db, &crisis_reg, abs_season);
     }
+    if let Some(p) = db.people.get_mut(actor_id) {
+        let merit_gain = if is_defense_bounty { 25.0 } else { 15.0 };
+        let cur = p
+            .extras
+            .get("merit")
+            .and_then(Value::as_f64)
+            .filter(|v| v.is_finite() && *v >= 0.0)
+            .unwrap_or(0.0);
+        p.extras.insert("merit".to_owned(), json!(cur + merit_gain));
+        let life = p
+            .extras
+            .get("merit_lifetime")
+            .and_then(Value::as_f64)
+            .filter(|v| v.is_finite() && *v >= 0.0)
+            .unwrap_or(0.0)
+            .max(cur);
+        p.extras
+            .insert("merit_lifetime".to_owned(), json!(life + merit_gain));
+    }
     let quest_source = rec
         .fields
         .get("source")

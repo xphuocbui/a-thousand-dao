@@ -190,7 +190,7 @@ pub struct GameData {
     pub events_hooks: EventsHooksDef,
     /// Full `events_templates.json` (`224` random/pulse templates).
     pub events_templates: EventsTemplatesDef,
-    /// Full `events_cultivation.json` (`1` template).
+    /// Full `events_cultivation.json` (`12` templates).
     pub events_cultivation: EventsCultivationDef,
     /// Full `events_budgets.json` rules and per-realm caps.
     pub events_budgets: EventsBudgetsDef,

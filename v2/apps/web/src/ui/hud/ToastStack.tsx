@@ -3,12 +3,15 @@
  *
  * Wraps toast title up to 3 lines & detail up to 2 lines (never single-line ellipsis truncation),
  * auto-infers v1 domain icons from text/kind when `iconUrl` is omitted, shows at most 3 toasts,
+ * sits in the open lane above the hint banner, pauses its timers while hovered or focused,
  * supports deferred FIFO queueing, honors reduced motion, and announces via `aria-live="polite"`.
  */
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { PSEUDO_LOCALE, pseudoTransform } from "../../l10n/index.js";
+import { useActiveFullScreenKind } from "../shell/WindowHostFooterContext.js";
+import { computeToastPlacement } from "./hud_layout_math.js";
 
 export type ToastKind = "achievement" | "notice" | "warning" | "milestone";
 
@@ -27,13 +30,24 @@ export interface ToastStackProps {
   readonly compact?: boolean;
   readonly reducedMotion?: boolean;
   readonly locale?: string;
+  readonly leftWindowWidthPx?: number;
+  /** Clearance above the bottom map bar and turn dock. */
+  readonly barClearancePx?: number;
   readonly onDismiss: (id: string) => void;
 }
 
 export const MAX_VISIBLE_TOASTS = 3;
-export const DEFAULT_TOAST_MS = 3000;
-export const WARNING_TOAST_MS = 4500;
+export const DEFAULT_TOAST_MS = 4500;
+export const WARNING_TOAST_MS = 6500;
 const TRICKLE_STAGGER_MS = 250;
+/** Shortest time a toast stays up after the pointer leaves it. */
+const MIN_RESUME_MS = 1200;
+
+interface ToastTimer {
+  timerId: number | null;
+  startedAt: number;
+  remainingMs: number;
+}
 
 const KIND_META: Readonly<
   Record<
@@ -80,12 +94,12 @@ export function inferToastDomainIcon(toast: Pick<ToastItem, "kind" | "title" | "
   if (/market|auction|trade|phường thị|đấu giá|坊市|拍卖/.test(hay)) return "/assets/icons/ui/bubble_market.png";
   if (/travel|blink|teleport|di chuyển|độn ảnh|前往|传送/.test(hay)) return "/assets/icons/symbols/sym_travel.png";
   if (/breakthrough|realm|đột phá|cảnh giới|突破|破境/.test(hay)) return "/assets/icons/ui/medallion_breakthrough.png";
-  if (/talisman|sealing|phù|符箓/.test(hay)) return "/assets/icons/ui/win_talismans.png";
+  if (/talisman|sealing|phù|符箓/.test(hay)) return "/assets/icons/symbols/sym_talisman.png";
   return (KIND_META[toast.kind] ?? KIND_META.notice).icon;
 }
 
 const STACK_STYLE: CSSProperties = {
-  position: "fixed", bottom: 162, left: "50%", transform: "translateX(-50%)",
+  position: "fixed", transform: "translateX(-50%)",
   zIndex: "var(--ttd-z-toast, 62)", display: "flex", flexDirection: "column",
   alignItems: "center", gap: 6, pointerEvents: "none",
 };
@@ -127,9 +141,13 @@ export function ToastStack({
   compact = false,
   reducedMotion = false,
   locale = "en",
+  leftWindowWidthPx = 0,
+  barClearancePx = 128,
   onDismiss,
 }: ToastStackProps) {
-  const timersRef = useRef<Map<string, number>>(new Map());
+  const timersRef = useRef<Map<string, ToastTimer>>(new Map());
+  const heldRef = useRef({ hover: false, focus: false });
+  const fullScreenKind = useActiveFullScreenKind();
   const onDismissRef = useRef(onDismiss);
   onDismissRef.current = onDismiss;
   const [staggerCap, setStaggerCap] = useState(MAX_VISIBLE_TOASTS);
@@ -166,41 +184,87 @@ export function ToastStack({
   visibleEntriesRef.current = visibleEntries;
   const visible = useMemo(() => visibleEntries.map((e) => e.toast), [visibleEntries]);
 
+  const startTimer = (id: string, timer: ToastTimer): void => {
+    timer.startedAt = performance.now();
+    timer.timerId = window.setTimeout(() => {
+      timersRef.current.delete(id);
+      dismissGroup(visibleEntriesRef.current.find((e) => e.toast.id === id)?.ids ?? [id]);
+    }, timer.remainingMs);
+  };
+
+  /** Pauses or resumes every running timer as the pointer or keyboard focus enters and leaves the stack. */
+  const setHeld = (patch: Partial<{ hover: boolean; focus: boolean }>): void => {
+    const was = heldRef.current.hover || heldRef.current.focus;
+    heldRef.current = { ...heldRef.current, ...patch };
+    const now = heldRef.current.hover || heldRef.current.focus;
+    if (was === now) return;
+    for (const [id, timer] of timersRef.current) {
+      if (now && timer.timerId !== null) {
+        window.clearTimeout(timer.timerId);
+        timer.timerId = null;
+        timer.remainingMs = Math.max(MIN_RESUME_MS, timer.remainingMs - (performance.now() - timer.startedAt));
+      } else if (!now && timer.timerId === null) {
+        startTimer(id, timer);
+      }
+    }
+  };
+
   useEffect(() => {
     const timers = timersRef.current;
-    if (deferred) {
-      for (const timerId of timers.values()) window.clearTimeout(timerId);
-      timers.clear();
-      return;
+    // An unmounted stack never fires leave or blur events, so release the hold here.
+    if (deferred || visible.length === 0) heldRef.current = { hover: false, focus: false };
+    const visibleIds = new Set(deferred ? [] : visible.map((t) => t.id));
+    for (const [id, timer] of Array.from(timers)) {
+      if (visibleIds.has(id)) continue;
+      if (timer.timerId !== null) window.clearTimeout(timer.timerId);
+      timers.delete(id);
     }
-    const visibleIds = new Set(visible.map((t) => t.id));
-    for (const [id, timerId] of Array.from(timers.entries())) {
-      if (!visibleIds.has(id)) { window.clearTimeout(timerId); timers.delete(id); }
-    }
-    for (const entry of visibleEntries) {
-      const { toast } = entry;
+    if (deferred) return;
+    for (const { toast } of visibleEntries) {
       if (timers.has(toast.id)) continue;
-      const ms = toast.durationMs ?? (toast.kind === "warning" ? WARNING_TOAST_MS : DEFAULT_TOAST_MS);
-      const timerId = window.setTimeout(() => {
-        timers.delete(toast.id);
-        const currentGroup = visibleEntriesRef.current.find((e) => e.toast.id === toast.id);
-        dismissGroup(currentGroup !== undefined ? currentGroup.ids : entry.ids);
-      }, ms);
-      timers.set(toast.id, timerId);
+      const remainingMs = toast.durationMs ?? (toast.kind === "warning" ? WARNING_TOAST_MS : DEFAULT_TOAST_MS);
+      const timer: ToastTimer = { timerId: null, startedAt: 0, remainingMs };
+      timers.set(toast.id, timer);
+      if (!heldRef.current.hover && !heldRef.current.focus) startTimer(toast.id, timer);
     }
   }, [deferred, visible, visibleEntries]);
 
   useEffect(() => {
     const timers = timersRef.current;
-    return () => { for (const timerId of timers.values()) window.clearTimeout(timerId); timers.clear(); };
+    return () => {
+      for (const timer of timers.values()) if (timer.timerId !== null) window.clearTimeout(timer.timerId);
+      timers.clear();
+    };
   }, []);
 
-  if (visible.length === 0) return null;
+  const hasVisible = visible.length > 0;
+  const [viewport, setViewport] = useState<{ readonly w: number; readonly h: number; readonly hintTop: number | null }>({ w: 1280, h: 720, hintTop: null });
+  useLayoutEffect(() => {
+    if (!hasVisible) return undefined;
+    const measure = (): void => {
+      const hint = document.querySelector('[data-testid="onboarding-hint-banner"]');
+      setViewport({ w: window.innerWidth, h: window.innerHeight, hintTop: hint?.getBoundingClientRect().top ?? null });
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [barClearancePx, fullScreenKind, hasVisible, leftWindowWidthPx, visible.length]);
 
-  const width = compact ? 340 : 400;
+  if (!hasVisible) return null;
+
+  const place = computeToastPlacement({
+    viewportWidth: viewport.w, viewportHeight: viewport.h, hintTopPx: viewport.hintTop,
+    leftWindowWidthPx, barClearancePx, fullScreenKind, compact,
+  });
 
   const stackNode = (
-    <div style={STACK_STYLE} role="status" aria-live="polite" aria-relevant="additions" data-testid="toast-stack">
+    <div
+      style={{ ...STACK_STYLE, left: place.centerPx, bottom: place.bottomPx }}
+      onMouseEnter={() => setHeld({ hover: true })}
+      onMouseLeave={() => setHeld({ hover: false })}
+      onFocus={() => setHeld({ focus: true })}
+      onBlur={() => setHeld({ focus: false })}
+      role="status" aria-live="polite" aria-relevant="additions" data-testid="toast-stack">
       {visibleEntries.map(({ toast, ids, count }) => {
         const meta = KIND_META[toast.kind] ?? KIND_META.notice;
         const resolvedIcon = inferToastDomainIcon(toast);
@@ -209,7 +273,7 @@ export function ToastStack({
             key={toast.id}
             data-testid={`toast-item-${toast.id}`}
             data-toast-kind={toast.kind}
-            style={{ ...CARD_BASE_STYLE, width, borderColor: meta.border, transition: reducedMotion ? "none" : "opacity 180ms ease" }}
+            style={{ ...CARD_BASE_STYLE, width: place.widthPx, borderColor: meta.border, transition: reducedMotion ? "none" : "opacity 180ms ease" }}
           >
             <img src={resolvedIcon} alt="" width={28} height={28} style={{ objectFit: "contain", flexShrink: 0, marginTop: 2 }} />
             <div style={{ flex: 1, minWidth: 0 }}>
@@ -225,7 +289,7 @@ export function ToastStack({
             </div>
             <button
               type="button"
-              onClick={() => dismissGroup(ids)}
+              onClick={() => { setHeld({ focus: false }); dismissGroup(ids); }}
               aria-label={locale === PSEUDO_LOCALE ? pseudoTransform("Dismiss notification") : locale === "vi" ? "Đóng thông báo" : locale === "zh_CN" ? "关闭通知" : "Dismiss notification"}
               style={{ background: "transparent", border: "1px solid var(--ttd-brass-line)", borderRadius: 3, color: "var(--ttd-gold-text)", width: 22, height: 22, cursor: "pointer", flexShrink: 0 }}
             >

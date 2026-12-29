@@ -45,6 +45,34 @@ pub(crate) fn bump_state_revision(db: &mut WorldDb) {
     write_state_revision(db, next);
 }
 
+/// Resolves or initializes `w_observer_state.rating_cursor.observer_rating_anchor`.
+pub(crate) fn resolve_observer_rating_anchor(db: &mut WorldDb, cur_abs: i64) -> i64 {
+    let obs = db.world.w_observer_state.get_or_insert_with(OrdMap::new);
+    obs.insert(
+        "id".to_owned(),
+        Value::String("w_observer_state".to_owned()),
+    );
+    let existing = obs
+        .get("rating_cursor")
+        .and_then(|v| v.get("observer_rating_anchor"))
+        .and_then(Value::as_i64)
+        .filter(|&a| a >= 0);
+    if let Some(a) = existing {
+        return a;
+    }
+    let mut rc = obs
+        .get("rating_cursor")
+        .and_then(Value::as_object)
+        .cloned()
+        .unwrap_or_default();
+    rc.insert(
+        "observer_rating_anchor".to_owned(),
+        serde_json::json!(cur_abs),
+    );
+    obs.insert("rating_cursor".to_owned(), Value::Object(rc));
+    cur_abs
+}
+
 /// Sorts the just-rolled fighters' `seeds.counts` by numeric rung. A live batch reports rungs in
 /// probe order while a save/rollback restores them sorted, so without this the same season hashes
 /// differently after a reload.

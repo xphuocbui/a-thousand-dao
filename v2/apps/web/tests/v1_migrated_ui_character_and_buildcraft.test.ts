@@ -350,7 +350,6 @@ describe("U09.3: 36-Verb Interact Tab, BuildPreflightStrip (E7-E10) & PerkPicker
         lang: "en",
         locked: false,
         onOpenBiography: () => undefined,
-        onRefetch: () => undefined,
       }),
     );
     assert.ok(npcHtml.includes("btn-interact-greet") && npcHtml.includes("btn-interact-declare_enmity"));
@@ -361,7 +360,6 @@ describe("U09.3: 36-Verb Interact Tab, BuildPreflightStrip (E7-E10) & PerkPicker
         data: makeCharacter({ is_player: false, alive: false }),
         lang: "en",
         onOpenBiography: () => undefined,
-        onRefetch: () => undefined,
       }),
     );
     assert.ok(deadHtml.includes("passed from this realm"));

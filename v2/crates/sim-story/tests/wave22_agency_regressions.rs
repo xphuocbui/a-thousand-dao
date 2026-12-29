@@ -156,7 +156,10 @@ fn mk_demotion_world(s2_regions_val: Value) -> Res<(WorldDb, SectId, SectId, Per
         let p = pid(i)?;
         let sect = if i <= 35 { "s1" } else { "s3" };
         let loc = if i <= 35 { "l1" } else { "l3" };
-        db.upsert_person(p, mk_person(&format!("p{i}"), "Elder", 3, Some(sect), Some(loc)));
+        db.upsert_person(
+            p,
+            mk_person(&format!("p{i}"), "Elder", 3, Some(sect), Some(loc)),
+        );
         member_ids.push(p);
     }
     let player = pid(1)?;
@@ -345,7 +348,10 @@ fn w22_p0_1_gp_demotion_removes_ghost_market_migrates_object_and_array_regions_a
         "no stale mk:s2 edge may remain in mk_links"
     );
 
-    assert_eq!(db.auctions.get(aid(1)?).map(|a| a.status.as_str()), Some("cancelled"));
+    assert_eq!(
+        db.auctions.get(aid(1)?).map(|a| a.status.as_str()),
+        Some("cancelled")
+    );
     assert_eq!(
         db.auctions
             .get(aid(1)?)
@@ -353,16 +359,32 @@ fn w22_p0_1_gp_demotion_removes_ghost_market_migrates_object_and_array_regions_a
             .and_then(Value::as_str),
         Some("sect_fallen")
     );
-    assert_eq!(db.auctions.get(aid(2)?).map(|a| a.status.as_str()), Some("cancelled"));
-    assert_eq!(db.auctions.get(aid(3)?).map(|a| a.status.as_str()), Some("announced"));
+    assert_eq!(
+        db.auctions.get(aid(2)?).map(|a| a.status.as_str()),
+        Some("cancelled")
+    );
+    assert_eq!(
+        db.auctions.get(aid(3)?).map(|a| a.status.as_str()),
+        Some("announced")
+    );
     assert_eq!(
         db.items.get(lot_item).and_then(|i| i.owner_id.as_deref()),
         Some("p1"),
         "cancelled auction lot item must return to consignor"
     );
     assert!((db.ledger.balance(&Holder::Player) - 1000.0).abs() < 1e-6);
-    assert!(db.ledger.balance(&Holder::Pool(MarketKey("s2".to_owned()))).abs() < 1e-6);
-    assert!(db.ledger.balance(&Holder::Stash(MarketKey("s2".to_owned()))).abs() < 1e-6);
+    assert!(
+        db.ledger
+            .balance(&Holder::Pool(MarketKey("s2".to_owned())))
+            .abs()
+            < 1e-6
+    );
+    assert!(
+        db.ledger
+            .balance(&Holder::Stash(MarketKey("s2".to_owned())))
+            .abs()
+            < 1e-6
+    );
     let pool1_after = db.ledger.balance(&Holder::Pool(MarketKey("s1".to_owned())));
     assert!(((pool1_after - pool1_before) - 850.0).abs() < 1e-6);
     assert!(db.ledger_gap().abs() < 1e-6);
@@ -673,7 +695,9 @@ fn w22_p1_st20_same_season_arc_close_to_forced_arc_persists_new_actor_claims() -
         .must("actor_claims")?;
     let expected_new = format!("arc_forced_{abs_s}_2");
     assert_eq!(
-        ac.get("p2").and_then(|v| v.get("ref_id")).and_then(Value::as_str),
+        ac.get("p2")
+            .and_then(|v| v.get("ref_id"))
+            .and_then(Value::as_str),
         Some(expected_new.as_str()),
         "P1-ST20: claim_clears must run before claim_writes so new forced arc claim persists"
     );
@@ -683,7 +707,10 @@ fn w22_p1_st20_same_season_arc_close_to_forced_arc_persists_new_actor_claims() -
         .and_then(|v| v.get("ref_id"))
         .and_then(Value::as_str)
         == Some(expected_new.as_str());
-    assert!(other_partner_claimed, "new forced arc partner must also hold claim");
+    assert!(
+        other_partner_claimed,
+        "new forced arc partner must also hold claim"
+    );
     assert!(
         ac.values()
             .all(|v| v.get("ref_id").and_then(Value::as_str) != Some("arc_old")),
@@ -903,7 +930,10 @@ fn w22_p1_st23_take_protege_rebuilds_evicted_lineage_and_enforces_bonds_ancestor
     sp_rec.spouse_id = Some("p10".to_owned());
     db.upsert_person(spouse, sp_rec);
     // 3. Sworn sibling in same sect.
-    db.upsert_person(sworn, mk_person("p13", "Sworn Sib", 1, Some("s1"), Some("l1")));
+    db.upsert_person(
+        sworn,
+        mk_person("p13", "Sworn Sib", 1, Some("s1"), Some("l1")),
+    );
     db.upsert_tie(
         tid(1)?,
         TieRecord {

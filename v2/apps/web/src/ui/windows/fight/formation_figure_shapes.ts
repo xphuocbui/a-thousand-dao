@@ -49,6 +49,17 @@ function arcWorld(cx: number, cy: number, rx: number, a0: number, a1: number, st
   return out;
 }
 
+/** Mulberry32: the same scatter on every draw. */
+function seededRandom(seed: number): () => number {
+  let s = seed;
+  return () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 /** Generates raw world-space polylines for all 26+ v1 formation array figure shapes. */
 export function generateFigureWorldPolylines(f: RawDiagramFigureSpec): readonly (readonly [number, number][])[] {
   const lines: [number, number][][] = [];
@@ -379,6 +390,16 @@ export function generateFigureWorldPolylines(f: RawDiagramFigureSpec): readonly 
           pts.push([cx + r * t * Math.cos(ph + t * 4), cy + r * t * Math.sin(ph + t * 4)]);
         }
         lines.push(pts);
+      }
+      break;
+    }
+    case "stars": {
+      // v1 scatters dots with a fixed seed; drawn here as small hexagons so they are polylines like the rest.
+      const rnd = seededRandom(7);
+      for (let i = 0; i < n; i += 1) {
+        const ang = rnd() * TAU;
+        const rr = r * Math.sqrt(0.05 + 0.95 * rnd());
+        lines.push(arcWorld(cx + rr * Math.cos(ang), cy + rr * Math.sin(ang), 0.015 * r, 0, 360, 60));
       }
       break;
     }

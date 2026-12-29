@@ -7,11 +7,12 @@
  * season-over-season `▲/▼` deltas, Music Player pill, Season & Year cartouche, and `[Wiki]`/`[Menu]`.
  */
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import type { CharacterView, ClientTransport, WorldSummaryView } from "@ttd/bridge-types";
 import { playGameSfx, playUiCue } from "../../audio/index.js";
 import { PSEUDO_LOCALE, pseudoTransform, type L10nStore } from "../../l10n/index.js";
 import { InlineSymbol } from "../components/InlineSymbol.js";
+import { isSharedGameDataIndexing, subscribeSharedDataIndexing } from "../shell/shared_session.js";
 import { buildInlineTooltip, useTooltipTrigger } from "../tooltip/use_tooltip_trigger.js";
 import {
   formatCultivationHud,
@@ -23,16 +24,21 @@ import {
 } from "./hud_format.js";
 import {
   buildFullSpiritStoneTooltip,
-  computeTopHudDeltas,
   formatHudDeltaBadge,
+  stepTopHudTurn,
+  ZERO_TOP_HUD_DELTAS,
   type TopHudDeltas,
-  type TopHudNumericSnapshot,
+  type TopHudTurnBaseline,
 } from "./top_hud_helpers.js";
+import { useActiveFullScreenKind } from "../shell/WindowHostFooterContext.js";
+import { TOPBAR_ALERT_SLOT_ID } from "./AlertRow.js";
 
 export interface TopHudBarProps {
   readonly transport: ClientTransport;
   readonly summary: WorldSummaryView | null;
   readonly player: CharacterView | null;
+  /** False while `player` still lags the season shown by `summary`. */
+  readonly playerSettled?: boolean;
   readonly realmSpecs: readonly RealmCurveSpec[];
   readonly activeLens: string;
   readonly locale: string;
@@ -116,55 +122,62 @@ function MenuIcon() {
 
 /** Single-row floating Song-Ming Rosewood top HUD bar with all 5 resource boxes & season deltas. */
 export function TopHudBar({
-  transport, summary, player, realmSpecs, activeLens, locale, statusMessage, busy, canImport,
+  transport, summary, player, playerSettled = true, realmSpecs, activeLens, locale, statusMessage, busy, canImport,
   devMode, compact = false, outlinerOpen, ledgerOpen, observerMode = false, hideVitals = false,
   spiritStoneFormat = "plain", worldResetNonce = 0, musicWidget, onToggleOutliner, onToggleLedger,
   onCycleLens, onImportY200, onOpenSettings, onOpenGameMenu, onOpenWiki, onOpenWindow,
 }: TopHudBarProps) {
   const worldLoaded = summary !== null && summary.living_count > 0;
+  const dataIndexing = useSyncExternalStore(
+    subscribeSharedDataIndexing,
+    isSharedGameDataIndexing,
+    isSharedGameDataIndexing,
+  );
   const hasEmbodiedPlayer = summary !== null && summary.player_id !== null && summary.player_id.length > 0;
   const showMortalVitals = !observerMode && !hideVitals && hasEmbodiedPlayer;
 
   const stonesVal = player?.balance_lt ?? summary?.player_balance ?? 0;
-  const lifespanLeftVal = player !== null ? Math.max(0, Math.floor(player.lifespan_max - player.age)) : 0;
+  const lifespanLeftVal = player !== null ? Math.max(0, player.lifespan_max - player.age) : 0;
   const combatRatingVal = player?.combat_rating !== null && player?.combat_rating !== undefined ? Math.round(player.combat_rating) : 0;
   const sectContribStat = player?.stats.find((s) => s.key === "sect_contribution" || s.key === "contribution")?.total ?? 0;
   const inSect = player !== null && player.sect_id !== null && player.sect_id.length > 0;
 
-  const prevTurnRef = useRef<{ year: number; season: number; snap: TopHudNumericSnapshot } | null>(null);
+  const overFullScreen = useActiveFullScreenKind() !== null;
+  const absSeason = summary !== null ? summary.year * 4 + summary.season : 0;
+  const playerId = summary?.player_id ?? "";
+
+  const baselineRef = useRef<TopHudTurnBaseline | null>(null);
+  const sfxSeasonRef = useRef<number | null>(null);
   const lastResetNonceRef = useRef(worldResetNonce);
-  const [deltas, setDeltas] = useState<TopHudDeltas>({ stones: 0, lifespanLeft: 0, combatRating: 0, sectContribution: 0 });
+  const [deltas, setDeltas] = useState<TopHudDeltas>(ZERO_TOP_HUD_DELTAS);
 
   useEffect(() => {
     if (lastResetNonceRef.current !== worldResetNonce) {
       lastResetNonceRef.current = worldResetNonce;
-      prevTurnRef.current = null;
-      setDeltas({ stones: 0, lifespanLeft: 0, combatRating: 0, sectContribution: 0 });
+      baselineRef.current = null;
+      sfxSeasonRef.current = null;
     }
-    const currSnap: TopHudNumericSnapshot = {
-      stones: stonesVal,
-      lifespanLeft: lifespanLeftVal,
-      combatRating: combatRatingVal,
-      sectContribution: Math.round(sectContribStat),
-    };
-    if (worldLoaded && summary !== null) {
-      const prev = prevTurnRef.current;
-      if (prev !== null && (prev.year !== summary.year || prev.season !== summary.season)) {
-        playGameSfx("turn_settle");
-        setDeltas(computeTopHudDeltas(prev.snap, currSnap));
-        prevTurnRef.current = { year: summary.year, season: summary.season, snap: currSnap };
-      } else if (prev === null) {
-        prevTurnRef.current = { year: summary.year, season: summary.season, snap: currSnap };
-      }
-    } else {
-      prevTurnRef.current = null;
-    }
-  }, [combatRatingVal, lifespanLeftVal, sectContribStat, stonesVal, summary?.season, summary?.year, worldLoaded, worldResetNonce]);
+    if (worldLoaded && sfxSeasonRef.current !== null && sfxSeasonRef.current !== absSeason) playGameSfx("turn_settle");
+    sfxSeasonRef.current = worldLoaded ? absSeason : null;
+    const step = stepTopHudTurn(
+      baselineRef.current,
+      worldLoaded
+        ? {
+            playerId,
+            absSeason,
+            snap: { stones: stonesVal, lifespanLeft: lifespanLeftVal, combatRating: combatRatingVal, sectContribution: Math.round(sectContribStat) },
+          }
+        : null,
+      playerSettled,
+    );
+    baselineRef.current = step.baseline;
+    if (step.deltas !== null) setDeltas(step.deltas);
+  }, [absSeason, combatRatingVal, lifespanLeftVal, playerId, playerSettled, sectContribStat, stonesVal, worldLoaded, worldResetNonce]);
 
   const stonesText = summary !== null ? formatStoneCount(stonesVal, locale, spiritStoneFormat) : "—";
   const life = player !== null ? formatLifespanLeft(player.age, player.lifespan_max, locale) : null;
   const cult = formatCultivationHud(player, realmSpecs, locale);
-  const dateText = summary !== null ? formatDateLong(summary.year, summary.season, locale) : "—";
+  const dateText = worldLoaded ? formatDateLong(summary.year, summary.season, locale) : "—";
   const seasonSrc = seasonIconUrl(summary?.season ?? 0);
   const isPseudo = locale === PSEUDO_LOCALE;
   const txBar = (en: string, vi: string, zh: string): string =>
@@ -188,7 +201,7 @@ export function TopHudBar({
   });
   const cultTip = useTooltipTrigger<HTMLButtonElement>({
     entityKey: "ui:hud:cultivation",
-    inlineFallback: buildInlineTooltip("ui:hud:cultivation", txBar("Cultivation", "Tu vi", "修为"), `${cult.label}${cult.deltaText ? ` (${cult.deltaText})` : ""} — ${txBar("Open Character → Cultivation", "Mở Nhân vật → Tu vi", "打开人物 → 修为")}`),
+    inlineFallback: buildInlineTooltip("ui:hud:cultivation", txBar("Cultivation", "Tu vi", "修为"), `${cult.label}${cult.rateText ? ` (${cult.rateText})` : ""} — ${txBar("Open Character → Cultivation", "Mở Nhân vật → Tu vi", "打开人物 → 修为")}`),
     disabled: !showMortalVitals,
   });
   const ratingTip = useTooltipTrigger<HTMLButtonElement>({
@@ -264,17 +277,22 @@ export function TopHudBar({
               <span className="ttd-topbar-socket" aria-hidden="true"><img src="/assets/icons/hud/res_cultivation.png" alt="" /></span>
               <span className="ttd-topbar-cult-stack">
                 <span className="ttd-topbar-cult-row">
-                  <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} data-testid="hud-cultivation">{cult.label}</span>
-                  {worldLoaded && cult.deltaText.length > 0 && (
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: "var(--ttd-text-caption)", color: "var(--ttd-delta-pos-wood)", fontWeight: 600, flexShrink: 0 }}>
-                      <InlineSymbol id="trend_up" size={14} />
-                      <span>{cult.deltaText}</span>
-                    </span>
-                  )}
+                  <span className="ttd-topbar-cult-label" data-testid="hud-cultivation">
+                    <span className="ttd-topbar-cult-rank">{cult.rankText}</span>
+                    {player !== null && <span>{` ${cult.pct}%`}</span>}
+                  </span>
                 </span>
                 {worldLoaded && (
+                  <span className="ttd-topbar-cult-row" style={{ alignItems: "center" }}>
                   <span className="ttd-topbar-cult-track" role="progressbar" aria-label={cult.label} aria-valuenow={cult.pct} aria-valuemin={0} aria-valuemax={100}>
                     <span className="ttd-topbar-cult-fill" style={{ width: `${cult.pct}%` }} />
+                  </span>
+                  {cult.rateText.length > 0 && (
+                    <span className="ttd-topbar-cult-rate">
+                      <InlineSymbol id="trend_up" size={12} />
+                      <span data-testid="hud-cultivation-rate">{cult.rateText}</span>
+                    </span>
+                  )}
                   </span>
                 )}
               </span>
@@ -301,11 +319,22 @@ export function TopHudBar({
           </div>
         )}
 
-        {!observerMode && <div style={{ flex: 1, minWidth: 12 }} aria-hidden="true" />}
+        {!observerMode && <div id={TOPBAR_ALERT_SLOT_ID} className="ttd-topbar-alert-slot" data-testid="topbar-alert-slot" />}
 
         {(!worldLoaded || devMode) && (
-          <button type="button" className="ttd-btn ttd-btn-compact ttd-btn-commit" style={{ minWidth: 140 }} disabled={busy || !canImport} onClick={() => { playUiCue("button_click"); onImportY200(); }} data-testid="btn-import-y200">
-            {busy ? txBar("Importing…", "Đang nhập…", "正在导入…") : txBar("Import Y200 World", "Nhập thế giới Y200", "导入 Y200 世界")}
+          <button
+            type="button"
+            className="ttd-btn ttd-btn-compact ttd-btn-commit"
+            style={{ minWidth: 140 }}
+            disabled={busy || dataIndexing || !canImport}
+            onClick={() => { playUiCue("button_click"); onImportY200(); }}
+            data-testid="btn-import-y200"
+          >
+            {busy
+              ? txBar("Importing…", "Đang nhập…", "正在导入…")
+              : dataIndexing
+                ? txBar("Indexing…", "Đang lập chỉ mục…", "正在索引…")
+                : txBar("Import Y200 World", "Nhập thế giới Y200", "导入 Y200 世界")}
           </button>
         )}
 
@@ -321,7 +350,7 @@ export function TopHudBar({
         )}
 
         {!observerMode && (
-          <button type="button" className={`ttd-topbar-icon-btn ttd-topbar-micro-btn ${outlinerOpen ? "ttd-btn-active" : ""}`} aria-label={txBar("Outliner", "Sổ ghi nhớ", "速览")} aria-expanded={outlinerOpen} {...outlinerTip} data-testid="btn-toggle-outliner-bar" onClick={() => { playUiCue("button_click"); onToggleOutliner(); }}>
+          <button type="button" className={`ttd-topbar-icon-btn ttd-topbar-micro-btn ${outlinerOpen ? "ttd-btn-active" : ""}`} aria-label={txBar("Outliner", "Sổ ghi nhớ", "速览")} aria-expanded={outlinerOpen} disabled={overFullScreen} {...outlinerTip} data-testid="btn-toggle-outliner-bar" onClick={() => { playUiCue("button_click"); onToggleOutliner(); }}>
             <OutlinerIcon />
           </button>
         )}

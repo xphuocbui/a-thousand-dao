@@ -7,7 +7,10 @@ mod batch;
 mod checked_math;
 mod escrow;
 mod migrate;
+mod paged;
 mod serde_bounds;
+
+use paged::PagedBalances;
 
 use serde::{Deserialize, Serialize};
 use sim_core::{IdKey, MAX_TABLE_ID, OrdMap, PersonId, SectId, SimError, SimResult};
@@ -104,12 +107,10 @@ pub struct EscrowHold {
 /// Authoritative ledger owning every currency balance in the simulation.
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MoneyLedger {
-    /// Dense NPC purse vector indexed by `PersonId::get() as usize`.
-    #[serde(deserialize_with = "serde_bounds::deserialize_bounded_balance_vec")]
-    npc_balances: Vec<f64>,
-    /// Dense sect treasury vector indexed by `SectId::get() as usize`.
-    #[serde(deserialize_with = "serde_bounds::deserialize_bounded_balance_vec")]
-    sect_balances: Vec<f64>,
+    /// Two-level paged NPC purse map indexed by `PersonId::get() as usize`.
+    npc_balances: PagedBalances,
+    /// Two-level paged sect treasury map indexed by `SectId::get() as usize`.
+    sect_balances: PagedBalances,
     /// Market pool balances in exact insertion order (`pool:<key>`).
     pool_balances: OrdMap<MarketKey, f64>,
     /// Market stash balances in exact insertion order (`stash:<key>`).
@@ -186,14 +187,10 @@ impl MoneyLedger {
             Holder::Npc(id) if self.player_id == Some(*id) => self.player_balance = amount,
             Holder::Npc(id) => self.set_npc_slot(*id, amount),
             Holder::Sect(id) => {
-                let idx = id.get() as usize;
-                if id.get() > MAX_TABLE_ID || (amount == 0.0 && idx >= self.sect_balances.len()) {
+                if id.get() > MAX_TABLE_ID {
                     return;
                 }
-                if self.sect_balances.len() <= idx {
-                    self.sect_balances.resize(idx + 1, 0.0);
-                }
-                self.sect_balances[idx] = amount;
+                self.sect_balances.set(id.get() as usize, amount);
             }
             Holder::Pool(key) => {
                 self.pool_balances.insert(key.clone(), amount);
@@ -205,21 +202,14 @@ impl MoneyLedger {
     }
 
     fn npc_slot(&self, id: PersonId) -> f64 {
-        self.npc_balances
-            .get(id.get() as usize)
-            .copied()
-            .unwrap_or(0.0)
+        self.npc_balances.get(id.get() as usize)
     }
 
     fn set_npc_slot(&mut self, id: PersonId, amount: f64) {
-        let idx = id.get() as usize;
-        if id.get() > MAX_TABLE_ID || (amount == 0.0 && idx >= self.npc_balances.len()) {
+        if id.get() > MAX_TABLE_ID {
             return;
         }
-        if self.npc_balances.len() <= idx {
-            self.npc_balances.resize(idx + 1, 0.0);
-        }
-        self.npc_balances[idx] = amount;
+        self.npc_balances.set(id.get() as usize, amount);
     }
 
     pub(super) fn check_attached_holder(&self, holder: &Holder) -> SimResult<()> {
@@ -232,12 +222,24 @@ impl MoneyLedger {
         Ok(())
     }
 
-    pub(crate) fn npc_balances(&self) -> &[f64] {
-        &self.npc_balances
+    pub(crate) fn iter_npc_balances(&self) -> impl Iterator<Item = (usize, f64)> + '_ {
+        self.npc_balances.iter_nonzero()
     }
 
-    pub(crate) fn sect_balances(&self) -> &[f64] {
-        &self.sect_balances
+    pub(crate) fn iter_sect_balances(&self) -> impl Iterator<Item = (usize, f64)> + '_ {
+        self.sect_balances.iter_nonzero()
+    }
+
+    /// Number of resident 32 KiB balance pages across NPC purses and sect treasuries.
+    #[must_use]
+    pub fn allocated_balance_pages(&self) -> usize {
+        self.npc_balances.allocated_pages() + self.sect_balances.allocated_pages()
+    }
+
+    /// Approximate heap bytes occupied by paged NPC/sect balance storage.
+    #[must_use]
+    pub fn allocated_balance_bytes(&self) -> usize {
+        self.npc_balances.allocated_bytes() + self.sect_balances.allocated_bytes()
     }
 
     pub(crate) const fn player_balance_raw(&self) -> f64 {
@@ -272,11 +274,7 @@ impl MoneyLedger {
             Holder::Player => self.player_balance,
             Holder::Npc(id) if self.player_id == Some(*id) => self.player_balance,
             Holder::Npc(id) => self.npc_slot(*id),
-            Holder::Sect(id) => self
-                .sect_balances
-                .get(id.get() as usize)
-                .copied()
-                .unwrap_or(0.0),
+            Holder::Sect(id) => self.sect_balances.get(id.get() as usize),
             Holder::Pool(key) => self.pool_balances.get(key).copied().unwrap_or(0.0),
             Holder::Stash(key) => self.stash_balances.get(key).copied().unwrap_or(0.0),
         }
@@ -526,14 +524,13 @@ impl MoneyLedger {
                 reason: format!("negative ledger value in {label} '{key}': {v}"),
             })
         };
-        let max_len = (MAX_TABLE_ID as usize).saturating_add(1);
-        for (label, len) in [
-            ("npc_balances", self.npc_balances.len()),
-            ("sect_balances", self.sect_balances.len()),
+        for (label, ok) in [
+            ("npc_balances", self.npc_balances.within_bounds()),
+            ("sect_balances", self.sect_balances.within_bounds()),
         ] {
-            if len > max_len {
+            if !ok {
                 return Err(SimError::Invariant {
-                    reason: format!("{label} length {len} exceeds {max_len}"),
+                    reason: format!("{label} exceeds {MAX_TABLE_ID}"),
                 });
             }
         }
@@ -546,10 +543,10 @@ impl MoneyLedger {
         }
         non_negative("player_balance", &"player", self.player_balance)?;
         checked_exact_ceiling("player_balance", self.player_balance)?;
-        for (i, &v) in self.npc_balances.iter().enumerate() {
+        for (i, v) in self.npc_balances.iter_nonzero() {
             balance("npc_balances", &i, v)?;
         }
-        for (i, &v) in self.sect_balances.iter().enumerate() {
+        for (i, v) in self.sect_balances.iter_nonzero() {
             balance("sect_balances", &i, v)?;
         }
         for (label, map) in [
@@ -636,11 +633,7 @@ impl MoneyLedger {
             total += self.npc_slot(pid);
         }
         for sid in sect_order {
-            total += self
-                .sect_balances
-                .get(sid.get() as usize)
-                .copied()
-                .unwrap_or(0.0);
+            total += self.sect_balances.get(sid.get() as usize);
         }
         for (_, &bal) in self.pool_balances.iter() {
             total += bal;

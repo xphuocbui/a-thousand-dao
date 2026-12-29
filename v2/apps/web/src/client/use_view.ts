@@ -1,21 +1,20 @@
 /**
  * Minimal `useView` cache hook backed by `useSyncExternalStore` (no React Query).
  *
- * Caches responses by `(revision, locale, requestKey)`, retains the last good
- * payload while `isBusy` is true (prevents `gone: true` flashes during season ticks),
- * and suppresses stale out-of-order responses via `AbortController` + sequence IDs.
+ * Caches responses by `(revisions read by the view, locale, requestKey)`, retains the last good payload
+ * while `isBusy` is true (prevents `gone: true` flashes during season ticks), and always settles: after
+ * the retry budget a timeout becomes an actionable `error` with `refetch`, never an endless spinner.
  */
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { CommandEnvelope, Locale, Reply, SimError } from "@ttd/bridge-types";
-import type { PostOptions, SimErrorWithDomain } from "./port_protocol.js";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { CommandEnvelope, Locale, SimError } from "@ttd/bridge-types";
+import { ALL_REVISION_DEPS, makeViewCacheKey, type RevisionBump, type RevisionScope } from "./use_view_revisions.js";
+import {
+  clearViewStore, currentViewRevisionKey, forgetView, invalidateViewStore, isGonePayload, joinViewFlight,
+  peekExactView, peekLastGoodView, peekViewError, subscribeViewSlot, type ViewClient,
+} from "./use_view_store.js";
 
-const DEFAULT_MAX_CACHE_ENTRIES = 64;
-
-/** Minimal client contract required by `useView` (satisfied by `GameClient` and `PortGameClient`). */
-export interface ViewClient {
-  post(cmd: CommandEnvelope, options?: PostOptions): Promise<Reply>;
-}
+export { isTransientViewError, shouldCacheViewError, type ViewClient } from "./use_view_store.js";
 
 /** Cached snapshot exposed by `useView`. */
 export interface ViewSnapshot<T> {
@@ -25,12 +24,17 @@ export interface ViewSnapshot<T> {
   readonly isStale: boolean;
   readonly gone: boolean;
   readonly revision: number | null;
+  /** Drops the current result or error and fetches the view again. */
+  readonly refetch: () => void;
 }
 
 /** Parameters passed to `useView`. */
 export interface UseViewOptions<T> {
   readonly client: ViewClient | null;
-  readonly revision: number;
+  /** Extra caller-owned key; sessions relying on `invalidateViewCache` scopes can omit it. */
+  readonly revision?: number;
+  /** Host stores this view reads (`viewRevisionDeps`); defaults to all of them. */
+  readonly dependsOn?: readonly RevisionScope[];
   readonly locale: Locale;
   readonly requestKey: string;
   readonly request: CommandEnvelope;
@@ -39,357 +43,101 @@ export interface UseViewOptions<T> {
   readonly decode?: (payloadJson: string) => T;
 }
 
-interface CacheEntry {
-  readonly data: unknown;
-  readonly revision: number;
-  readonly epoch: number;
-}
-
-interface ErrorCacheEntry {
-  readonly error: SimError;
-  readonly epoch: number;
-}
-
-interface InFlightEntry {
-  readonly promise: Promise<Reply>;
-  readonly controller: AbortController;
-  refs: number;
-}
-
-interface ClientCache {
-  readonly exactCache: Map<string, CacheEntry>;
-  readonly lastGoodByRequest: Map<string, CacheEntry>;
-  readonly errorByKey: Map<string, ErrorCacheEntry>;
-  readonly inFlightByExactKey: Map<string, InFlightEntry>;
-}
-
-const clientCaches = new WeakMap<ViewClient, ClientCache>();
-const listeners = new Set<() => void>();
-let snapshotVersion = 0;
-let invalidationEpoch = 0;
-let clearEpoch = 0;
-
-function getClientCache(client: ViewClient): ClientCache {
-  let cache = clientCaches.get(client);
-  if (cache === undefined) {
-    cache = {
-      exactCache: new Map(),
-      lastGoodByRequest: new Map(),
-      errorByKey: new Map(),
-      inFlightByExactKey: new Map(),
-    };
-    clientCaches.set(client, cache);
-  }
-  return cache;
-}
-
-function makeExactKey(revision: number, locale: Locale, requestKey: string): string {
-  return `${revision}::${locale}::${requestKey}`;
-}
-
-function makeSlotKey(locale: Locale, requestKey: string): string {
-  return `${locale}::${requestKey}`;
-}
-
-function emitChange(): void {
-  snapshotVersion += 1;
-  for (const listener of listeners) {
-    listener();
-  }
-}
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-function getVersion(): number {
-  return snapshotVersion;
-}
-
-function setBounded(map: Map<string, CacheEntry>, key: string, entry: CacheEntry): void {
-  if (map.has(key)) {
-    map.delete(key);
-  }
-  map.set(key, entry);
-  while (map.size > DEFAULT_MAX_CACHE_ENTRIES) {
-    const oldest = map.keys().next();
-    if (oldest.done) {
-      break;
-    }
-    map.delete(oldest.value);
-  }
-}
-
-function setBoundedError(map: Map<string, ErrorCacheEntry>, key: string, err: SimError, epoch: number): void {
-  if (map.has(key)) {
-    map.delete(key);
-  }
-  map.set(key, { error: err, epoch });
-  while (map.size > DEFAULT_MAX_CACHE_ENTRIES) {
-    const oldest = map.keys().next();
-    if (oldest.done) {
-      break;
-    }
-    map.delete(oldest.value);
-  }
-}
-
-/** Invalidates cached exact entries & errors while retaining `lastGoodByRequest` (stale-while-revalidate). */
-export function invalidateViewCache(): void {
-  invalidationEpoch += 1;
-  emitChange();
+/** Invalidates entries that read `scope` while retaining last-good snapshots (stale-while-revalidate). */
+export function invalidateViewCache(scope: RevisionBump = "all"): void {
+  invalidateViewStore(scope);
 }
 
 /** Clears all cached view entries including last-good snapshots (for New Game / Load / Import / test isolation). */
 export function clearViewCache(): void {
-  invalidationEpoch += 1;
-  clearEpoch = invalidationEpoch;
-  emitChange();
+  clearViewStore();
 }
 
-function getFreshExact(cache: ClientCache, exactKey: string): CacheEntry | undefined {
-  const entry = cache.exactCache.get(exactKey);
-  if (entry === undefined) return undefined;
-  if (entry.epoch < invalidationEpoch) {
-    cache.exactCache.delete(exactKey);
-    return undefined;
-  }
-  return entry;
-}
-
-function getFreshLastGood(cache: ClientCache, slotKey: string): CacheEntry | undefined {
-  const entry = cache.lastGoodByRequest.get(slotKey);
-  if (entry === undefined) return undefined;
-  if (entry.epoch < clearEpoch) {
-    cache.lastGoodByRequest.delete(slotKey);
-    return undefined;
-  }
-  return entry;
-}
-
-function getFreshError(cache: ClientCache, exactKey: string): SimError | null {
-  const entry = cache.errorByKey.get(exactKey);
-  if (entry === undefined) return null;
-  if (entry.epoch < invalidationEpoch) {
-    cache.errorByKey.delete(exactKey);
-    return null;
-  }
-  return entry.error;
-}
-
-function isGonePayload(data: unknown): boolean {
-  return typeof data === "object" && data !== null && "gone" in data && data.gone === true;
-}
-
-function defaultDecode<T>(payloadJson: string): T {
-  return JSON.parse(payloadJson) as T;
-}
-
-/** True when a failed view reply is transient (`busy` or `domainCode === "timeout"`) and should retry (`W22-WEB-P1-02`). */
-export function isTransientViewError(error: SimError): boolean {
-  return error.code === "busy" || (error as SimErrorWithDomain).domainCode === "timeout";
-}
-
-/** True when a failed view reply may be cached in `errorByKey` for the revision (never poisons on `timeout`, `W22-WEB-P1-02`). */
-export function shouldCacheViewError(error: SimError, retryCount: number): boolean {
-  if ((error as SimErrorWithDomain).domainCode === "timeout") return false;
-  if (error.code === "busy") return retryCount >= 3;
-  return true;
-}
-
-/** Fetches and caches one simulation view keyed by `(revision, locale, requestKey)`. */
+/** Fetches and caches one simulation view keyed by `(revisions, locale, requestKey)`. */
 export function useView<T>(options: UseViewOptions<T>): ViewSnapshot<T> {
   const {
-    client,
-    revision,
-    locale,
-    requestKey,
-    request,
-    isBusy = false,
-    enabled = true,
-    decode,
+    client, revision = 0, dependsOn = ALL_REVISION_DEPS, locale, requestKey, request,
+    isBusy = false, enabled = true, decode,
   } = options;
 
   const decodeRef = useRef(decode);
   decodeRef.current = decode;
   const requestRef = useRef(request);
   requestRef.current = request;
-  const [retryState, setRetryState] = useState<{ readonly key: string; readonly count: number }>({
-    key: "",
-    count: 0,
-  });
+  const depsRef = useRef(dependsOn);
+  depsRef.current = dependsOn;
+  const depsKey = dependsOn.join(",");
 
-  useSyncExternalStore(subscribe, getVersion, getVersion);
+  const slotKey = `${locale}::${requestKey}`;
+  const makeExactKey = (): string =>
+    makeViewCacheKey(`${currentViewRevisionKey(dependsOn)}.r${revision}`, locale, requestKey);
 
-  const exactKey = makeExactKey(revision, locale, requestKey);
-  const slotKey = makeSlotKey(locale, requestKey);
-  const fetchEpoch = invalidationEpoch;
-  const retryKey = `${fetchEpoch}::${exactKey}`;
-  const retryCount = retryState.key === retryKey ? retryState.count : 0;
-  const cache = client !== null ? getClientCache(client) : null;
-  const freshExact = cache !== null ? getFreshExact(cache, exactKey) : undefined;
-  const freshError = cache !== null ? getFreshError(cache, exactKey) : null;
-  const needsFetch =
-    enabled &&
-    client !== null &&
-    !isBusy &&
-    freshExact === undefined &&
-    freshError === null;
+  const subscribe = useCallback(
+    (listener: () => void) => (client !== null ? subscribeViewSlot(client, slotKey, depsRef.current, listener) : () => undefined),
+    // `depsKey` stands in for `depsRef.current` so an inline array does not resubscribe every render.
+    [client, depsKey, slotKey],
+  );
+  // The snapshot is the cached result itself, or the missing key: it changes exactly when this view must re-render.
+  const getSnapshot = (): unknown => {
+    const key = makeExactKey();
+    if (client === null) return key;
+    return peekExactView(client, key) ?? peekViewError(client, key) ?? key;
+  };
+  useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 
+  const exactKey = makeExactKey();
+  const [attempt, setAttempt] = useState(0);
+  // Terminal errors that must not poison the shared cache (timeouts) live here, for this exact request only.
+  const [localError, setLocalError] = useState<{ readonly key: string; readonly error: SimError } | null>(null);
+  const attemptKey = `${attempt}::${exactKey}`;
+
+  const exact = client !== null ? peekExactView(client, exactKey) : undefined;
+  const cachedError = client !== null ? peekViewError(client, exactKey) : null;
+  const error = exact !== undefined ? null : cachedError ?? (localError?.key === attemptKey ? localError.error : null);
+  const isWanted = enabled && client !== null && exact === undefined && error === null;
+
+  // Going busy delays a new request but never cancels one already running, hence two effects.
+  const heldFlightRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => {
+    heldFlightRef.current?.();
+    heldFlightRef.current = null;
+  }, [attemptKey, client, isWanted, slotKey]);
   useEffect(() => {
-    if (!needsFetch || client === null || cache === null) {
-      return undefined;
-    }
-    if (getFreshExact(cache, exactKey) !== undefined || getFreshError(cache, exactKey) !== null) {
-      return undefined;
-    }
+    if (!isWanted || isBusy || client === null || heldFlightRef.current !== null) return;
+    const { outcome, release } = joinViewFlight({
+      client, exactKey, slotKey, lastGoodKey: requestKey, deps: depsRef.current, request: requestRef.current,
+      decode: (json) => (decodeRef.current !== undefined ? decodeRef.current(json) : (JSON.parse(json) as unknown)),
+    });
+    heldFlightRef.current = release;
+    void outcome.then((result) => {
+      if (heldFlightRef.current !== release) return;
+      // Settled: holding it any longer would block the next fetch if the entry was evicted before this view read it.
+      heldFlightRef.current = null;
+      if (result.error !== null) setLocalError({ key: attemptKey, error: result.error });
+    });
+  }, [attemptKey, client, exactKey, isBusy, isWanted, requestKey, slotKey]);
 
-    const activeEpoch = fetchEpoch;
-    let disposed = false;
-    let retryTimer: ReturnType<typeof setTimeout> | null = null;
-    const reqKeyWithEpoch = `${activeEpoch}::${exactKey}`;
-    let flight = cache.inFlightByExactKey.get(reqKeyWithEpoch);
-    if (flight === undefined) {
-      const controller = new AbortController();
-      const promise = client.post(requestRef.current, { signal: controller.signal });
-      flight = { promise, controller, refs: 0 };
-      cache.inFlightByExactKey.set(reqKeyWithEpoch, flight);
-      const cleanupFlight = (): void => {
-        if (cache.inFlightByExactKey.get(reqKeyWithEpoch) === flight) {
-          cache.inFlightByExactKey.delete(reqKeyWithEpoch);
-        }
-      };
-      void promise.then(cleanupFlight, cleanupFlight);
-    }
-    flight.refs += 1;
-
-    void flight.promise
-      .then((reply) => {
-        if (disposed || activeEpoch !== invalidationEpoch) {
-          return;
-        }
-        if (!reply.ok) {
-          if (reply.error.code === "aborted" && flight.controller.signal.aborted) {
-            return;
-          }
-          if (isTransientViewError(reply.error)) {
-            if (retryCount < 3) {
-              const delayMs = (reply.error as SimErrorWithDomain).domainCode === "timeout" ? 300 : 150;
-              retryTimer = setTimeout(() => {
-                if (!disposed && activeEpoch === invalidationEpoch) {
-                  setRetryState({ key: retryKey, count: retryCount + 1 });
-                }
-              }, delayMs);
-            } else if (shouldCacheViewError(reply.error, retryCount)) {
-              setBoundedError(cache.errorByKey, exactKey, reply.error, activeEpoch);
-              emitChange();
-            }
-            return;
-          }
-          setBoundedError(cache.errorByKey, exactKey, reply.error, activeEpoch);
-          emitChange();
-          return;
-        }
-
-        try {
-          const activeDecode = decodeRef.current;
-          const parsed = activeDecode
-            ? activeDecode(reply.payloadJson)
-            : defaultDecode<T>(reply.payloadJson);
-          const entry: CacheEntry = { data: parsed, revision: reply.revision, epoch: activeEpoch };
-          cache.errorByKey.delete(exactKey);
-          setBounded(cache.exactCache, exactKey, entry);
-          if (isGonePayload(parsed)) {
-            cache.lastGoodByRequest.delete(slotKey);
-          } else {
-            setBounded(cache.lastGoodByRequest, slotKey, entry);
-          }
-          emitChange();
-        } catch (err: unknown) {
-          const message = err instanceof Error ? err.message : String(err);
-          setBoundedError(cache.errorByKey, exactKey, { code: "sim_fault", message }, activeEpoch);
-          emitChange();
-        }
-      })
-      .catch((err: unknown) => {
-        if (disposed || activeEpoch !== invalidationEpoch) {
-          return;
-        }
-        const message = err instanceof Error ? err.message : String(err);
-        setBoundedError(cache.errorByKey, exactKey, { code: "sim_fault", message }, activeEpoch);
-        emitChange();
-      });
-
-    return () => {
-      disposed = true;
-      if (retryTimer !== null) {
-        clearTimeout(retryTimer);
-      }
-      flight.refs -= 1;
-      if (flight.refs <= 0 && cache.inFlightByExactKey.get(reqKeyWithEpoch) === flight) {
-        cache.inFlightByExactKey.delete(reqKeyWithEpoch);
-        flight.controller.abort();
-      }
-    };
-  }, [cache, client, exactKey, fetchEpoch, locale, needsFetch, requestKey, retryCount, retryKey, revision, slotKey]);
+  const refetch = useCallback(() => {
+    if (client !== null) forgetView(client, exactKey, slotKey);
+    setAttempt((n) => n + 1);
+  }, [client, exactKey, slotKey]);
 
   if (!enabled) {
-    return {
-      data: null,
-      error: null,
-      isLoading: false,
-      isStale: false,
-      gone: false,
-      revision: null,
-    };
+    return { data: null, error: null, isLoading: false, isStale: false, gone: false, revision: null, refetch };
   }
-
-  if (freshExact !== undefined) {
-    const data = freshExact.data as T;
-    return {
-      data,
-      error: null,
-      isLoading: false,
-      isStale: false,
-      gone: isGonePayload(data),
-      revision: freshExact.revision,
-    };
+  if (exact !== undefined) {
+    const data = exact.data as T;
+    return { data, error: null, isLoading: false, isStale: false, gone: isGonePayload(data), revision: exact.revision, refetch };
   }
-
-  const lastGood = cache !== null ? getFreshLastGood(cache, slotKey) : undefined;
-  const error = freshError;
-
-  if (isBusy && lastGood !== undefined) {
-    return {
-      data: lastGood.data as T,
-      error: null,
-      isLoading: true,
-      isStale: true,
-      gone: false,
-      revision: lastGood.revision,
-    };
-  }
-
-  if (error !== null) {
-    return {
-      data: lastGood !== undefined ? (lastGood.data as T) : null,
-      error,
-      isLoading: false,
-      isStale: lastGood !== undefined,
-      gone: false,
-      revision: lastGood !== undefined ? lastGood.revision : null,
-    };
-  }
-
-  return {
+  // Not keyed by locale: a language switch keeps showing the old payload instead of dropping to `null`.
+  const lastGood = client !== null ? peekLastGoodView(client, requestKey) : undefined;
+  const retained = {
     data: lastGood !== undefined ? (lastGood.data as T) : null,
-    error: null,
-    isLoading: enabled && client !== null,
     isStale: lastGood !== undefined,
     gone: false,
-    revision: lastGood !== undefined ? lastGood.revision : null,
+    revision: lastGood?.revision ?? null,
+    refetch,
   };
+  if (error !== null && !(isBusy && lastGood !== undefined)) return { ...retained, error, isLoading: false };
+  return { ...retained, error: null, isLoading: client !== null };
 }

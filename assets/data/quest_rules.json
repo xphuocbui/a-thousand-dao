@@ -4,7 +4,7 @@
   "tiers": {
     "errand": {
       "name_vi": "Tạp vụ",
-      "share": 0.45,
+      "share": 0.25,
       "stages_min": 2,
       "stages_max": 3,
       "reward_mult": 1.25,
@@ -18,7 +18,7 @@
     },
     "ordinary": {
       "name_vi": "Thường vụ",
-      "share": 0.45,
+      "share": 0.40,
       "stages_min": 2,
       "stages_max": 5,
       "reward_mult": 1.50,
@@ -32,7 +32,7 @@
     },
     "major": {
       "name_vi": "Trọng vụ",
-      "share": 0.08,
+      "share": 0.27,
       "stages_min": 4,
       "stages_max": 5,
       "reward_mult": 2.00,
@@ -46,7 +46,7 @@
     },
     "legendary": {
       "name_vi": "Truyền kỳ",
-      "share": 0.02,
+      "share": 0.08,
       "stages_min": 5,
       "stages_max": 5,
       "reward_mult": 2.50,
@@ -101,7 +101,7 @@
   "reoffer_cooldown_failed": 16,
   "offers_per_season": 3,
   "board_size": 3,
-  "board_major_rumor_leads_max": 1,
+  "board_major_rumor_leads_max": 2,
   "offer_tries": 6,
   "non_final_effects_max": 3,
   "quest_final_effects_max": 6,

@@ -355,42 +355,45 @@ pub(super) fn apply_interaction_effect(
                 }
                 _ => {}
             }
-            let raw_op = match bond {
-                "dao_lu" => "pin_dao_lu",
-                "brotherhood" | "ket_nghia" => "pin_ket_nghia",
-                "disciple" | "su_do" => "pin_su_do",
-                "companion" => "pin_companion",
-                _ => "soft_friend",
-            };
-            enqueue_story_tie_op(
-                req.db,
-                raw_op,
-                req.actor_id,
-                req.npc_id,
-                15,
-                req.abs_season,
-                "interaction_bond",
-            );
-            if bond == "dao_lu" {
-                let (a_s, n_s) = (req.actor_id.to_string(), req.npc_id.to_string());
-                if let Some(a) = req.db.people.get_mut(req.actor_id) {
-                    a.spouse_id = Some(n_s);
-                    a.marital_status = Some("married".to_owned());
+            if matches!(bond, "su_do" | "disciple") {
+                // Route synchronously through canonical `Ties::set_master` (`RC-W2C-03`).
+                if !sim_world::ties::Ties::set_master(
+                    req.db,
+                    req.npc_id,
+                    Some(req.actor_id),
+                    req.abs_season,
+                ) {
+                    return Some("bond_exclusion");
                 }
-                if let Some(n) = req.db.people.get_mut(req.npc_id) {
-                    n.spouse_id = Some(a_s);
-                    n.marital_status = Some("married".to_owned());
+            } else {
+                let raw_op = match bond {
+                    "dao_lu" => "pin_dao_lu",
+                    "brotherhood" | "ket_nghia" => "pin_ket_nghia",
+                    "companion" => "pin_companion",
+                    _ => "soft_friend",
+                };
+                enqueue_story_tie_op(
+                    req.db,
+                    raw_op,
+                    req.actor_id,
+                    req.npc_id,
+                    15,
+                    req.abs_season,
+                    "interaction_bond",
+                );
+                if bond == "dao_lu" {
+                    let (a_s, n_s) = (req.actor_id.to_string(), req.npc_id.to_string());
+                    if let Some(a) = req.db.people.get_mut(req.actor_id) {
+                        a.spouse_id = Some(n_s);
+                        a.marital_status = Some("married".to_owned());
+                    }
+                    if let Some(n) = req.db.people.get_mut(req.npc_id) {
+                        n.spouse_id = Some(a_s);
+                        n.marital_status = Some("married".to_owned());
+                    }
+                    req.db.mark_hook_dirty(req.actor_id);
+                    req.db.mark_hook_dirty(req.npc_id);
                 }
-                req.db.mark_hook_dirty(req.actor_id);
-                req.db.mark_hook_dirty(req.npc_id);
-            } else if matches!(bond, "su_do" | "disciple") {
-                // Synchronously write `disciple.master_id` so same-season checks & heir lookup see it (`RC4B-P2-07`).
-                let master_s = req.actor_id.to_string();
-                if let Some(disciple) = req.db.people.get_mut(req.npc_id) {
-                    disciple.master_id = Some(master_s);
-                }
-                req.db.mark_hook_dirty(req.actor_id);
-                req.db.mark_hook_dirty(req.npc_id);
             }
             if !has_explicit_att_eff {
                 *delta_att += 8;

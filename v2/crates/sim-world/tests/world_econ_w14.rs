@@ -276,7 +276,7 @@ fn rc3a_p1_03_cave_abode_grade4_5_and_claim_season_grace() {
     pl.kind = Some("abode".to_owned());
     pl.qi =
         Some(json!({"shares": {"moc": 50.0, "tho": 50.0}, "abode": {"state": "left", "grade": 4}}));
-    db.ledger.seed_balance(&Holder::Player, 500_000.0);
+    db.ledger.seed_balance(&Holder::Player, 2_000_000.0);
     s1_begin_season(&mut db, 100, 0, 400);
     let gd = GameData::default();
 

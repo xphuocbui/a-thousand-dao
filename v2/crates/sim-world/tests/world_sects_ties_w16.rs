@@ -953,15 +953,14 @@ fn rc16_3b_p1_07_readonly_observer_pruning_purity_watched_targets_and_su_mon_stu
     let build_db = |watched: bool, mode: &str| {
         let mut db = WorldDb::new();
         let pid = mk_person(&mut db, 10, "Tán Tu Đã Mất", 1, 200.0, None);
-        if let Some(p) = db.people.get_mut(pid) {
+        db.mutate_person(pid, |p| {
             p.alive = false;
             p.death_year = Some(1200);
             p.su_mon_lineage_id = Some("lin_su_mon_p99".to_owned());
             if watched {
                 p.observer_watched = Some(true);
             }
-        }
-        db.set_person_alive(pid, false).expect("dead");
+        });
         db.ratings.insert(
             pid.to_string(),
             RatingRecord {

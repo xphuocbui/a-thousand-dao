@@ -119,7 +119,7 @@ export async function runLiveDaoBenchmark(
     shouldCancel,
     opponentIds,
     locale,
-    notifySharedRevision,
+    () => notifySharedRevision("sim"),
   );
 }
 

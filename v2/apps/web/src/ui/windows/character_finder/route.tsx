@@ -4,6 +4,7 @@
  * ResizeObserver-sized `VirtualList`, and pinned `FinderPaginationBar`.
  */
 
+import { warnBackgroundFailure } from "../../components/mutation_feedback.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   CharacterFinderView, CharacterView, ObserverDashboardView, PlaceDetailView, WorldLegendsView,
@@ -14,8 +15,9 @@ import { useSimSession } from "../../hud/use_world_session.js";
 import { WindowHostFooter } from "../../shell/WindowHostFooterContext.js";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
 import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
-import { loadPortraitManifest } from "../character/portrait_resolver.js";
+import { usePortraitManifest } from "../character/use_portrait_manifest.js";
 import { CapsuleSwitch } from "../../components/CapsuleSwitch.js";
+import { QueryErrorNotice } from "../../components/QueryErrorNotice.js";
 import {
   ERROR_NOTICE_STYLE, NOTICE_STYLE, VirtualList, dispatchWindowCommand, fetchWindowView,
   formatUserCommandError, jumpToProvinceTile, navigateToWindow, resolvePortraitUrl, uiText,
@@ -35,6 +37,17 @@ export const route: WindowRouteMeta = { kind: "character_finder", surface: "pane
 
 const EMPTY_WATCHED_SET: ReadonlySet<string> = new Set();
 const PAGE_SIZE = 500;
+
+interface FinderPageError {
+  readonly message: string;
+  readonly errorCode: string | null;
+}
+
+/** Keeps the code beside the message so the notice follows a locale switch without a refetch. */
+function toFinderPageError(err: unknown): FinderPageError {
+  const code = typeof err === "object" && err !== null && "errorCode" in err ? err.errorCode : null;
+  return { message: err instanceof Error ? err.message : String(err), errorCode: typeof code === "string" ? code : null };
+}
 
 /** Pure epoch-only world key for Character Finder (`RC15-8C-P2-01`). */
 export function buildFinderWorldKey(worldResetEpoch: number): string {
@@ -71,9 +84,9 @@ function CharacterFinderPanel({ subject, locked }: WindowRouteProps) {
   const [watchError, setWatchError] = useState<string | null>(null);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<FinderPageError | null>(null);
   const [pageVersion, setPageVersion] = useState(0);
-  const [manifestReady, setManifestReady] = useState(0);
+  const portraitManifest = usePortraitManifest();
 
   const rootRef = useRef<HTMLDivElement | null>(null);
   const listWrapRef = useRef<HTMLDivElement | null>(null);
@@ -89,7 +102,6 @@ function CharacterFinderPanel({ subject, locked }: WindowRouteProps) {
   }, [worldResetEpoch]);
 
   useEffect(() => {
-    void loadPortraitManifest().then(() => setManifestReady((v) => v + 1));
     void warmImageUrls([
       "/assets/icons/symbols/realm_luyen_khi.png",
       "/assets/icons/symbols/realm_truc_co.png",
@@ -128,7 +140,7 @@ function CharacterFinderPanel({ subject, locked }: WindowRouteProps) {
         for (const entry of obs.watched) if (entry.target_kind === "person" || entry.target_kind === "npc") hydrated.add(entry.target_id);
         setWatchedIds(hydrated);
       })
-      .catch(() => undefined);
+      .catch((err: unknown) => warnBackgroundFailure("finder_watchlist", err));
     return () => { cancelled = true; };
   }, [revision, worldResetEpoch]);
 
@@ -143,6 +155,8 @@ function CharacterFinderPanel({ subject, locked }: WindowRouteProps) {
   const rowsRef = useRef<Map<number, ExtendedFinderRowDto>>(new Map());
   const loadedPagesRef = useRef<Set<number>>(new Set());
   const inflightPagesRef = useRef<Set<number>>(new Set());
+  /** Pages whose last fetch failed: only Retry or a new filter/revision asks for them again. */
+  const failedPagesRef = useRef<Set<number>>(new Set());
   const sectOptionsRef = useRef<Map<string, string>>(new Map());
 
   useEffect(() => {
@@ -165,6 +179,7 @@ function CharacterFinderPanel({ subject, locked }: WindowRouteProps) {
         inflightPagesRef.current.delete(pageIndex);
         if (activeFilterRef.current !== expectedKey || requestEpochRef.current !== expectedEpoch) return;
         loadedPagesRef.current.add(pageIndex);
+        failedPagesRef.current.delete(pageIndex);
         if (Array.isArray(reply.sects)) {
           for (const sec of reply.sects) {
             if (sec.sect_id.length > 0) {
@@ -181,21 +196,32 @@ function CharacterFinderPanel({ subject, locked }: WindowRouteProps) {
           }
         }
         pruneFinderRows(rowsRef.current, reply.total, base + reply.rows.length, base + PAGE_SIZE);
-        setTotal(reply.total); setLoading(false); setError(null); setPageVersion((v) => v + 1);
+        setTotal(reply.total); setLoading(false); setPageVersion((v) => v + 1);
+        if (failedPagesRef.current.size === 0) setError(null);
       },
       (err: unknown) => {
         inflightPagesRef.current.delete(pageIndex);
         if (activeFilterRef.current !== expectedKey || requestEpochRef.current !== expectedEpoch) return;
-        setLoading(false); setError(err instanceof Error ? err.message : String(err));
+        failedPagesRef.current.add(pageIndex);
+        setLoading(false); setError(toFinderPageError(err));
       },
     );
   }, [aliveOnly, dramaOnly, foldedQuery, realmFilter, traitFilter, watchedIdsList, watchedOnly, wireSectFilter]);
+
+  const retryFailedPages = useCallback((): void => {
+    const pages = Array.from(failedPagesRef.current);
+    failedPagesRef.current.clear();
+    setError(null);
+    if (rowsRef.current.size === 0) setLoading(true);
+    for (const page of pages) fetchPage(page, activeFilterRef.current, requestEpochRef.current);
+  }, [fetchPage]);
 
   useEffect(() => {
     const revChanged = lastRevisionRef.current !== revision;
     lastRevisionRef.current = revision;
     requestEpochRef.current += 1;
     const reqEpoch = requestEpochRef.current;
+    failedPagesRef.current.clear();
     if (revChanged && activeFilterRef.current === filterKey && loadedPagesRef.current.size > 0) {
       const prevPages = Array.from(loadedPagesRef.current);
       loadedPagesRef.current.clear(); inflightPagesRef.current.clear();
@@ -266,7 +292,7 @@ function CharacterFinderPanel({ subject, locked }: WindowRouteProps) {
     if (row.location_id === null) return;
     playUiCue("button_click");
     void fetchWindowView<PlaceDetailView & { readonly kind: "place_detail" }>({ kind: "place_detail", place_id: row.location_id })
-      .then((place) => { if (place.tile !== null) jumpToProvinceTile(place.tile); }).catch(() => undefined);
+      .then((place) => { if (place.tile !== null) jumpToProvinceTile(place.tile); }).catch((err: unknown) => warnBackgroundFailure("finder_locate_place", err));
     navigateToWindow("places", row.location_id);
   }, []);
 
@@ -332,7 +358,7 @@ function CharacterFinderPanel({ subject, locked }: WindowRouteProps) {
       }),
     );
     if (topUrls.length > 0) void warmImageUrls(topUrls);
-  }, [clampedPage, manifestReady, pageVersion, sortedLoadedRows, useLoadedSortView]);
+  }, [clampedPage, portraitManifest, pageVersion, sortedLoadedRows, useLoadedSortView]);
 
   const jumpToDisplayPage = useCallback((nextPage: number): void => {
     const target = Math.max(1, Math.min(totalPages, nextPage));
@@ -346,7 +372,7 @@ function CharacterFinderPanel({ subject, locked }: WindowRouteProps) {
     const row = rowsRef.current.get(rowIndex);
     if (row === undefined) {
       const pageIndex = Math.floor(rowIndex / PAGE_SIZE);
-      if (!loadedPagesRef.current.has(pageIndex) && !inflightPagesRef.current.has(pageIndex)) {
+      if (!loadedPagesRef.current.has(pageIndex) && !inflightPagesRef.current.has(pageIndex) && !failedPagesRef.current.has(pageIndex)) {
         const expectedKey = activeFilterRef.current; const expectedEpoch = requestEpochRef.current;
         queueMicrotask(() => fetchPage(pageIndex, expectedKey, expectedEpoch));
       }
@@ -380,7 +406,14 @@ function CharacterFinderPanel({ subject, locked }: WindowRouteProps) {
       />
 
       {watchError !== null && <div style={ERROR_NOTICE_STYLE} role="alert">{watchError}</div>}
-      {error !== null && <div style={ERROR_NOTICE_STYLE} role="alert">{formatUserCommandError({ ok: false, message: error, errorCode: null }, lang)}</div>}
+      <QueryErrorNotice
+        query={{
+          data: rowsRef.current.size > 0 ? true : null,
+          error: error === null ? null : formatUserCommandError({ ok: false, ...error }, lang),
+          refetch: retryFailedPages,
+        }}
+        lang={lang}
+      />
 
       <FinderTableHeader lang={lang} compact={compact} showIntervene={canWatch} />
 

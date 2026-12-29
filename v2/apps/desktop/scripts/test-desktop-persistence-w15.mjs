@@ -271,8 +271,9 @@ export async function runWave15Tests(test) {
       broker.ensureSpawned();
       win = { isDestroyed: () => false, webContents: { postMessage() {}, send() {} } };
       assert.equal(broker.brokerSimPort(win), true);
-      assert.equal(children[1].sent[0].type, "init-port");
-      assert.equal(children[1].sent[0].restoreRecovery, true);
+      const initMsg = children[1].sent.find((m) => m.type === "init-port");
+      assert.ok(initMsg, "expected init-port message on respawned sim");
+      assert.equal(initMsg.restoreRecovery, true);
       broker.clearPendingRestartDelivery();
     } finally {
       Module._load = origLoad;

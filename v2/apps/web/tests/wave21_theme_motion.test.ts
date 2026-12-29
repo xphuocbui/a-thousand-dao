@@ -237,7 +237,7 @@ describe("Wave 21 w21-01-theme-motion contracts", () => {
     // Cartouche vertical centering, 32x32 micro buttons, wider portrait plaque, min-height at 150% scale
     assert.match(hud, /\.ttd-topbar-cartouche\s*\{[^}]*padding:\s*0 22px;/);
     assert.match(hud, /\.ttd-topbar-micro-btn\s*\{[^}]*width:\s*32px;\s*height:\s*32px;/);
-    assert.match(hud, /\.ttd-portrait-plaque\s*\{[^}]*min-width:\s*76px;[^}]*max-width:\s*144px;/);
+    assert.match(hud, /\.ttd-portrait-plaque\s*\{[^}]*min-width:\s*0;[^}]*max-width:\s*100%;/);
     assert.match(hud, /\.ttd-rail-more-micro\s*\{[^}]*min-height:\s*18px;/);
     assert.match(hud, /\.ttd-outliner-pin-input\s*\{[^}]*min-height:\s*20px;/);
 

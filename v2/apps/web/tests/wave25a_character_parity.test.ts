@@ -552,7 +552,7 @@ describe("Wave 25a — Lane 2 Character Window & BuildPreflightStrip parity", ()
       },
     });
     const html = renderToStaticMarkup(
-      createElement(CharacterInteractTab, { data: npc, lang: "en", onOpenBiography: () => undefined, onRefetch: () => undefined }),
+      createElement(CharacterInteractTab, { data: npc, lang: "en", onOpenBiography: () => undefined }),
     );
     assert.match(html, /interact-who-banner/);
     assert.match(html, /interact-npc-traits-strip/);

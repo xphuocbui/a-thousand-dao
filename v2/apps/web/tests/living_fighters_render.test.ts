@@ -30,7 +30,7 @@ moduleApi.registerHooks({
 });
 
 import type { FightPlaybackView, FormationBoardView, LogRowDto } from "@ttd/bridge-types";
-import { MathUtils, Mesh, NoColorSpace, PerspectiveCamera, SRGBColorSpace, Scene, ShaderMaterial, Texture, Vector2, Vector3 } from "three";
+import { MathUtils, Mesh, NoColorSpace, PerspectiveCamera, Scene, ShaderMaterial, Texture, Vector2, Vector3 } from "three";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, "../../../..");
@@ -43,6 +43,7 @@ const { ALL_CANONICAL_ELEMENTS, WARD_CANONICAL_LOOKS, getLivingElementRamp, getL
 const { ALL_LIVING_SOCKETS, FighterSocketProvider, SCALE_BOSS, SCALE_CHIBI, SCALE_PAINTED, bendBossUv, bendLivingFighterUv, resolveSocketFallbackKey, solveBossPictureUv, solveLivingFighterPictureUv } = await import("../src/render/fight/living/socket_provider.js");
 const { LIVING_BOSS_FRAG, LIVING_FIGHTER_FRAG, LIVING_MOTES_FRAG, LIVING_MOTES_VERT, LIVING_QUAD_VERT } = await import("../src/render/fight/living/shaders/living_fighter_shaders.js");
 const { LIVING_BAGUA_FRAG, LIVING_PIECE_FRAG, LIVING_REALM_PRESENCE_FRAG, LIVING_SHARDS_FRAG, LIVING_SHARDS_VERT, LIVING_WARD_SHELL_FRAG } = await import("../src/render/fight/living/shaders/living_fx_shaders.js");
+const { FORMATION_OVERLAY_FRAG } = await import("../src/render/fight/living/shaders/formation_ring_shaders.js");
 const { LivingFighterVisual } = await import("../src/render/fight/living/living_fighter_visual.js");
 const { BossFighterVisual } = await import("../src/render/fight/living/boss_fighter_visual.js");
 const { MAX_CONCENTRIC_SHELLS, WARD_RAISE_DURATION, WardShellFx, resolveWardStyle } = await import("../src/render/fight/living/ward_shell_fx.js");
@@ -151,12 +152,12 @@ describe("Lane W1: Zero Eye-Overlay Static Guard & GLSL3 Validation", () => {
     }
   });
 
-  it("validates all 8 WebGL2 GLSL3 shaders (braces, GLSL3 syntax, out fragColor, realm alpha cap)", () => {
+  it("validates every WebGL2 GLSL3 shader (braces, GLSL3 syntax, out fragColor, realm alpha cap)", () => {
     const vertShaders = [["LIVING_QUAD_VERT", LIVING_QUAD_VERT], ["LIVING_MOTES_VERT", LIVING_MOTES_VERT], ["LIVING_SHARDS_VERT", LIVING_SHARDS_VERT]] as const;
     const fragShaders = [
       ["LIVING_FIGHTER_FRAG", LIVING_FIGHTER_FRAG], ["LIVING_BOSS_FRAG", LIVING_BOSS_FRAG], ["LIVING_MOTES_FRAG", LIVING_MOTES_FRAG],
       ["LIVING_WARD_SHELL_FRAG", LIVING_WARD_SHELL_FRAG], ["LIVING_SHARDS_FRAG", LIVING_SHARDS_FRAG], ["LIVING_BAGUA_FRAG", LIVING_BAGUA_FRAG],
-      ["LIVING_PIECE_FRAG", LIVING_PIECE_FRAG], ["LIVING_REALM_PRESENCE_FRAG", LIVING_REALM_PRESENCE_FRAG],
+      ["LIVING_PIECE_FRAG", LIVING_PIECE_FRAG], ["LIVING_REALM_PRESENCE_FRAG", LIVING_REALM_PRESENCE_FRAG], ["FORMATION_OVERLAY_FRAG", FORMATION_OVERLAY_FRAG],
     ] as const;
     const checkBalanced = (name: string, src: string): void => {
       let braces = 0; let parens = 0;
@@ -175,6 +176,7 @@ describe("Lane W1: Zero Eye-Overlay Static Guard & GLSL3 Validation", () => {
       assert.match(src, /fragColor\s*=/, `${name}: missing fragColor assignment`);
     }
     assert.match(LIVING_REALM_PRESENCE_FRAG, /clamp\(alpha \* vis,\s*0\.0,\s*0\.52\)/, "living_realm_presence must cap alpha <= 0.52");
+    assert.match(FORMATION_OVERLAY_FRAG, /-q\.y \/ max\(0\.95 \* lit \* near, 1e-4\)/, "formation pillars never divide by zero");
   });
 });
 
@@ -381,7 +383,7 @@ describe("Audit P1/P2 Regressions: layout, status auras, open maps, ring SRGB/id
     try {
       clearVfxImageCache();
       const ring = new FormationRingFx(scope, { nodes: [{ n: 1, pos: [0, 0], polarity: "+" }], links: [] });
-      assert.equal(ring.getOverlayTextureColorSpace(), SRGBColorSpace);
+      assert.equal(ring.getOverlayTextureColorSpace(), NoColorSpace, "the baked diagram is a coverage mask, tinted in the shader");
       ring.setReducedMotion(true); ring.setFireEvents([{ time: 0.5, node: 1 }]); ring.setTime(10, 0.35, 0);
       const afterIdle = ring.getOverlayDrawCount();
       for (let i = 0; i < 5; i += 1) { ring.setFireEvents([{ time: 0.5, node: 1 }]); ring.setTime(10 + i * 0.2, 0.35, 0); }

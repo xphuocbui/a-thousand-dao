@@ -81,7 +81,7 @@ const { resolveObserverMapHotkey } = await import("../src/ui/hud/shell_hotkeys_h
 const { SPEED_INTERVAL_MS } = await import("../src/ui/shell/shell_host_helpers.js");
 const { executeDebugCommand } = await import("../src/ui/debug/debug_console_commands.js");
 const { computeAutocomplete } = await import("../src/ui/debug/debug_console_parser.js");
-const { isDebugConsoleEnabled } = await import("../src/ui/debug/DebugConsoleDrawer.js");
+const { isDebugConsoleEnabled } = await import("../src/ui/debug/debug_console_gate.js");
 const { loadDebugConsoleBundle, setDebugJsonFetcherForTest } = await import("../src/ui/debug/debug_console_data.js");
 const REPO_ROOT = path.resolve(HERE, "../../../..");
 
@@ -209,7 +209,7 @@ describe("Lane 6.1 — God Mode Drawer Parity (#1–#5, #20–#23, #32)", () => 
 
     const weaveHtml = renderToStaticMarkup(createElement(GodModeWeaveTab, {
       lang: "en", ops: GOD_TABS[1]!.ops, selectedOpId: "force_duel", opFlag: true,
-      loading: false, error: null, data: null, busyCmd: false, sandboxOn: true,
+      loading: false, query: { data: null, error: null, refetch: noop }, data: null, busyCmd: false, sandboxOn: true,
       readTargetLive: () => "p1", onSelectOp: noop, onChangeOpFlag: noop,
       onPickOnMap: noop, onRunSeed: noop,
     }));
@@ -443,9 +443,9 @@ describe("Lane 6.4 — Debug Console Parity (#10, #24–#29, #40–#41)", () => 
     assert.equal(computeAutocomplete("give_item herb_", cat).replacement, "give_item herb_spirit_grass");
     assert.equal(computeAutocomplete("fight tribulation li", cat).replacement, "fight tribulation list");
 
-    assert.equal(isDebugConsoleEnabled({ isDev: false, search: "" }), false);
-    assert.equal(isDebugConsoleEnabled({ isDev: false, search: "?debug-console=1" }), true);
-    assert.equal(isDebugConsoleEnabled({ isDev: true, search: "?debug-console=0" }), false);
+    assert.equal(isDebugConsoleEnabled({ buildEnabled: false, search: "" }), false);
+    assert.equal(isDebugConsoleEnabled({ buildEnabled: false, search: "?debug-console=1" }), false, "RC-068: no runtime unlock in retail builds");
+    assert.equal(isDebugConsoleEnabled({ buildEnabled: true, search: "?debug-console=0" }), false);
     assert.ok(readSrc("ui/debug/debug_console.css").includes("z-index: 100;"));
   });
 });

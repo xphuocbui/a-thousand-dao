@@ -162,12 +162,13 @@ struct MemL10nSource {
 
 impl AssetSource for MemL10nSource {
     fn read_bytes(&self, logical_path: &str) -> sim_core::SimResult<Vec<u8>> {
-        self.files.get(logical_path).cloned().ok_or_else(|| {
-            SimError::NotFound {
+        self.files
+            .get(logical_path)
+            .cloned()
+            .ok_or_else(|| SimError::NotFound {
                 kind: "asset",
                 id: logical_path.to_owned(),
-            }
-        })
+            })
     }
 }
 
@@ -600,14 +601,13 @@ fn p1_st04_non_combat_choice_never_opens_mercy_offer() -> Res {
         "EventCheck::Stat must never open mercy_offer"
     );
 
-    let mut win_cb = |_: &mut WorldDb,
-                      _: &sim_story::events::CombatCheckRequest<'_>,
-                      _: &mut GodotPcg32| {
-        Some(CombatCheckOutcome {
-            won: true,
-            lines: Vec::new(),
-        })
-    };
+    let mut win_cb =
+        |_: &mut WorldDb, _: &sim_story::events::CombatCheckRequest<'_>, _: &mut GodotPcg32| {
+            Some(CombatCheckOutcome {
+                won: true,
+                lines: Vec::new(),
+            })
+        };
     let ro_combat = resolve_choice_with_combat(
         &mut db,
         None,
@@ -715,10 +715,7 @@ fn p1_st05_quest_stage_events_l10n_authored_and_synthetic() -> Res {
     let mut live_auth: LiveEvent =
         serde_json::from_value(Value::Object(pending_auth)).must("deserialize LiveEvent")?;
     localize_live_event(&mut live_auth, &gd, "en");
-    assert_eq!(
-        live_auth.title,
-        "Fortuitous Encounter: A Senior's Guidance"
-    );
+    assert_eq!(live_auth.title, "Fortuitous Encounter: A Senior's Guidance");
     assert_eq!(
         live_auth.choices[0].label,
         "Seek instruction with humility (Comprehension)"
@@ -791,8 +788,8 @@ fn p1_st05_quest_stage_events_l10n_authored_and_synthetic() -> Res {
     );
 
     // Simulate `actions/story.rs:509`: deserialize into `LiveEvent` (drops unknown top-level keys).
-    let live_syn: LiveEvent =
-        serde_json::from_value(Value::Object(pending_syn)).must("deserialize synthetic LiveEvent")?;
+    let live_syn: LiveEvent = serde_json::from_value(Value::Object(pending_syn))
+        .must("deserialize synthetic LiveEvent")?;
     let mut live_syn_en = live_syn.clone();
     localize_live_event(&mut live_syn_en, &gd, "en");
     assert_eq!(live_syn_en.title, "Report your findings");
@@ -932,7 +929,8 @@ fn p1_st06_zh_chronicle_omits_modal_prompt_text_prefers_en_log_then_title() -> R
         "l10n/en/events_templates.json".to_owned(),
         serde_json::to_vec(&en_json).must("en json")?,
     );
-    let custom_store = Tier2L10nStore::load_core(&MemL10nSource { files }).must("load custom store")?;
+    let custom_store =
+        Tier2L10nStore::load_core(&MemL10nSource { files }).must("load custom store")?;
     let mut gd_custom = gd.clone();
     gd_custom.l10n_overlays = Arc::new(custom_store);
     install_from_game_data(&gd_custom);

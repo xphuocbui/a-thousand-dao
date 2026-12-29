@@ -6,7 +6,10 @@ use sim_core::{PlaceId, gmath};
 use sim_data::{DataVal, GameData, PersonRecord};
 use sim_rules::character::stat_sheet::StatSheet;
 use sim_state::{WorldDb, parse_prefixed_id};
-use sim_world::provinces::{effective_stage, is_gp_complete_active};
+use sim_world::provinces::{
+    effective_element_shares, effective_stage, herb_effective_density, is_gp_complete_active,
+    share_works_density_bonus,
+};
 
 fn num(v: Option<&Value>) -> f64 {
     v.and_then(Value::as_f64).unwrap_or(0.0)
@@ -36,19 +39,30 @@ fn lists_work(v: Option<&Value>, work_id: &str) -> bool {
     })
 }
 
-/// Full density `person` cultivates in: the land (times the divine and world multipliers), the
-/// blessed ground (layer 3), the seat's and Great Project's works (layer 2), the person's own
-/// works, arrays, and residence furnishing (layer 1), and sheet bonuses, held to the settled cap
-/// on settled land.
+/// Full density `person` cultivates in at their current location (`person.location_id`).
 pub(crate) fn stacked_density(
     db: &WorldDb,
     gd: &GameData,
     person: &PersonRecord,
     sheet: &StatSheet,
 ) -> f64 {
+    stacked_density_at(db, gd, person, sheet, person.location_id.as_deref())
+}
+
+/// Full density `person` experiences at `target_place_id`: the land (times the divine and world
+/// multipliers), blessed ground (layer 3), seat and Great Project works (layer 2), the person's
+/// own works, arrays, and residence furnishing (layer 1), and sheet bonuses, held to the settled
+/// cap on settled land (`F-13`: allows `AbodeDetailView` to evaluate home density while away).
+pub(crate) fn stacked_density_at(
+    db: &WorldDb,
+    gd: &GameData,
+    person: &PersonRecord,
+    sheet: &StatSheet,
+    target_place_id: Option<&str>,
+) -> f64 {
     let arrays = sheet.total("home_array_density");
     let bonus = sheet.total("density_bonus");
-    let loc = person.location_id.as_deref().unwrap_or("");
+    let loc = target_place_id.unwrap_or("");
     let Some(place) = parse_prefixed_id::<PlaceId>("l", loc).and_then(|pl| db.places.get(pl))
     else {
         return 1.0 + arrays + bonus;
@@ -125,7 +139,13 @@ pub(crate) fn stacked_density(
                     * reach
             })
     });
-    let layer2 = num(qi_get("prebuilt")) + seat + shared + project_density;
+    let (l2_share_d, l1_share_d) = share_works_density_bonus(
+        gd,
+        place,
+        Some(&person.id),
+        person.extras.get("dormant_works"),
+    );
+    let layer2 = num(qi_get("prebuilt")) + seat + shared + project_density + l2_share_d;
 
     // Layer 1: the person's own density works that are neither left behind nor dormant, their
     // home arrays, and the residence furnishing.
@@ -149,7 +169,12 @@ pub(crate) fn stacked_density(
                 && !lists_work(person.extras.get("dormant_works"), id)
         })
         .map(|(id, e)| density_per_level(gd, id) * num(e.get("level")))
-        .sum();
+        .sum::<f64>()
+        + if home_rec.is_some() || person.home_id.as_deref() == Some(loc) {
+            l1_share_d
+        } else {
+            0.0
+        };
     let cfg_f = |k: &str, d: f64| {
         gd.map_works
             .config
@@ -195,13 +220,16 @@ pub(crate) struct HerbFitResult {
     pub plantable: bool,
 }
 
-/// Evaluates oracle `HerbFit.fit(gd, herb, place, db)` (`src/gameplay/world/herb_fit.gd:100-165`).
+/// Evaluates oracle `HerbFit.fit(gd, herb, place, db)` (`src/gameplay/world/herb_fit.gd:100-165`),
+/// including Layer-2 (`qi_channel`, `spirit_grove`, `sect_array`) and optional Layer-1
+/// (`private_spring`, `focus_array`, `tended_abode`) abode works (`T-045` / `RC-034`).
 #[must_use]
-pub(crate) fn herb_fit_at_place(
+pub(crate) fn herb_fit_at_place_for(
     gd: &GameData,
     hdef: &sim_data::HerbDef,
     place: &sim_data::PlaceRecord,
     db: &WorldDb,
+    person: Option<&PersonRecord>,
 ) -> HerbFitResult {
     let qi = place.qi.as_ref().and_then(Value::as_object);
     let (Some(qi), Some(temp_c), Some(rain_mm)) = (qi, place.temp_c, place.rain_mm) else {
@@ -236,28 +264,10 @@ pub(crate) fn herb_fit_at_place(
     let e_floor = cfg_f("elem_floor", 0.3);
     let s_full_base = cfg_f("elem_full_share", 40.0).max(1e-6);
     let s_full_var = cfg_f("elem_full_share_variant", 20.0).max(1e-6);
-    let shares = qi.get("shares").and_then(Value::as_object);
-    let variants = qi.get("variants").and_then(Value::as_object);
-    let l3_items: Vec<&Value> = qi
-        .get("layer3")
-        .and_then(Value::as_array)
-        .map(|arr| {
-            arr.iter()
-                .filter(|it| it.get("active").and_then(Value::as_bool) == Some(true))
-                .collect()
-        })
-        .unwrap_or_default();
-    let l3_cap = gd
-        .world_map_config
-        .match_rules
-        .get("density_cap_l3")
-        .and_then(DataVal::as_f64)
-        .unwrap_or(1.0);
-    let l3_d = l3_items
-        .iter()
-        .map(|it| num(it.get("dD")))
-        .sum::<f64>()
-        .min(l3_cap);
+    let pid_opt = person.map(|p| p.id.as_str());
+    let dormant_opt = person.and_then(|p| p.extras.get("dormant_works"));
+    let (eff_base, eff_vars) = effective_element_shares(gd, place, pid_opt, dormant_opt, true);
+    let raw_shares = qi.get("shares").and_then(Value::as_object);
 
     let mut els: Vec<&str> = if !hdef.elements.is_empty() {
         hdef.elements.iter().map(String::as_str).collect()
@@ -269,19 +279,12 @@ pub(crate) fn herb_fit_at_place(
     els.retain(|e| !e.is_empty());
     let mut f_e = -1.0_f64;
     for el in &els {
-        let is_base = shares.is_some_and(|m| m.contains_key(*el));
-        let mut sh_v = if is_base {
-            shares.and_then(|m| m.get(*el)?.as_f64()).unwrap_or(0.0)
+        let is_base = raw_shares.is_some_and(|m| m.contains_key(*el)) || eff_base.contains_key(*el);
+        let sh_v = if is_base {
+            eff_base.get(*el).copied().unwrap_or(0.0)
         } else {
-            variants.and_then(|m| m.get(*el)?.as_f64()).unwrap_or(0.0)
+            eff_vars.get(*el).copied().unwrap_or(0.0)
         };
-        for it in &l3_items {
-            sh_v += it
-                .get("push")
-                .and_then(|p| p.get(*el))
-                .and_then(Value::as_f64)
-                .unwrap_or(0.0);
-        }
         let s_full = if is_base { s_full_base } else { s_full_var };
         let cand = e_floor + (1.0 - e_floor) * (sh_v / s_full).min(1.0);
         if cand > f_e {
@@ -299,12 +302,7 @@ pub(crate) fn herb_fit_at_place(
     let f_t = band(cl_t, hdef.temp_ideal, hdef.temp_tol);
     let f_r = band(cl_r, hdef.rain_ideal, hdef.rain_tol);
 
-    let base_d = qi
-        .get("land_density")
-        .and_then(Value::as_f64)
-        .or(place.density)
-        .unwrap_or(1.0);
-    let d_eff = base_d + l3_d;
+    let d_eff = herb_effective_density(gd, place, pid_opt, dormant_opt);
     let default_needs = [0.0, 0.0, 0.0, 1.0, 1.2, 1.5, 1.8];
     let r_idx = (hdef.rarity as usize).min(default_needs.len() - 1);
     let need = fit_cfg

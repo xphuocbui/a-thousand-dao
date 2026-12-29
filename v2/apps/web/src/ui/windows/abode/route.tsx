@@ -47,6 +47,7 @@ import { AbodeWorksSection } from "./AbodeWorksSection.js";
 import { AbodeTinhTamAndRuins } from "./AbodeTinhTamAndRuins.js";
 import { AbodeAlchemySection } from "./AbodeAlchemySection.js";
 import "./abode.css";
+import { QueryErrorNotice } from "../../components/QueryErrorNotice.js";
 
 export const route: WindowRouteMeta = {
   kind: "abode",
@@ -256,7 +257,6 @@ function AbodeScreen(props: WindowRouteProps) {
       if (fxCue !== undefined && fxRef.current !== null) {
         fxRef.current.trigger(fxCue, { intensity: 0.78, durationSec: 1.1 });
       }
-      query.refetch();
     } else {
       playUiCue("refusal");
     }
@@ -301,11 +301,7 @@ function AbodeScreen(props: WindowRouteProps) {
           </div>
         )}
 
-        {query.error !== null && (
-          <div style={ERROR_NOTICE_STYLE} role="alert">
-            {formatUserCommandError({ ok: false, message: query.error, errorCode: null }, lang)}
-          </div>
-        )}
+        <QueryErrorNotice query={query} lang={lang} />
 
         {data !== null && data.unpaid_seasons > 0 && (
           <div style={ERROR_NOTICE_STYLE} role="alert" data-testid="abode-unpaid-warning">

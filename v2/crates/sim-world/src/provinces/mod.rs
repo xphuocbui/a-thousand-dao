@@ -2,6 +2,7 @@
 //!
 //! Owns pipeline hooks `S2_spring`, `S6_map_prod`, `S6_provinces`, `S6_abode`, and `S6_map_change`.
 
+pub mod abode_land;
 pub mod buildings;
 pub mod buildings_halls;
 pub mod cave_abode;
@@ -30,12 +31,16 @@ use sim_state::{WorldDb, parse_prefixed_id};
 use crate::bilingual::{BilingualEvent, log_bilingual};
 use crate::tick_ctx::{NewsEntry, TickCtx};
 
+pub use abode_land::{
+    damped_share_density, effective_element_shares, herb_effective_density, is_layer1_work_dormant,
+    share_work_pushes, share_works_density_bonus,
+};
 pub use buildings::{BuildingConfig, building_cost, building_upkeep, provinces_by_payer};
 pub use buildings_halls::{sect_hall, tally_halls};
 pub use cave_abode::{
-    CaveAbodeConfig, claim_abode, claim_fee, free_level, grade_after, grade_cost, grade_upkeep,
-    home_array_density, leave_abode, npc_raises, npc_roll, npc_season as s6_abode, price_mult,
-    raise_abode, set_home_array_density, slots as abode_slots, top_grade,
+    CaveAbodeConfig, claim_abode, claim_fee, free_level, grade_after, grade_cost, grade_tier_index,
+    grade_upkeep, home_array_density, leave_abode, npc_raises, npc_roll, npc_season as s6_abode,
+    price_mult, raise_abode, set_home_array_density, slots as abode_slots, top_grade,
 };
 pub use great_projects::{
     GreatProjectConfig, a_cap, check_gp_access, compute_gp_use_fee, contribute_project,

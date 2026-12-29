@@ -59,9 +59,14 @@ export function isOnlyObserverWatchlistOpen(): boolean {
   return document.querySelector('[data-testid="observer-watchlist-popover"]') !== null;
 }
 
+/** Cancelable request sent before a full screen handles Escape, so a docked popover above it closes first. */
+export const HUD_CHROME_ESC_UNWIND_EVENT = "ttd:hud-chrome-esc-unwind";
+
 /** Dispatches a cancelable full-screen Escape unwind request for non-fight screens (`IC-W16-M4-INT-01`). */
 export function tryUnwindFullScreenSubModal(): boolean {
   if (typeof window === "undefined") return false;
+  // A popover docked in the live top bar paints above the full screen, so it closes first (`T-107`).
+  if (!window.dispatchEvent(new CustomEvent(HUD_CHROME_ESC_UNWIND_EVENT, { cancelable: true }))) return true;
   const unwindEv = new CustomEvent("ttd:fullscreen-esc-unwind", { cancelable: true });
   window.dispatchEvent(unwindEv);
   return unwindEv.defaultPrevented;

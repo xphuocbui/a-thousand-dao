@@ -2,13 +2,13 @@
  * Paginated inventory helper for 8B windows (`RC608-P2-28`).
  *
  * Fetches subsequent pages whenever `InventoryView.total` exceeds the initial page size
- * (e.g. `> 500` or `> 200` items), keying cleanly on `revision`, `category`, and `filter`
+ * (e.g. `> 500` or `> 200` items), keying cleanly on `revision`, locale, `category`, and `filter`
  * so late-game inventories never truncate eggs, broods, blueprints, pills, or artifacts.
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { InventoryView, ItemCardDto } from "@ttd/bridge-types";
-import { fetchWindowView } from "../../components/index.js";
+import { fetchWindowView, useWindowLocale } from "../../components/index.js";
 import { computeInventoryExtraOffsets } from "./inventory_logic.js";
 
 export { computeInventoryExtraOffsets };
@@ -40,6 +40,7 @@ export function usePaginatedInventory({
   revision = 0,
   enabled = true,
 }: UsePaginatedInventoryOptions): UsePaginatedInventoryResult {
+  const lang = useWindowLocale();
   const [extraItems, setExtraItems] = useState<readonly ItemCardDto[]>([]);
   const [loadingExtra, setLoadingExtra] = useState(false);
   const [pageError, setPageError] = useState<string | null>(null);
@@ -64,7 +65,7 @@ export function usePaginatedInventory({
       setPageError(null);
       return undefined;
     }
-    let cancelled = false;
+    const controller = new AbortController();
     setLoadingExtra(true);
     setPageError(null);
     void Promise.all(
@@ -75,7 +76,7 @@ export function usePaginatedInventory({
           category,
           offset,
           limit: pageSize,
-        })
+        }, undefined, controller.signal)
           .then((res) => ({ items: res.items, err: null as string | null }))
           .catch((e: unknown) => ({
             items: [] as readonly ItemCardDto[],
@@ -83,15 +84,13 @@ export function usePaginatedInventory({
           })),
       ),
     ).then((chunks) => {
-      if (cancelled) return;
+      if (controller.signal.aborted) return;
       setExtraItems(chunks.flatMap((c) => c.items));
       setPageError(chunks.find((c) => c.err !== null)?.err ?? null);
       setLoadingExtra(false);
     });
-    return () => {
-      cancelled = true;
-    };
-  }, [category, enabled, filter, firstLen, pageSize, retryTick, revision, total]);
+    return () => controller.abort();
+  }, [category, enabled, filter, firstLen, lang, pageSize, retryTick, revision, total]);
 
   const items = useMemo<readonly ItemCardDto[]>(() => {
     const base = firstPageItems ?? [];

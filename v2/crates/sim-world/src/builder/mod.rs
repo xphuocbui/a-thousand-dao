@@ -69,7 +69,7 @@ pub fn bootstrap_world(spec: &WorldBootstrapSpec) -> SimResult<(WorldDb, GodotPc
             let pl_str = format!("l{}", pl_id.get());
             let prov_str = format!("v{}", prov_id.get());
             let reg_str = format!("r{}", rid.get());
-            db.places.insert_with_id(
+            db.upsert_place(
                 pl_id,
                 PlaceRecord {
                     id: pl_str.clone(),

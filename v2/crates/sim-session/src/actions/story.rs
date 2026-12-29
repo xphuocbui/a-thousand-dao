@@ -7,8 +7,8 @@ use sim_story::events::resolver::{
     CombatCheckOutcome, CombatCheckRequest, MercyChoice, apply_mercy_action,
     resolve_choice_with_combat,
 };
-use sim_story::events::stories::{LiveEvent, TemplateLibrary, find_stage, materialize_event};
-use sim_story::events::{EventEngine, EventEngineConfig, StartStoryRequest};
+use sim_story::events::stories::{LiveEvent, TemplateLibrary, materialize_event};
+use sim_story::events::{EventEngine, EventEngineConfig};
 use sim_world::memories::record_memory;
 
 use crate::actions::{
@@ -166,6 +166,16 @@ pub fn resolve_event_choice_cmd_ex(
     };
     let world_seed = ctx.seed;
     let prep_sit = prep_override.clone();
+    let quest_issuer_for_combat = pending
+        .get("quest_id")
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+        .and_then(|qid| ctx.db.quests.get(qid))
+        .and_then(|q| q.fields.get("issuer_id"))
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned);
+    let mut duel_killer_id: Option<String> = None;
     let mut combat_cb = |db: &mut sim_state::WorldDb,
                          req: &CombatCheckRequest<'_>,
                          _rng: &mut sim_core::GodotPcg32|
@@ -173,6 +183,14 @@ pub fn resolve_event_choice_cmd_ex(
         let gd = gd_opt?;
         let enemy_pid = req.enemy_id?;
         if enemy_pid == req.root_pid || !db.people.get(enemy_pid).is_some_and(|e| e.alive) {
+            return None;
+        }
+        // `RC-W2D-01` defense-in-depth: never execute a live settlement duel against a quest's
+        // own friendly issuer unless `enemy_spec` explicitly names that `p<N>` ID.
+        if quest_issuer_for_combat
+            .as_deref()
+            .is_some_and(|iss| iss == enemy_pid.to_string() && req.enemy_spec != iss)
+        {
             return None;
         }
         let situation = prep_sit
@@ -198,6 +216,9 @@ pub fn resolve_event_choice_cmd_ex(
             req.abs_season,
             &spec,
         )?;
+        if !duel.player_won {
+            duel_killer_id = Some(enemy_pid.to_string());
+        }
         let line = if duel.player_won {
             "combat_victory".to_owned()
         } else {
@@ -222,14 +243,16 @@ pub fn resolve_event_choice_cmd_ex(
         return err(&out.reason, out.reason.clone());
     }
     story_rebirth::finish_event_check_talisman(ctx.db, &root_id, used_check_talisman);
+    let root_dead = out.root_lethal
+        || parse_person_id(&root_id)
+            .and_then(|id| ctx.db.people.get(id))
+            .is_some_and(|p| !p.alive);
 
     // Surface pending mercy, perk, Dao glimpse, unseal, lethal, and ascension outcomes (`RC505-P0-05`).
-    if !out.root_lethal
-        && let Some(ref mercy) = out.mercy_offer
-    {
+    if !root_dead && let Some(ref mercy) = out.mercy_offer {
         ctx.session.pending_mercy = serde_json::to_value(mercy).unwrap_or(Value::Null);
     }
-    if !out.root_lethal
+    if !root_dead
         && let Some(ref perk) = out.perk_offer
         && let Ok(pv) = serde_json::to_value(perk)
     {
@@ -241,7 +264,7 @@ pub fn resolve_event_choice_cmd_ex(
             .people
             .get_mut(pid)
             .and_then(|p| p.extras.shift_remove("pending_dao_glimpse"));
-        if !out.root_lethal
+        if !root_dead
             && let Some(mut glimpse) = glimpse_opt
             && !is_empty_pending_event(&glimpse)
         {
@@ -251,7 +274,7 @@ pub fn resolve_event_choice_cmd_ex(
             ctx.session.pending_way_glimpse = glimpse;
         }
     }
-    let unseal_note = if !out.root_lethal && out.pending_unseal.is_some() {
+    let unseal_note = if !root_dead && out.pending_unseal.is_some() {
         Some("The seal finds nothing to open: the Đạo Đồ has no hidden clusters (rule 6, retired).")
     } else {
         None
@@ -290,7 +313,8 @@ pub fn resolve_event_choice_cmd_ex(
                 .iter()
                 .any(|t| matches!(t.as_str(), "combat" | "duel" | "fight"))
         });
-    if let Some(pid) = parse_person_id(&root_id) {
+    // `RC-W2D-03`: never advance/pay quests or record post-mortem memories when the root died.
+    if !root_dead && let Some(pid) = parse_person_id(&root_id) {
         // Scope event-quest progress to the matching quest/template so unrelated events cannot advance every quest.
         let quest_hint = pending
             .get("quest_id")
@@ -317,14 +341,14 @@ pub fn resolve_event_choice_cmd_ex(
     if let Some(pid) = parse_person_id(&root_id)
         && pid.to_string() == ctx.session.player_id
     {
-        if !out.root_lethal && out.pending_ascension_tribulation {
+        if !root_dead && out.pending_ascension_tribulation {
             let asc_reply = crate::actions::turn_cult::attempt_ascension(ctx);
             if matches!(asc_reply, Reply::Error { .. }) && !ctx.session.life_over {
                 restore_pending_event(ctx, pending, saved_meta, saved_ext);
             }
             return asc_reply;
         }
-        if !out.root_lethal && out.pending_ascension {
+        if !root_dead && out.pending_ascension {
             crate::actions::turn_cult::end_player_life(
                 ctx,
                 pid,
@@ -335,13 +359,28 @@ pub fn resolve_event_choice_cmd_ex(
             );
             return ack("resolve_event_choice", loc_out.toast_summary);
         }
-        if out.root_lethal {
+        if root_dead {
             let cause = if !loc_out.en_outcome.trim().is_empty() {
                 loc_out.en_outcome
             } else {
                 format!("Perished in event '{}'.", loc_out.en_title)
             };
-            let killer = (!npc_id.is_empty()).then_some(npc_id.as_str());
+            let synthetic_combat = live.choices.get(choice_idx).is_some_and(|ch| {
+                matches!(
+                    &ch.check,
+                    sim_story::events::stories::EventCheck::Combat { enemy_id, .. }
+                        if matches!(enemy_id.as_str(), "synthetic" | "none")
+                )
+            });
+            let is_quest_issuer =
+                !npc_id.is_empty() && quest_issuer_for_combat.as_deref() == Some(npc_id.as_str());
+            let is_quest_arch = sim_story::quests::stage_event_archetypes::is_quest_stage_archetype(
+                &live.template_id,
+            );
+            let killer = duel_killer_id.as_deref().or_else(|| {
+                (!npc_id.is_empty() && !is_quest_issuer && !is_quest_arch && !synthetic_combat)
+                    .then_some(npc_id.as_str())
+            });
             crate::actions::turn_cult::end_player_life(
                 ctx,
                 pid,
@@ -354,158 +393,62 @@ pub fn resolve_event_choice_cmd_ex(
         }
     }
 
-    // Start any follow-on stories requested by `story_start` effects (H05 P1-1).
-    if !out.start_stories.is_empty()
-        && let Some(tlib) = lib
-    {
-        let mut ee = EventEngine::new(tlib.clone(), EventEngineConfig::default());
-        let mut scopes = sim_core::OrdMap::new();
-        if !npc_id.is_empty() {
-            scopes.insert("other".to_owned(), npc_id.clone());
+    if !root_dead {
+        // RC15-5A-01: defer chaining a zero-wait stage event behind a freshly opened higher modal;
+        // the stage stays armed (`stage_fired` cleared) so the story pulse fires it once modals close.
+        let higher_modal_open = crate::actions::has_pending_value(&ctx.session.pending_mercy)
+            || !ctx.session.pending_perk_offer.is_empty()
+            || crate::actions::has_pending_value(&ctx.session.pending_way_glimpse)
+            || crate::actions::has_pending_value(&ctx.session.pending_tribulation_reward);
+        let abs_s = ctx.abs_season();
+        let mut story_live = live.clone();
+        if story_live.root_id.is_empty() {
+            story_live.root_id = root_id.clone();
         }
-        for sid in &out.start_stories {
-            let _ = ee.start_story(
+        if story_live.npc_id.is_empty() {
+            story_live.npc_id = npc_id.clone();
+        }
+        if story_live.story_instance_id.is_empty() {
+            story_live.story_instance_id = story_instance_id.clone();
+        }
+        if story_live.story_stage.is_empty() {
+            story_live.story_stage = story_stage.clone();
+        }
+        if let Some(tlib) = lib {
+            let mut ee = EventEngine::new(tlib.clone(), EventEngineConfig::default());
+            if let Some(next_live) = ee.finish_player_story_resolve(
                 ctx.db,
-                &StartStoryRequest {
-                    story_id: sid,
-                    root_id: &root_id,
-                    scopes: &scopes,
-                    is_quest: false,
-                    year: ctx.year,
-                    season: ctx.season,
-                    abs_season: ctx.abs_season(),
-                },
-            );
-        }
-    }
-
-    // Advance stage for `advance_stages`, gating on wait_seasons, conditions, living scopes, and pacing.
-    let mut chained_event = false;
-    // RC15-5A-01: defer chaining a zero-wait stage event behind a freshly opened higher modal;
-    // the stage stays armed (`stage_fired` cleared) so the story pulse fires it once modals close.
-    let higher_modal_open = crate::actions::has_pending_value(&ctx.session.pending_mercy)
-        || !ctx.session.pending_perk_offer.is_empty()
-        || crate::actions::has_pending_value(&ctx.session.pending_way_glimpse)
-        || crate::actions::has_pending_value(&ctx.session.pending_tribulation_reward);
-    let abs_s = ctx.abs_season();
-    for next_stage_id in &out.advance_stages {
-        let mut story_scopes_other = String::new();
-        if let Some(rec) = ctx.db.event_store.stories.get_mut(&story_instance_id) {
-            rec.stage = next_stage_id.clone();
-            rec.stage_fired.clear();
-            rec.extras
-                .insert("stage_entered_season".to_owned(), json!(abs_s));
-            story_scopes_other = rec
-                .scopes
-                .get("other")
-                .and_then(Value::as_str)
-                .unwrap_or("")
-                .to_owned();
-        }
-        if !chained_event
-            && !higher_modal_open
-            && let Some(tlib) = lib
-        {
-            let st_id = if !live.story_id.is_empty() {
-                live.story_id.clone()
+                &story_live,
+                &out,
+                (ctx.year, ctx.season, abs_s),
+                !higher_modal_open,
+            ) {
+                sim_story::events::pulse::store_pending_event(ctx.db, &next_live);
+                ctx.session.pending_event =
+                    sim_story::events::live_event_to_pending_json(&next_live);
+            }
+        } else if !story_instance_id.is_empty() {
+            if out.free_exit && out.advance_stages.is_empty() && out.end_story_status.is_none() {
+                if let Some(rec) = ctx.db.event_store.stories.get_mut(&story_instance_id) {
+                    rec.stage_fired.clear();
+                }
             } else {
-                ctx.db
-                    .event_store
-                    .stories
-                    .get(&story_instance_id)
-                    .map_or_else(String::new, |r| r.story_id.clone())
-            };
-            if let Some(st_def) = tlib.get_story(&st_id)
-                && let Some(stg) = find_stage(st_def, next_stage_id)
-                && stg.wait_seasons <= 0
-                && !stg.event_id.is_empty()
-                && let Some(next_tpl) = tlib.get_event(&stg.event_id)
-            {
-                let eff_npc = if !story_scopes_other.is_empty() {
-                    story_scopes_other.as_str()
-                } else {
-                    npc_id.as_str()
-                };
-                let other_alive_ok = next_tpl.allow_dead_other
-                    || eff_npc.is_empty()
-                    || parse_person_id(eff_npc)
-                        .and_then(|oid| ctx.db.people.get(oid))
-                        .is_some_and(|o| o.alive);
-                let root_rec = parse_person_id(&root_id).and_then(|pid| ctx.db.people.get(pid));
-                let other_rec = parse_person_id(eff_npc).and_then(|oid| ctx.db.people.get(oid));
-                let root_stones = parse_person_id(&root_id)
-                    .map_or(0.0, |pid| ctx.db.ledger.balance(&ctx.holder_of(pid)));
-                let env = sim_story::events::conditions::ConditionEnv {
-                    root_id: root_id.clone(),
-                    root: root_rec,
-                    other_id: (!eff_npc.is_empty()).then(|| eff_npc.to_owned()),
-                    other: other_rec,
-                    story_instance_id: (!story_instance_id.is_empty())
-                        .then(|| story_instance_id.clone()),
-                    root_stones,
-                    year: ctx.year,
-                    season: ctx.season,
-                    abs_season: abs_s,
-                    attitude: 0,
-                    vars: sim_core::OrdMap::new(),
-                    place_id: root_rec
-                        .and_then(|r| r.location_id.clone())
-                        .unwrap_or_default(),
-                    npc: other_rec,
-                    edge: ctx.session.edge,
-                    co_duyen_left: 0,
-                    data: sim_story::data_cache::get_cached_story_data(),
-                };
-                let cond_ok = sim_story::events::conditions::evaluate_condition(
-                    &stg.conditions,
-                    &env,
-                    ctx.db,
-                );
-                let pacing_ok =
-                    sim_story::events::gates::pacing_allows(ctx.db, next_tpl, &root_id, abs_s);
-                if other_alive_ok && cond_ok && pacing_ok {
+                for next_stage_id in &out.advance_stages {
                     if let Some(rec) = ctx.db.event_store.stories.get_mut(&story_instance_id) {
-                        rec.stage_fired = next_stage_id.clone();
+                        rec.stage = next_stage_id.clone();
+                        rec.stage_fired.clear();
+                        rec.extras
+                            .insert("stage_entered_season".to_owned(), json!(abs_s));
                     }
-                    sim_story::events::gates::mark_template_fired(
-                        ctx.db, next_tpl, &root_id, abs_s,
-                    );
-                    sim_story::events::gates::note_season_event(ctx.db, &root_id, abs_s);
-                    let next_live = materialize_event(
-                        ctx.db,
-                        next_tpl,
-                        &root_id,
-                        eff_npc,
-                        &story_instance_id,
-                        "story",
-                        next_stage_id,
-                    );
-                    sim_story::events::pulse::store_pending_event(ctx.db, &next_live);
-                    ctx.session.pending_event =
-                        sim_story::events::live_event_to_pending_json(&next_live);
-                    chained_event = true;
+                }
+                if let Some(ref status) = out.end_story_status
+                    && let Some(rec) = ctx.db.event_store.stories.get_mut(&story_instance_id)
+                {
+                    rec.status = status.clone();
+                    rec.ended_season = Some(abs_s);
                 }
             }
         }
-    }
-
-    if let Some(ref status) = out.end_story_status {
-        if let Some(rec) = ctx.db.event_store.stories.get_mut(&story_instance_id) {
-            rec.status = status.clone();
-            rec.ended_season = Some(abs_s);
-        }
-    } else if out.advance_stages.is_empty()
-        && !story_instance_id.is_empty()
-        && let Some(tlib) = lib
-    {
-        let _ = sim_story::events::close_story_if_terminal_stage(
-            ctx.db,
-            tlib,
-            &story_instance_id,
-            &story_stage,
-            &out,
-            (ctx.year, ctx.season, abs_s),
-        );
     }
 
     ack("resolve_event_choice", loc_out.toast_summary)

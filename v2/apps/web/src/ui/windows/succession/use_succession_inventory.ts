@@ -8,7 +8,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { InventoryView } from "@ttd/bridge-types";
-import { fetchWindowView } from "../../components/window_runtime.js";
+import { fetchWindowView, useWindowLocale } from "../../components/window_runtime.js";
 import type { ExtendedItemCardDto } from "./SuccessionHeirGrid.js";
 
 export interface UseSuccessionInventoryResult {
@@ -64,6 +64,7 @@ export function useSuccessionInventory(
   revision = 0,
   heirRealmIndex: number | null = null,
 ): UseSuccessionInventoryResult {
+  const lang = useWindowLocale();
   const [extraInvItems, setExtraInvItems] = useState<readonly ExtendedItemCardDto[]>([]);
   const [invPageError, setInvPageError] = useState<string | null>(null);
   const firstLen = firstPageItems?.length ?? 0;
@@ -74,7 +75,7 @@ export function useSuccessionInventory(
       setInvPageError(null);
       return undefined;
     }
-    let cancelled = false;
+    const controller = new AbortController();
     setInvPageError(null);
     const pages: number[] = [];
     for (let off = 500; off < total; off += 500) pages.push(off);
@@ -86,19 +87,17 @@ export function useSuccessionInventory(
           category: null,
           offset,
           limit: 500,
-        })
+        }, undefined, controller.signal)
           .then((res) => ({ items: res.items as readonly ExtendedItemCardDto[], err: null as string | null }))
           .catch((e: unknown) => ({ items: [] as readonly ExtendedItemCardDto[], err: e instanceof Error ? e.message : String(e) })),
       ),
     ).then((chunks) => {
-      if (cancelled) return;
+      if (controller.signal.aborted) return;
       setExtraInvItems(chunks.flatMap((c) => c.items));
       setInvPageError(chunks.find((c) => c.err !== null)?.err ?? null);
     });
-    return () => {
-      cancelled = true;
-    };
-  }, [total, firstLen, revision]);
+    return () => controller.abort();
+  }, [total, firstLen, lang, revision]);
 
   const allInvItems = useMemo<readonly ExtendedItemCardDto[]>(
     () => [...(firstPageItems ?? []), ...extraInvItems],

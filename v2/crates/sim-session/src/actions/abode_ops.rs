@@ -462,6 +462,7 @@ pub(super) fn op_take_residence(
             .unwrap_or_default();
         rec.insert("grade".to_owned(), json!(grade));
         rec.insert("own".to_owned(), Value::Bool(buy));
+        rec.insert("origin".to_owned(), Value::Bool(false));
         rec.insert(
             "rent".to_owned(),
             json!(if buy { 0 } else { rent_cost as i64 }),
@@ -469,6 +470,9 @@ pub(super) fn op_take_residence(
         rec.insert("sect_housing".to_owned(), Value::Bool(false));
         rec.insert("rent_paid_season".to_owned(), json!(abs_s));
         rec.insert("rent_paid_amount".to_owned(), json!(total_paid_season));
+        rec.insert("rent_unpaid".to_owned(), json!(0));
+        rec.insert("unpaid".to_owned(), json!(0));
+        rec.remove("lease_lapsed");
         res_map.insert(pid_str, Value::Object(rec));
     }
     // RC15-5A-05: a same-place upgrade keeps every formation already built here.

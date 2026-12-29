@@ -298,27 +298,91 @@ export function readInitialVsyncPreference(userDataDir: string): boolean {
   }
 }
 
+interface CachedSettingsEntry {
+  found: boolean;
+  sanitized: Record<string, unknown>;
+  size: number;
+  mtimeMs: number;
+}
+
+const settingsReadCache = new Map<string, CachedSettingsEntry>();
+
+function settingsCacheKey(settingsPath: string): string {
+  const resolved = path.resolve(settingsPath);
+  return process.platform === "win32" ? resolved.toLowerCase() : resolved;
+}
+
+function cloneSanitizedSettings(src: Record<string, unknown>): Record<string, unknown> {
+  const copy: Record<string, unknown> = { ...src };
+  if (Array.isArray(src["tooltip_lock"])) {
+    copy["tooltip_lock"] = [...src["tooltip_lock"]];
+  }
+  const prof = src["profile"];
+  if (typeof prof === "object" && prof !== null && !Array.isArray(prof)) {
+    const p = prof as Record<string, unknown>;
+    copy["profile"] = {
+      ...p,
+      ...(Array.isArray(p["achievements"]) ? { achievements: [...p["achievements"]] } : {}),
+    };
+  }
+  return copy;
+}
+
+/** Clears cached `settings.json` reads for `settingsPath` (or all paths when omitted). */
+export function invalidateSettingsCache(settingsPath?: string): void {
+  if (settingsPath === undefined) {
+    settingsReadCache.clear();
+  } else {
+    settingsReadCache.delete(settingsCacheKey(settingsPath));
+  }
+}
+
 /**
- * Reads `<userData>/settings.json`, falling back cleanly to OS-locale defaults when
- * absent, symlinked, oversized, or corrupted.
+ * Reads `<userData>/settings.json` (cached per process, validated via `lstat`, and invalidated on write),
+ * falling back cleanly to OS-locale defaults when absent, symlinked, oversized, or corrupted.
  */
 export function readSettingsFile(
   settingsPath: string,
   osLocale?: string | null,
+  options?: { bypassCache?: boolean },
 ): DesktopSettingsReadResult {
   const defaults = buildDefaultDesktopSettings(osLocale);
+  const key = settingsCacheKey(settingsPath);
+  let stat: fs.Stats;
   try {
-    const stat = fs.lstatSync(settingsPath);
-    if (!stat.isFile() || stat.size === 0 || stat.size > MAX_SETTINGS_BYTES) {
-      return { found: false, settings: defaults };
+    stat = fs.lstatSync(settingsPath);
+  } catch {
+    settingsReadCache.delete(key);
+    return { found: false, settings: defaults };
+  }
+  if (!stat.isFile() || stat.size === 0 || stat.size > MAX_SETTINGS_BYTES) {
+    settingsReadCache.delete(key);
+    return { found: false, settings: defaults };
+  }
+  if (options?.bypassCache !== true) {
+    const cached = settingsReadCache.get(key);
+    if (cached !== undefined && cached.size === stat.size && cached.mtimeMs === stat.mtimeMs) {
+      return cached.found
+        ? { found: true, settings: { ...defaults, ...cloneSanitizedSettings(cached.sanitized) } }
+        : { found: false, settings: defaults };
     }
+  }
+  try {
     const parsed: unknown = JSON.parse(fs.readFileSync(settingsPath, "utf8"));
     const sanitized = sanitizeDesktopSettings(parsed);
     if (Object.keys(sanitized).length === 0) {
+      settingsReadCache.set(key, { found: false, sanitized: {}, size: stat.size, mtimeMs: stat.mtimeMs });
       return { found: false, settings: defaults };
     }
-    return { found: true, settings: { ...defaults, ...sanitized } };
+    settingsReadCache.set(key, {
+      found: true,
+      sanitized: cloneSanitizedSettings(sanitized),
+      size: stat.size,
+      mtimeMs: stat.mtimeMs,
+    });
+    return { found: true, settings: { ...defaults, ...cloneSanitizedSettings(sanitized) } };
   } catch {
+    settingsReadCache.set(key, { found: false, sanitized: {}, size: stat.size, mtimeMs: stat.mtimeMs });
     return { found: false, settings: defaults };
   }
 }
@@ -380,7 +444,7 @@ export async function writeSettingsFile(
     return false;
   }
   return enqueueSettingsWrite(settingsPath, async () => {
-    const existing = readSettingsFile(settingsPath, osLocale);
+    const existing = readSettingsFile(settingsPath, osLocale, { bypassCache: true });
     const base = existing.found ? existing.settings : buildDefaultDesktopSettings(osLocale);
     const mergedRaw: Record<string, unknown> = { ...base, ...incoming };
     // RC15-6-06: deep-merge `profile` so a partial write never wipes sibling profile fields.
@@ -407,6 +471,7 @@ export async function writeSettingsFile(
       for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt += 1) {
         try {
           await fs.promises.rename(tmpPath, settingsPath);
+          invalidateSettingsCache(settingsPath);
           return true;
         } catch (err: unknown) {
           lastErr = err;

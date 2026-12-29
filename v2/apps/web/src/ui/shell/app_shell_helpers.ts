@@ -2,6 +2,7 @@
  * Pure helper utilities extracted from `App.tsx` so `App.tsx` stays well under 600 LOC.
  */
 
+import { warnBackgroundFailure } from "../components/mutation_feedback.js";
 import type {
   CodexStateView,
   FrontendBlock,
@@ -215,7 +216,7 @@ export function startDesktopSteamRuntime(opts: {
               unlockedSent.add(id);
             }
           })
-          .catch(() => undefined)
+          .catch((err: unknown) => warnBackgroundFailure("unlock_achievement", err))
           .finally(() => {
             unlockInFlight.delete(id);
           });

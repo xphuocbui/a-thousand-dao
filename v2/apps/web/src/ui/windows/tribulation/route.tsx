@@ -51,6 +51,7 @@ import {
   type ExtendedTribulationDetailView,
   type TribulationResultPayload,
 } from "./tribulation_logic.js";
+import { QueryErrorNotice } from "../../components/QueryErrorNotice.js";
 
 export { resolvePhaCanhCount };
 
@@ -222,10 +223,6 @@ function TribulationScreen({ locked }: WindowRouteProps) {
         playUiCue("button_click");
         fxControllerRef.current?.trigger("abode_heal", { intensity: 0.58, durationSec: 1.0 });
       }
-      query.refetch();
-      charQuery.refetch();
-      pillQuery.refetch();
-      talQuery.refetch();
     } else {
       if (kind === "attempt" && res.errorCode === "needs_confirm") {
         setNeedsBareConfirm(res.message);
@@ -303,11 +300,7 @@ function TribulationScreen({ locked }: WindowRouteProps) {
         </div>
       )}
 
-      {query.error !== null && (
-        <div style={ERROR_NOTICE_STYLE} role="alert">
-          {formatUserCommandError({ ok: false, message: query.error, errorCode: null }, lang)}
-        </div>
-      )}
+      <QueryErrorNotice query={query} lang={lang} />
 
       {data !== null && (
         <>

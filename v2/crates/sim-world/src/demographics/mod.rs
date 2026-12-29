@@ -374,9 +374,7 @@ fn npc_death_inner(
         if has_beasts {
             release_npc_beasts(db, pid);
         }
-        if !db.ties_by_person(pid).is_empty() {
-            let _ = apply_widow_transition(db, pid, req.year);
-        }
+        let _ = apply_widow_transition(db, pid, req.year);
     }
 
     if let Some(p) = db.people.get_mut(pid) {
@@ -451,7 +449,7 @@ fn npc_death_inner(
         }
     }
     db.set_person_alive(pid, false)?;
-    db.mark_hook_dirty(pid);
+    db.mark_hook_dirty_with_pinned(pid);
     if !is_beast
         && let Some(sid) = sect_opt
         && let Some(s) = db.sects.get_mut(sid)
@@ -495,6 +493,7 @@ fn npc_death_inner(
     }
 
     if !is_beast {
+        death_events::record_killer_kill(db, req.killer, pid, is_beast);
         let abs_season = i64::from(req.year) * 4 + i64::from(req.season);
         traits_grant::apply_bereavement_traits(db, pid, req.killer, req.cause_key, abs_season);
         if emit_tick_death {
@@ -661,7 +660,11 @@ fn default_heir_of(
             .then_with(|| ka.1.cmp(&kb.1))
             .then_with(|| b.cmp_numeric(a))
     };
-    if let Some(sp) = crate::ties::dao_lu_of(db, dead_id).filter(|&s| eligible(s)) {
+    let sp_opt = crate::ties::dao_lu_of(db, dead_id).or_else(|| {
+        let s = db.people.get(dead_id)?.spouse_id.as_deref()?;
+        s2_people::fast_parse_person_id(s)
+    });
+    if let Some(sp) = sp_opt.filter(|&s| eligible(s)) {
         return Some(sp);
     }
     let dead_s = dead_id.to_string();

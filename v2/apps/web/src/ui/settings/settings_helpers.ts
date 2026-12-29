@@ -5,6 +5,7 @@
  */
 
 import type { SettingsPatch, SettingsView, WorldSummaryView } from "@ttd/bridge-types";
+import { reportMutationFailure } from "../components/mutation_feedback.js";
 import type { BusName } from "../../audio/index.js";
 import type { L10nStore } from "../../l10n/index.js";
 import { PSEUDO_LOCALE } from "../../l10n/index.js";
@@ -316,8 +317,9 @@ export async function savePersistedSettings(next: PersistedSettingsPayload): Pro
     if (desktop !== undefined && typeof desktop.writeSettings === "function") {
       await desktop.writeSettings({ ...sanitized });
     }
-  } catch {
-    // Desktop IPC failures must not crash the settings UI.
+  } catch (err: unknown) {
+    // Desktop IPC failures must not crash the settings UI, but the player must know the change will not survive a restart.
+    reportMutationFailure("write_desktop_settings", err);
   }
 }
 

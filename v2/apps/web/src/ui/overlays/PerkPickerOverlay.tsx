@@ -36,6 +36,7 @@ import {
   useWindowQuery,
   type WindowCommandResult,
 } from "../components/index.js";
+import { QueryErrorNotice } from "../components/QueryErrorNotice.js";
 
 export const overlay: OverlayMeta = {
   id: "perk_picker",
@@ -148,7 +149,6 @@ function PerkPickerOverlay({ payload, onClose }: OverlayProps) {
     setCmdStatus(res);
     if (res.ok) {
       playGameSfx("sfx_daodo_keystone_awaken");
-      query.refetch();
       onClose();
     } else {
       playUiCue("refusal");
@@ -306,7 +306,7 @@ function PerkPickerOverlay({ payload, onClose }: OverlayProps) {
           {query.loading && offers.length === 0 && (
             <div style={NOTICE_STYLE}>{uiText(lang, "Checking pending perk offers...", "Đang kiểm tra thiên phú...", "正在检查待选天命特质...")}</div>
           )}
-          {query.error !== null && offers.length === 0 && <div style={ERROR_NOTICE_STYLE} role="alert">{query.error}</div>}
+          {offers.length === 0 && <QueryErrorNotice query={query} lang={lang} />}
 
           {!query.loading && query.error === null && offers.length === 0 && (
             <div style={{ ...NOTICE_STYLE, position: "relative", zIndex: 1, display: "flex", alignItems: "center", gap: 10 }} data-testid="perk-empty-state">

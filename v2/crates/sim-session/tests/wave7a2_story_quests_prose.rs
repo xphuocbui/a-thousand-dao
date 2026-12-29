@@ -1,6 +1,6 @@
 //! Wave 7A-2 verification suite:
 //! - Full `events_stories` (342/1,112), `events_hooks` (915), `events_templates` (224),
-//!   `events_cultivation` (1), and `events_budgets` loaded & resolved via `Command::ResolveEventChoice`.
+//!   `events_cultivation` (12), and `events_budgets` loaded & resolved via `Command::ResolveEventChoice`.
 //! - `S8_scripted` (`&[]` auto-loads 256 events) & `S8_cast_life` (`&[], &[]` auto-loads 16/12/154).
 //! - `S8_evergreen` God Mode `forced_cycles` + real world effects (`open_tournament`, `secret_realm_open`, `beast_tide_active`).
 //! - `S8_3_agency` reading `npc_agency`, `npc_emergent_arcs`, `dynamic_ages` + God Mode flags.
@@ -184,7 +184,7 @@ fn full_story_library_and_resolve_event_choice_mutates_world_and_chains_stage()
     assert_eq!(lib.events.len(), 1_112);
     assert_eq!(lib.hook_events.len(), 915);
     assert_eq!(lib.pulse_events.len(), 224);
-    assert_eq!(lib.cultivation_events.len(), 1);
+    assert_eq!(lib.cultivation_events.len(), 12);
 
     // Verify full authored stages & choice labels (zero dummy blank stubs).
     let st = must(lib.get_story("story_chronicle_lang_dao_03"), "story")?;

@@ -9,7 +9,7 @@ use sim_rules::crafting::herbs::{
 };
 use sim_state::{Holder, MarketKey, MoneyCause};
 
-use crate::actions::land_density::herb_fit_at_place;
+use crate::actions::land_density::herb_fit_at_place_for;
 use crate::actions::{
     ActionCtx, ack, can_alloc_table_ids, err, item_template_id, parse_item_id, parse_place_id,
 };
@@ -245,7 +245,7 @@ pub(super) fn handle_plant_herb(
     }
     // RC16-5A-03: enforce Formula G climate/element/density fit (`HerbFit.plantable`).
     if let Some(home_pl) = parse_place_id(&home_id).and_then(|lid| ctx.db.places.get(lid)) {
-        let fit = herb_fit_at_place(gd, hdef, home_pl, ctx.db);
+        let fit = herb_fit_at_place_for(gd, hdef, home_pl, ctx.db, ctx.db.people.get(pid));
         if !fit.plantable {
             return err(
                 "unplantable_climate",

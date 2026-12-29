@@ -14,6 +14,7 @@ import {
   type UiLang,
 } from "../../components/index.js";
 import { FILIGREE_RULE_STYLE } from "../../components/panel_styles.js";
+import { UncontrolledTextInput } from "../../input/index.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
 import {
   CUSTOM_ELEMENT_IDS,
@@ -194,15 +195,14 @@ export function SuccessionRebirthPanel({
 
       {/* Name + Gender row */}
       <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-        <input
-          type="text"
+        <UncontrolledTextInput
           className="ttd-input"
-          value={config.name}
+          syncValue={config.name}
           disabled={disabled}
           data-testid="input-rebirth-name"
           placeholder={uiText(lang, "Successor name...", "Tên hậu nhân chuyển thế...", "转世道号...")}
           style={{ flex: 1, minWidth: 160 }}
-          onChange={(ev) => onChange({ ...config, name: ev.currentTarget.value })}
+          onRawInput={(name) => onChange({ ...config, name })}
         />
         {(["male", "female"] as const).map((g) => (
           <button

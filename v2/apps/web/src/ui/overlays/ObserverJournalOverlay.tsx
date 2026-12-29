@@ -39,6 +39,7 @@ import {
   dispatchWindowCommand, formatUserCommandError, humanizeSlug, navigateToWindow,
   resolveBannerArt, uiText, useWindowLocale, useWindowQuery, type WindowCommandResult,
 } from "../components/index.js";
+import { QueryErrorNotice } from "../components/QueryErrorNotice.js";
 
 export const overlay: OverlayMeta = {
   id: "observer_journal",
@@ -96,7 +97,6 @@ function ObserverJournalOverlay({ subject, onClose }: OverlayProps) {
     setCmdStatus(res);
     if (res.ok) {
       playUiCue("button_click");
-      query.refetch();
     } else {
       playUiCue("refusal");
     }
@@ -241,7 +241,7 @@ function ObserverJournalOverlay({ subject, onClose }: OverlayProps) {
               {uiText(lang, "Loading Thiên Đạo Journal...", "Đang tải Nhật Ký Thiên Đạo...", "正在加载天道日志...")}
             </div>
           )}
-          {query.error !== null && <div style={ERROR_NOTICE_STYLE} role="alert">{query.error}</div>}
+          <QueryErrorNotice query={query} lang={lang} />
 
           {/* Primary 10-Card Milestone Journal Grid */}
           <section style={{ display: "flex", flexDirection: "column", gap: 6 }} data-testid="observer-milestones-section">
@@ -335,9 +335,7 @@ function ObserverJournalOverlay({ subject, onClose }: OverlayProps) {
                         onClick={() => {
                           if (!confirmDetach) { setConfirmDetach(true); return; }
                           setConfirmDetach(false);
-                          void runAction(() => dispatchWindowCommand({ kind: "set_observer_mode", enabled: true, detach: true })).then((res) => {
-                            if (res.ok) worldQuery.refetch();
-                          });
+                          void runAction(() => dispatchWindowCommand({ kind: "set_observer_mode", enabled: true, detach: true }));
                         }}
                       >
                         {confirmDetach ? uiText(lang, "Confirm Detach?", "Xác nhận tách?", "确认脱离？") : uiText(lang, "Detach", "Tách sang Quan Sát", "脱离观想")}

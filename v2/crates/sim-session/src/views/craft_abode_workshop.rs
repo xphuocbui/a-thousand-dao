@@ -50,21 +50,17 @@ pub(super) fn home_work_eff_level(db: &WorldDb, pid: PersonId, work_id: &str) ->
     else {
         return 0;
     };
-    let w_key = format!("w:{work_id}");
-    let is_dormant = |v: Option<&Value>| {
-        v.and_then(Value::as_array).is_some_and(|a| {
-            a.iter()
-                .filter_map(Value::as_str)
-                .any(|d| d == work_id || d == w_key)
-        })
-    };
-    if is_dormant(qi.get("abode").and_then(|a| a.get("dormant")))
-        || is_dormant(p.extras.get("dormant_works"))
-    {
+    let pid_str = pid.to_string();
+    if sim_world::provinces::is_layer1_work_dormant(
+        Some(qi),
+        &pid_str,
+        p.extras.get("dormant_works"),
+        work_id,
+    ) {
         return 0;
     }
     qi.get("layer1")
-        .and_then(|l1| l1.get(pid.to_string()))
+        .and_then(|l1| l1.get(&pid_str))
         .and_then(|m| m.get(work_id))
         .filter(|e| e.get("left").and_then(Value::as_bool) != Some(true))
         .and_then(|e| e.get("level").and_then(Value::as_i64))

@@ -4,15 +4,14 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type {
-  CharacterView, Command, FrontendBlock, Locale, MapSnapshotView, ProvinceListView,
-  SettingsPatch, SettingsView, TooltipView, TravelerScope, WireReply, WorldSummaryView,
-} from "@ttd/bridge-types";
+import type { Command, FrontendBlock, Locale, SettingsPatch, TooltipView, WireReply } from "@ttd/bridge-types";
 import { createGameClient, detectClientTransport } from "../../client/create_client.js";
 import { ElectronGameClient } from "../../client/electron_client.js";
 import type { PortGameClient, SimErrorWithDomain } from "../../client/port_protocol.js";
-import { invalidateViewCache, useView } from "../../client/use_view.js";
+import { invalidateViewCache } from "../../client/use_view.js";
+import { commandRevisionScope, isStaticTooltipKey, type RevisionBump } from "../../client/use_view_revisions.js";
 import { PSEUDO_LOCALE, trUiText, type SupportedUiLocale } from "../../l10n/index.js";
+import { warnBackgroundFailure, reportMutationFailure } from "../components/mutation_feedback.js";
 import {
   bindSharedSession,
   notifyWindowRuntimeRevision,
@@ -27,16 +26,16 @@ import {
 import {
   assertWireReplyOk, buildAdvanceSeasonCommand, executeImportY200, executeSessionCommand, setBoundedTooltip,
 } from "../shell/session_ops.js";
-import { SPEED_INTERVAL_MS, type ObserverSpeed } from "../shell/shell_host_helpers.js";
+import { CoalescedMutation } from "./coalesced_mutation.js";
 import { parseRealmCurves, type RealmCurveSpec } from "./hud_format.js";
-import { PROVINCE_PAGE_SIZE } from "./ProvinceLedgerPanel.js";
 import {
   SessionMutationQueue, attachElectronClientHandlers, coalescePendingFrontend, coalescePendingSettings,
   fetchTooltipWithDedup, formatPendingRewardBlockerMessage, isTransientReconnectError, makeTransportError,
   replayPersistedSettingsToClient, resolveDrainedFrontendBlock, type PendingFrontendEntry,
 } from "./session_mutation_queue.js";
+import { useSessionViews } from "./use_session_views.js";
 import {
-  SimSessionContext, selectActiveTravelerScope, useSimSession,
+  SimSessionContext, useSimSession,
   type ActiveOverlayEntry, type AdvanceSeasonOptions, type AdvanceSeasonResult, type SimSessionContextValue,
 } from "./world_session_types.js";
 import {
@@ -52,6 +51,15 @@ export {
   type ActiveOverlayEntry, type AdvanceSeasonOptions, type AdvanceSeasonResult, type SimSessionContextValue,
 };
 
+/** Static tooltips outlive simulation revisions; `resetWorldCaches` drops them with everything else. */
+function tooltipCacheKey(key: string, simRevision: number, locale: string): string {
+  return `${isStaticTooltipKey(key) ? "static" : `sim${simRevision}`}::${locale}::${key}`;
+}
+
+function dropTooltips(map: Map<string, unknown>, scope: RevisionBump): void {
+  for (const key of map.keys()) if (scope === "all" || key.startsWith("sim")) map.delete(key);
+}
+
 /** Formats the post-switch locale status bar label strictly in the newly committed target locale (`RC19-8A-05`). */
 export function formatLocaleSwitchStatus(locale: string): string {
   const lang: SupportedUiLocale =
@@ -59,8 +67,13 @@ export function formatLocaleSwitchStatus(locale: string): string {
   return `${trUiText(lang, "Locale", "Ngôn ngữ", "语言")}: ${locale}`;
 }
 
+export interface WorldSessionOptions {
+  /** `province_list` is only fetched while the ledger that shows it is open. */
+  readonly ledgerOpen?: boolean;
+}
+
 /** Owns the single app-wide `PortGameClient`, cached `useView` snapshots, commands, and overlays. */
-export function useWorldSession() {
+export function useWorldSession({ ledgerOpen = false }: WorldSessionOptions = {}) {
   const clientRef = useRef<PortGameClient | null>(null);
   const busyRef = useRef(false);
   const reconnectingRef = useRef(false);
@@ -69,13 +82,12 @@ export function useWorldSession() {
   const observerModeRef = useRef(false);
   const tooltipCacheRef = useRef<Map<string, TooltipView>>(new Map());
   const inFlightTooltipsRef = useRef<Map<string, Promise<TooltipView | null>>>(new Map());
-  const pendingFrontendRef = useRef<PendingFrontendEntry | null>(null);
-  const pendingSettingsRef = useRef<SettingsPatch | null>(null);
+  const pendingFrontendRef = useRef(new CoalescedMutation<PendingFrontendEntry>());
+  const pendingSettingsRef = useRef(new CoalescedMutation<SettingsPatch>());
   const mutationQueueRef = useRef<SessionMutationQueue>(new SessionMutationQueue());
   const activeLocaleRef = useRef<string>("en");
   const committedFrontendRef = useRef<FrontendBlock | null>(null);
   const committedFrontendRevRef = useRef(-1);
-  const revisionRef = useRef(0);
   const webAutosaveTickRef = useRef(0);
   const webAutosaveSlotSeqRef = useRef(0);
   const webDirtyRef = useRef(false);
@@ -84,6 +96,7 @@ export function useWorldSession() {
 
   const [client, setClient] = useState<PortGameClient | null>(null);
   const [transport, setTransport] = useState(() => detectClientTransport());
+  // Simulation revision; frontend and settings edits only advance the view stores.
   const [revision, setRevision] = useState(0);
   const [worldResetNonce, setWorldResetNonce] = useState(0);
   const [provinceOffset, setProvinceOffset] = useState(0);
@@ -107,17 +120,19 @@ export function useWorldSession() {
     void fetch("/assets/data/cultivation_realms.json")
       .then((res) => (res.ok ? (res.json() as Promise<unknown>) : null))
       .then((raw) => { if (!cancelled && raw !== null) setRealmSpecs(parseRealmCurves(raw)); })
-      .catch(() => undefined);
+      .catch((err: unknown) => warnBackgroundFailure("load_realm_curves", err));
     return () => { cancelled = true; };
   }, []);
 
-  // Stale-while-revalidate bump: keeps last-good HUD/settings/map alive during re-fetch.
-  const bumpRevision = useCallback(() => {
-    tooltipCacheRef.current.clear();
-    inFlightTooltipsRef.current.clear();
-    invalidateViewCache();
-    notifyWindowRuntimeRevision();
-    setRevision((r) => r + 1);
+  // Stale-while-revalidate bump: last-good HUD/settings/map stay alive and only views reading `scope` refetch.
+  const bumpRevision = useCallback((scope: RevisionBump = "all") => {
+    if (scope === "sim" || scope === "all") {
+      dropTooltips(tooltipCacheRef.current, scope);
+      dropTooltips(inFlightTooltipsRef.current, scope);
+      setRevision((r) => r + 1);
+    }
+    invalidateViewCache(scope);
+    notifyWindowRuntimeRevision(scope);
   }, []);
 
   const [observerModeActive, setObserverModeState] = useState(false);
@@ -128,7 +143,7 @@ export function useWorldSession() {
 
   // Full reset clear strictly for New Game / Load / Import / crash world-loss (`RC508-P2-04`, `RC-069`).
   const resetWorldCaches = useCallback((scope: WorldResetScope = "switch") => {
-    pendingFrontendRef.current = null;
+    pendingFrontendRef.current.drop();
     committedFrontendRef.current = null;
     committedFrontendRevRef.current = -1;
     webAutosaveTickRef.current = 0;
@@ -219,7 +234,7 @@ export function useWorldSession() {
         })
           .then(async () => {
             if (cancelled || reconnectingRef.current) return;
-            await replayPersistedSettingsToClient(c, () => cancelled).catch(() => undefined);
+            await replayPersistedSettingsToClient(c, () => cancelled).catch((err: unknown) => reportMutationFailure("replay_settings", err));
             if (!cancelled && !reconnectingRef.current) {
               setStatusMessage(`${txStatus("Connected", "Đã kết nối", "已连接")} (${c.transport})`);
               bumpRevision();
@@ -251,56 +266,20 @@ export function useWorldSession() {
       cancelled = true;
       handshakeAbort.abort();
       clientRef.current = null;
+      pendingFrontendRef.current.drop();
+      pendingSettingsRef.current.drop();
       resetSharedSessionCachesIfOwner(activeClient);
       if (activeClient !== null) void activeClient.dispose();
     };
   }, [bumpRevision, resetWorldCaches, txStatus]);
 
-  const settingsReq = useMemo(() => makeWireEnvelope({ kind: "view", view: { kind: "settings" }, locale: "en" }, "en"), []);
-  const settingsView = useView<SettingsView>({
-    client, revision, locale: "en", requestKey: "settings", request: settingsReq, isBusy: busy,
-    decode: (json) => { const r = parseWireReply(json); return r.kind === "settings" ? r : DEFAULT_SETTINGS; },
-  });
-  const settings = settingsView.data ?? DEFAULT_SETTINGS;
-  const activeLocale = settings.locale;
-  activeLocaleRef.current = activeLocale;
-  const wireLocale = toWireLocale(activeLocale);
-  const reqOpts = { client, revision, locale: wireLocale, isBusy: busy };
-
-  const summaryReq = useMemo(() => makeWireEnvelope({ kind: "view", view: { kind: "world_summary" }, locale: wireLocale }, wireLocale), [wireLocale]);
-  const summaryView = useView<WorldSummaryView>({
-    ...reqOpts, requestKey: "world_summary", request: summaryReq,
-    decode: (json) => { const r = parseWireReply(json); if (r.kind !== "world_summary") throw new Error(`Unexpected reply kind: ${r.kind}`); return r; },
-  });
+  const {
+    settings, activeLocale, wireLocale, summaryView, activeLens, activeSpeed, hasPlayer, travelerScope,
+    mapSnapshot, provinces, playerView, playerViewSettled, viewError,
+  } = useSessionViews({ client, busy, observerModeActive, provinceOffset, ledgerOpen });
   const summary = summaryView.data;
-  const activeLens = summary?.frontend.observer_map_lens ?? "sect_realms";
-  const rawSpeed = summary?.frontend.observer_last_run_speed ?? "1x";
-  const activeSpeed: ObserverSpeed = rawSpeed in SPEED_INTERVAL_MS ? (rawSpeed as ObserverSpeed) : "1x";
-  const hasPlayer = summary?.player_id !== null && summary?.player_id !== undefined && summary.player_id.length > 0;
+  activeLocaleRef.current = activeLocale;
   hasPlayerRef.current = hasPlayer;
-  const travelerScope: TravelerScope = selectActiveTravelerScope(summary, observerModeActive);
-
-  const mapReq = useMemo(() => makeWireEnvelope({ kind: "view", view: { kind: "map_snapshot", lens: activeLens }, locale: wireLocale }, wireLocale), [activeLens, wireLocale]);
-  const mapView = useView<MapSnapshotView>({
-    ...reqOpts, requestKey: `map_snapshot:${activeLens}`, request: mapReq,
-    decode: (json) => { const r = parseWireReply(json); if (r.kind !== "map_snapshot") throw new Error(`Unexpected reply kind: ${r.kind}`); return r; },
-  });
-
-  const provReq = useMemo(() => makeWireEnvelope({ kind: "view", view: { kind: "province_list", offset: provinceOffset, limit: PROVINCE_PAGE_SIZE }, locale: wireLocale }, wireLocale), [provinceOffset, wireLocale]);
-  const provincesView = useView<ProvinceListView>({
-    ...reqOpts, requestKey: `province_list:${provinceOffset}`, request: provReq,
-    decode: (json) => { const r = parseWireReply(json); if (r.kind !== "province_list") throw new Error(`Unexpected reply kind: ${r.kind}`); return r; },
-  });
-
-  const playerId = summary?.player_id ?? null;
-  const playerReq = useMemo(
-    () => playerId !== null && playerId.length > 0 ? makeWireEnvelope({ kind: "view", view: { kind: "character_detail", person_id: playerId }, locale: wireLocale }, wireLocale) : null,
-    [playerId, wireLocale],
-  );
-  const playerViewState = useView<CharacterView>({
-    client: playerReq !== null ? client : null, enabled: playerReq !== null, revision, locale: wireLocale, requestKey: `hud_player:${playerId ?? "none"}`, request: playerReq ?? summaryReq, isBusy: busy,
-    decode: (json) => { const r = parseWireReply(json); if (r.kind !== "character_detail") throw new Error(`Unexpected reply kind: ${r.kind}`); return r; },
-  });
 
   const postCommand = useCallback(
     (command: Command, localeOverride?: Locale): Promise<WireReply> =>
@@ -322,7 +301,7 @@ export function useWorldSession() {
             markSharedWorldLoaded(true);
             resetWorldCaches(worldResetScopeFor(command.kind));
           } else {
-            bumpRevision();
+            bumpRevision(commandRevisionScope(command.kind));
           }
           if (command.kind === "new_game") activeSeedRef.current = command.seed;
           return reply;
@@ -339,13 +318,13 @@ export function useWorldSession() {
     (key: string, onResolved?: () => void): Promise<TooltipView | null> =>
       fetchTooltipWithDedup(
         clientRef.current, tooltipCacheRef.current, inFlightTooltipsRef.current,
-        `${revision}::${activeLocale}::${key}`, key, wireLocale, setBoundedTooltip, onResolved,
+        tooltipCacheKey(key, revision, activeLocale), key, wireLocale, setBoundedTooltip, onResolved,
       ),
     [activeLocale, revision, wireLocale],
   );
 
   const getCachedTooltip = useCallback(
-    (key: string): TooltipView | null => tooltipCacheRef.current.get(`${revision}::${activeLocale}::${key}`) ?? null,
+    (key: string): TooltipView | null => tooltipCacheRef.current.get(tooltipCacheKey(key, revision, activeLocale)) ?? null,
     [activeLocale, revision],
   );
 
@@ -361,13 +340,12 @@ export function useWorldSession() {
   if (summary !== null) {
     summaryMetaRef.current = { year: summary.year, season: summary.season, seed: activeSeedRef.current };
   }
-  revisionRef.current = revision;
   if (
     summary?.frontend !== undefined &&
     shouldAcceptCommittedFrontend(summaryView.isStale, summaryView.revision, committedFrontendRevRef.current, committedFrontendRef.current !== null)
   ) {
     committedFrontendRef.current = summary.frontend;
-    committedFrontendRevRef.current = summaryView.revision ?? revision;
+    committedFrontendRevRef.current = summaryView.revision ?? -1;
   }
 
   const triggerWebAutosave = useCallback(
@@ -391,29 +369,28 @@ export function useWorldSession() {
     return () => window.removeEventListener("pagehide", onPageHide);
   }, [triggerWebAutosave]);
 
+  // The queue rejects unsent work when the host restarts; the reconnect status already explains that case.
+  const reportDroppedMutation = useCallback((err: unknown): void => {
+    if (!isTransientReconnectError(err)) setErrorMessage(err instanceof Error ? err.message : String(err));
+  }, []);
+
   const updateFrontend = useCallback(
     async (next: FrontendBlock, message?: string): Promise<void> => {
       const c = clientRef.current;
       if (c === null) return;
       const latestBase = committedFrontendRef.current ?? summaryFrontendRef.current;
       if (busyRef.current || reconnectingRef.current || mutationQueueRef.current.isRunning || mutationQueueRef.current.isPaused) {
-        pendingFrontendRef.current = coalescePendingFrontend(
-          pendingFrontendRef.current,
-          next,
-          latestBase,
-          message,
-        );
-        return;
+        return pendingFrontendRef.current.merge((current) => coalescePendingFrontend(current, next, latestBase, message));
       }
       let effectiveNext = next;
       let effectiveMsg = message;
-      if (pendingFrontendRef.current !== null) {
-        const merged = coalescePendingFrontend(pendingFrontendRef.current, next, latestBase, message);
-        pendingFrontendRef.current = null;
+      const earlier = pendingFrontendRef.current.take();
+      if (earlier !== null) {
+        const merged = coalescePendingFrontend(earlier.entry, next, latestBase, message);
         effectiveNext = resolveDrainedFrontendBlock(merged, latestBase);
         effectiveMsg = merged.message;
       }
-      await mutationQueueRef.current.enqueue(async () => {
+      const run = mutationQueueRef.current.enqueue(async () => {
         const active = clientRef.current;
         if (active === null) return;
         busyRef.current = true;
@@ -424,8 +401,8 @@ export function useWorldSession() {
           if (!res.ok) throw makeTransportError(res.error as SimErrorWithDomain);
           assertWireReplyOk(parseWireReply(res.payloadJson));
           committedFrontendRef.current = effectiveNext;
-          committedFrontendRevRef.current = revisionRef.current + 1;
-          bumpRevision();
+          committedFrontendRevRef.current = res.revision;
+          bumpRevision("frontend");
           if (effectiveMsg !== undefined) setStatusMessage(effectiveMsg);
         } catch (err: unknown) {
           if (!isTransientReconnectError(err) && !reconnectingRef.current) {
@@ -435,9 +412,11 @@ export function useWorldSession() {
           busyRef.current = false;
           setBusy(false);
         }
-      });
+      }).catch(reportDroppedMutation);
+      earlier?.settleWith(run);
+      return run;
     },
-    [bumpRevision, wireLocale],
+    [bumpRevision, reportDroppedMutation, wireLocale],
   );
 
   const patchSettings = useCallback(
@@ -445,15 +424,11 @@ export function useWorldSession() {
       const c = clientRef.current;
       if (c === null) return;
       if (busyRef.current || reconnectingRef.current || mutationQueueRef.current.isRunning || mutationQueueRef.current.isPaused) {
-        pendingSettingsRef.current = coalescePendingSettings(pendingSettingsRef.current, patch);
-        return;
+        return pendingSettingsRef.current.merge((current) => coalescePendingSettings(current, patch));
       }
-      let effectivePatch = patch;
-      if (pendingSettingsRef.current !== null) {
-        effectivePatch = coalescePendingSettings(pendingSettingsRef.current, patch);
-        pendingSettingsRef.current = null;
-      }
-      await mutationQueueRef.current.enqueue(async () => {
+      const earlier = pendingSettingsRef.current.take();
+      const effectivePatch = earlier !== null ? coalescePendingSettings(earlier.entry, patch) : patch;
+      const run = mutationQueueRef.current.enqueue(async () => {
         const active = clientRef.current;
         if (active === null) return;
         busyRef.current = true;
@@ -466,7 +441,7 @@ export function useWorldSession() {
           const reply = parseWireReply(res.payloadJson);
           assertWireReplyOk(reply);
           void patchPersistedSettings(reply.kind === "settings" ? reply : effectivePatch);
-          bumpRevision();
+          bumpRevision("settings");
           if (effectivePatch.locale !== null && effectivePatch.locale !== undefined && effectivePatch.locale.length > 0) {
             const nextLocale = effectivePatch.locale;
             activeLocaleRef.current = nextLocale;
@@ -480,24 +455,24 @@ export function useWorldSession() {
           busyRef.current = false;
           setBusy(false);
         }
-      });
+      }).catch(reportDroppedMutation);
+      earlier?.settleWith(run);
+      return run;
     },
-    [activeLocale, bumpRevision],
+    [activeLocale, bumpRevision, reportDroppedMutation],
   );
 
   drainQueuedMutationsRef.current = () => {
     if (busyRef.current || reconnectingRef.current || mutationQueueRef.current.isRunning || mutationQueueRef.current.isPaused) return;
-    if (pendingSettingsRef.current !== null) {
-      const nextPatch = pendingSettingsRef.current;
-      pendingSettingsRef.current = null;
-      void patchSettings(nextPatch);
+    const settingsPatch = pendingSettingsRef.current.take();
+    if (settingsPatch !== null) {
+      settingsPatch.settleWith(patchSettings(settingsPatch.entry));
       return;
     }
-    if (pendingFrontendRef.current !== null) {
-      const queued = pendingFrontendRef.current;
-      pendingFrontendRef.current = null;
-      const remerged = resolveDrainedFrontendBlock(queued, committedFrontendRef.current ?? summaryFrontendRef.current);
-      void updateFrontend(remerged, queued.message);
+    const queued = pendingFrontendRef.current.take();
+    if (queued !== null) {
+      const remerged = resolveDrainedFrontendBlock(queued.entry, committedFrontendRef.current ?? summaryFrontendRef.current);
+      queued.settleWith(updateFrontend(remerged, queued.entry.message));
     }
   };
 
@@ -552,7 +527,7 @@ export function useWorldSession() {
                 void triggerWebAutosave(true);
               }
             },
-            onBumpRevision: bumpRevision,
+            onBumpRevision: () => bumpRevision("sim"),
             onError: setErrorMessage,
             onStatus: setStatusMessage,
           });
@@ -568,8 +543,8 @@ export function useWorldSession() {
 
   const clearErrorMessage = useCallback(() => { setErrorMessage(null); }, []);
   const contextValue = useMemo<SimSessionContextValue>(
-    () => ({ client, revision, bumpRevision, observerModeActive, setObserverModeActive, postCommand, openOverlay, closeOverlay, activeOverlays }),
-    [activeOverlays, bumpRevision, client, closeOverlay, observerModeActive, openOverlay, postCommand, revision, setObserverModeActive],
+    () => ({ client, revision, bumpRevision, observerModeActive, setObserverModeActive, postCommand, openOverlay, closeOverlay, activeOverlays, viewError }),
+    [activeOverlays, bumpRevision, client, closeOverlay, observerModeActive, openOverlay, postCommand, revision, setObserverModeActive, viewError],
   );
 
   return {
@@ -577,7 +552,7 @@ export function useWorldSession() {
     observerModeActive, setObserverModeActive, bumpRevision, postCommand, openOverlay, closeOverlay, activeOverlays,
     provinceOffset, setProvinceOffset, busy, statusMessage, setStatusMessage, errorMessage, clearErrorMessage,
     settings, activeLocale, summary, activeLens, activeSpeed, travelerScope,
-    mapSnapshot: mapView.data, provinces: provincesView.data, playerView: hasPlayer ? playerViewState.data : null,
+    mapSnapshot, provinces, playerView, playerViewSettled,
     realmSpecs, fetchTooltipDetail, getCachedTooltip, updateFrontend, patchSettings, importY200, advanceSeason,
   };
 }

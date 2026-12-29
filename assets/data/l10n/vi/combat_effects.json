@@ -3857,7 +3857,7 @@
     },
     "Autumn's Killing Qi": {
       "name": "Thu Sát Chi Khí",
-      "summary": "Vào mùa Thu, đòn đánh lên mục tiêu dưới 35% khí huyết gây L5 +40 và cho +1 lượt rơi nguyên liệu; ngoài mùa Thu, L5 +15."
+      "summary": "Trong pha Thu của chu kỳ 24 nhịp (nhịp 12-17), đòn đánh lên mục tiêu dưới 35% khí huyết gây L5 +40; ở các pha khác, L5 +15."
     },
     "Avatar": {
       "name": "Hóa Thân",
@@ -3897,7 +3897,7 @@
     },
     "Bare Branches": {
       "name": "Lá Rụng Cành Trơ",
-      "summary": "Vào mùa Thu, đòn đánh gỡ 1 tầng tăng ích của địch (mỗi nhịp một lần)."
+      "summary": "Trong pha Thu của chu kỳ 24 nhịp (nhịp 12-17), đòn đánh gỡ 1 tầng tăng ích của địch (mỗi nhịp một lần)."
     },
     "Battle Streak": {
       "name": "Liên Chiến Bất Bại",
@@ -4893,7 +4893,7 @@
     },
     "Endless Summer": {
       "name": "Trường Hạ Vô Tận",
-      "summary": "Phần thưởng đúng mùa của Hạ Liệt áp dụng cả vào mùa Xuân và mùa Thu. Đánh đổi: Ngoài các mùa đó Hạ Liệt không có tác dụng, và hồi phục của ngươi giảm 25% quanh năm."
+      "summary": "Phần thưởng của Hạ Liệt áp dụng cả trong pha Xuân (nhịp 0-5) và pha Thu (nhịp 12-17) của chu kỳ 24 nhịp. Đánh đổi: Ngoài các pha đó Hạ Liệt không có tác dụng, và hồi phục của ngươi giảm 25%."
     },
     "Endure a Moment": {
       "name": "Nhẫn Nhất Thời",
@@ -5101,7 +5101,7 @@
     },
     "First Green": {
       "name": "Sơ Xuân Tân Lục",
-      "summary": "Vào mùa Xuân, mở đầu mỗi trận với 10 tầng tăng ích hệ Mộc trong 10 nhịp."
+      "summary": "Ở nhịp Xuân mở đầu chu kỳ 24 nhịp (khai trận), nhận 10 tầng tăng ích hệ Mộc trong 10 nhịp."
     },
     "First Light": {
       "name": "Sơ Quang",
@@ -5249,7 +5249,7 @@
     },
     "Frozen Ground": {
       "name": "Đóng Băng Mặt Đất",
-      "summary": "Vào mùa Đông, đòn hệ Hàn gắn thêm 1 tầng Băng trong 6 nhịp."
+      "summary": "Trong pha Đông của chu kỳ 24 nhịp (nhịp 18-23), đòn hệ Hàn gắn thêm 1 tầng Băng trong 6 nhịp."
     },
     "Fuel": {
       "name": "Nhiên Liệu",
@@ -5285,7 +5285,7 @@
     },
     "Ghost Month": {
       "name": "Tháng Cô Hồn",
-      "summary": "Trong tháng Bảy âm lịch, hồn kích của ngươi tăng +15% uy lực."
+      "summary": "Trong nửa sau chu kỳ 24 nhịp (nhịp 12-23), hồn kích của ngươi nhận L5 +15."
     },
     "Ghost Servant": {
       "name": "Quỷ Bộc",
@@ -5505,7 +5505,7 @@
     },
     "Heat Wave": {
       "name": "Nhiệt Lãng",
-      "summary": "Vào mùa Hạ, các lô Thiêu Đốt của ngươi kéo dài thêm 1 nhịp."
+      "summary": "Trong pha Hạ của chu kỳ 24 nhịp (nhịp 6-11), các lô Thiêu Đốt của ngươi kéo dài thêm 15%."
     },
     "Heaven Has No Favourites": {
       "name": "Thiên Địa Bất Nhân",
@@ -6389,7 +6389,7 @@
     },
     "Night Fight": {
       "name": "Dạ Chiến",
-      "summary": "Giao chiến vào ban đêm bắt đầu ở pha Trăng Tròn và Trăng Tròn kéo dài thêm 2 giây."
+      "summary": "Khai trận ở pha Trăng Tròn: trong 8 giây đầu trận, nhận L5 +40."
     },
     "Night Run": {
       "name": "Chạy Đêm",
@@ -7221,7 +7221,7 @@
     },
     "Season's Turn": {
       "name": "Chuyển Mùa",
-      "summary": "Trong tháng đầu tiên của mỗi mùa, mở đầu trận đấu với 10 tầng tăng ích theo nguyên tố của mùa đó."
+      "summary": "Khi bắt đầu mỗi pha trong chu kỳ 24 nhịp (nhịp 0/6/12/18), nhận 10 tầng tăng ích hệ Mộc/Hỏa/Kim/Thủy trong 8 nhịp."
     },
     "Second Glance": {
       "name": "Tái Cố",
@@ -7369,7 +7369,7 @@
     },
     "Short Nights": {
       "name": "Đêm Ngắn Ngày Dài",
-      "summary": "Vào mùa Hạ, tốc độ xuất chiêu của ngươi tăng +10%."
+      "summary": "Trong pha Hạ của chu kỳ 24 nhịp (nhịp 6-11), tốc độ xuất chiêu của ngươi tăng +10%."
     },
     "Shrine Ward": {
       "name": "Hộ Miếu",
@@ -7629,11 +7629,11 @@
     },
     "Spring Awakening": {
       "name": "Xuân Sinh",
-      "summary": "Vào mùa Xuân, nhân đôi hồi phục khí huyết trong trận và +25% tốc độ sinh trưởng dược thảo; ngoài mùa Xuân, +10% hiệu quả hồi phục."
+      "summary": "Trong pha Xuân của chu kỳ 24 nhịp (nhịp 0-5), tăng +100% hồi phục khí huyết trong trận; ở các pha khác, +10% hiệu quả hồi phục."
     },
     "Spring Thaw": {
       "name": "Xuân Giải Băng Tiêu",
-      "summary": "Vào mùa Xuân, tầng Băng trên ngươi hết hạn nhanh gấp đôi."
+      "summary": "Trong pha Xuân của chu kỳ 24 nhịp (nhịp 0-5), thanh tẩy 2 tầng suy yếu Băng mỗi nhịp."
     },
     "Spring Tide": {
       "name": "Triều Cường Rằm",
@@ -7773,7 +7773,7 @@
     },
     "Summer Fury": {
       "name": "Hạ Liệt",
-      "summary": "Vào mùa Hạ, đòn đánh gây L5 +30; ngoài mùa Hạ, chiêu thức đầu tiên mỗi trận gây L5 +20."
+      "summary": "Trong pha Hạ của chu kỳ 24 nhịp (nhịp 6-11), đòn đánh gây L5 +30; ở các pha khác, chiêu đầu tiên gây L5 +20."
     },
     "Sun-Bleached": {
       "name": "Nhật Bạc",
@@ -8037,7 +8037,7 @@
     },
     "The Long Winter": {
       "name": "Trường Đông",
-      "summary": "Đông Tàng áp dụng cả vào mùa Thu và mùa Đông với mức triệt giảm 25%. Đánh đổi: Hồi phục của ngươi giảm 25% trong mọi mùa."
+      "summary": "Trong pha Thu (nhịp 12-17) và pha Đông (nhịp 18-23) của chu kỳ 24 nhịp, triệt giảm sát thương nhận vào lần lượt 20% và 10%. Đánh đổi: Hồi phục của ngươi giảm 25%."
     },
     "The Mind Does Not Move": {
       "name": "Bất Động Tâm",
@@ -8693,7 +8693,7 @@
     },
     "Winter Stillness": {
       "name": "Đông Tàng",
-      "summary": "Vào mùa Đông, tiến độ bế quan +10% và sát thương nhận vào trong trận triệt giảm 15%; ngoài mùa Đông, triệt giảm 5%."
+      "summary": "Trong pha Đông của chu kỳ 24 nhịp (nhịp 18-23), sát thương nhận vào trong trận triệt giảm 15%; ở các pha khác, triệt giảm 5%."
     },
     "Wish on a Star": {
       "name": "Hứa Nguyện Tinh Thần",

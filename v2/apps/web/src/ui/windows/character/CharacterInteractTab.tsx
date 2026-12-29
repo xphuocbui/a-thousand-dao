@@ -56,7 +56,6 @@ export interface CharacterInteractTabProps {
   readonly lang: UiLang;
   readonly locked?: boolean;
   readonly onOpenBiography: () => void;
-  readonly onRefetch: () => void;
 }
 
 interface SpecialActionSpec {
@@ -121,7 +120,6 @@ export function CharacterInteractTab({
   lang,
   locked = false,
   onOpenBiography,
-  onRefetch,
 }: CharacterInteractTabProps) {
   const [activeCategory, setActiveCategory] = useState<"all" | InteractVerbCategoryId>("all");
   const [armedVerbId, setArmedVerbId] = useState<string | null>(null);
@@ -216,7 +214,6 @@ export function CharacterInteractTab({
     setStatus(res);
     if (res.ok) {
       if (act.id === "dao_lu_coreside") setCoResideOverride(!liveCoResiding);
-      onRefetch();
       if (act.openFightOnSuccess) navigateToWindow("fight", "", "playback");
     } else if (act.id === "dao_lu_coreside" && (res.errorCode === "already_co_residing" || res.message.toLowerCase().includes("already co-residing"))) {
       setCoResideOverride(true);
@@ -238,7 +235,6 @@ export function CharacterInteractTab({
     if (res.ok) {
       setNatalConfirmItemId(null);
       setParamVerb(null);
-      onRefetch();
       if (verb.id === "trade") navigateToWindow("barter", data.person_id);
     } else if (verb.id === "trade_curio" && res.errorCode === "natal_confirm_required" && finalNote !== null && !finalNote.startsWith("confirm:")) {
       setNatalConfirmItemId(finalNote);

@@ -1,14 +1,20 @@
 /**
- * Lightweight module bridge connecting the `~` Debug Console to `FightScreen` (`use_fight_session.ts`).
+ * Lightweight module bridge connecting the `~` Debug Console to `FightScreen`.
  *
  * Allows any console command (`fight`, `vfx`, `vfx_flipbook`, `ward`) to either open a fresh
  * `FightPlaybackView` on `FightScreen` OR hot-swap playback live when `FightScreen` is already mounted.
+ *
+ * Dependency runs one way: this store plugs into `fight_injection.ts`, and the fight
+ * window never imports from `ui/debug/`.
  */
 
 import type { FightPlaybackView } from "@ttd/bridge-types";
 import type { VfxArtRecipe, VfxRecipesBundle } from "../../render/fight/vfx_recipes_loader.js";
-
-export const DEBUG_FIGHT_EVENT = "ttd:debug-fight";
+import {
+  emitFightInjection,
+  registerFightInjectionProvider,
+  type FightInjection,
+} from "../windows/fight/fight_injection.js";
 
 export interface CustomFlipbookVfxSpec {
   readonly key: string;
@@ -78,10 +84,20 @@ export function dispatchDebugFight(
   const payload: DebugFightPayload = { playback, customVfxRecipe };
   pendingDebugFight = payload;
   lastDispatchedDebugFight = payload;
-  if (typeof window !== "undefined" && typeof CustomEvent === "function") {
-    window.dispatchEvent(new CustomEvent<DebugFightPayload>(DEBUG_FIGHT_EVENT, { detail: payload }));
-  }
+  emitFightInjection(toFightInjection(payload));
 }
+
+function toFightInjection(payload: DebugFightPayload): FightInjection {
+  return {
+    playback: payload.playback,
+    extendVfxRecipes: (base) => withCustomFlipbookRecipe(base, payload.customVfxRecipe),
+  };
+}
+
+registerFightInjectionProvider((expectedFightId) => {
+  const payload = consumeDebugFight(expectedFightId);
+  return payload === null ? null : toFightInjection(payload);
+});
 
 /** Merges a custom flipbook audition recipe into a cloned `VfxRecipesBundle` without mutating the cache. */
 export function withCustomFlipbookRecipe(

@@ -23,6 +23,31 @@ pub(super) fn human_stage_objective(kind: &str) -> &'static str {
     }
 }
 
+/// Returns the authored draw share for `tier` from `quest_rules.json["tiers"][tier]["share"]`,
+/// defaulting to the rebalanced `T-063` weights (`errand: 0.25, ordinary: 0.40, major: 0.27, legendary: 0.08`).
+pub(super) fn tier_draw_share(tier: &str) -> f64 {
+    let default = match tier {
+        "errand" => 0.25,
+        "ordinary" => 0.40,
+        "major" => 0.27,
+        "legendary" => 0.08,
+        _ => 0.25,
+    };
+    crate::data_cache::get_cached_story_data()
+        .and_then(|c| {
+            c.quest_rules
+                .config
+                .get("tiers")
+                .and_then(DataVal::as_map)
+                .and_then(|m| m.get(tier))
+                .and_then(DataVal::as_map)
+                .and_then(|t| t.get("share"))
+                .and_then(DataVal::as_f64)
+        })
+        .filter(|v| v.is_finite() && *v > 0.0)
+        .unwrap_or(default)
+}
+
 /// Returns the minimum realm index eligible for `"legendary"` quests (`quest_rules.json`: `"ket_dan"` -> `2`).
 pub(super) fn legendary_min_realm_index() -> i64 {
     let slug = crate::data_cache::get_cached_story_data()

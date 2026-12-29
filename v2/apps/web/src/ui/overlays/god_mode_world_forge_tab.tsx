@@ -12,6 +12,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import type { GodModeStateView } from "@ttd/bridge-types";
 import { uiText, type UiLang, type WindowCommandResult } from "../components/index.js";
+import { UncontrolledTextInput } from "../input/index.js";
 import type { GodOpDef } from "./god_mode_catalog.js";
 import { GodModeRulesPanel } from "./god_mode_rules_panel.js";
 import { GodModeOpFlagToggle } from "./god_mode_seeds_section.js";
@@ -271,7 +272,7 @@ export function GodModeWorldForgeTab({
           </span>
         </summary>
         <div style={{ padding: 8, display: "flex", flexDirection: "column", gap: 5, fontSize: "var(--ttd-text-xs)" }}>
-          <input type="text" style={FIELD_INPUT} value={cultName} onChange={(e) => setCultName(e.target.value)} placeholder={uiText(lang, "Cultivator name", "Tên tu sĩ", "修士名号")} data-testid="forge-cult-name" />
+          <UncontrolledTextInput style={FIELD_INPUT} syncValue={cultName} onRawInput={setCultName} placeholder={uiText(lang, "Cultivator name", "Tên tu sĩ", "修士名号")} data-testid="forge-cult-name" />
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 5 }}>
             <select style={FIELD_INPUT} value={cultElement} onChange={(e) => setCultElement(e.target.value)} data-testid="forge-cult-element">
               {ELEMENTS.map((el) => (<option key={el.id} value={el.id}>{uiText(lang, el.en, el.vi, el.zh)}</option>))}
@@ -285,8 +286,8 @@ export function GodModeWorldForgeTab({
             </select>
           </div>
           <div style={{ display: "flex", gap: 4 }}>
-            <input type="text" style={{ ...FIELD_INPUT, flex: 1 }} value={cultSect} onChange={(e) => setCultSect(e.target.value)} placeholder={uiText(lang, "Optional Sect (s*)", "Tông môn (tùy chọn)", "可选宗门 (s*)")} />
-            <input type="text" style={{ ...FIELD_INPUT, width: 68 }} value={cultPlace} onChange={(e) => setCultPlace(e.target.value)} placeholder="Place (l*)" data-testid="forge-cult-place" />
+            <UncontrolledTextInput style={{ ...FIELD_INPUT, flex: 1 }} syncValue={cultSect} onRawInput={setCultSect} placeholder={uiText(lang, "Optional Sect (s*)", "Tông môn (tùy chọn)", "可选宗门 (s*)")} />
+            <UncontrolledTextInput style={{ ...FIELD_INPUT, width: 68 }} syncValue={cultPlace} onRawInput={setCultPlace} placeholder="Place (l*)" data-testid="forge-cult-place" />
             <button type="button" className="ttd-wood-btn" style={{ padding: "0 6px", fontSize: "var(--ttd-text-xs)" }} onClick={() => requestForgeMapPick("place", "forge_cult_place")}>
               {uiText(lang, "Map", "Bản đồ", "地图")}
             </button>
@@ -326,7 +327,7 @@ export function GodModeWorldForgeTab({
           </span>
         </summary>
         <div style={{ padding: 8, display: "flex", flexDirection: "column", gap: 5, fontSize: "var(--ttd-text-xs)" }}>
-          <input type="text" style={FIELD_INPUT} value={relicName} onChange={(e) => setRelicName(e.target.value)} placeholder={uiText(lang, "Relic name", "Tên cổ bảo", "古宝名")} data-testid="forge-relic-name" />
+          <UncontrolledTextInput style={FIELD_INPUT} syncValue={relicName} onRawInput={setRelicName} placeholder={uiText(lang, "Relic name", "Tên cổ bảo", "古宝名")} data-testid="forge-relic-name" />
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 5 }}>
             <input type="number" min={1} max={4} step={1} style={FIELD_INPUT} value={relicTier} onChange={(e) => setRelicTier(Math.max(1, Math.min(4, Number(e.target.value) || 1)))} data-testid="forge-relic-tier" />
             <select style={FIELD_INPUT} value={relicElement} onChange={(e) => setRelicElement(e.target.value)} data-testid="forge-relic-element">
@@ -334,7 +335,7 @@ export function GodModeWorldForgeTab({
             </select>
           </div>
           <div style={{ display: "flex", gap: 4 }}>
-            <input type="text" style={{ ...FIELD_INPUT, flex: 1 }} value={relicPlace} onChange={(e) => setRelicPlace(e.target.value)} placeholder="Drop site (l*)" data-testid="forge-relic-place" />
+            <UncontrolledTextInput style={{ ...FIELD_INPUT, flex: 1 }} syncValue={relicPlace} onRawInput={setRelicPlace} placeholder="Drop site (l*)" data-testid="forge-relic-place" />
             <button type="button" className="ttd-wood-btn" style={{ padding: "0 6px", fontSize: "var(--ttd-text-xs)" }} data-testid="btn-forge-relic-pick-map" onClick={() => requestForgeMapPick("tile_drop", "forge_relic_place")}>
               {uiText(lang, "Pick Drop Site", "Chọn điểm rơi", "地图选落点")}
             </button>
@@ -361,9 +362,9 @@ export function GodModeWorldForgeTab({
       <details style={ACCORDION_STYLE} data-testid="god-forge-found-sect">
         <summary style={SUMMARY_STYLE}><span>{uiText(lang, "Found Sect", "Lập Tông Môn", "开宗立派")}</span></summary>
         <div style={{ padding: 8, display: "flex", flexDirection: "column", gap: 5, fontSize: "var(--ttd-text-xs)" }}>
-          <input type="text" style={FIELD_INPUT} value={sectName} onChange={(e) => setSectName(e.target.value)} placeholder={uiText(lang, "Sect name", "Tên tông môn", "宗门名称")} data-testid="forge-sect-name" />
+          <UncontrolledTextInput style={FIELD_INPUT} syncValue={sectName} onRawInput={setSectName} placeholder={uiText(lang, "Sect name", "Tên tông môn", "宗门名称")} data-testid="forge-sect-name" />
           <div style={{ display: "flex", gap: 4 }}>
-            <input type="text" style={{ ...FIELD_INPUT, flex: 1 }} value={sectFounder} onChange={(e) => setSectFounder(e.target.value)} placeholder={uiText(lang, "Founder (p*)", "Tông chủ (p*)", "开山祖师 (p*)")} data-testid="forge-sect-founder" />
+            <UncontrolledTextInput style={{ ...FIELD_INPUT, flex: 1 }} syncValue={sectFounder} onRawInput={setSectFounder} placeholder={uiText(lang, "Founder (p*)", "Tông chủ (p*)", "开山祖师 (p*)")} data-testid="forge-sect-founder" />
             <button type="button" className="ttd-wood-btn" style={{ padding: "0 6px", fontSize: "var(--ttd-text-xs)" }} onClick={() => onPickNpc(setSectFounder)}>
               {uiText(lang, "Pick", "Chọn", "选择")}
             </button>
@@ -375,7 +376,7 @@ export function GodModeWorldForgeTab({
             <input type="number" min={0} max={1_000_000} step={5000} style={FIELD_INPUT} value={sectTreasury} onChange={(e) => setSectTreasury(Number(e.target.value) || 0)} data-testid="forge-sect-treasury" />
           </div>
           <div style={{ display: "flex", gap: 4 }}>
-            <input type="text" style={{ ...FIELD_INPUT, flex: 1 }} value={sectSeat} onChange={(e) => setSectSeat(e.target.value)} placeholder="Seat place (l*)" data-testid="forge-sect-seat" />
+            <UncontrolledTextInput style={{ ...FIELD_INPUT, flex: 1 }} syncValue={sectSeat} onRawInput={setSectSeat} placeholder="Seat place (l*)" data-testid="forge-sect-seat" />
             <button type="button" className="ttd-wood-btn" style={{ padding: "0 6px", fontSize: "var(--ttd-text-xs)" }} onClick={() => requestForgeMapPick("place", "forge_sect_seat")}>
               {uiText(lang, "Map", "Bản đồ", "地图")}
             </button>
@@ -403,9 +404,9 @@ export function GodModeWorldForgeTab({
       <details style={ACCORDION_STYLE} data-testid="god-forge-bless-bloodline">
         <summary style={SUMMARY_STYLE}><span>{uiText(lang, "Bless Bloodline", "Chúc Phúc Huyết Mạch", "赐福血脉")}</span></summary>
         <div style={{ padding: 8, display: "flex", flexDirection: "column", gap: 5, fontSize: "var(--ttd-text-xs)" }}>
-          <input type="text" style={FIELD_INPUT} value={bloodlineName} onChange={(e) => setBloodlineName(e.target.value)} placeholder={uiText(lang, "Lineage name", "Tên huyết mạch", "血脉名")} data-testid="forge-bloodline-name" />
+          <UncontrolledTextInput style={FIELD_INPUT} syncValue={bloodlineName} onRawInput={setBloodlineName} placeholder={uiText(lang, "Lineage name", "Tên huyết mạch", "血脉名")} data-testid="forge-bloodline-name" />
           <div style={{ display: "flex", gap: 4 }}>
-            <input type="text" style={{ ...FIELD_INPUT, flex: 1 }} value={bloodlineBearer} onChange={(e) => setBloodlineBearer(e.target.value)} placeholder={uiText(lang, "Bearer (p*)", "Người mang huyết mạch (p*)", "血脉承载者 (p*)")} data-testid="forge-bloodline-bearer" />
+            <UncontrolledTextInput style={{ ...FIELD_INPUT, flex: 1 }} syncValue={bloodlineBearer} onRawInput={setBloodlineBearer} placeholder={uiText(lang, "Bearer (p*)", "Người mang huyết mạch (p*)", "血脉承载者 (p*)")} data-testid="forge-bloodline-bearer" />
             <button type="button" className="ttd-wood-btn" style={{ padding: "0 6px", fontSize: "var(--ttd-text-xs)" }} onClick={() => onPickNpc(setBloodlineBearer)}>
               {uiText(lang, "Pick", "Chọn", "选择")}
             </button>
@@ -428,12 +429,12 @@ export function GodModeWorldForgeTab({
         <summary style={SUMMARY_STYLE}><span>{uiText(lang, "Shatter Sect", "Đánh Tan Tông Môn", "覆灭宗门")}</span></summary>
         <div style={{ padding: 8, display: "flex", flexDirection: "column", gap: 5, fontSize: "var(--ttd-text-xs)" }}>
           <div style={{ display: "flex", gap: 4 }}>
-            <input type="text" style={{ ...FIELD_INPUT, flex: 1 }} value={shatterSectId} onChange={(e) => setShatterSectId(e.target.value)} placeholder={uiText(lang, "Target Sect (s*)", "Tông môn mục tiêu (s*)", "目标宗门 (s*)")} data-testid="forge-shatter-sect" />
+            <UncontrolledTextInput style={{ ...FIELD_INPUT, flex: 1 }} syncValue={shatterSectId} onRawInput={setShatterSectId} placeholder={uiText(lang, "Target Sect (s*)", "Tông môn mục tiêu (s*)", "目标宗门 (s*)")} data-testid="forge-shatter-sect" />
             <button type="button" className="ttd-wood-btn" style={{ padding: "0 6px", fontSize: "var(--ttd-text-xs)" }} data-testid="btn-forge-shatter-pick-map" onClick={() => requestForgeMapPick("sect", "forge_shatter_sect")}>
               {uiText(lang, "Pick Sect", "Chọn tông", "选宗门")}
             </button>
           </div>
-          <input type="text" style={FIELD_INPUT} value={shatterConquerorId} onChange={(e) => setShatterConquerorId(e.target.value)} placeholder={uiText(lang, "Optional Conqueror Sect (s*)", "Tông chinh phục (tùy chọn)", "可选征服宗门 (s*)")} data-testid="forge-shatter-conqueror" />
+          <UncontrolledTextInput style={FIELD_INPUT} syncValue={shatterConquerorId} onRawInput={setShatterConquerorId} placeholder={uiText(lang, "Optional Conqueror Sect (s*)", "Tông chinh phục (tùy chọn)", "可选征服宗门 (s*)")} data-testid="forge-shatter-conqueror" />
           <div style={{ color: "var(--ttd-cinnabar)", lineHeight: 1.3 }}>
             {uiText(lang, "Warning: Dissolves the sect permanently and leaves a ruin. Reversible only via Divine Checkpoint rollback.", "Cảnh báo: Xóa sổ tông môn vĩnh viễn và để lại phế tích. Chỉ hoàn tác bằng điểm lưu Thiên Đạo.", "警告：此敕令将永久覆灭该宗门并留下废墟，仅可通过天道检查点回溯。")}
           </div>

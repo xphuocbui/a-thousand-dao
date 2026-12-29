@@ -4,6 +4,7 @@
  * (`RC608-P0-02`, `RC608-P1-19`, `RC608-P1-29`, mandatory pre-edit LOC split).
  */
 
+import { warnBackgroundFailure } from "../../components/mutation_feedback.js";
 import { useEffect, type Dispatch, type MutableRefObject, type RefObject, type SetStateAction } from "react";
 import type { DaoDoView, DaoWayGraphView, Locale } from "@ttd/bridge-types";
 import type { GraphScenePayload } from "../../../render/dao_do/types.js";
@@ -184,7 +185,7 @@ export function useDaoSession(params: UseDaoSessionParams): void {
             .then((playerView) => {
               if (!cancelled) setPlayerPersonId(playerView.person_id);
             })
-            .catch(() => undefined);
+            .catch((err: unknown) => warnBackgroundFailure("dao_player_state", err));
         }
         const pending = readPendingGlimpse(loaded.state);
         setPendingGlimpseLocal(pending);
@@ -199,7 +200,7 @@ export function useDaoSession(params: UseDaoSessionParams): void {
                 setActiveWay(way);
                 setSelectedWayNodeId(way.start_id);
               })
-              .catch(() => undefined);
+              .catch((err: unknown) => warnBackgroundFailure("dao_initial_way", err));
           }
         }
         setLoadingMsg(trUiText(locale, "Loading painted Dao Do medallions...", "Đang tải huy hiệu Đạo Đồ...", "正在加载道图徽记...", l10n));

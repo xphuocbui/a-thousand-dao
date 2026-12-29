@@ -507,6 +507,7 @@ pub fn tick_s8_3_agency_with_matrix(
             .or_else(|| dest.strip_prefix('l'))
             .and_then(|s| s.parse::<u32>().ok())
             .and_then(sim_core::PlaceId::from_u32)
+            && db.places.get(pl_id).is_some()
         {
             let _ = db.set_person_location(pid, Some(pl_id));
         }

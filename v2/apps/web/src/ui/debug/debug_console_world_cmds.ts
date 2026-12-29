@@ -10,6 +10,7 @@ import type {
   GodModeStateView,
   ProvinceListView,
   ViewReq,
+  WorldSummaryView,
 } from "@ttd/bridge-types";
 import {
   ALL_GAME_SFX_IDS,
@@ -29,6 +30,7 @@ import {
   loadItemCatalogIds,
   loadPlaceCatalogEntries,
 } from "./debug_console_data.js";
+import { fetchConsoleWorldStatus, isDetachedSummary } from "./debug_console_status.js";
 import {
   REALM_ALIASES,
   REALM_STAGE_ALIASES,
@@ -52,11 +54,43 @@ export interface WorldCmdHostHooks {
   readonly fetchView?: <T>(req: ViewReq) => Promise<T>;
 }
 
-async function ensureSandboxPlayer(hooks?: WorldCmdHostHooks): Promise<
-  { readonly ok: true; readonly player: CharacterView } | { readonly ok: false; readonly err: string }
+/** One-shot opt-in accepted by every cheat command, equivalent to running `sandbox confirm` first. */
+const SANDBOX_FLAG = "--sandbox";
+
+const SANDBOX_WARNING =
+  "WARNING: sandbox mode permanently marks this save as cheated. It cannot be undone and applies to One Life saves too.";
+const SANDBOX_ENABLED_LINE: ConsoleLogEntry = {
+  text: "SANDBOX ENABLED: this save is now permanently marked as cheated.",
+  kind: "err",
+};
+
+async function enableSandbox(hooks?: WorldCmdHostHooks): Promise<DebugCommandResult> {
+  const res = await (hooks?.dispatchCommand ?? dispatchWindowCommand)({ kind: "enable_sandbox_mode" });
+  return res.ok ? infoLines([SANDBOX_ENABLED_LINE]) : errLine(`Could not enable sandbox mode: ${res.message}`);
+}
+
+async function cmdSandbox(args: readonly string[], hooks?: WorldCmdHostHooks): Promise<DebugCommandResult> {
+  const sub = (args[0] ?? "status").trim().toLowerCase();
+  if (sub !== "status" && sub !== "confirm") return errLine("Usage: sandbox <status|confirm>");
+  const status = await fetchConsoleWorldStatus(hooks?.fetchView);
+  if (!status.worldLoaded) return errLine("No world loaded.");
+  if (status.sandbox) return infoLines([{ text: "Sandbox mode is ON for this save.", kind: "cyan" }]);
+  if (sub === "confirm") return enableSandbox(hooks);
+  return infoLines([
+    { text: "Sandbox mode is OFF for this save.", kind: "cyan" },
+    { text: `${SANDBOX_WARNING} Run 'sandbox confirm' to enable it.`, kind: "err" },
+  ]);
+}
+
+/**
+ * Resolves the embodied player for a cheat command. Never enables sandbox on its own:
+ * without `sandboxConsent`, a clean save is refused and left untouched (`RC24-075`).
+ */
+async function ensureSandboxPlayer(sandboxConsent: boolean, hooks?: WorldCmdHostHooks): Promise<
+  | { readonly ok: true; readonly player: CharacterView; readonly notices: readonly ConsoleLogEntry[] }
+  | { readonly ok: false; readonly refusal: DebugCommandResult }
 > {
   const query = hooks?.fetchView ?? fetchWindowView;
-  const dispatch = hooks?.dispatchCommand ?? dispatchWindowCommand;
   try {
     const player = await query<CharacterView & { readonly kind: "character_detail" }>({
       kind: "character_detail",
@@ -64,14 +98,42 @@ async function ensureSandboxPlayer(hooks?: WorldCmdHostHooks): Promise<
     });
     const god = await query<GodModeStateView & { readonly kind: "god_mode_state" }>({
       kind: "god_mode_state",
-    }).catch(() => null);
-    if (god !== null && !god.sandbox_enabled) {
-      await dispatch({ kind: "enable_sandbox_mode" });
+    });
+    if (god.sandbox_enabled) return { ok: true, player, notices: [] };
+    if (!sandboxConsent) {
+      return {
+        ok: false,
+        refusal: infoLines([
+          { text: "Refused: this save is not in sandbox mode. Nothing was changed.", kind: "err" },
+          { text: `${SANDBOX_WARNING} Run 'sandbox confirm', or repeat the command with ${SANDBOX_FLAG}.`, kind: "err" },
+        ], false),
+      };
     }
-    return { ok: true, player };
+    const enabled = await enableSandbox(hooks);
+    return enabled.ok ? { ok: true, player, notices: enabled.lines } : { ok: false, refusal: enabled };
   } catch (err: unknown) {
-    return { ok: false, err: err instanceof Error ? err.message : String(err) };
+    const reason = err instanceof Error ? err.message : String(err);
+    return { ok: false, refusal: errLine(`No embodied player to act on (${reason}). Load a world and leave Observer mode first.`) };
   }
+}
+
+async function cmdAdvance(args: readonly string[], hooks?: WorldCmdHostHooks): Promise<DebugCommandResult> {
+  const query = hooks?.fetchView ?? fetchWindowView;
+  const dispatch = hooks?.dispatchCommand ?? dispatchWindowCommand;
+  const n = Math.max(1, Math.min(20, Number.parseInt(args[0] ?? "1", 10) || 1));
+  let summary: WorldSummaryView;
+  try {
+    summary = await query<WorldSummaryView & { readonly kind: "world_summary" }>({ kind: "world_summary" });
+  } catch (err: unknown) {
+    return errLine(`Cannot advance: ${err instanceof Error ? err.message : String(err)}`);
+  }
+  if (summary.living_count <= 0) return errLine("Cannot advance: no world loaded.");
+  const observerOnly = isDetachedSummary(summary);
+  for (let i = 0; i < n; i += 1) {
+    const res = await dispatch({ kind: "pass_season", observer_only: observerOnly });
+    if (!res.ok) return errLine(`Stopped after ${i}/${n} season(s): ${res.message}`);
+  }
+  return okLines(`Advanced ${n} season(s)${observerOnly ? " as observer" : ""}.`);
 }
 
 async function runGodOp(
@@ -243,11 +305,16 @@ function cmdAudio(args: readonly string[]): DebugCommandResult {
 /** Dispatches all World & Sandbox Debug Console commands. */
 export async function executeWorldSandboxCommand(
   cmd: string,
-  args: readonly string[],
+  rawArgs: readonly string[],
   hooks?: WorldCmdHostHooks,
 ): Promise<DebugCommandResult> {
-  if (cmd === "flag") return cmdFlag(args, hooks);
-  if (cmd === "audio") return cmdAudio(args);
+  if (cmd === "flag") return cmdFlag(rawArgs, hooks);
+  if (cmd === "audio") return cmdAudio(rawArgs);
+  if (cmd === "sandbox") return cmdSandbox(rawArgs, hooks);
+  if (cmd === "advance") return cmdAdvance(rawArgs, hooks);
+
+  const sandboxConsent = rawArgs.includes(SANDBOX_FLAG);
+  const args = rawArgs.filter((a) => a !== SANDBOX_FLAG);
 
   if (cmd === "event" && (args[0] ?? "").toLowerCase() === "list") {
     const q = (args[1] ?? "").trim().toLowerCase();
@@ -302,18 +369,7 @@ export async function executeWorldSandboxCommand(
     ]);
   }
 
-  if (cmd === "advance") {
-    const n = Math.max(1, Math.min(20, Number.parseInt(args[0] ?? "1", 10) || 1));
-    let lastMsg = "";
-    for (let i = 0; i < n; i += 1) {
-      const res = await dispatchWindowCommand({ kind: "pass_season", observer_only: false });
-      if (!res.ok) return errLine(`Stopped after ${i}/${n} season(s): ${res.message}`);
-      lastMsg = res.message;
-    }
-    return okLines(`Advanced ${n} season(s). ${lastMsg}`.trim());
-  }
-
-  // Validate mutating command arguments BEFORE calling `ensureSandboxPlayer()` so typos never flip sandbox/cheated.
+  // Validate mutating command arguments BEFORE calling `ensureSandboxPlayer()` so a typo with `--sandbox` never flips sandbox/cheated.
   const firstArg = (args[0] ?? "").trim();
   let realmTarget: number | undefined;
   let realmStage: number | undefined;
@@ -385,50 +441,54 @@ export async function executeWorldSandboxCommand(
       return errLine(`Unhandled command '${cmd}'.`);
   }
 
-  const sp = await ensureSandboxPlayer(hooks);
-  if (!sp.ok) return errLine(`No live player session (${sp.err}). Load a world first.`);
+  const sp = await ensureSandboxPlayer(sandboxConsent, hooks);
+  if (!sp.ok) return sp.refusal;
   const pid = sp.player.person_id;
 
-  if (cmd === "heal") return runGodOp("restore_vitality", { targetId: pid }, hooks);
-  if (cmd === "dao_points") {
-    return runGodOp("grant_dao_points", { targetId: pid, amount: pointsDelta }, hooks);
-  }
-  if (cmd === "mastery_points") {
-    return runGodOp("grant_mastery_points", { targetId: pid, amount: pointsDelta }, hooks);
-  }
-  if (cmd === "realm") {
-    const target = realmTarget!;
-    const res = await runGodOp("advance_realm", {
-      targetId: pid,
-      amount: target,
-      ...(realmStage !== undefined ? { text: String(realmStage) } : {}),
-      flag: target < sp.player.realm_index,
-    }, hooks);
-    const stageTxt = realmStage !== undefined ? ` (${STAGE_LABELS[realmStage] ?? realmStage})` : "";
-    return res.ok
-      ? okLines(`Set ${sp.player.name} to ${REALM_LABELS[target] ?? `Realm ${target}`}${stageTxt} (idx=${target}). ${res.lines[0]?.text ?? ""}`.trim())
-      : res;
-  }
-  if (cmd === "stones") {
-    const delta = Math.round(stonesTarget - sp.player.balance_lt);
-    if (delta === 0) return okLines(`Player already has ${Math.round(sp.player.balance_lt)} LT.`);
-    return runGodOp(delta > 0 ? "grant_stones" : "drain_stones", { targetId: pid, amount: Math.abs(delta) }, hooks);
-  }
-  if (cmd === "add_stones") {
-    return runGodOp(addStonesDelta > 0 ? "grant_stones" : "drain_stones", { targetId: pid, amount: Math.abs(addStonesDelta) }, hooks);
-  }
-  if (cmd === "tp") {
-    const rawTarget = args.join(" ").trim();
-    let resolvedPlaceId = rawTarget;
-    if (!/^l\d+$/i.test(rawTarget)) {
-      const places = await loadPlaceCatalogEntries();
-      const qFolded = fold(rawTarget);
-      const exact = places.find((p) => fold(p.placeId) === qFolded || fold(p.provinceId) === qFolded || fold(p.name) === qFolded);
-      const partial = exact ?? places.find((p) => fold(p.name).includes(qFolded) || fold(p.provinceName).includes(qFolded));
-      if (partial !== undefined) resolvedPlaceId = partial.placeId;
+  const applyToPlayer = async (): Promise<DebugCommandResult> => {
+    if (cmd === "heal") return runGodOp("restore_vitality", { targetId: pid }, hooks);
+    if (cmd === "dao_points") {
+      return runGodOp("grant_dao_points", { targetId: pid, amount: pointsDelta }, hooks);
     }
-    return runGodOp("relocate_npc", { targetId: pid, secondaryId: resolvedPlaceId }, hooks);
-  }
-  if (cmd === "event") return runGodOp("trigger_event", { targetId: pid, text: firstArg }, hooks);
-  return runGodOp("spawn_item", { targetId: pid, text: firstArg, amount: giveItemQty }, hooks);
+    if (cmd === "mastery_points") {
+      return runGodOp("grant_mastery_points", { targetId: pid, amount: pointsDelta }, hooks);
+    }
+    if (cmd === "realm") {
+      const target = realmTarget!;
+      const res = await runGodOp("advance_realm", {
+        targetId: pid,
+        amount: target,
+        ...(realmStage !== undefined ? { text: String(realmStage) } : {}),
+        flag: target < sp.player.realm_index,
+      }, hooks);
+      const stageTxt = realmStage !== undefined ? ` (${STAGE_LABELS[realmStage] ?? realmStage})` : "";
+      return res.ok
+        ? okLines(`Set ${sp.player.name} to ${REALM_LABELS[target] ?? `Realm ${target}`}${stageTxt} (idx=${target}). ${res.lines[0]?.text ?? ""}`.trim())
+        : res;
+    }
+    if (cmd === "stones") {
+      const delta = Math.round(stonesTarget - sp.player.balance_lt);
+      if (delta === 0) return okLines(`Player already has ${Math.round(sp.player.balance_lt)} LT.`);
+      return runGodOp(delta > 0 ? "grant_stones" : "drain_stones", { targetId: pid, amount: Math.abs(delta) }, hooks);
+    }
+    if (cmd === "add_stones") {
+      return runGodOp(addStonesDelta > 0 ? "grant_stones" : "drain_stones", { targetId: pid, amount: Math.abs(addStonesDelta) }, hooks);
+    }
+    if (cmd === "tp") {
+      const rawTarget = args.join(" ").trim();
+      let resolvedPlaceId = rawTarget;
+      if (!/^l\d+$/i.test(rawTarget)) {
+        const places = await loadPlaceCatalogEntries();
+        const qFolded = fold(rawTarget);
+        const exact = places.find((p) => fold(p.placeId) === qFolded || fold(p.provinceId) === qFolded || fold(p.name) === qFolded);
+        const partial = exact ?? places.find((p) => fold(p.name).includes(qFolded) || fold(p.provinceName).includes(qFolded));
+        if (partial !== undefined) resolvedPlaceId = partial.placeId;
+      }
+      return runGodOp("relocate_npc", { targetId: pid, secondaryId: resolvedPlaceId }, hooks);
+    }
+    if (cmd === "event") return runGodOp("trigger_event", { targetId: pid, text: firstArg }, hooks);
+    return runGodOp("spawn_item", { targetId: pid, text: firstArg, amount: giveItemQty }, hooks);
+  };
+  const res = await applyToPlayer();
+  return sp.notices.length > 0 ? { ...res, lines: [...sp.notices, ...res.lines] } : res;
 }

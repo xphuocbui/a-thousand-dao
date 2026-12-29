@@ -24,8 +24,11 @@ export interface RawDiagramNodeSpec {
 
 export interface RawDiagramLinkSpec {
   readonly kind?: string;
-  readonly from: number;
-  readonly to: number;
+  /** `feed` links run `from` -> `to`; `adj` links join `a` and `b`. All are 1-based. */
+  readonly from?: number;
+  readonly to?: number;
+  readonly a?: number;
+  readonly b?: number;
   readonly seconds?: number;
   readonly bend?: number;
   readonly unlock?: number;
@@ -113,7 +116,7 @@ export function buildDiagramGeometry(
   for (const fig of entry.figure) {
     for (const poly of generateFigureWorldPolylines(fig)) {
       worldFigures.push([...poly]);
-      for (const p of poly) allPts.push(p);
+      if (fig.shape !== "stars") for (const p of poly) allPts.push(p); // v1 fits the board without the star scatter
     }
   }
   if (allPts.length === 0) {
@@ -152,8 +155,8 @@ export function buildDiagramGeometry(
   }
 
   for (const lk of entry.links) {
-    const fromIdx = lk.from - 1;
-    const toIdx = lk.to - 1;
+    const fromIdx = (lk.from ?? lk.a ?? 0) - 1;
+    const toIdx = (lk.to ?? lk.b ?? 0) - 1;
     if (fromIdx < 0 || toIdx < 0) continue;
     if (lk.kind === "adj") {
       adjLinks.push({ from: fromIdx, to: toIdx });

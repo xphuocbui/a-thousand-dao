@@ -12,6 +12,7 @@ pub mod service;
 mod service_deadlines;
 pub(crate) mod service_offers;
 pub(crate) mod service_outcomes;
+pub mod stage_event_archetypes;
 pub mod stage_events;
 pub(crate) mod stage_items;
 pub mod stages;

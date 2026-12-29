@@ -63,6 +63,7 @@ const {
   ABODE_JUMP_TABS,
   ABODE_LOCK_URL,
   ABODE_TIME_URL,
+  getAbodeWorkUpkeepPerLevel,
   resolveAbodeWorkIcon,
 } = await import("../src/ui/windows/abode/abode_helpers.js");
 const { ARTIFACT_ROLE_CHIPS } = await import("../src/ui/windows/refining/refining_helpers.js");
@@ -156,6 +157,23 @@ describe("Wave 20 VC-09 Cave Abode (`V09`) 1:1 Visual Clone Contracts", () => {
     assert.match(html, /abode-kpi-strip/);
     assert.match(html, /abode-section-jump-bar/);
     assert.match(html, /Tùng Hạ Thị/);
+  });
+
+  it("RC-W2D-08: keeps ABODE_WORK_UPKEEP_LT synced with assets/data/map_works.json (furnace=3, altar=2)", () => {
+    assert.equal(getAbodeWorkUpkeepPerLevel("earth_fire_furnace"), 3);
+    assert.equal(getAbodeWorkUpkeepPerLevel("talisman_altar"), 2);
+    const mapWorks = JSON.parse(
+      fs.readFileSync(path.join(REPO_ROOT, "assets/data/map_works.json"), "utf8"),
+    ) as { works: Record<string, { layer?: number; kind?: string; upkeep?: number }> };
+    for (const [wid, def] of Object.entries(mapWorks.works)) {
+      if (def.layer === 1 && def.kind === "upkept") {
+        assert.equal(
+          getAbodeWorkUpkeepPerLevel(wid),
+          def.upkeep ?? 0,
+          `abode_helpers upkeep drift for layer-1 upkept work '${wid}'`,
+        );
+      }
+    }
   });
 });
 

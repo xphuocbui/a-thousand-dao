@@ -7,6 +7,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
+import { useTransientFlag } from "../components/use_transient_flag.js";
 import { createPortal } from "react-dom";
 import type { SaveSlotsView, SettingsPatch, SettingsView, WorldSummaryView } from "@ttd/bridge-types";
 import { BUS_NAMES, playUiCue, type AudioBusEngine, type BusName } from "../../audio/index.js";
@@ -114,7 +115,7 @@ export function SettingsModal({
   uiScaleRef.current = uiScale;
   const uiScaleDirtyRef = useRef(false);
   const [windowMode, setWindowMode] = useState<DisplayWindowMode>(() => normalizeWindowMode(getCachedPersistedSettings().window_mode));
-  const [copiedSeed, setCopiedSeed] = useState(false);
+  const [copiedSeed, flashCopiedSeed] = useTransientFlag(1600);
   const [confirmReset, setConfirmReset] = useState(false);
   const saveSlotsQuery = useWindowQuery<SaveSlotsView & { readonly kind: "save_slots" }>(
     "settings_save_slots",
@@ -189,7 +190,6 @@ export function SettingsModal({
   useEffect(() => {
     setWakeStatus(null);
     setConfirmReset(false);
-    setCopiedSeed(false);
     if (!open) {
       flushDraftsRef.current();
       setFilterFolded("");
@@ -320,10 +320,7 @@ export function SettingsModal({
       void navigator.clipboard.writeText(activeSeed).catch(() => undefined);
     }
     playUiCue("button_click");
-    setCopiedSeed(true);
-    if (typeof window !== "undefined") {
-      window.setTimeout(() => setCopiedSeed(false), 1600);
-    }
+    flashCopiedSeed();
   };
 
   const footerNode = (

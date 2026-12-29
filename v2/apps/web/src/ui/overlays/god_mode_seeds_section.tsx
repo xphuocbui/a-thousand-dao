@@ -3,6 +3,7 @@
  * and Token Select helpers for `GodModeDrawer` (`V19` GM-04, Wave 25E Parity).
  */
 
+import { QueryErrorNotice, type QueryErrorSource } from "../components/QueryErrorNotice.js";
 import { useState, type CSSProperties } from "react";
 import type { GodModeStateView } from "@ttd/bridge-types";
 import { CapsuleSwitch } from "../components/CapsuleSwitch.js";
@@ -227,7 +228,7 @@ export function GodModeRollbackConfirm({
 export interface GodModeSeedsSectionProps {
   readonly lang: UiLang;
   readonly loading: boolean;
-  readonly error: string | null;
+  readonly query: QueryErrorSource;
   readonly data: GodModeStateView | null;
   readonly busyCmd: boolean;
   readonly sandboxOn: boolean;
@@ -360,7 +361,7 @@ export function GodModeTokenSelect({
 export function GodModeSeedsSection({
   lang,
   loading,
-  error,
+  query,
   data,
   busyCmd,
   sandboxOn,
@@ -381,7 +382,7 @@ export function GodModeSeedsSection({
       {loading && data === null && (
         <div style={NOTICE_STYLE}>{uiText(lang, "Loading story seed catalog...", "Đang tải danh sách hạt giống...", "正在加载剧情种子...")}</div>
       )}
-      {error !== null && <div style={ERROR_NOTICE_STYLE} role="alert">{error}</div>}
+      <QueryErrorNotice query={query} lang={lang} />
       {data !== null && (
         <div style={LIST_STACK_STYLE}>
           {data.story_seeds.map((seed, idx) => {

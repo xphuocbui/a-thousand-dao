@@ -17,10 +17,7 @@ import { RosewoodModalFrame } from "../components/RosewoodModalFrame.js";
 import { CapsuleSwitch } from "../components/CapsuleSwitch.js";
 import { useModalFocusTrap } from "./modal_focus.js";
 import {
-  getCachedPortraitManifest,
-  loadPortraitManifest,
   realmFrameOrnamentUrl,
-  type PortraitManifest,
 } from "../windows/character/portrait_resolver.js";
 import {
   ERROR_NOTICE_STYLE,
@@ -48,6 +45,8 @@ import {
   type CompanionMaterialConfig,
   type CompanionMaterialIneligibleReason,
 } from "./companion_material_helpers.js";
+import { QueryErrorNotice } from "../components/QueryErrorNotice.js";
+import { usePortraitManifest } from "../windows/character/use_portrait_manifest.js";
 
 export const overlay: OverlayMeta = {
   id: "material_picker",
@@ -86,7 +85,7 @@ function CompanionMaterialPicker({ payload, onClose }: OverlayProps) {
   const [selectedQty, setSelectedQty] = useState<Readonly<Record<string, number>>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [manifest, setManifest] = useState<PortraitManifest | null>(() => getCachedPortraitManifest());
+  const manifest = usePortraitManifest();
   const [failedUrls, setFailedUrls] = useState<ReadonlySet<string>>(() => new Set());
 
   useEffect(() => {
@@ -97,13 +96,6 @@ function CompanionMaterialPicker({ payload, onClose }: OverlayProps) {
     setSelectedQty({});
     if (searchInputRef.current !== null) searchInputRef.current.value = "";
   }, [payload, cfg.initialCategory, cfg.mode, isMultiMode]);
-
-  useEffect(() => {
-    if (manifest !== null) return undefined;
-    let cancelled = false;
-    void loadPortraitManifest().then((loaded) => { if (!cancelled && loaded !== null) setManifest(loaded); });
-    return () => { cancelled = true; };
-  }, [manifest]);
 
   const invQuery = useWindowQuery<InventoryView & { readonly kind: "inventory" }>(
     `picker_inv:${isMultiMode ? "all" : category}:${foldedSearch}`,
@@ -460,7 +452,7 @@ function CompanionMaterialPicker({ payload, onClose }: OverlayProps) {
                     ))}
                   </div>
                   {invQuery.loading && invQuery.data === null && <div style={NOTICE_STYLE}>{uiText(lang, "Loading inventory...", "Đang tải hành trang...", "正在加载行囊...")}</div>}
-                  {invQuery.error !== null && <div style={ERROR_NOTICE_STYLE} role="alert">{invQuery.error}</div>}
+                  <QueryErrorNotice query={invQuery} lang={lang} />
                   {invQuery.data !== null && (
                     invQuery.data.items.length > 20 ? (
                       <VirtualList items={invQuery.data.items} estimateSize={132} height={320} getItemKey={(it) => it.id} renderItem={renderSingleItemCard} testId="picker-items-virtual" emptyState={uiText(lang, "No matching items.", "Không có vật phẩm phù hợp.", "没有匹配的物品。")} />
@@ -476,7 +468,7 @@ function CompanionMaterialPicker({ payload, onClose }: OverlayProps) {
               {mode === "companion" && (
                 <>
                   {charQuery.loading && charQuery.data === null && <div style={NOTICE_STYLE}>{uiText(lang, "Loading cultivators...", "Đang tải danh lục tu sĩ...", "正在加载修士名录...")}</div>}
-                  {charQuery.error !== null && <div style={ERROR_NOTICE_STYLE} role="alert">{charQuery.error}</div>}
+                  <QueryErrorNotice query={charQuery} lang={lang} />
                   {charQuery.data !== null && (
                     <VirtualList
                       items={charQuery.data.rows} estimateSize={66} height={330} getItemKey={(r) => r.person_id}

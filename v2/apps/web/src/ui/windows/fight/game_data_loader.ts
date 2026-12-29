@@ -15,7 +15,8 @@ import type {
   WireRequest,
 } from "@ttd/bridge-types";
 import type { SfxRecipes } from "../../../audio/audio_types.js";
-import type { PortGameClient } from "../../../client/port_protocol.js";
+import type { PortGameClient, SimErrorWithDomain } from "../../../client/port_protocol.js";
+import { commandRevisionScope } from "../../../client/use_view_revisions.js";
 import {
   loadSfxRecipes,
   loadVfxRecipes,
@@ -41,7 +42,7 @@ function makeEnvelope(req: WireRequest, locale: Locale = activeFightLocale()): C
   return { kind: req.kind, locale, payloadJson: JSON.stringify(req) };
 }
 
-/** Posts a typed `WireRequest` and returns the parsed `WireReply`. */
+/** Posts a typed `WireRequest` and returns the parsed `WireReply`; a transport failure throws with its `errorCode`. */
 export async function postFightWire(
   client: PortGameClient,
   req: WireRequest,
@@ -52,11 +53,12 @@ export async function postFightWire(
     : activeFightLocale();
   const res = await client.post(makeEnvelope(req, loc), { timeoutMs });
   if (!res.ok) {
-    throw new Error(res.error.message);
+    const error: SimErrorWithDomain = res.error;
+    throw Object.assign(new Error(error.message), { errorCode: error.domainCode ?? error.code });
   }
   const reply = JSON.parse(res.payloadJson) as WireReply;
   if (req.kind === "command" && reply.kind !== "error" && reply.kind !== "sim_fault") {
-    notifySharedRevision();
+    notifySharedRevision(commandRevisionScope(req.command.kind));
   }
   return reply;
 }

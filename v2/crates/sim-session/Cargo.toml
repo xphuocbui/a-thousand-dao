@@ -24,5 +24,8 @@ sim-state = { path = "../sim-state" }
 sim-story = { path = "../sim-story" }
 sim-world = { path = "../sim-world" }
 
+[dev-dependencies]
+proptest.workspace = true
+
 [lints]
 workspace = true

@@ -100,9 +100,9 @@ describe("Wave 13 8C P2/P3 regressions", () => {
     const aucRoute = fs.readFileSync(path.join(WIN_DIR, "auction/route.tsx"), "utf8");
     const mktRoute = fs.readFileSync(path.join(WIN_DIR, "market/route.tsx"), "utf8");
     const succInv = fs.readFileSync(path.join(WIN_DIR, "succession/use_succession_inventory.ts"), "utf8");
-    assert.ok(aucRoute.includes("invQuery.data?.items.length, revision]"));
+    assert.ok(aucRoute.includes("invQuery.data?.items.length, lang, revision]"));
     assert.ok(mktRoute.includes("invQuery.data?.items.length ?? 0") && mktRoute.includes("revision,"));
-    assert.ok(succInv.includes("[total, firstLen, revision]"));
+    assert.ok(succInv.includes("[total, firstLen, lang, revision]"));
 
     const ecoTabs = fs.readFileSync(path.join(WIN_DIR, "economy/EconomyArbitrageAuctionsTabs.tsx"), "utf8");
     assert.ok(ecoTabs.includes("economy-auctions-loading"));

@@ -449,10 +449,10 @@ pub(super) fn resolve_guide_entry(
 /// Returns related/opposed cross-links for one canonical tie kind (`wiki_data.gd`).
 pub(super) fn tie_wiki_links(tie_id: &str, lang: Lang) -> Vec<WikiLinkDto> {
     let find_title = |id: &str| -> String {
-        WIKI_TIE_SPECS
-            .iter()
-            .find(|s| s.id == id)
-            .map_or_else(|| id.to_owned(), |s| lang.pick(s.en_title, s.vi_title, s.zh_title).to_owned())
+        WIKI_TIE_SPECS.iter().find(|s| s.id == id).map_or_else(
+            || id.to_owned(),
+            |s| lang.pick(s.en_title, s.vi_title, s.zh_title).to_owned(),
+        )
     };
     let pairs: &[(&str, &str)] = match tie_id {
         "master" => &[("disciple", "related")],

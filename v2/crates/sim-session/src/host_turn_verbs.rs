@@ -8,8 +8,9 @@ use sim_state::{Holder, MarketKey, MoneyCause, parse_prefixed_id};
 
 use crate::host::SimHost;
 use crate::ticker::turn_verbs::{
-    check_granular_retreat_wake, exec_draw_talisman_turn_verb, exec_explore_turn_verb,
-    exec_mission_turn_verb, player_has_active_travel, player_has_ripe_herb, start_travel_turn_verb,
+    RetreatWakeSignals, check_granular_retreat_wake, exec_draw_talisman_turn_verb,
+    exec_explore_turn_verb, exec_mission_turn_verb, player_has_active_travel, player_has_ripe_herb,
+    start_travel_turn_verb,
 };
 
 fn verb_err(code: &str, message: impl Into<String>) -> Reply {
@@ -463,15 +464,21 @@ impl SimHost {
                 }
                 _ => {}
             }
-            let prev_tam_ma = self
-                .db
-                .people
-                .get(player_pid)
-                .map_or(0.0, |p| p.tam_ma);
+            let prev_tam_ma = self.db.people.get(player_pid).map_or(0.0, |p| p.tam_ma);
             let mut out = self.step_with_observer(false, mode, None);
             let retreat_wake = matches!(verb, TurnVerb::ClosedDoor | TurnVerb::RetreatUntilRipe)
                 && max_steps > 1
-                && check_granular_retreat_wake(self, player_pid, verb, target_id, prev_tam_ma);
+                && check_granular_retreat_wake(
+                    self,
+                    player_pid,
+                    verb,
+                    target_id,
+                    RetreatWakeSignals {
+                        prev_tam_ma,
+                        known_death_occurred: !out.known_deaths.is_empty(),
+                        upkeep_shortfall: out.upkeep_shortfall,
+                    },
+                );
             let done = out.blocker.is_some()
                 || out.died
                 || retreat_wake

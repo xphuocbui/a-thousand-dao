@@ -260,7 +260,7 @@ pub(super) fn apply_branch_mutations_ctx(
                         p.extras.shift_remove("at_bottleneck");
                         p.extras.shift_remove("tu_vi_cap_dirty");
                     }
-                    db.mark_hook_dirty(pid);
+                    db.mark_hook_dirty_with_pinned(pid);
                 }
             }
         }

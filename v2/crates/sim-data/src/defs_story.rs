@@ -77,7 +77,7 @@ pub struct StoryStageDef {
 }
 
 /// Full authored event template shared by `events_hooks.json` (`915`),
-/// `events_templates.json` (`224`), and `events_cultivation.json` (`1`).
+/// `events_templates.json` (`224`), and `events_cultivation.json` (`12`).
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct EventTemplateDef {
     /// Canonical template ID.
@@ -161,7 +161,7 @@ pub struct EventsTemplatesDef {
     pub templates: Interner<EventTemplateDef>,
 }
 
-/// Complete `events_cultivation.json` bundle (`1` cultivation event template).
+/// Complete `events_cultivation.json` bundle (`12` cultivation event templates).
 #[derive(Debug, Default, Clone)]
 pub struct EventsCultivationDef {
     /// Interned cultivation event templates.

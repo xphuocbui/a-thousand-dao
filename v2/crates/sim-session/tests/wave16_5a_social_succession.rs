@@ -138,9 +138,10 @@ fn rc16_5a_04_and_24_post_death_detach_and_continue_succession_stale_rank() -> R
     // 1. Post-death detach clears `life_over` & `epitaph`, leaves PendingModal clear, and lets
     //    Observer advance seasons cleanly!
     let (mut host_dead, _) = host_with_people(404, 1)?;
-    if let Some(p1) = host_dead.db_mut().people.get_mut(pid(1)) {
-        p1.alive = false;
-    }
+    host_dead
+        .db_mut()
+        .set_person_alive(pid(1), false)
+        .map_err(|e| e.to_string())?;
     host_dead.session_mut().life_over = true;
     host_dead.session_mut().epitaph = "Fell in tribulation.".to_owned();
     assert_ack(&cmd(
@@ -214,9 +215,9 @@ fn rc16_5a_04_and_24_post_death_detach_and_continue_succession_stale_rank() -> R
         },
     );
     // Kill p1 cleanly so SucceedLife runs.
-    if let Some(p1) = host.db_mut().people.get_mut(pid(1)) {
-        p1.alive = false;
-    }
+    host.db_mut()
+        .set_person_alive(pid(1), false)
+        .map_err(|e| e.to_string())?;
     host.session_mut().life_over = true;
     host.session_mut().playthrough_status = "succession".to_owned();
     host.session_mut().karma = 10;
@@ -237,7 +238,7 @@ fn rc16_5a_04_and_24_post_death_detach_and_continue_succession_stale_rank() -> R
             rebirth_custom_talents: None,
             rebirth_custom_purities: None,
             rebirth_custom_variants: None,
-},
+        },
     ));
     assert_eq!(host.session().player_id, "p2");
     assert!(!host.session().life_over);
@@ -308,8 +309,8 @@ fn rc16_5a_16_reorder_plain_art_combat_id_and_adopt_disciple_as_child() -> Res {
                 target_id: Some(tech_id),
                 aux_id: Some("0".to_owned()),
                 flag: None,
-            use_treasury_copay: false,
-},
+                use_treasury_copay: false,
+            },
         ),
         "art_not_in_pool",
     );
@@ -322,7 +323,7 @@ fn rc16_5a_16_reorder_plain_art_combat_id_and_adopt_disciple_as_child() -> Res {
             aux_id: Some("0".to_owned()),
             flag: None,
             use_treasury_copay: false,
-},
+        },
     ));
     let first_ordered = host.db().people.get(pid(1)).and_then(|p| {
         p.extras

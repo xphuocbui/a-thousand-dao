@@ -143,12 +143,10 @@ export function CharacterCombatTab({
   data,
   lang,
   locked = false,
-  onRefetch,
 }: {
   readonly data: CharacterView;
   readonly lang: UiLang;
   readonly locked?: boolean;
-  readonly onRefetch?: () => void;
 }) {
   const { active: activeStats, zero: zeroStats } = useMemo(() => partitionCombatStats(data.stats), [data.stats]);
   const [expandedStat, setExpandedStat] = useState<string | null>(activeStats[0]?.key ?? null);
@@ -299,7 +297,6 @@ export function CharacterCombatTab({
     const res = await dispatchWindowCommand(buildReorderPlainArtCommand(artId, nextIdx));
     setReorderBusy(false);
     setReorderStatus(res);
-    if (res.ok) onRefetch?.();
   };
 
   return (
@@ -347,7 +344,6 @@ export function CharacterCombatTab({
         data={data}
         lang={lang}
         locked={locked}
-        {...(onRefetch !== undefined ? { onRefetch } : {})}
       />
 
       <CharacterCombatSustainSection data={data} lang={lang} locked={locked} />

@@ -254,8 +254,12 @@ impl AdversaryGuard {
         if crate::events::conditions_custom::attitude_of(p) > self.att_max {
             return false;
         }
-        if self.player_pid.is_some_and(|pl| has_close_bond(db, pl, pid))
-            || self.issuer_pid.is_some_and(|iss| has_close_bond(db, iss, pid))
+        if self
+            .player_pid
+            .is_some_and(|pl| has_close_bond(db, pl, pid))
+            || self
+                .issuer_pid
+                .is_some_and(|iss| has_close_bond(db, iss, pid))
         {
             return false;
         }

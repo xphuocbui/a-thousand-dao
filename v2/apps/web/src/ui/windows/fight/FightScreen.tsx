@@ -3,7 +3,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { FightPlaybackView, FormationBoardView } from "@ttd/bridge-types";
+import type { FightPlaybackView, FormationBoardView, SettingsPatch } from "@ttd/bridge-types";
 import { resetCombatAudioState, syncCombatAudioStateToTime } from "../../../audio/combat_cues.js";
 import { createLiveCombatSfxMixer, updateAudioShellContext } from "../../../audio/audio_runtime.js";
 import type { CombatSfxMixer } from "../../../audio/sfx_mixer.js";
@@ -12,6 +12,8 @@ import { FightScene, attachFightControls } from "../../../render/fight/fight_sce
 import type { FighterStyleSetting } from "../../../render/fight/living/fighter_registry.js";
 import type { LivingSideModes } from "../../../render/fight/living/living_stage_controller.js";
 import { collectBeatTimestamps, evalFightFrame, type FightFrameState } from "../../../render/fight/vfx_timeline.js";
+import { reportMutationFailure } from "../../components/mutation_feedback.js";
+import { assertWireReplyOk } from "../../shell/session_ops.js";
 import { closeActiveFullScreen, navigateToWindow, syncFullScreenBackVisible, useWindowLocale } from "../../components/window_runtime.js";
 import { getCachedPersistedSettings, patchPersistedSettings } from "../../settings/settings_helpers.js";
 import { useWebGLHost } from "../../shell/ShellWindowHosts.js";
@@ -28,7 +30,7 @@ import { localizeFloatingNumberText, trFight } from "./fight_l10n.js";
 import { collectFightCompanions, collectSidePhuBaoAndTalismans, computeLiveArtStatsMap } from "./fight_live_art_stats.js";
 import { activeFightLocale, isSideAPlayer, nextPracticeSeed } from "./fight_playback_helpers.js";
 import {
-  FIGHT_DEFEATED_STAMP_STYLE, attachExtendedFightControls, buildFormationDiagramData,
+  FIGHT_DEFEATED_STAMP_STYLE, attachExtendedFightControls,
   collectScrubTurningPoints, floatingNumberStyle, isFightDevMode, isFightInitialLoading,
   normalizeFightStyleSetting, observeDocumentA11yFlags, readInitialColorblind,
   readInitialReducedMotion, resolvePlaybackHeaderPortraits, resolveSideHeaderPortraitUrl,
@@ -44,6 +46,7 @@ import {
 import { PlaybackBar, type PlaybackSpeed } from "./PlaybackBar.js";
 import { combineReducedMotion, readOsReducedMotion, useEffectiveReducedMotion } from "./reduced_motion.js";
 import { useFightAuxData } from "./use_fight_aux_data.js";
+import { useFightFormationRings } from "./use_fight_formation_rings.js";
 import { computeEffectivePlaybackSpeed, useFightPlayback } from "./use_fight_playback.js";
 import { useFightSession } from "./use_fight_session.js";
 import "./fight.css";
@@ -101,6 +104,7 @@ export function FightScreen(props: WindowRouteProps) {
   const [colorblind, setColorblind] = useState(readInitialColorblind);
   const [fighterStyle, setFighterStyle] = useState<FighterStyleSetting>(() => normalizeFightStyleSetting(getCachedPersistedSettings().fighter_style) ?? "style_c");
   const [diagramOn, setDiagramOn] = useState<boolean>(() => getCachedPersistedSettings().fight_formation_diagram !== false);
+  const diagramOnRef = useRef(diagramOn); diagramOnRef.current = diagramOn;
   const [sideModes, setSideModes] = useState<LivingSideModes>({ A: "fallback", B: "fallback" });
   const [sidePortraits, setSidePortraits] = useState<{ readonly A: string | null; readonly B: string | null }>({ A: null, B: null });
   const fighterStyleRef = useRef<FighterStyleSetting>(fighterStyle);
@@ -243,23 +247,27 @@ export function FightScreen(props: WindowRouteProps) {
     else { playingRef.current = true; setPlaying(true); }
   }, [handleRestart, stopAudioImmediate]);
 
+  /** Sends one player setting to the host; the local toggle already applied, so a refusal only needs reporting. */
+  const pushFightSetting = useCallback((settings: SettingsPatch): void => {
+    const h = sessionRef.current;
+    if (h === null) return;
+    postFightWire(h.client, { kind: "command", command: { kind: "update_settings", settings }, locale: activeFightLocale() })
+      .then(assertWireReplyOk).catch((err: unknown) => reportMutationFailure("update_settings", err));
+  }, []);
+
   const handleSelectSpeed = useCallback((next: PlaybackSpeed): void => {
     userToggledSpeedRef.current = true; setSpeed(next); sfxRef.current?.setSpeed(next);
     void patchPersistedSettings({ fight_speed: next });
-    const h = sessionRef.current;
-    if (h !== null) void postFightWire(h.client, { kind: "command", command: { kind: "update_settings", settings: { fight_speed: next } }, locale: activeFightLocale() }).catch(() => undefined);
-  }, []);
+    pushFightSetting({ fight_speed: next });
+  }, [pushFightSetting]);
 
   const handleToggleAutoPace = useCallback((): void => {
     userToggledAutoPaceRef.current = true;
-    setAutoPace((v) => {
-      const next = !v;
-      void patchPersistedSettings({ fight_auto_pace: next });
-      const h = sessionRef.current;
-      if (h !== null) void postFightWire(h.client, { kind: "command", command: { kind: "update_settings", settings: { fight_auto_pace: next } }, locale: activeFightLocale() }).catch(() => undefined);
-      return next;
-    });
-  }, []);
+    const next = !autoPaceRef.current;
+    autoPaceRef.current = next; setAutoPace(next);
+    void patchPersistedSettings({ fight_auto_pace: next });
+    pushFightSetting({ fight_auto_pace: next });
+  }, [pushFightSetting]);
 
   const handleScrub = useCallback((nextMs: number): void => {
     const maxMs = Math.max(playbackRef.current?.duration_ms ?? 1, 1);
@@ -309,12 +317,10 @@ export function FightScreen(props: WindowRouteProps) {
   }, [applyPlayback, lang, props.subject, stopAudioImmediate]);
 
   const handleToggleArtFilter = useCallback((side: "A" | "B", artId: string, label: string): void => {
-    setArtFilter((prev) => {
-      if (prev !== null && prev.side === side && prev.artId === artId) return null;
-      setLogOpen(true);
-      return { side, artId, label };
-    });
-  }, []);
+    const isSame = artFilter !== null && artFilter.side === side && artFilter.artId === artId;
+    if (!isSame) setLogOpen(true);
+    setArtFilter(isSame ? null : { side, artId, label });
+  }, [artFilter]);
 
   const handleToggleCalm = useCallback((): void => {
     userToggledReducedMotionRef.current = true;
@@ -322,20 +328,16 @@ export function FightScreen(props: WindowRouteProps) {
     setSettingsReducedMotion(next);
     if (typeof document !== "undefined") document.documentElement.dataset["reducedMotion"] = String(combineReducedMotion(next, readOsReducedMotion()));
     void patchPersistedSettings({ reduced_motion: next });
-    const h = sessionRef.current;
-    if (h !== null) void postFightWire(h.client, { kind: "command", command: { kind: "update_settings", settings: { reduced_motion: next } }, locale: activeFightLocale() }).catch(() => undefined);
-  }, [settingsReducedMotion]);
+    pushFightSetting({ reduced_motion: next });
+  }, [pushFightSetting, settingsReducedMotion]);
 
   const handleToggleDiagram = useCallback((): void => {
     userToggledDiagramRef.current = true;
-    setDiagramOn((prev) => {
-      const next = !prev;
-      void patchPersistedSettings({ fight_formation_diagram: next });
-      const h = sessionRef.current;
-      if (h !== null) void postFightWire(h.client, { kind: "command", command: { kind: "update_settings", settings: { fight_formation_diagram: next } }, locale: activeFightLocale() }).catch(() => undefined);
-      return next;
-    });
-  }, []);
+    const next = !diagramOnRef.current;
+    diagramOnRef.current = next; setDiagramOn(next);
+    void patchPersistedSettings({ fight_formation_diagram: next });
+    pushFightSetting({ fight_formation_diagram: next });
+  }, [pushFightSetting]);
 
   const handleOpenWiki = useCallback((): void => {
     if (!isEnded) return;
@@ -345,10 +347,8 @@ export function FightScreen(props: WindowRouteProps) {
   useEffect(() => { fightSceneRef.current?.setReducedMotion(reducedMotion); }, [reducedMotion]);
   useEffect(() => { fightSceneRef.current?.setColorblind(colorblind); }, [colorblind]);
   useEffect(() => { fightSceneRef.current?.setPlaceContinentId(placeContinentId); }, [placeContinentId]);
-  useEffect(() => {
-    const showPlayerDiagram = playback !== null && playback.side_a.is_player !== false && (!playback.side_a.person_id || !playerPersonId || playback.side_a.person_id === playerPersonId);
-    fightSceneRef.current?.setFormationDiagram("A", buildFormationDiagramData(showPlayerDiagram ? formationView : null));
-  }, [formationView, playback, playerPersonId]);
+  const showPlayerDiagram = playback !== null && playback.side_a.is_player !== false && (!playback.side_a.person_id || !playerPersonId || playback.side_a.person_id === playerPersonId);
+  useFightFormationRings(fightSceneRef, sessionRef.current?.client ?? null, sessionReady, playback, showPlayerDiagram ? formationView : null);
   useEffect(() => { sfxRef.current?.setMuted(muted); }, [muted]);
   useEffect(() => {
     if (playback === null) { setSidePortraits({ A: null, B: null }); return undefined; }

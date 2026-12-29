@@ -20,6 +20,7 @@ import type { LivingSideModes } from "../../../render/fight/living/living_stage_
 import { normalizeAssetPortraitUrl, resolveFighterPortraitCandidates } from "../../../render/fight/portrait_resolver.js";
 import type { WebGLHost } from "../../../render/webgl_host.js";
 import { isTribulationPlayback, type FightFrameState } from "../../../render/fight/vfx_timeline.js";
+import { generateFigureWorldPolylines, type DiagramVisualCatalogEntry } from "./formation_figures.js";
 import { normalizeFighterStyleValue } from "../../settings/settings_helpers.js";
 
 export const FIGHT_ROOT_STYLE: CSSProperties = {
@@ -321,42 +322,97 @@ export function enrichFighterLookFromDto(
   };
 }
 
-/** Converts a live `FormationBoardView` into `FormationRingFx`'s `FormationDiagramData`. */
+/** True when `side` is a tribulation storm or a beast: neither lays a formation. */
+export function isBossOrTribulationSide(playback: FightPlaybackView, side: "A" | "B"): boolean {
+  const look = side === "A" ? playback.side_a : playback.side_b;
+  return look.is_tribulation === true || look.is_beast === true || Boolean(look.boss_id)
+    || (side === "B" && isTribulationPlayback(playback));
+}
+
+/** Node `i` of `n` on a plain circle, for formations whose shape is unknown. */
+function circleNodePos(i: number, n: number): readonly [number, number] {
+  const ang = -Math.PI * 0.5 + (i / Math.max(1, n)) * Math.PI * 2;
+  return [Number((Math.cos(ang) * 0.72).toFixed(3)), Number((Math.sin(ang) * 0.72).toFixed(3))];
+}
+
+function normalizePolarity(raw: string): string {
+  if (raw === "plus") return "+";
+  if (raw === "minus") return "-";
+  return raw === "cond" ? "?" : raw;
+}
+
+/**
+ * Converts a live `FormationBoardView` into `FormationRingFx`'s `FormationDiagramData`: the diagram's own node
+ * places, figure and links when `catalogEntry` is known, otherwise a plain circle. A Plain Row lays nothing.
+ */
 export function buildFormationDiagramData(
   board: FormationBoardView | null | undefined,
+  catalogEntry?: DiagramVisualCatalogEntry | null,
 ): FormationDiagramData {
-  if (board === null || board === undefined || board.slots.length === 0) {
-    return {};
-  }
+  if (board === null || board === undefined || board.slots.length === 0) return {};
+  // The board still previews a diagram's slots in Plain Row mode, so the slots alone do not say it is laid.
+  if (board.is_plain_row === true || board.lay_mode === "plain" || board.lay_mode === "off") return {};
+
   const n = board.slots.length;
+  const entry = catalogEntry != null && board.slots.every((s) => (catalogEntry.nodes[s.slot_index]?.pos?.length ?? 0) >= 2)
+    ? catalogEntry
+    : null;
   const nodes: FormationNodeDef[] = [];
   const links: FormationLinkDef[] = [];
   for (let i = 0; i < n; i += 1) {
     const slot = board.slots[i]!;
-    const ang = -Math.PI * 0.5 + (i / Math.max(1, n)) * Math.PI * 2;
-    const pol =
-      slot.polarity === "plus" || slot.polarity === "+"
-        ? "+"
-        : slot.polarity === "minus" || slot.polarity === "-"
-          ? "-"
-          : slot.polarity === "cond" || slot.polarity === "?"
-            ? "?"
-            : slot.polarity;
-    const artId = slot.art_id !== null && slot.art_id.trim().length > 0 ? slot.art_id.trim() : undefined;
+    const artId = slot.art_id?.trim() ?? "";
     nodes.push({
       n: slot.slot_index + 1,
-      pos: [Number((Math.cos(ang) * 0.72).toFixed(3)), Number((Math.sin(ang) * 0.72).toFixed(3))],
-      polarity: pol,
-      open: true,
+      pos: entry?.nodes[slot.slot_index]?.pos ?? circleNodePos(i, n),
+      polarity: normalizePolarity(slot.polarity),
+      open: slot.open !== false,
       slot: slot.slot_index,
       slotIndex: slot.slot_index,
-      ...(artId !== undefined ? { artId } : {}),
+      ...(artId.length > 0 ? { artId } : {}),
     });
     for (const target of slot.feeds_to) {
-      if (target >= 0 && target < n && target !== slot.slot_index) {
-        links.push({ a: slot.slot_index + 1, b: target + 1 });
-      }
+      if (target < 0 || target >= n || target === slot.slot_index) continue;
+      const a = slot.slot_index + 1;
+      const b = target + 1;
+      const spec = entry?.links.find((l) => l.kind === "feed" && l.from === a && l.to === b);
+      links.push({
+        ...(spec !== undefined ? { kind: "feed" as const } : {}),
+        a,
+        b,
+        ...(spec?.bend !== undefined ? { bend: spec.bend } : {}),
+        ...(spec?.seconds !== undefined ? { seconds: spec.seconds } : {}),
+      });
     }
   }
-  return { nodes, links };
+  if (entry === null) return { nodes, links };
+
+  for (const l of entry.links) {
+    if (l.kind !== "adj" || l.a === undefined || l.b === undefined) continue;
+    // The wire has no level; every shipped `adj` link unlocks together with the later of its two nodes.
+    const open = nodes[l.a - 1]?.open === true && nodes[l.b - 1]?.open === true;
+    links.push({ kind: "adj", a: l.a, b: l.b, bend: l.bend ?? 0, open });
+  }
+  const figure = entry.figure.flatMap((f) =>
+    generateFigureWorldPolylines(f).map((points) => ({ shape: "poly", points, closed: false })));
+  return { nodes, links, figure };
+}
+
+/** Floor nodes for a fighter whose board is unknown: one `?` per distinct art cast in this fight. */
+export function buildObservedFormationDiagramData(
+  playback: FightPlaybackView,
+  side: "A" | "B",
+): FormationDiagramData {
+  const arts = new Map<string, string>();
+  for (const row of playback.log_rows) {
+    const artId = row.name.trim();
+    if (row.kind !== "art" || (row.side === "B" ? "B" : "A") !== side || artId.length === 0) continue;
+    if (!arts.has(artId.toLowerCase())) arts.set(artId.toLowerCase(), artId);
+  }
+  if (arts.size === 0) return {};
+  return {
+    nodes: [...arts.values()].map((artId, i) => ({
+      n: i + 1, pos: circleNodePos(i, arts.size), polarity: "?", open: true, slot: i, slotIndex: i, artId,
+    })),
+  };
 }

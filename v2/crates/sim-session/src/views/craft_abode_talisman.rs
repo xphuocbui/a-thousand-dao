@@ -291,10 +291,11 @@ pub fn build_talisman_detail(
                 .and_then(DataVal::as_i64)
         })
         .map_or((2 + realm_idx).min(6) as u32, |v| v.max(1) as u32);
-    let draw_base_odds_pct = (50.0 + f64::from(crafter_skill_level) * 5.0 + f64::from(altar_level) * 4.0)
-        .clamp(10.0, 95.0);
-    let focus_yield_pct = (100.0 + f64::from(crafter_skill_level) * 8.0 + f64::from(altar_level) * 6.0)
-        .max(100.0);
+    let draw_base_odds_pct =
+        (50.0 + f64::from(crafter_skill_level) * 5.0 + f64::from(altar_level) * 4.0)
+            .clamp(10.0, 95.0);
+    let focus_yield_pct =
+        (100.0 + f64::from(crafter_skill_level) * 8.0 + f64::from(altar_level) * 6.0).max(100.0);
 
     TalismanDetailView {
         player_id: pid.map(|id| id.to_string()),

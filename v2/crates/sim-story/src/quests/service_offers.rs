@@ -113,22 +113,95 @@ pub(crate) fn ask_work_with_templates(
             }
         }
     }
-    let offer = generate_offer(
-        db,
-        &QuestOfferParams {
-            templates,
-            source,
-            place_id: &actor_loc,
-            issuer_id: &issuer_s,
-            sect_id: eff_sect,
-            applicant_realm: actor_realm,
-            seed,
-            abs_season,
-            offer_idx,
-            exclude_template_ids: &exclude_tpls,
-            spent_pairs: &spent_pairs,
-        },
-    )?;
+    // Prioritize active patron board `rumor_leads` matching `contact_npc_id` (`RC-041` / `RC-W2D-04`):
+    // scan every matching lead across sorted boards and consume the first one that generates cleanly.
+    let mut board_keys: Vec<String> = db.quest_boards.keys().cloned().collect();
+    board_keys.sort();
+    let mut candidate_leads: Vec<(String, usize, String)> = Vec::new();
+    for bkey in &board_keys {
+        let Some(board) = db.quest_boards.get(bkey) else {
+            continue;
+        };
+        for (lidx, lead) in board.rumor_leads.iter().enumerate() {
+            let exp = lead
+                .get("expires_season")
+                .and_then(Value::as_i64)
+                .unwrap_or(i64::MAX);
+            if exp <= abs_season {
+                continue;
+            }
+            let contact = lead
+                .get("contact_npc_id")
+                .or_else(|| lead.get("contact_id"))
+                .and_then(Value::as_str)
+                .unwrap_or("");
+            let lead_tpl_id = lead
+                .get("template_id")
+                .and_then(Value::as_str)
+                .unwrap_or("");
+            if contact == issuer_s
+                && !lead_tpl_id.is_empty()
+                && !exclude_tpls.iter().any(|ex| ex == lead_tpl_id)
+            {
+                candidate_leads.push((bkey.clone(), lidx, lead_tpl_id.to_owned()));
+            }
+        }
+    }
+    let cached_story = crate::data_cache::get_cached_story_data();
+    let mut matched_offer: Option<(String, usize, QuestOffer)> = None;
+    for (bkey, lidx, lead_tpl_id) in candidate_leads {
+        let Some(tpl) = templates.iter().find(|t| t.id == lead_tpl_id).or_else(|| {
+            cached_story
+                .as_ref()
+                .and_then(|c| c.quest_templates.iter().find(|t| t.id == lead_tpl_id))
+        }) else {
+            continue;
+        };
+        if let Some(off) = generate_offer(
+            db,
+            &QuestOfferParams {
+                templates: std::slice::from_ref(tpl),
+                source,
+                place_id: &actor_loc,
+                issuer_id: &issuer_s,
+                sect_id: eff_sect,
+                applicant_realm: actor_realm,
+                seed,
+                abs_season,
+                offer_idx,
+                exclude_template_ids: &exclude_tpls,
+                spent_pairs: &spent_pairs,
+            },
+        ) {
+            matched_offer = Some((bkey, lidx, off));
+            break;
+        }
+    }
+    let offer = if let Some((bkey, lidx, off)) = matched_offer {
+        if let Some(board) = db.quest_boards.get_mut(&bkey)
+            && lidx < board.rumor_leads.len()
+        {
+            board.rumor_leads.remove(lidx);
+        }
+        off
+    } else {
+        generate_offer(
+            db,
+            &QuestOfferParams {
+                templates,
+                source,
+                place_id: &actor_loc,
+                issuer_id: &issuer_s,
+                sect_id: eff_sect,
+                applicant_realm: actor_realm,
+                seed,
+                abs_season,
+                offer_idx,
+                exclude_template_ids: &exclude_tpls,
+                spent_pairs: &spent_pairs,
+            },
+        )?
+    };
     store_offered_quest(db, actor_id, &offer, abs_season);
     let mut meta = db
         .world

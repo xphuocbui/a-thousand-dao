@@ -78,6 +78,7 @@ import {
   EconomyWondersTab,
   type ExtendedEconomyDetailView,
 } from "./EconomySubTabs.js";
+import { QueryErrorNotice } from "../../components/QueryErrorNotice.js";
 
 export const route: WindowRouteMeta = {
   kind: "economy",
@@ -268,7 +269,6 @@ function EconomyPanel({ subject, locked }: WindowRouteProps) {
     setBusyCmd(false);
     setCmdStatus(res);
     playUiCue(res.ok ? "button_click" : "refusal");
-    if (res.ok) query.refetch();
   };
 
   const data = query.data;
@@ -312,9 +312,7 @@ function EconomyPanel({ subject, locked }: WindowRouteProps) {
       {query.loading && data === null && (
         <div style={NOTICE_STYLE}>{uiText(lang, "Auditing MoneyLedger flows...", "Đang kiểm toán lưu thông linh thạch...", "正在审计灵石账本流向...")}</div>
       )}
-      {query.error !== null && (
-        <div style={ERROR_NOTICE_STYLE} role="alert">{formatUserCommandError({ ok: false, message: query.error, errorCode: null }, lang)}</div>
-      )}
+      <QueryErrorNotice query={query} lang={lang} />
 
       {data !== null && (
         <>

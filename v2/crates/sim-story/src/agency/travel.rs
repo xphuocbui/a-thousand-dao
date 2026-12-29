@@ -580,7 +580,9 @@ pub fn step_travelers_for(
 
     arrivals.sort_by(|a, b| a.0.cmp_numeric(b.0));
     for (pid, dest) in arrivals {
-        if let Some(pl_id) = parse_place_id(&dest) {
+        if let Some(pl_id) = parse_place_id(&dest)
+            && db.places.get(pl_id).is_some()
+        {
             let _ = db.set_person_location(pid, Some(pl_id));
         }
         clear_travel(db, pid);

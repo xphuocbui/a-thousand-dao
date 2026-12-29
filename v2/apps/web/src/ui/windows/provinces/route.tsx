@@ -55,6 +55,7 @@ import {
   normalizeProvinceBuildingWorkId,
   playGreatProjectActionSfx,
 } from "./ProvinceWorksTab.js";
+import { QueryErrorNotice } from "../../components/QueryErrorNotice.js";
 
 export const route: WindowRouteMeta = {
   kind: "provinces",
@@ -253,10 +254,6 @@ function ProvincesPanel({ subject, section, locked }: WindowRouteProps) {
     setCmdStatus(res);
     if (onResultSfx === undefined || !onResultSfx(res.ok)) {
       playUiCue(res.ok ? "button_click" : "refusal");
-    }
-    if (res.ok) {
-      query.refetch();
-      playerQuery.refetch();
     }
   };
 
@@ -487,11 +484,7 @@ function ProvincesPanel({ subject, section, locked }: WindowRouteProps) {
         {query.loading && data === null && (
           <div style={NOTICE_STYLE}>{uiText(lang, "Loading province details...", "Đang tải thông tin châu quận...", "正在载入州府详情...")}</div>
         )}
-        {query.error !== null && (
-          <div style={ERROR_NOTICE_STYLE} role="alert">
-            {formatUserCommandError({ ok: false, message: query.error, errorCode: null }, lang)}
-          </div>
-        )}
+        <QueryErrorNotice query={query} lang={lang} />
         {!query.loading && query.error === null && data === null && (
           <div style={NOTICE_STYLE} data-testid="province-empty-notice">
             {uiText(lang, "No province selected. Enter a province ID above or click a province on the map.", "Chưa chọn châu quận nào. Nhập mã châu ở trên hoặc nhấn vào bản đồ.", "未选择州府。请在上方输入州府编号或在地图上点击州府。")}

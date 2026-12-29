@@ -437,7 +437,6 @@ describe("Wave 18 8B-win-core regression tests (RC18-8B-01..07)", () => {
         data: ch,
         lang: "en",
         onOpenBiography: () => undefined,
-        onRefetch: () => undefined,
       }),
     );
     assert.match(interactHtml, /Inner Disciple/);

@@ -179,7 +179,9 @@ describe("Wave 17 8A Mandatory P0 + P1 Regression Tests (RC17-8A-01..04)", () =>
     }
 
     const sharedSessionSrc = fs.readFileSync(path.join(SRC, "ui/shell/shared_session.ts"), "utf8");
-    assert.ok(sharedSessionSrc.includes("fetchTier2L10nOverlaysIntoMap(files, FETCH_BATCH_SIZE)"));
+    // T-132 fetches into `fetched`, then hands that same map to LoadGameDataFiles as `files`.
+    assert.ok(sharedSessionSrc.includes("await fetchTier2L10nOverlaysIntoMap(fetched, FETCH_BATCH_SIZE);"));
+    assert.ok(sharedSessionSrc.includes("files = fetched;"));
   });
 
   it("RC17-8A-03 (P1, REGRESSION, IC-W17-M3-06): Outliner Observer/Y0 gating, clean pin placeholder, Observer O watchlist toggle & blank pulse filter", () => {
@@ -309,7 +311,7 @@ describe("Wave 17 8A P2 UX/Visual Parity & Hard Guardrail Checks (RC17-8A-05..06
     assert.ok(mountSrc.includes("hideOnboardingHint = false") && mountSrc.includes("|| hideOnboardingHint"));
 
     const toastSrc = fs.readFileSync(path.join(SRC, "ui/hud/ToastStack.tsx"), "utf8");
-    assert.ok(toastSrc.includes("bottom: 162,"), "ToastStack must sit cleanly above OnboardingHintBanner");
+    assert.ok(toastSrc.includes("computeToastPlacement({") && toastSrc.includes("hintTopPx"), "ToastStack must sit cleanly above OnboardingHintBanner");
   });
 
   it("RC17-8A-06 (P2, VISUAL/UX): warm mottled parchment, Song-Ming brass sliders, Settings 1080p fit, Dao Do TopHudBar offset & Portrait name fit", () => {

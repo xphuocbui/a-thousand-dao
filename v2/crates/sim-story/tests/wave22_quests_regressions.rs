@@ -960,10 +960,8 @@ fn p1_st17_active_non_board_quests_fallback_to_pool_stash_while_orphaned_never_d
     db.ledger.seed_balance(&Holder::Stash(mk_s1.clone()), 60.0);
     db.ledger.seed_balance(&Holder::Sect(sid(1)), 40_000.0);
     db.ledger.seed_balance(&Holder::Sect(sid(2)), 15.0);
-    db.ledger.begin_season(
-        &[pid(1), pid(2), pid(3), pid(4)],
-        &[sid(1), sid(2)],
-    );
+    db.ledger
+        .begin_season(&[pid(1), pid(2), pid(3), pid(4)], &[sid(1), sid(2)]);
 
     // Case A: Active rogue "person" quest (reward 100 LT): 10 from p3 + 50 from Pool + 40 from Stash.
     // Neutral place-holder sect s1 treasury (40,000 LT) MUST NOT be touched!
@@ -1003,10 +1001,8 @@ fn p1_st17_active_non_board_quests_fallback_to_pool_stash_while_orphaned_never_d
     // Case B: Active "sect" quest with illiquid issuer (5 LT) + illiquid sect s2 (15 LT) falls back to Pool.
     db.ledger.seed_balance(&Holder::Npc(pid(3)), 5.0);
     db.ledger.seed_balance(&Holder::Pool(mk_s1.clone()), 100.0);
-    db.ledger.begin_season(
-        &[pid(1), pid(2), pid(3), pid(4)],
-        &[sid(1), sid(2)],
-    );
+    db.ledger
+        .begin_season(&[pid(1), pid(2), pid(3), pid(4)], &[sid(1), sid(2)]);
     let mut fb = OrdMap::new();
     fb.insert("status".to_owned(), json!("active"));
     fb.insert("kind".to_owned(), json!("ordinary"));

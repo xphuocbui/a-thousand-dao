@@ -43,8 +43,16 @@ export interface AutocompleteCatalog {
   readonly placeIds?: readonly string[];
 }
 
+export interface AutocompleteCandidate {
+  /** Bare completion shown in the hint bar. */
+  readonly label: string;
+  /** Full input line after accepting this completion. */
+  readonly line: string;
+}
+
 export interface AutocompleteResult {
   readonly replacement: string | null;
+  readonly candidates: readonly AutocompleteCandidate[];
   readonly hints: readonly string[];
   readonly moreCount: number;
 }
@@ -108,6 +116,7 @@ export const VARIETY_MODES = [
 export const WARD_ACTIONS = ["raise", "absorb", "crack", "shatter", "clear", "list"] as const;
 export const STYLE_MODES = ["painted", "chibi"] as const;
 export const AUDIO_SUBCOMMANDS = ["status", "sfx", "ui", "skip"] as const;
+export const SANDBOX_SUBCOMMANDS = ["status", "confirm"] as const;
 export const FLAG_SUBCOMMANDS = ["list", "get", "set", "clear"] as const;
 
 export const OPEN_SCREENS = [
@@ -199,6 +208,7 @@ export const COMMAND_ORDER: readonly string[] = [
   "vfx",
   "vfx_flipbook",
   "ward",
+  "sandbox",
   "event",
   "realm",
   "stones",
@@ -271,6 +281,12 @@ export const COMMANDS: Readonly<Record<string, CommandDoc>> = {
     usage: "ward <raise|absorb|crack|shatter|clear|list> [A|B] [ward_id]",
     desc: "Audition ward raise, absorb ripple, crack, shatter, or clear on the Fight stage.",
   },
+  sandbox: {
+    name: "sandbox",
+    cat: "World & Sandbox",
+    usage: "sandbox <status|confirm>",
+    desc: "Show sandbox state, or permanently mark this save as sandbox to unlock cheat commands.",
+  },
   event: {
     name: "event",
     cat: "World & Sandbox",
@@ -331,7 +347,7 @@ export const COMMANDS: Readonly<Record<string, CommandDoc>> = {
     name: "advance",
     cat: "World & Sandbox",
     usage: "advance [1..20]",
-    desc: "Advance the live world simulation by 1..20 seasons.",
+    desc: "Advance the live world simulation by 1..20 seasons, embodied or as a detached observer.",
   },
   audio: {
     name: "audio",
@@ -369,5 +385,6 @@ export {
   computeAutocomplete,
   longestCommonPrefix,
   quoteTokenIfNeeded,
+  stepAutocomplete,
   tokenizeCommand,
 } from "./debug_console_parser.js";

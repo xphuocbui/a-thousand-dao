@@ -53,6 +53,7 @@ import {
 } from "./AuctionConsignBar.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
 import type { ExtendedAuctionSessionDto } from "./auction_logic.js";
+import { QueryErrorNotice } from "../../components/QueryErrorNotice.js";
 
 export const route: WindowRouteMeta = {
   kind: "auction",
@@ -144,23 +145,23 @@ function AuctionScreen({ subject, locked }: WindowRouteProps) {
   useEffect(() => {
     const total = invQuery.data?.total ?? 0;
     if (total <= 500) { setExtraInvItems([]); setInvPageError(null); return undefined; }
-    let cancelled = false;
+    const controller = new AbortController();
     setInvPageError(null);
     const offsets: number[] = [];
     for (let off = 500; off < total; off += 500) offsets.push(off);
     void Promise.all(
       offsets.map((offset) =>
-        fetchWindowView<InventoryView & { readonly kind: "inventory" }>({ kind: "inventory", filter: null, category: null, offset, limit: 500 })
+        fetchWindowView<InventoryView & { readonly kind: "inventory" }>({ kind: "inventory", filter: null, category: null, offset, limit: 500 }, undefined, controller.signal)
           .then((r) => ({ items: r.items, err: null as string | null }))
           .catch((e: unknown) => ({ items: [] as readonly ItemCardDto[], err: e instanceof Error ? e.message : String(e) })),
       ),
     ).then((chunks) => {
-      if (cancelled) return;
+      if (controller.signal.aborted) return;
       setExtraInvItems(chunks.flatMap((c) => c.items));
       setInvPageError(chunks.find((c) => c.err !== null)?.err ?? null);
     });
-    return () => { cancelled = true; };
-  }, [invQuery.data?.total, invQuery.data?.items.length, revision]);
+    return () => controller.abort();
+  }, [invQuery.data?.total, invQuery.data?.items.length, lang, revision]);
 
   const runAction = async (
     fn: () => Promise<WindowCommandResult>,
@@ -178,8 +179,6 @@ function AuctionScreen({ subject, locked }: WindowRouteProps) {
       if (winBurst && fxRef.current !== null) {
         fxRef.current.trigger("auction_win", { intensity: 0.85, durationSec: 1.05 });
       }
-      query.refetch();
-      invQuery.refetch();
     } else {
       playUiCue("refusal");
     }
@@ -271,11 +270,7 @@ function AuctionScreen({ subject, locked }: WindowRouteProps) {
             </div>
           )}
 
-          {query.error !== null && (
-            <div style={ERROR_NOTICE_STYLE} role="alert">
-              {formatUserCommandError({ ok: false, message: query.error, errorCode: null }, lang)}
-            </div>
-          )}
+          <QueryErrorNotice query={query} lang={lang} />
 
           {data !== null && (
             <>

@@ -102,9 +102,9 @@ export function AbodeHeroSection({
       uiText(lang, "Purse & Seasonal Upkeep", "Linh Thạch & Phí Duy Trì", "灵石与季度租金"),
       uiText(
         lang,
-        `Balance: ${data.player_balance} LT. ${upkeepLtVal !== null ? `Seasonal upkeep: ${upkeepLtVal} LT/season.` : `Base upkeep rate: ~${upkeepSharePct}% of realm budget per season (reduced by Earth root).`} Overdue seasons: ${data.unpaid_seasons}.`,
-        `Số dư: ${data.player_balance} LT. ${upkeepLtVal !== null ? `Phí duy trì: ${upkeepLtVal} LT/quý.` : `Phí duy trì cơ bản: ~${upkeepSharePct}% ngân sách cảnh giới/quý.`} Quý nợ: ${data.unpaid_seasons}.`,
-        `余额：${data.player_balance} 灵石。${upkeepLtVal !== null ? `季度维护：${upkeepLtVal} 灵石/季。` : `基础维护约占境界预算 ${upkeepSharePct}%/季（受土灵根减免）。`} 欠费：${data.unpaid_seasons} 季。`,
+        `Balance: ${data.player_balance} LT. ${upkeepLtVal !== null ? `Seasonal upkeep: ${upkeepLtVal} LT/season.` : `Base upkeep rate: ~${upkeepSharePct}% of grade tier budget per season (reduced by Earth root).`} Overdue seasons: ${data.unpaid_seasons}.`,
+        `Số dư: ${data.player_balance} LT. ${upkeepLtVal !== null ? `Phí duy trì: ${upkeepLtVal} LT/quý.` : `Phí duy trì cơ bản: ~${upkeepSharePct}% ngân sách bậc động phủ/quý.`} Quý nợ: ${data.unpaid_seasons}.`,
+        `余额：${data.player_balance} 灵石。${upkeepLtVal !== null ? `季度维护：${upkeepLtVal} 灵石/季。` : `基础维护约占洞府品阶预算 ${upkeepSharePct}%/季（受土灵根减免）。`} 欠费：${data.unpaid_seasons} 季。`,
       ),
     ),
   });

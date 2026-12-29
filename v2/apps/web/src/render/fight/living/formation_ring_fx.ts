@@ -1,20 +1,30 @@
 /**
  * D1 Floor-Projected Combat Formation Ring (`Trận Đồ`) mounted at the fighter's `ground` socket.
  *
- * Renders the foreshortened (`SQUASH = 0.25`) `living_bagua` plate (`z = -0.30`, order `2`)
- * plus a pooled `512x384` `ResourceScope`-owned additive canvas overlay (`z = -0.26`, order `3`).
+ * Renders the `living_bagua` plate (`z = -0.30`, order `2`) and the diagram overlay (`z = -0.26`, order `3`),
+ * both laid on the floor in perspective. The diagram is baked into a mask texture only when it changes;
+ * spin, tint, node pulses, pillars and link orbs are uniforms, so a playing fight uploads no texture.
  */
 
 import * as THREE from "three";
-import type { ResourceScope } from "../../resource_scope.js";
+import { ResourceScope } from "../../resource_scope.js";
 import type { Vec2 } from "../fighter_visual.js";
 import {
   FORMATION_CANVAS_H,
   FORMATION_CANVAS_RADIUS,
   FORMATION_CANVAS_W,
   FORMATION_ELLIPSE_CY_RATIO,
-  drawFormationRingOverlay,
 } from "./formation_ring_draw.js";
+import {
+  FORMATION_MASK_EXTENT,
+  FORMATION_MASK_PX,
+  FORMATION_RING_SQUASH,
+  bakeFormationMask,
+  computeRingPerspective,
+  diagramBakeKey,
+  normalizeDiagram,
+  ringQuadHalfExtents,
+} from "./formation_ring_fx_bake.js";
 import { clamp01, createLivingQuadGeometry, setUniformNum, setUniformVec3 } from "./living_gpu_helpers.js";
 import {
   getLivingElementColor,
@@ -23,12 +33,26 @@ import {
   type CanonicalElement,
 } from "./living_palette.js";
 import { perspectiveScale } from "./living_stage_helpers.js";
+import { PORTRAIT_CARD_Z } from "../fight_stage_layout.js";
+import {
+  FORMATION_MAX_ORBS,
+  FORMATION_MAX_PULSES,
+  FORMATION_OVERLAY_FRAG,
+} from "./shaders/formation_ring_shaders.js";
 import { LIVING_PREMUL_BLEND, LIVING_QUAD_VERT } from "./shaders/living_fighter_shaders.js";
 import { LIVING_BAGUA_FRAG } from "./shaders/living_fx_shaders.js";
 import type { FighterSocketProvider } from "./socket_provider.js";
 
-export const FORMATION_RING_SQUASH = 0.25;
+export { FORMATION_RING_SQUASH };
 export const DEFAULT_FORMATION_RING_RADIUS = 135;
+/** Radius of the bagua plate in ring radii, and the margin its shader fades out over. */
+const PLATE_RADIUS = 1.48;
+const PLATE_FADE = 1.02;
+/** Overlay quad size in ring radii: room below for the near edge, above for the light pillars. */
+const QUAD_W = FORMATION_CANVAS_W / FORMATION_CANVAS_RADIUS;
+const QUAD_H = FORMATION_CANVAS_H / FORMATION_CANVAS_RADIUS;
+/** Share of a link the orb's tail trails behind its head. */
+const ORB_TRAIL = 0.21;
 
 export interface FormationNodeDef {
   readonly n?: number;
@@ -43,6 +67,8 @@ export interface FormationNodeDef {
 export type FormationDiagramNode = FormationNodeDef;
 
 export interface FormationLinkDef {
+  /** `"adj"` only joins neighbours; energy orbs travel along every other link. */
+  readonly kind?: "feed" | "adj";
   readonly a?: number;
   readonly b?: number;
   readonly from?: number;
@@ -90,9 +116,19 @@ export function computeFormationPulseStrength(dt: number): number {
   return clamp01(rise * Math.exp(-Math.max(dt - 0.10, 0) * 1.5));
 }
 
-/** Floor formation plate & diagram overlay owned by `ResourceScope`. */
+/** A feed link in ring radii: quadratic Bezier `a -> ctl -> b`, fired by node `source`. */
+interface RingLink {
+  readonly source: number;
+  readonly a: Vec2;
+  readonly ctl: Vec2;
+  readonly b: Vec2;
+  readonly seconds: number;
+}
+
+/** Floor formation plate & diagram overlay; its GPU resources are released by `dispose()` or the parent scope. */
 export class FormationRingFx {
   readonly group = new THREE.Group();
+  private readonly scope: ResourceScope;
   private provider: FighterSocketProvider | null = null;
   private diagram: FormationDiagramData = {};
   private baseRadiusPx = DEFAULT_FORMATION_RING_RADIUS;
@@ -102,25 +138,26 @@ export class FormationRingFx {
   private reducedMotion = false;
   private combatT = 0;
   private realT = 0;
-  private power = 0.35;
-  private opacity = 1;
   private cameraDist: number | undefined;
   private fired: FormationFireEvent[] = [];
 
-  private normCenter: Vec2 = { x: 0, y: 0 };
-  private normScale = 1;
+  private nodePos: Vec2[] = [];
+  private links: RingLink[] = [];
 
   private readonly baguaMesh: THREE.Mesh;
   private readonly baguaMat: THREE.ShaderMaterial;
   private readonly overlayMesh: THREE.Mesh;
-  private readonly overlayMat: THREE.MeshBasicMaterial;
-  private readonly overlayTex: THREE.Texture | null;
-  private readonly ctx: CanvasRenderingContext2D | null;
-  private lastDrawKey = "";
-  private overlayDrawCount = 0;
+  private readonly overlayMat: THREE.ShaderMaterial;
+  private readonly maskTex: THREE.Texture | null;
+  private readonly canvas: HTMLCanvasElement | null;
+  private readonly pulses = Array.from({ length: FORMATION_MAX_PULSES }, () => new THREE.Vector4());
+  private readonly orbs = Array.from({ length: FORMATION_MAX_ORBS }, () => new THREE.Vector4());
+  private bakeKey: string | null = null;
+  private bakeCount = 0;
+  private disposed = false;
 
   constructor(
-    scope: ResourceScope,
+    parentScope: ResourceScope,
     diagram: FormationDiagramData = {},
     radiusPx = DEFAULT_FORMATION_RING_RADIUS,
     element = "hoa",
@@ -130,6 +167,8 @@ export class FormationRingFx {
     this.radiusPx = this.baseRadiusPx;
     this.element = normalizeLivingElement(element);
     this.colorblind = colorblind;
+    const scope = parentScope.own(new ResourceScope());
+    this.scope = scope;
 
     const quad = createLivingQuadGeometry(scope, 1, 1);
     this.baguaMat = scope.createShaderMaterial({
@@ -140,9 +179,12 @@ export class FormationRingFx {
         uTime: { value: 0 },
         uPower: { value: 0.35 },
         uSpinScale: { value: 1 },
-        uTint: { value: new THREE.Vector3(0.87, 0.34, 0.18) },
-        uAccent: { value: new THREE.Vector3(1.0, 0.88, 0.55) },
+        uTint: { value: new THREE.Vector3() },
+        uAccent: { value: new THREE.Vector3() },
         uOpacity: { value: 1 },
+        uSquash: { value: FORMATION_RING_SQUASH },
+        uPersp: { value: 0 },
+        uPlateHalf: { value: new THREE.Vector2(1, 1) },
       },
     });
     this.baguaMesh = new THREE.Mesh(quad, this.baguaMat);
@@ -150,34 +192,50 @@ export class FormationRingFx {
     this.baguaMesh.renderOrder = 2;
 
     if (typeof document !== "undefined") {
-      const c = document.createElement("canvas");
-      c.width = FORMATION_CANVAS_W;
-      c.height = FORMATION_CANVAS_H;
-      this.ctx = c.getContext("2d");
+      this.canvas = document.createElement("canvas");
+      this.canvas.width = FORMATION_MASK_PX;
+      this.canvas.height = FORMATION_MASK_PX;
       const tex = scope.createTexture();
-      tex.image = c;
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.generateMipmaps = false;
-      tex.minFilter = THREE.LinearFilter;
+      tex.image = this.canvas;
+      tex.colorSpace = THREE.NoColorSpace; // a coverage mask, not a picture
+      tex.flipY = false;
+      tex.minFilter = THREE.LinearMipmapLinearFilter;
       tex.magFilter = THREE.LinearFilter;
-      tex.needsUpdate = true;
-      this.overlayTex = tex;
+      tex.anisotropy = 8; // the floor squeezes the mask about 4:1
+      this.maskTex = tex;
     } else {
-      this.ctx = null;
-      this.overlayTex = null;
+      this.canvas = null;
+      this.maskTex = null;
     }
+    const canvas = this.canvas;
+    scope.onDispose(() => {
+      this.disposed = true; // also when only the parent scope is disposed
+      if (canvas !== null) { canvas.width = 0; canvas.height = 0; }
+    });
 
-    this.overlayMat = scope.createMeshBasicMaterial({
-      map: this.overlayTex,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      opacity: 1,
+    this.overlayMat = scope.createShaderMaterial({
+      ...LIVING_PREMUL_BLEND,
+      vertexShader: LIVING_QUAD_VERT,
+      fragmentShader: FORMATION_OVERLAY_FRAG,
+      uniforms: {
+        uMask: { value: this.maskTex },
+        uQuad: { value: new THREE.Vector4(0.5, FORMATION_ELLIPSE_CY_RATIO, QUAD_W, QUAD_H) },
+        uMaskExtent: { value: FORMATION_MASK_EXTENT },
+        uSquash: { value: FORMATION_RING_SQUASH },
+        uPersp: { value: 0 },
+        uSpin: { value: 0 },
+        uPower: { value: 0.35 },
+        uOpacity: { value: 1 },
+        uTint: { value: new THREE.Vector3() },
+        uPulseCount: { value: 0 },
+        uPulses: { value: this.pulses },
+        uOrbCount: { value: 0 },
+        uOrbs: { value: this.orbs },
+      },
     });
     this.overlayMesh = new THREE.Mesh(quad, this.overlayMat);
     this.overlayMesh.position.z = -0.26;
     this.overlayMesh.renderOrder = 3;
-    this.overlayMesh.visible = this.ctx !== null;
 
     this.group.add(this.baguaMesh, this.overlayMesh);
     this.setDiagram(diagram);
@@ -196,78 +254,92 @@ export class FormationRingFx {
     this.syncLayout();
   }
 
+  /** Swaps the diagram; bakes and uploads the mask once, and only if something drawn has changed. */
   setDiagram(diagram: FormationDiagramData): void {
+    if (this.disposed) return;
     this.diagram = diagram;
-    this.recomputeNormalization();
-    this.lastDrawKey = "";
-    this.redrawOverlay();
+    const norm = normalizeDiagram(diagram);
+    const toUnit = (x: number, y: number): Vec2 =>
+      ({ x: (x - norm.center.x) * norm.scale, y: (y - norm.center.y) * norm.scale });
+    const nodes = diagram.nodes ?? [];
+    this.nodePos = nodes.map((nd) => toUnit(nd.pos[0], nd.pos[1]));
+    this.links = [];
+    for (const l of diagram.links ?? []) {
+      const source = l.a ?? l.from ?? 0;
+      const na = nodes[source - 1];
+      const nb = nodes[(l.b ?? l.to ?? 0) - 1];
+      if (l.kind === "adj" || l.open === false || na === undefined || nb === undefined) continue;
+      const bend = (l.bend ?? 0) * 0.5;
+      const dx = nb.pos[0] - na.pos[0];
+      const dy = nb.pos[1] - na.pos[1];
+      this.links.push({
+        source,
+        a: toUnit(na.pos[0], na.pos[1]),
+        ctl: toUnit((na.pos[0] + nb.pos[0]) * 0.5 - dy * bend, (na.pos[1] + nb.pos[1]) * 0.5 + dx * bend),
+        b: toUnit(nb.pos[0], nb.pos[1]),
+        seconds: Math.max(l.seconds ?? 0.6, 0.25),
+      });
+    }
+    this.syncPulses();
+
+    const key = diagramBakeKey(diagram);
+    if (key === this.bakeKey || this.canvas === null || this.maskTex === null) {
+      this.overlayMesh.visible = this.bakeCount > 0;
+      return;
+    }
+    if (bakeFormationMask(this.canvas, diagram, norm)) {
+      this.bakeKey = key;
+      this.bakeCount += 1;
+      this.maskTex.needsUpdate = true;
+    }
+    this.overlayMesh.visible = this.bakeCount > 0;
   }
 
   setElement(element: string, colorblind = this.colorblind): void {
     this.element = normalizeLivingElement(element);
     this.colorblind = colorblind;
     this.applyElementUniforms();
-    this.lastDrawKey = "";
-    this.redrawOverlay();
   }
 
   setColorblind(flag: boolean): void {
     if (this.colorblind === flag) return;
     this.colorblind = flag;
     this.applyElementUniforms();
-    this.lastDrawKey = "";
-    this.redrawOverlay();
   }
 
   setReducedMotion(flag: boolean): void {
     if (this.reducedMotion === flag) return;
     this.reducedMotion = flag;
     setUniformNum(this.baguaMat, "uSpinScale", flag ? 0 : 1);
-    this.lastDrawKey = "";
-    this.redrawOverlay();
+    setUniformNum(this.overlayMat, "uSpin", this.getSpinAngle());
   }
 
   setOpacity(opacity: number): void {
-    this.opacity = clamp01(opacity);
-    setUniformNum(this.baguaMat, "uOpacity", this.opacity);
-    this.overlayMat.opacity = this.opacity;
+    const o = clamp01(opacity);
+    setUniformNum(this.baguaMat, "uOpacity", o);
+    setUniformNum(this.overlayMat, "uOpacity", o);
   }
 
   setFireEvents(events: readonly FormationFireEvent[]): void {
-    if (events.length === this.fired.length) {
-      let same = true;
-      for (let i = 0; i < events.length; i += 1) {
-        const prev = this.fired[i]!;
-        const next = events[i]!;
-        if (prev.time !== next.time || prev.node !== Math.max(1, Math.trunc(next.node))) {
-          same = false;
-          break;
-        }
-      }
-      if (same) return;
-    }
     this.fired = events.map((e) => ({ time: e.time, node: Math.max(1, Math.trunc(e.node)) }));
-    this.lastDrawKey = "";
   }
 
   pulseNode(nodeIndex1Based: number, atTime: number): void {
     this.fired.push({ time: atTime, node: Math.max(1, Math.trunc(nodeIndex1Based)) });
-    this.lastDrawKey = "";
   }
 
-  clearPulses(): void {
-    this.fired = [];
-    this.lastDrawKey = "";
-  }
+  clearPulses(): void { this.fired = []; }
 
   setTime(combatT: number, power = 0.35, realT = -1): void {
     this.combatT = combatT;
     this.realT = realT < 0 ? combatT : realT;
-    this.power = Math.min(1.5, Math.max(0, power));
+    const p = Number.isFinite(power) ? Math.min(1.5, Math.max(0, power)) : 0.35;
     this.syncLayout();
     setUniformNum(this.baguaMat, "uTime", this.reducedMotion ? 0 : this.realT);
-    setUniformNum(this.baguaMat, "uPower", this.power);
-    this.redrawOverlay();
+    setUniformNum(this.baguaMat, "uPower", p);
+    setUniformNum(this.overlayMat, "uSpin", this.getSpinAngle());
+    setUniformNum(this.overlayMat, "uPower", p);
+    this.syncPulses();
   }
 
   getNodeLitStrength(nodeIndex1Based: number): number {
@@ -283,131 +355,87 @@ export class FormationRingFx {
   getNodeCount(): number { return this.diagram.nodes?.length ?? 0; }
   getDiagramNodes(): readonly FormationNodeDef[] { return this.diagram.nodes ?? []; }
   getEffectiveRadius(): number { return this.radiusPx; }
-  getSpinAngle(): number { return this.reducedMotion ? 0 : this.realT * 0.10; }
-  getOverlayDrawCount(): number { return this.overlayDrawCount; }
-  getOverlayTextureColorSpace(): string | null { return this.overlayTex?.colorSpace ?? null; }
-  dispose(): void { this.group.clear(); }
+  getSpinAngle(): number { return this.reducedMotion ? 0 : (this.realT * 0.10) % (Math.PI * 2); }
+  /** How many times the diagram mask was baked (and so uploaded). */
+  getOverlayDrawCount(): number { return this.bakeCount; }
+  getOverlayTextureColorSpace(): string | null { return this.maskTex?.colorSpace ?? null; }
+
+  dispose(): void {
+    this.group.clear();
+    this.scope.dispose();
+  }
 
   private applyElementUniforms(): void {
     const ramp = getLivingElementRamp(this.element, this.colorblind);
     setUniformVec3(this.baguaMat, "uTint", ramp.mid);
     setUniformVec3(this.baguaMat, "uAccent", ramp.bright);
+    setUniformVec3(this.overlayMat, "uTint", getLivingElementColor(this.element, this.colorblind));
   }
 
   private syncLayout(): void {
-    const scaleMult = this.provider?.effectScale() ?? 1;
-    this.radiusPx = this.baseRadiusPx * scaleMult;
+    this.radiusPx = this.baseRadiusPx * (this.provider?.effectScale() ?? 1);
     const wpp = this.provider?.worldPerPx() ?? 1 / 60;
     const g = this.provider?.at("ground") ?? { x: 0, y: 0 };
     const dist = this.cameraDist ?? this.provider?.cameraDist();
+    const radius = this.radiusPx * wpp;
+    const view = computeRingPerspective(radius, dist === undefined ? undefined : dist - PORTRAIT_CARD_Z, FORMATION_RING_SQUASH);
 
-    const outerR = this.radiusPx * 1.48;
-    const plateW = outerR * 2 * wpp;
-    const plateH = outerR * 2 * FORMATION_RING_SQUASH * wpp;
-    const kBagua = perspectiveScale(dist, -0.30);
-    this.baguaMesh.position.set(g.x * kBagua, g.y * kBagua, -0.30);
-    this.baguaMesh.scale.set(plateW * kBagua, plateH * kBagua, 1);
+    // The plate shader works in plate radii, so its perspective strength is per plate radius.
+    const plateView = { squash: view.squash, persp: view.persp * PLATE_RADIUS };
+    const half = ringQuadHalfExtents(PLATE_FADE, plateView);
+    const kBagua = perspectiveScale(dist, -0.30) * radius * PLATE_RADIUS * 2;
+    const kPos = perspectiveScale(dist, -0.30);
+    this.baguaMesh.position.set(g.x * kPos, g.y * kPos, -0.30);
+    this.baguaMesh.scale.set(half.x * kBagua, half.y * kBagua, 1);
+    setUniformNum(this.baguaMat, "uSquash", plateView.squash);
+    setUniformNum(this.baguaMat, "uPersp", plateView.persp);
+    const plateHalf: unknown = this.baguaMat.uniforms["uPlateHalf"]?.value;
+    if (plateHalf instanceof THREE.Vector2) plateHalf.set(half.x, half.y);
 
-    const pxScale = this.radiusPx / FORMATION_CANVAS_RADIUS;
-    const ovW = FORMATION_CANVAS_W * pxScale * wpp;
-    const ovH = FORMATION_CANVAS_H * pxScale * wpp;
-    const centerShiftY = (FORMATION_ELLIPSE_CY_RATIO - 0.5) * ovH;
     const kOv = perspectiveScale(dist, -0.26);
+    const ovH = QUAD_H * radius;
+    const centerShiftY = (FORMATION_ELLIPSE_CY_RATIO - 0.5) * ovH;
     this.overlayMesh.position.set(g.x * kOv, (g.y + centerShiftY) * kOv, -0.26);
-    this.overlayMesh.scale.set(ovW * kOv, ovH * kOv, 1);
+    this.overlayMesh.scale.set(QUAD_W * radius * kOv, ovH * kOv, 1);
+    setUniformNum(this.overlayMat, "uSquash", view.squash);
+    setUniformNum(this.overlayMat, "uPersp", view.persp);
   }
 
-  private recomputeNormalization(): void {
-    const pts: Vec2[] = [];
-    for (const nd of this.diagram.nodes ?? []) pts.push({ x: nd.pos[0], y: nd.pos[1] });
-    for (const f of this.diagram.figure ?? []) {
-      if (f.c !== undefined) {
-        const r = f.r ?? f.r1 ?? 0;
-        pts.push(
-          { x: f.c[0] + r, y: f.c[1] }, { x: f.c[0] - r, y: f.c[1] },
-          { x: f.c[0], y: f.c[1] + r }, { x: f.c[0], y: f.c[1] - r },
+  /** Writes the lit nodes and travelling link orbs of the current combat time into the uniform arrays. */
+  private syncPulses(): void {
+    const nodes = this.diagram.nodes ?? [];
+    let lit = 0;
+    for (let i = 0; i < nodes.length && lit < this.pulses.length; i += 1) {
+      if (nodes[i]!.open === false) continue;
+      const strength = this.getNodeLitStrength(nodes[i]!.n ?? i + 1);
+      if (strength <= 0.02) continue;
+      const pos = this.nodePos[i]!;
+      this.pulses[lit]!.set(pos.x, pos.y, strength, 0);
+      lit += 1;
+    }
+    setUniformNum(this.overlayMat, "uPulseCount", lit);
+
+    let orbs = 0;
+    // Newest first, so a burst beyond the uniform budget drops the orbs closest to arriving.
+    for (let e = this.fired.length - 1; e >= 0; e -= 1) {
+      const ev = this.fired[e]!;
+      for (const l of this.links) {
+        if (l.source !== ev.node || orbs >= this.orbs.length) continue;
+        const u = (this.combatT - ev.time) / l.seconds;
+        if (u <= 0 || u >= 1) continue;
+        const v = Math.max(0, u - ORB_TRAIL);
+        this.orbs[orbs]!.set(
+          bezier(l.a.x, l.ctl.x, l.b.x, u), bezier(l.a.y, l.ctl.y, l.b.y, u),
+          bezier(l.a.x, l.ctl.x, l.b.x, v), bezier(l.a.y, l.ctl.y, l.b.y, v),
         );
-      }
-      if (f.from !== undefined) pts.push({ x: f.from[0], y: f.from[1] });
-      if (f.to !== undefined) pts.push({ x: f.to[0], y: f.to[1] });
-      if (f.points !== undefined) for (const p of f.points) pts.push({ x: p[0], y: p[1] });
-    }
-    if (pts.length === 0) {
-      this.normCenter = { x: 0, y: 0 };
-      this.normScale = 1;
-      return;
-    }
-    let minX = pts[0]!.x; let maxX = pts[0]!.x; let minY = pts[0]!.y; let maxY = pts[0]!.y;
-    for (const p of pts) {
-      if (p.x < minX) minX = p.x;
-      if (p.x > maxX) maxX = p.x;
-      if (p.y < minY) minY = p.y;
-      if (p.y > maxY) maxY = p.y;
-    }
-    const cx = (minX + maxX) * 0.5;
-    const cy = (minY + maxY) * 0.5;
-    let maxDist = 0;
-    for (const p of pts) maxDist = Math.max(maxDist, Math.hypot(p.x - cx, p.y - cy));
-    this.normCenter = { x: cx, y: cy };
-    this.normScale = 1 / Math.max(maxDist, 1);
-  }
-
-  private readonly projectCanvas = (rawX: number, rawY: number, spin: number): Vec2 => {
-    const nx = (rawX - this.normCenter.x) * this.normScale;
-    const ny = (rawY - this.normCenter.y) * this.normScale;
-    return this.projectUnitCanvas(nx, ny, spin);
-  };
-
-  private readonly projectUnitCanvas = (ux: number, uy: number, spin: number): Vec2 => {
-    const cs = Math.cos(spin);
-    const sn = Math.sin(spin);
-    const rx = (ux * cs - uy * sn) * FORMATION_CANVAS_RADIUS;
-    const ry = (ux * sn + uy * cs) * FORMATION_CANVAS_RADIUS * FORMATION_RING_SQUASH;
-    return { x: FORMATION_CANVAS_W * 0.5 + rx, y: FORMATION_CANVAS_H * FORMATION_ELLIPSE_CY_RATIO + ry };
-  };
-
-  private hasActivePulseOrOrb(): boolean {
-    if (this.fired.length === 0) return false;
-    for (const ev of this.fired) {
-      if (this.combatT >= ev.time && computeFormationPulseStrength(this.combatT - ev.time) > 0.005) {
-        return true;
+        orbs += 1;
       }
     }
-    for (const l of this.diagram.links ?? []) {
-      if (l.open === false) continue;
-      const ia = l.a ?? l.from ?? 0;
-      const linkSecs = Math.max(l.seconds ?? 0.6, 0.25);
-      for (const ev of this.fired) {
-        if (ev.node !== ia) continue;
-        const u = (this.combatT - ev.time) / linkSecs;
-        if (u > 0 && u < 1) return true;
-      }
-    }
-    return false;
+    setUniformNum(this.overlayMat, "uOrbCount", orbs);
   }
+}
 
-  private redrawOverlay(): void {
-    if (this.ctx === null || this.overlayTex === null) return;
-    const spin = this.getSpinAngle();
-    const spinBucket = this.reducedMotion ? 0 : Math.round(spin * 200);
-    const animBucket = this.hasActivePulseOrOrb() ? String(Math.round(this.combatT * 60)) : "idle";
-    const key = `${spinBucket}|${animBucket}|${Math.round(this.power * 50)}|${this.element}|${this.colorblind ? 1 : 0}`;
-    if (key === this.lastDrawKey) return;
-    this.lastDrawKey = key;
-    this.overlayDrawCount += 1;
-    drawFormationRingOverlay({
-      ctx: this.ctx,
-      diagram: this.diagram,
-      fired: this.fired,
-      combatT: this.combatT,
-      power: this.power,
-      spin,
-      tint: getLivingElementColor(this.element, this.colorblind),
-      defaultRadiusPx: DEFAULT_FORMATION_RING_RADIUS,
-      projectCanvas: this.projectCanvas,
-      projectUnitCanvas: this.projectUnitCanvas,
-      getNodeLit: (idx) => this.getNodeLitStrength(idx),
-    });
-    this.overlayTex.needsUpdate = true;
-  }
+function bezier(a: number, ctl: number, b: number, u: number): number {
+  const inv = 1 - u;
+  return a * inv * inv + ctl * 2 * inv * u + b * u * u;
 }

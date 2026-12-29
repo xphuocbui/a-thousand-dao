@@ -3857,7 +3857,7 @@
     },
     "Autumn's Killing Qi": {
       "name": "Autumn's Killing Qi",
-      "summary": "In Autumn, hits below 35% target health deal L5 +40 and grant +1 material roll; out of Autumn, L5 +15."
+      "summary": "In the Autumn phase of your 24-pulse cycle (pulses 12-17), hits below 35% target health deal L5 +40; in other phases, L5 +15."
     },
     "Avatar": {
       "name": "Avatar",
@@ -3897,7 +3897,7 @@
     },
     "Bare Branches": {
       "name": "Bare Branches",
-      "summary": "In Autumn, your hits strip 1 enemy buff stack (once per pulse)."
+      "summary": "In the Autumn phase of your 24-pulse cycle (pulses 12-17), your hits strip 1 enemy buff stack (once per pulse)."
     },
     "Battle Streak": {
       "name": "Battle Streak",
@@ -4893,7 +4893,7 @@
     },
     "Endless Summer": {
       "name": "Endless Summer",
-      "summary": "Summer Fury's in-season bonus applies in Spring and Autumn too. Closes: Out of those seasons Summer Fury gives nothing, and your regeneration is -25% all year."
+      "summary": "Summer Fury's bonus applies in the Spring (pulses 0-5) and Autumn (pulses 12-17) phases of your 24-pulse cycle too. Closes: Out of those phases Summer Fury gives nothing, and your regeneration is -25%."
     },
     "Endure a Moment": {
       "name": "Endure a Moment",
@@ -5101,7 +5101,7 @@
     },
     "First Green": {
       "name": "First Green",
-      "summary": "In Spring, start each fight with 10 Wood buff stacks for 10 pulses."
+      "summary": "At the opening Spring pulse of your 24-pulse cycle (fight start), gain 10 Wood buff stacks for 10 pulses."
     },
     "First Light": {
       "name": "First Light",
@@ -5249,7 +5249,7 @@
     },
     "Frozen Ground": {
       "name": "Frozen Ground",
-      "summary": "In Winter, your Cold hits apply 1 extra Ice stack for 6 pulses."
+      "summary": "In the Winter phase of your 24-pulse cycle (pulses 18-23), your Cold hits apply 1 extra Ice stack for 6 pulses."
     },
     "Fuel": {
       "name": "Fuel",
@@ -5285,7 +5285,7 @@
     },
     "Ghost Month": {
       "name": "Ghost Month",
-      "summary": "During the seventh month, your soul attacks gain +15% power."
+      "summary": "During the waning half of your 24-pulse cycle (pulses 12-23), your soul attacks gain L5 +15."
     },
     "Ghost Servant": {
       "name": "Ghost Servant",
@@ -5505,7 +5505,7 @@
     },
     "Heat Wave": {
       "name": "Heat Wave",
-      "summary": "In Summer, your Burn batches last 1 pulse longer."
+      "summary": "In the Summer phase of your 24-pulse cycle (pulses 6-11), your Burn batches last 15% longer."
     },
     "Heaven Has No Favourites": {
       "name": "Heaven Has No Favourites",
@@ -6389,7 +6389,7 @@
     },
     "Night Fight": {
       "name": "Night Fight",
-      "summary": "Fights at night begin in Full and Full lasts 2 s longer."
+      "summary": "Open each fight in the Full phase: during the first 8 s of battle, gain L5 +40."
     },
     "Night Run": {
       "name": "Night Run",
@@ -7221,7 +7221,7 @@
     },
     "Season's Turn": {
       "name": "Season's Turn",
-      "summary": "In the first month of each season, start fights with 10 buff stacks of that season's element."
+      "summary": "At the start of each phase in your 24-pulse cycle (pulses 0/6/12/18), gain 10 buff stacks of Wood/Fire/Metal/Water for 8 pulses."
     },
     "Second Glance": {
       "name": "Second Glance",
@@ -7369,7 +7369,7 @@
     },
     "Short Nights": {
       "name": "Short Nights",
-      "summary": "In Summer, your art speed is +10%."
+      "summary": "In the Summer phase of your 24-pulse cycle (pulses 6-11), your art speed is +10%."
     },
     "Shrine Ward": {
       "name": "Shrine Ward",
@@ -7629,11 +7629,11 @@
     },
     "Spring Awakening": {
       "name": "Spring Awakening",
-      "summary": "In Spring, double fight health regen and +25% herb growth; out of Spring, +10% healing."
+      "summary": "In the Spring phase of your 24-pulse cycle (pulses 0-5), double fight health regen (+100%); in other phases, +10% healing."
     },
     "Spring Thaw": {
       "name": "Spring Thaw",
-      "summary": "In Spring, Ice stacks on you expire twice as fast."
+      "summary": "In the Spring phase of your 24-pulse cycle (pulses 0-5), cleanse 2 Ice debuff stacks each pulse."
     },
     "Spring Tide": {
       "name": "Spring Tide",
@@ -7773,7 +7773,7 @@
     },
     "Summer Fury": {
       "name": "Summer Fury",
-      "summary": "In Summer, your hits deal L5 +30; out of Summer, your first art each fight deals L5 +20."
+      "summary": "In the Summer phase of your 24-pulse cycle (pulses 6-11), your hits deal L5 +30; in other phases, your first art deals L5 +20."
     },
     "Sun-Bleached": {
       "name": "Sun-Bleached",
@@ -8037,7 +8037,7 @@
     },
     "The Long Winter": {
       "name": "The Long Winter",
-      "summary": "Winter Stillness applies in Autumn and Winter with 25% dampening. Closes: Your regeneration is -25% in every season."
+      "summary": "In the Autumn (pulses 12-17) and Winter (pulses 18-23) phases of your 24-pulse cycle, dampen damage taken by 20% and 10%. Closes: Your regeneration is -25%."
     },
     "The Mind Does Not Move": {
       "name": "The Mind Does Not Move",
@@ -8693,7 +8693,7 @@
     },
     "Winter Stillness": {
       "name": "Winter Stillness",
-      "summary": "In Winter, seclusion progress +10% and fight damage taken dampened 15%; out of Winter, dampened 5%."
+      "summary": "In the Winter phase of your 24-pulse cycle (pulses 18-23), fight damage taken is dampened 15%; in other phases, dampened 5%."
     },
     "Wish on a Star": {
       "name": "Wish on a Star",

@@ -8,24 +8,36 @@
  * 3. Runs `nfc()` ONLY on `blur` or `Enter` commit (never while composing/typing).
  * 4. Emits an optional 120 ms debounced `(raw, folded)` callback via `fold()` for search filtering.
  * 5. First `Escape` blurs the input before closing enclosing modals/panels.
+ * 6. To mirror React state, pass `syncValue={x} onRawInput={setX}`: typed text is never written back, while
+ *    programmatic changes (Clear, map pick, world switch) reach the DOM even when focused (`ImeValueSync`).
+ *
+ * Raw controlled text inputs under `v2/apps/web/src/` are rejected by `v2_check.py --only banned` (T-115).
  */
 
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
+  type CSSProperties,
   type FocusEvent,
   type KeyboardEvent,
   type RefObject,
 } from "react";
 import { fold, nfc } from "../../l10n/text_norm.js";
 import { handleEscapeBlurFirst, isImeComposingEvent } from "./input_guards.js";
+import { ImeValueSync } from "./ime_value_sync.js";
 
 const DEFAULT_DEBOUNCE_MS = 120;
 
 export interface UncontrolledTextInputProps {
+  /** Initial text; later changes apply only while the input is not focused. Ignored when `syncValue` is set. */
   readonly defaultValue?: string;
+  /** Parent state mirrored verbatim from `onRawInput`; any other change is applied as a programmatic reset. */
+  readonly syncValue?: string;
   readonly placeholder?: string;
   readonly className?: string;
+  readonly style?: CSSProperties;
+  readonly "data-testid"?: string;
   readonly id?: string;
   readonly name?: string;
   readonly type?: "text" | "search";
@@ -40,6 +52,8 @@ export interface UncontrolledTextInputProps {
   readonly onRawInput?: (rawValue: string) => void;
   readonly onDebouncedChange?: (rawValue: string, foldedValue: string) => void;
   readonly onEscapeBlur?: () => void;
+  /** Runs before the built-in Escape/Enter handling, which is skipped if it calls `preventDefault()`. */
+  readonly onKeyDown?: (ev: KeyboardEvent<HTMLInputElement>) => void;
 }
 
 function clampCommittedValue(value: string, maxLengthCommit?: number): string {
@@ -57,8 +71,11 @@ function clampCommittedValue(value: string, maxLengthCommit?: number): string {
  */
 export function UncontrolledTextInput({
   defaultValue = "",
+  syncValue,
   placeholder,
   className,
+  style,
+  "data-testid": dataTestId,
   id,
   name,
   type = "text",
@@ -73,12 +90,19 @@ export function UncontrolledTextInput({
   onRawInput,
   onDebouncedChange,
   onEscapeBlur,
+  onKeyDown,
 }: UncontrolledTextInputProps) {
   const internalRef = useRef<HTMLInputElement | null>(null);
   const composingRef = useRef(false);
   const skipNextBlurCommitRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const targetRef = inputRef ?? internalRef;
+  const syncRef = useRef<ImeValueSync | null>(null);
+  syncRef.current ??= new ImeValueSync();
+  const valueSync = syncRef.current;
+  // Frozen in mirrored mode so React never touches the DOM `value` attribute while the user types.
+  const initialSyncValueRef = useRef(syncValue === undefined ? null : nfc(syncValue));
+  const mirrored = syncValue !== undefined;
 
   const clearDebounce = (): void => {
     if (timerRef.current !== null) {
@@ -91,10 +115,23 @@ export function UncontrolledTextInput({
     return clearDebounce;
   }, []);
 
+  // Layout effect: a programmatic reset must land before the next native keystroke can be processed.
+  useLayoutEffect(() => {
+    const el = targetRef.current;
+    if (el !== null && syncValue !== undefined) {
+      const outcome = valueSync.sync(el, syncValue, composingRef.current);
+      if (outcome === "written" && timerRef.current !== null) {
+        // A reset supersedes the debounced emit of the text it replaced.
+        clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+    }
+  }, [syncValue, targetRef, valueSync]);
+
   // Only sync external defaultValue changes when the element is NOT focused or composing.
   useEffect(() => {
     const el = targetRef.current;
-    if (el === null || composingRef.current) {
+    if (mirrored || el === null || composingRef.current) {
       return;
     }
     if (typeof document !== "undefined" && document.activeElement === el) {
@@ -104,7 +141,7 @@ export function UncontrolledTextInput({
     if (el.value !== next) {
       el.value = next;
     }
-  }, [defaultValue, targetRef]);
+  }, [defaultValue, mirrored, targetRef]);
 
   const scheduleDebouncedEmit = (rawValue: string): void => {
     if (onDebouncedChange === undefined) {
@@ -117,11 +154,19 @@ export function UncontrolledTextInput({
     }, Math.max(0, debounceMs));
   };
 
+  const emitRaw = (raw: string): void => {
+    valueSync.noteInput(raw);
+    onRawInput?.(raw);
+  };
+
   const commitValue = (el: HTMLInputElement): string => {
     clearDebounce();
     const normalized = clampCommittedValue(nfc(el.value), maxLengthCommit);
     if (el.value !== normalized) {
       el.value = normalized;
+      if (mirrored) {
+        emitRaw(normalized);
+      }
     }
     onDebouncedChange?.(normalized, fold(normalized));
     onCommit?.(normalized);
@@ -130,12 +175,20 @@ export function UncontrolledTextInput({
 
   const handleCompositionStart = (): void => {
     composingRef.current = true;
+    const el = targetRef.current;
+    if (el !== null) {
+      valueSync.beginComposition(el);
+    }
   };
 
   const handleCompositionEnd = (): void => {
     composingRef.current = false;
     const el = targetRef.current;
     if (el !== null) {
+      const unreported = valueSync.endComposition(el);
+      if (unreported !== null) {
+        onRawInput?.(unreported);
+      }
       scheduleDebouncedEmit(el.value);
     }
   };
@@ -148,13 +201,14 @@ export function UncontrolledTextInput({
     skipNextBlurCommitRef.current = false;
     const el = targetRef.current;
     if (el !== null) {
-      onRawInput?.(el.value);
+      emitRaw(el.value);
       scheduleDebouncedEmit(el.value);
     }
   };
 
   const handleBlur = (ev: FocusEvent<HTMLInputElement>): void => {
     composingRef.current = false;
+    valueSync.settle(ev.currentTarget);
     if (skipNextBlurCommitRef.current) {
       skipNextBlurCommitRef.current = false;
       clearDebounce();
@@ -164,6 +218,12 @@ export function UncontrolledTextInput({
   };
 
   const handleKeyDown = (ev: KeyboardEvent<HTMLInputElement>): void => {
+    if (onKeyDown !== undefined) {
+      onKeyDown(ev);
+      if (ev.defaultPrevented) {
+        return;
+      }
+    }
     if (ev.key === "Escape") {
       if (composingRef.current || isImeComposingEvent(ev.nativeEvent)) {
         // Let OS IME cancel composition preedit natively without closing enclosing modals (`RC16-8A-P1-02`).
@@ -197,11 +257,13 @@ export function UncontrolledTextInput({
       id={id}
       name={name}
       className={className}
+      style={style}
+      data-testid={dataTestId}
       placeholder={placeholder}
       aria-label={ariaLabel}
       disabled={disabled}
       autoFocus={autoFocus}
-      defaultValue={defaultValue}
+      defaultValue={initialSyncValueRef.current ?? defaultValue}
       autoComplete="off"
       spellCheck={false}
       onCompositionStart={handleCompositionStart}

@@ -60,6 +60,7 @@ import { MarketListPane } from "./MarketListPane.js";
 import { MarketAuctionsTab, MarketPavilionTab } from "./MarketNetworkTabs.js";
 import { MarketSellTab } from "./MarketSellTab.js";
 import { MarketShadowDeskTab } from "./MarketShadowDeskTab.js";
+import { QueryErrorNotice } from "../../components/QueryErrorNotice.js";
 
 export const route: WindowRouteMeta = {
   kind: "market",
@@ -161,8 +162,6 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
     setCmdStatus(res);
     if (res.ok) {
       playGameSfx("sfx_trade_spirit_stones");
-      query.refetch();
-      invQuery.refetch();
     } else {
       playUiCue("refusal");
     }
@@ -295,8 +294,6 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
             : formatUserCommandError(lastErr, lang),
       errorCode: lastErr?.errorCode ?? null,
     });
-    query.refetch();
-    invQuery.refetch();
   };
 
   const handleBuy = (listing: MarketListing, qty: number): void => {
@@ -328,11 +325,7 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
       {query.loading && data === null && (
         <div style={NOTICE_STYLE}>{trMarket(lang, "Loading regional market...", "Đang tải phường thị...", "正在载入坊市...")}</div>
       )}
-      {query.error !== null && (
-        <div style={ERROR_NOTICE_STYLE} role="alert">
-          {formatUserCommandError({ ok: false, message: query.error, errorCode: null }, lang)}
-        </div>
-      )}
+      <QueryErrorNotice query={query} lang={lang} />
 
       {invPageError !== null && (
         <div style={ERROR_NOTICE_STYLE} role="alert" data-testid="market-inv-page-warning">

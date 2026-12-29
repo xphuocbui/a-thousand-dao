@@ -139,8 +139,7 @@ export class LivingStageController {
   setFormationDiagram(side: "A" | "B", diagram: FormationDiagramData): void {
     this.diagrams[side] = diagram;
     const ring = this.ringFx[side];
-    if (ring !== null) ring.setDiagram(diagram);
-    else if (this.bossViews[side] !== null && this.fighterScope !== null) this.mountRing(side, this.fighterScope);
+    if (ring !== null) ring.setDiagram(this.resolveDiagram(side));
   }
 
   setReducedMotion(flag: boolean): void {
@@ -213,6 +212,8 @@ export class LivingStageController {
   }
 
   setPlayback(playback: FightPlaybackView | null, recipes: VfxRecipesBundle | null): void {
+    // A new fight starts with bare floors; the same fight applied twice keeps the rings its caller already set.
+    if (playback !== this.playback) this.diagrams = { A: {}, B: {} };
     this.playback = playback;
     this.recipes = recipes;
     this.defeatSettle = { A: 0, B: 0 };
@@ -442,7 +443,7 @@ export class LivingStageController {
       this.realmFx[side] = rfx;
       this.group.add(rfx.group);
     }
-    this.mountRing(side, scope);
+    if (mountRealm) this.mountRing(side, scope);
 
     const wfx = new WardShellFx(scope, prov, this.colorblind);
     wfx.setReducedMotion(this.reducedMotion);
@@ -457,15 +458,19 @@ export class LivingStageController {
     }
   }
 
-  /** Mounts the floor ring; a boss without a diagram gets none (an empty ring reads as a stray plate, `RC-099`). */
-  private mountRing(side: "A" | "B", scope: ResourceScope): void {
+  private resolveDiagram(side: "A" | "B"): FormationDiagramData {
     const look = this.sideLooks[side];
-    const diag: FormationDiagramData = {
+    return {
       nodes: look?.formationNodes ?? this.diagrams[side].nodes,
       links: look?.formationLinks ?? this.diagrams[side].links,
       figure: look?.formationFigures ?? this.diagrams[side].figure,
     };
-    if (this.modes[side] === "boss" && (diag.nodes?.length ?? 0) === 0 && (diag.figure?.length ?? 0) === 0) return;
+  }
+
+  /** Mounts the cultivator's floor ring. Storms and beasts lay no formation, so they never get one (`RC24-093`). */
+  private mountRing(side: "A" | "B", scope: ResourceScope): void {
+    const look = this.sideLooks[side];
+    const diag = this.resolveDiagram(side);
     const prov = this.providers[side];
     const m = computeStageWorldMetrics(this.viewport);
     const ring = new FormationRingFx(scope, diag, DEFAULT_FORMATION_RING_RADIUS, normalizeLivingElement(look?.element ?? ""), this.colorblind);

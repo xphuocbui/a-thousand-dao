@@ -7,6 +7,7 @@
  * back into `Weave` (MAJOR #21, matching `god_mode_drawer.gd:5434-6573`).
  */
 
+import type { QueryErrorSource } from "../components/QueryErrorNotice.js";
 import type { GodModeStateView } from "@ttd/bridge-types";
 import { uiText, type UiLang } from "../components/index.js";
 import type { GodOpDef } from "./god_mode_catalog.js";
@@ -19,7 +20,7 @@ export interface GodModeWeaveTabProps {
   readonly selectedOpId: string;
   readonly opFlag: boolean;
   readonly loading: boolean;
-  readonly error: string | null;
+  readonly query: QueryErrorSource;
   readonly data: GodModeStateView | null;
   readonly busyCmd: boolean;
   readonly sandboxOn: boolean;
@@ -37,7 +38,7 @@ export function GodModeWeaveTab({
   selectedOpId,
   opFlag,
   loading,
-  error,
+  query,
   data,
   busyCmd,
   sandboxOn,
@@ -121,7 +122,7 @@ export function GodModeWeaveTab({
         <GodModeSeedsSection
           lang={lang}
           loading={loading}
-          error={error}
+          query={query}
           data={data}
           busyCmd={busyCmd}
           sandboxOn={sandboxOn}

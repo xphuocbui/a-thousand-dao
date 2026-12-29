@@ -205,7 +205,7 @@ pub fn parse_events_templates(value: &Value) -> SimResult<EventsTemplatesDef> {
     })
 }
 
-/// Parses `events_cultivation.json` (`1` cultivation event template).
+/// Parses `events_cultivation.json` (`12` cultivation event templates).
 pub fn parse_events_cultivation(value: &Value) -> SimResult<EventsCultivationDef> {
     let arr = req_array(value, "templates", "events_cultivation")?;
     let mut templates = Interner::with_capacity(arr.len());

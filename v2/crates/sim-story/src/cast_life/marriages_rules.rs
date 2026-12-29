@@ -30,6 +30,17 @@ fn authored_rank_lower(p: &sim_data::PersonRecord) -> String {
         .to_ascii_lowercase()
 }
 
+/// Returns `true` if `p.spouse_id` references a living non-beast person (`RC-004`).
+#[must_use]
+pub fn has_living_spouse_id(db: &WorldDb, p: &sim_data::PersonRecord) -> bool {
+    p.spouse_id
+        .as_deref()
+        .filter(|s| !s.is_empty())
+        .and_then(|s| s.parse::<PersonId>().ok())
+        .and_then(|sp| db.people.get(sp))
+        .is_some_and(|sp| sp.alive && !sp.is_beast)
+}
+
 /// Returns `true` if `pid` holds any living `dao_lu` pin in `db.ties_by_person`.
 #[must_use]
 pub fn has_living_dao_lu_tie(db: &WorldDb, pid: PersonId) -> bool {
@@ -278,7 +289,7 @@ pub(crate) fn can_pair_marry_with_war_policy(
     let cached = crate::data_cache::story_data();
     for (pid, p, other_s) in [(a, pa, b_str.as_str()), (b, pb, a_str.as_str())] {
         if p.age < 18.0
-            || p.spouse_id.as_deref().is_some_and(|s| !s.is_empty())
+            || has_living_spouse_id(db, p)
             || has_living_dao_lu_tie(db, pid)
             || crate::story_facts::is_elderly_visage(&cached.facts, p)
             || crate::story_facts::is_in_mourning(p, abs_now)

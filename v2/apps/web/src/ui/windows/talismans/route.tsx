@@ -56,6 +56,7 @@ import {
 import { TalismanDrawCanvas } from "./TalismanDrawCanvas.js";
 import { TalismanArsenalTab, TalismanGuardsTab, TalismanSealControlBar } from "./TalismanArsenalTab.js";
 import { deriveTalismanCrafterStats } from "./talisman_preview_logic.js";
+import { QueryErrorNotice } from "../../components/QueryErrorNotice.js";
 
 export const route: WindowRouteMeta = {
   kind: "talismans",
@@ -188,7 +189,6 @@ function TalismansScreen(props: WindowRouteProps) {
         if (sfxCue !== undefined) playGameSfx(sfxCue); else playUiCue("button_click");
         if (fxCue !== undefined && fxRef.current !== null) fxRef.current.trigger(fxCue, { intensity: 0.85, durationSec: 1.05 });
       }
-      query.refetch(); invQuery.refetch(); charQuery.refetch();
       return;
     }
     setBusyCmd(false);
@@ -196,7 +196,6 @@ function TalismansScreen(props: WindowRouteProps) {
     if (res.ok) {
       if (sfxCue !== undefined) playGameSfx(sfxCue); else playUiCue("button_click");
       if (fxCue !== undefined && fxRef.current !== null) fxRef.current.trigger(fxCue, { intensity: 0.85, durationSec: 1.05 });
-      query.refetch(); invQuery.refetch(); charQuery.refetch();
     } else playUiCue("refusal");
   };
 
@@ -303,7 +302,7 @@ function TalismansScreen(props: WindowRouteProps) {
         <div style={TALISMAN_SCROLL_STYLE}>
           {cmdStatus !== null && <div style={cmdStatus.ok ? NOTICE_STYLE : ERROR_NOTICE_STYLE} role={cmdStatus.ok ? "status" : "alert"} data-testid="talismans-command-status">{cmdStatus.ok ? cmdStatus.message : formatUserCommandError(cmdStatus, lang)}</div>}
           {query.loading && data === null && <div style={NOTICE_STYLE}>{uiText(lang, "Loading Talisman Workshop...", "Đang tải Phù Lục Đài...", "正在加载制符台...")}</div>}
-          {query.error !== null && <div style={ERROR_NOTICE_STYLE} role="alert">{formatUserCommandError({ ok: false, message: query.error, errorCode: null }, lang)}</div>}
+          <QueryErrorNotice query={query} lang={lang} />
           {data !== null && (
             <>
               {tab === "draw" && (

@@ -229,10 +229,11 @@ async function cmdStyle(args: readonly string[]): Promise<DebugCommandResult> {
   const normalized = normalizeFighterStyleValue(raw);
   if (normalized === null) return errLine(`Invalid style '${raw}'. Use 'style painted' or 'style chibi'.`);
   await patchPersistedSettings({ fighter_style: normalized });
-  await dispatchWindowCommand({
+  const res = await dispatchWindowCommand({
     kind: "update_settings",
     settings: partialSettingsPatch({ fighter_style: normalized }),
-  }).catch(() => undefined);
+  });
+  if (!res.ok) return errLine(`Fighter style saved locally, but the host refused it: ${res.message}`);
   return okLines(`Fighter style switched live to ${normalized === "chibi" ? "chibi" : "painted (style_c)"}.`);
 }
 
@@ -248,7 +249,7 @@ async function runLivePracticeViaHost(opponentId: string | null): Promise<FightP
   if (reply.kind !== "fight_playback") {
     throw new Error(reply.kind === "error" ? reply.error.message : `Unexpected reply kind: ${reply.kind}`);
   }
-  notifySharedRevision();
+  notifySharedRevision("sim");
   return reply;
 }
 

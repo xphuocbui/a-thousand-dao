@@ -12,7 +12,6 @@ import { useState } from "react";
 import type { AuctionDetailView, EconomyDetailView } from "@ttd/bridge-types";
 import { playUiCue } from "../../../audio/ui_cues.js";
 import {
-  ERROR_NOTICE_STYLE,
   NOTICE_STYLE,
   PILL_BADGE_STYLE,
   SECTION_STYLE,
@@ -36,6 +35,7 @@ import {
   useEconomyMetadata,
   type RealizedArbitrageRoute,
 } from "./economy_catalog_meta.js";
+import { QueryErrorNotice } from "../../components/QueryErrorNotice.js";
 
 const EMPTY_AGG_MAP: ReadonlyMap<string, AggregatedGoodQuote> = new Map();
 
@@ -217,7 +217,6 @@ export function EconomyAuctionsTab({
         return next;
       });
       setStatusNote(res.message);
-      auctionQuery.refetch();
     } else {
       setStatusNote(formatUserCommandError(res, lang));
     }
@@ -252,11 +251,7 @@ export function EconomyAuctionsTab({
           {uiText(lang, "Loading active auctions...", "Đang tải phiên đấu giá...", "正在载入拍卖会...")}
         </div>
       )}
-      {auctionQuery.error !== null && (
-        <div style={ERROR_NOTICE_STYLE} role="alert" data-testid="economy-auctions-error">
-          {formatUserCommandError({ ok: false, message: auctionQuery.error, errorCode: null }, lang)}
-        </div>
-      )}
+      <QueryErrorNotice query={auctionQuery} lang={lang} testId="economy-auctions-error" />
       {auctionQuery.data !== null && auctions.length === 0 ? (
         <div style={NOTICE_STYLE}>{uiText(lang, "No active auctions recorded in WorldDb.", "Hiện chưa có phiên đấu giá nào.", "暂无进行中的拍卖会。")}</div>
       ) : (

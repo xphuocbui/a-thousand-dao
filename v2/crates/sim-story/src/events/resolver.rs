@@ -64,6 +64,9 @@ pub struct ResolveOutcome {
     /// Cluster/event identifier when `unseal_open` / `unseal_sealed` requests cluster unsealing.
     #[serde(default)]
     pub pending_unseal: Option<String>,
+    /// True when the player chose a synthesized broke/all-locked `free_exit` choice (`T-062`).
+    #[serde(default)]
+    pub free_exit: bool,
 }
 
 /// Resolves `choice_index` on `event`, routing all currency deltas strictly through `MoneyLedger`.
@@ -226,8 +229,14 @@ fn resolve_choice_inner(
         };
     }
 
+    let is_free_exit = choice
+        .tags
+        .iter()
+        .any(|t| t == crate::events::l10n_overlay::FREE_EXIT_TAG)
+        || choice.id == crate::events::l10n_overlay::FREE_EXIT_TAG;
     let mut out = ResolveOutcome {
         ok: true,
+        free_exit: is_free_exit,
         ..ResolveOutcome::default()
     };
 
@@ -269,10 +278,11 @@ fn resolve_choice_inner(
             100.0,
         ),
     };
-    let enemy_power = event
-        .npc_id
-        .parse::<PersonId>()
-        .ok()
+    let combat_enemy = match &choice.check {
+        EventCheck::Combat { enemy_id, .. } => resolve_combat_enemy_pid(event, enemy_id),
+        _ => event.npc_id.parse::<PersonId>().ok(),
+    };
+    let enemy_power = combat_enemy
         .and_then(|id| db.people.get(id))
         .map(actor_combat_power);
     let mut ctx = EffectCtx {

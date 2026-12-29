@@ -24,7 +24,6 @@ import {
   APP_ID,
   PRODUCT_NAME,
   requiredNativeFilesForPlatform,
-  resolveElectronTool,
 } from "./packed-paths.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -46,8 +45,95 @@ const stageAsarDir = path.join(packedBaseDir, "_asar_stage");
 const SUPERSEDED_CAST_P1_RE = /^portraits\/cast\/[^/]+__p1\.webp$/i;
 const REQUIRED_NATIVE_FILES = requiredNativeFilesForPlatform();
 
+/** Exact dead asset dirs/files excluded from packaged desktop builds (`T-151` / `RC-087`). */
+export const EXCLUDED_ASSET_DIRS = new Set([
+  "icons/dao_do/_src",
+  "map/places",
+  "art/tiles",
+  "fonts",
+]);
+
+export const EXCLUDED_ASSET_FILES = new Set([
+  "map/map_paper_16px.jpg",
+  "map/map_near_relief.jpg",
+  "map/map_far_paper.jpg",
+  "map/terrain/biomes_array.png",
+  "map/terrain/biome.bin",
+  "map/terrain/elev.bin",
+  "map/terrain/temp.bin",
+  "icons/dao_do/CATALOGUE.json",
+  "icons/dao_do/INDEX.json",
+  "icons/dao_do/FRAMES.json",
+  "data/services_llm.json",
+  "data/events_prompts.json",
+  "data/combat_rating_workers.json",
+]);
+
+/** Exact 56 Tier-2 `l10n/` overlays: 32 loaded by Rust `Tier2L10nStore`+`DialogueOverlays` + 24 live browser UI overlays. */
+export const KEPT_TIER2_L10N_FILES = new Set([
+  "data/l10n/en/meta_achievements.json",
+  "data/l10n/en/meta_codex.json",
+  "data/l10n/en/character_attributes.json",
+  "data/l10n/en/events_stories.json",
+  "data/l10n/en/events_hooks.json",
+  "data/l10n/en/events_templates.json",
+  "data/l10n/en/events_cultivation.json",
+  "data/l10n/en/quest_templates.json",
+  "data/l10n/en/ui_terms.json",
+  "data/l10n/en/world_scripted_events.json",
+  "data/l10n/en/cast_life_events.json",
+  "data/l10n/en/observer_mode.json",
+  "data/l10n/en/traits.json",
+  "data/l10n/en/npc_dialogue_lines.json",
+  "data/l10n/en/items_named.json",
+  "data/l10n/en/items_sets.json",
+  "data/l10n/en/items_herbs.json",
+  "data/l10n/en/items_materials.json",
+  "data/l10n/en/items_recipes.json",
+  "data/l10n/en/items_treasures.json",
+  "data/l10n/en/items_cong_phap.json",
+  "data/l10n/en/world_provinces.json",
+  "data/l10n/zh_CN/meta_achievements.json",
+  "data/l10n/zh_CN/character_attributes.json",
+  "data/l10n/zh_CN/events_stories.json",
+  "data/l10n/zh_CN/events_hooks.json",
+  "data/l10n/zh_CN/events_templates.json",
+  "data/l10n/zh_CN/events_cultivation.json",
+  "data/l10n/zh_CN/quest_templates.json",
+  "data/l10n/zh_CN/ui_terms.json",
+  "data/l10n/zh_CN/world_scripted_events.json",
+  "data/l10n/zh_CN/cast_life_events.json",
+  "data/l10n/zh_CN/traits.json",
+  "data/l10n/zh_CN/npc_dialogue_lines.json",
+  "data/l10n/zh_CN/items_named.json",
+  "data/l10n/zh_CN/items_sets.json",
+  "data/l10n/zh_CN/items_herbs.json",
+  "data/l10n/zh_CN/items_materials.json",
+  "data/l10n/zh_CN/items_recipes.json",
+  "data/l10n/zh_CN/items_treasures.json",
+  "data/l10n/zh_CN/items_cong_phap.json",
+  "data/l10n/zh_CN/world_provinces.json",
+  "data/l10n/vi/meta_achievements.json",
+  "data/l10n/vi/meta_codex.json",
+  "data/l10n/vi/character_attributes.json",
+  "data/l10n/vi/ui_terms.json",
+  "data/l10n/vi/observer_mode.json",
+  "data/l10n/vi/traits.json",
+  "data/l10n/vi/items_named.json",
+  "data/l10n/vi/items_sets.json",
+  "data/l10n/vi/items_herbs.json",
+  "data/l10n/vi/items_materials.json",
+  "data/l10n/vi/items_recipes.json",
+  "data/l10n/vi/items_treasures.json",
+  "data/l10n/vi/items_cong_phap.json",
+  "data/l10n/vi/world_provinces.json",
+]);
+
+const EXCLUDED_WEB_DIST_RE =
+  /(?:^|\/)(?:sim_wasm_bg(?:-[^/]+)?\.wasm|wasm_worker(?:-[^/]+)?\.js)$|\.(?:js\.map|mjs\.map|css\.map|d\.ts)$/i;
+
 function loadAsarModule() {
-  return resolveElectronTool("@electron/asar", import.meta.url);
+  return createRequire(import.meta.url)("@electron/asar");
 }
 
 function resolveElectronDistDir() {
@@ -59,20 +145,160 @@ function resolveElectronDistDir() {
   return path.dirname(electronExe);
 }
 
-function shouldExcludeAsset(relPosix) {
-  if (relPosix.endsWith(".import")) {
+/** Returns `true` when an `assets/` relative POSIX path must be excluded from desktop builds. */
+export function shouldExcludeAsset(relPosix, isDirectory = false) {
+  const norm = String(relPosix).replace(/\\/g, "/").replace(/^\/+/, "");
+  if (norm.endsWith(".import")) {
     return true;
   }
-  if (relPosix === "icons/dao_do/_src" || relPosix.startsWith("icons/dao_do/_src/")) {
+  for (const dir of EXCLUDED_ASSET_DIRS) {
+    if (norm === dir || norm.startsWith(`${dir}/`)) {
+      return true;
+    }
+  }
+  if (EXCLUDED_ASSET_FILES.has(norm)) {
     return true;
   }
-  if (relPosix === "map/map_paper_16px.jpg" || relPosix === "map/map_near_relief.jpg") {
+  if (SUPERSEDED_CAST_P1_RE.test(norm)) {
     return true;
   }
-  if (SUPERSEDED_CAST_P1_RE.test(relPosix)) {
-    return true;
+  if (norm.startsWith("data/l10n/") && !isDirectory) {
+    return !KEPT_TIER2_L10N_FILES.has(norm);
   }
   return false;
+}
+
+/** Returns `true` when a `web-dist/` entry (WASM, worker, source map, `.d.ts`) must not enter `app.asar`. */
+export function shouldExcludeWebDistEntry(relPosix) {
+  const norm = String(relPosix).replace(/\\/g, "/").replace(/^\/+/, "");
+  return EXCLUDED_WEB_DIST_RE.test(norm);
+}
+
+/** Rejects debug or unverified `napi-sim.node` native staging metadata in retail packaging mode. */
+export function validateNativeStageMeta(nativeDir, { withSmokeFixtures = false, allowDebugNative = false } = {}) {
+  const metaPath = path.join(nativeDir, "stage-meta.json");
+  const lenient = withSmokeFixtures || allowDebugNative;
+  if (!fs.existsSync(metaPath)) {
+    if (lenient) {
+      return { ok: true, profile: "unknown", warning: `Missing ${metaPath}; allowed in non-retail mode` };
+    }
+    return {
+      ok: false,
+      profile: "unknown",
+      error: `Missing ${metaPath}; run \`pnpm --dir v2 --filter desktop stage:native:release\` before retail packaging.`,
+    };
+  }
+  let meta;
+  try {
+    meta = JSON.parse(fs.readFileSync(metaPath, "utf8"));
+  } catch (err) {
+    return { ok: false, profile: "unknown", error: `Invalid JSON in ${metaPath}: ${err instanceof Error ? err.message : String(err)}` };
+  }
+  const profile = typeof meta?.profile === "string" ? meta.profile : "unknown";
+  const isRelease = meta?.release === true && profile === "release-node";
+  if (!isRelease && !lenient) {
+    return {
+      ok: false,
+      profile,
+      error: `Refusing to package non-release native binaries in retail mode (profile=${profile}, release=${String(meta?.release)}). Run \`pnpm --dir v2 --filter desktop stage:native:release\`.`,
+    };
+  }
+  const metaFiles =
+    typeof meta?.files === "object" && meta.files !== null && !Array.isArray(meta.files)
+      ? meta.files
+      : null;
+  if (!lenient) {
+    if (meta?.platform !== process.platform || meta?.arch !== process.arch) {
+      return {
+        ok: false,
+        profile,
+        error: `Native stage platform/arch mismatch (expected=${process.platform}/${process.arch}, actual=${String(meta?.platform)}/${String(meta?.arch)}). Re-run stage-native:release.`,
+      };
+    }
+    if (metaFiles === null) {
+      return {
+        ok: false,
+        profile,
+        error: `Missing files map in ${metaPath}. Re-run \`pnpm --dir v2 --filter desktop stage:native:release\`.`,
+      };
+    }
+  }
+  for (const fileName of REQUIRED_NATIVE_FILES) {
+    const expectedBytes = metaFiles?.[fileName];
+    const filePath = path.join(nativeDir, fileName);
+    if (!lenient) {
+      if (typeof expectedBytes !== "number" || !Number.isInteger(expectedBytes) || expectedBytes <= 0) {
+        return {
+          ok: false,
+          profile,
+          error: `Missing or invalid byte size for ${fileName} in ${metaPath}. Re-run stage-native:release.`,
+        };
+      }
+      if (!fs.existsSync(filePath)) {
+        return {
+          ok: false,
+          profile,
+          error: `Missing staged native binary ${filePath}. Re-run stage-native:release.`,
+        };
+      }
+    }
+    if (typeof expectedBytes === "number" && fs.existsSync(filePath)) {
+      const actualBytes = fs.statSync(filePath).size;
+      if (actualBytes !== expectedBytes) {
+        return {
+          ok: false,
+          profile,
+          error: `Stale stage-meta.json: ${fileName} size mismatch (expected=${expectedBytes}, actual=${actualBytes}). Re-run stage-native.`,
+        };
+      }
+    }
+  }
+  return { ok: true, profile, warning: isRelease ? null : `Non-release native profile (${profile}) allowed in non-retail mode` };
+}
+
+/** Updates a macOS `Info.plist` string value for `key`, inserting the entry if missing. */
+export function patchMacInfoPlistContent(xml, updates) {
+  let out = String(xml);
+  for (const [key, value] of Object.entries(updates)) {
+    const escapedKey = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const safeVal = String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const re = new RegExp(`(<key>${escapedKey}<\\/key>\\s*<string>)([^<]*)(<\\/string>)`);
+    if (re.test(out)) {
+      out = out.replace(re, `$1${safeVal}$3`);
+    } else if (out.includes("</dict>")) {
+      const idx = out.lastIndexOf("</dict>");
+      out = `${out.slice(0, idx)}\t<key>${key}</key>\n\t<string>${safeVal}</string>\n${out.slice(idx)}`;
+    }
+  }
+  return out;
+}
+
+function applyMacBundleBranding(destApp, version) {
+  const mainPlist = path.join(destApp, "Contents", "Info.plist");
+  if (fs.existsSync(mainPlist)) {
+    const updated = patchMacInfoPlistContent(fs.readFileSync(mainPlist, "utf8"), {
+      CFBundleName: PRODUCT_NAME,
+      CFBundleDisplayName: PRODUCT_NAME,
+      CFBundleIdentifier: APP_ID,
+      CFBundleShortVersionString: version,
+      CFBundleVersion: version,
+    });
+    fs.writeFileSync(mainPlist, updated, "utf8");
+  }
+  const fwDir = path.join(destApp, "Contents", "Frameworks");
+  if (fs.existsSync(fwDir)) {
+    for (const entry of fs.readdirSync(fwDir, { withFileTypes: true })) {
+      if (!entry.isDirectory() || !entry.name.endsWith(".app") || !entry.name.includes("Helper")) continue;
+      const helperPlist = path.join(fwDir, entry.name, "Contents", "Info.plist");
+      if (!fs.existsSync(helperPlist)) continue;
+      const suffix = entry.name.replace(/^Electron\s*/i, "").replace(/\.app$/i, "").trim() || "Helper";
+      const updated = patchMacInfoPlistContent(fs.readFileSync(helperPlist, "utf8"), {
+        CFBundleName: `${PRODUCT_NAME} ${suffix}`,
+        CFBundleDisplayName: `${PRODUCT_NAME} ${suffix}`,
+      });
+      fs.writeFileSync(helperPlist, updated, "utf8");
+    }
+  }
 }
 
 function copyFilteredAssets(srcRoot, destRoot) {
@@ -84,7 +310,7 @@ function copyFilteredAssets(srcRoot, destRoot) {
     fs.mkdirSync(curDest, { recursive: true });
     for (const entry of fs.readdirSync(curSrc, { withFileTypes: true })) {
       const rel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
-      if (shouldExcludeAsset(rel)) {
+      if (shouldExcludeAsset(rel, entry.isDirectory())) {
         excludedFiles += 1;
         continue;
       }
@@ -102,6 +328,29 @@ function copyFilteredAssets(srcRoot, destRoot) {
 
   walk(srcRoot, destRoot, "");
   return { copiedFiles, excludedFiles, copiedBytes };
+}
+
+function copyFilteredWebDist(srcRoot, destRoot) {
+  let excludedCount = 0;
+  function walk(curSrc, curDest, relPrefix) {
+    fs.mkdirSync(curDest, { recursive: true });
+    for (const entry of fs.readdirSync(curSrc, { withFileTypes: true })) {
+      const rel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
+      if (entry.isFile() && shouldExcludeWebDistEntry(rel)) {
+        excludedCount += 1;
+        continue;
+      }
+      const nextSrc = path.join(curSrc, entry.name);
+      const nextDest = path.join(curDest, entry.name);
+      if (entry.isDirectory()) {
+        walk(nextSrc, nextDest, rel);
+      } else if (entry.isFile()) {
+        fs.copyFileSync(nextSrc, nextDest);
+      }
+    }
+  }
+  walk(srcRoot, destRoot, "");
+  return excludedCount;
 }
 
 /**
@@ -183,6 +432,17 @@ async function main() {
     }
   }
 
+  // RC15-6-13: only `--with-smoke-fixtures` builds carry the packaged-smoke marker; retail asar never does.
+  const withSmokeFixtures = process.argv.includes("--with-smoke-fixtures");
+  const allowDebugNative = process.argv.includes("--allow-debug-native");
+  const nativeMetaCheck = validateNativeStageMeta(nativeSrcDir, { withSmokeFixtures, allowDebugNative });
+  if (!nativeMetaCheck.ok) {
+    throw new Error(nativeMetaCheck.error);
+  }
+  if (nativeMetaCheck.warning) {
+    console.warn(`[pack-dir] WARN: ${nativeMetaCheck.warning}`);
+  }
+
   const electronDist = resolveElectronDistDir();
   const asar = loadAsarModule();
   const desktopPkg = JSON.parse(fs.readFileSync(path.join(desktopRoot, "package.json"), "utf8"));
@@ -222,6 +482,7 @@ async function main() {
     if (!fs.existsSync(macExe)) {
       throw new Error(`Expected macOS app bundle executable at ${macExe}`);
     }
+    applyMacBundleBranding(destApp, desktopPkg.version ?? "0.1.0");
     fuseTargetPath = destApp;
     resourcesDir = path.join(destApp, "Contents", "Resources");
     manifestExecutable = `${PRODUCT_NAME}.app/Contents/MacOS/Electron`;
@@ -239,12 +500,10 @@ async function main() {
     manifestExecutable = destExeName;
   }
 
-  // 2. Build JS-only app.asar (`dist/main`, `dist/preload`, `web-dist`, minimal `package.json`).
+  // 2. Build JS-only app.asar (`dist/main`, `dist/preload`, filtered `web-dist`, minimal `package.json`).
   copyDirClean(path.join(desktopRoot, "dist", "main"), path.join(stageAsarDir, "dist", "main"));
   copyDirClean(path.join(desktopRoot, "dist", "preload"), path.join(stageAsarDir, "dist", "preload"));
-  copyDirClean(webDistDir, path.join(stageAsarDir, "web-dist"));
-  // RC15-6-13: only `--with-smoke-fixtures` builds carry the packaged-smoke marker; retail asar never does.
-  const withSmokeFixtures = process.argv.includes("--with-smoke-fixtures");
+  const webDistExcluded = copyFilteredWebDist(webDistDir, path.join(stageAsarDir, "web-dist"));
   const rawSteamAppId = desktopPkg.ttdSteamAppId;
   const parsedSteamAppId = typeof rawSteamAppId === "number" ? rawSteamAppId : Number(rawSteamAppId ?? "0");
   const runtimePkg = {
@@ -359,6 +618,13 @@ async function main() {
   if (asarUpdaterHits.length > 0) {
     throw new Error(`Forbidden electron-updater entry found inside app.asar: ${asarUpdaterHits.join(", ")}`);
   }
+  const asarWebJunkHits = asarEntries.filter((p) => {
+    const norm = p.replace(/\\/g, "/");
+    return norm.startsWith("/web-dist/") && shouldExcludeWebDistEntry(norm.slice("/web-dist/".length));
+  });
+  if (asarWebJunkHits.length > 0) {
+    throw new Error(`Forbidden WASM/worker/map/d.ts entry found inside app.asar: ${asarWebJunkHits.join(", ")}`);
+  }
   const steamAppIdHits = findSteamAppIdTxt(outDir);
   if (steamAppIdHits.length > 0) {
     throw new Error(`Forbidden steam_appid.txt found in package: ${steamAppIdHits.join(", ")}`);
@@ -394,6 +660,8 @@ async function main() {
     version: runtimePkg.version,
     executable: manifestExecutable,
     asarBytes: fs.statSync(appAsarPath).size,
+    webDistExcluded,
+    nativeProfile: nativeMetaCheck.profile,
     nativeFiles: REQUIRED_NATIVE_FILES.map((f) => ({
       name: f,
       bytes: fs.statSync(path.join(nativeDestDir, f)).size,
@@ -424,7 +692,10 @@ async function main() {
   );
 }
 
-main().catch((err) => {
-  console.error("[pack-dir] FAIL:", err instanceof Error ? err.stack ?? err.message : String(err));
-  process.exit(1);
-});
+// Only invoke CLI `main()` when executed directly (allows unit-testing exported helpers).
+if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+  main().catch((err) => {
+    console.error("[pack-dir] FAIL:", err instanceof Error ? err.stack ?? err.message : String(err));
+    process.exit(1);
+  });
+}

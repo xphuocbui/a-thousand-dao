@@ -18,6 +18,7 @@ import type {
   WireRequest,
 } from "@ttd/bridge-types";
 import type { PortGameClient } from "../../../client/port_protocol.js";
+import { commandRevisionScope } from "../../../client/use_view_revisions.js";
 import {
   HALOS_JSON_URL,
   ICONS_JSON_URL,
@@ -523,7 +524,7 @@ export async function sendDaoCommand(
   }
   const reply = parseReply(res.payloadJson);
   if (reply.kind === "action_ack") {
-    notifySharedRevision();
+    notifySharedRevision(commandRevisionScope(command.kind));
     return reply.message;
   }
   if (reply.kind === "error") {
@@ -534,6 +535,6 @@ export async function sendDaoCommand(
   if (reply.kind === "sim_fault") {
     throw new Error(reply.reason);
   }
-  notifySharedRevision();
+  notifySharedRevision(commandRevisionScope(command.kind));
   return "Done";
 }

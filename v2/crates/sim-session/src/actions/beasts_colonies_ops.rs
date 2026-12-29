@@ -354,12 +354,12 @@ pub(crate) fn op_advance_beast(
         let ins = (beast.advance_insight_pp.unwrap_or(0.0)
             + cfg_f(cfg, "adv_insight_step_pp", 15.0))
         .min(cfg_f(cfg, "adv_insight_cap_pp", 45.0));
-        if let Some(b) = ctx.db.people.get_mut(bid) {
+        ctx.db.mutate_person(bid, |b| {
             b.alive = true;
             b.injured_seasons = Some(b.injured_seasons.unwrap_or(0).max(inj));
             b.injured_this_season = Some(true);
             b.advance_insight_pp = Some(ins);
-        }
+        });
         ack(
             "advance_beast",
             format!("{beast_id} failed advancement (injured {inj}s, +{ins:.0}pp)"),

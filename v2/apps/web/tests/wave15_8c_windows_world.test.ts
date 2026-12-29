@@ -502,7 +502,7 @@ describe("Wave 15 8C P2 & P3 invariants", () => {
     assert.ok(NEWS_CATEGORIES.some((c) => c.id === "personal"));
     assert.ok(NEWS_CATEGORIES.some((c) => c.id === "chronicles"));
 
-    // All 15 8C routes localize query.error via formatUserCommandError.
+    // All 15 8C routes localize query.error via formatUserCommandError, directly or through <QueryErrorNotice>.
     for (const win of [
       "auction",
       "barter",
@@ -521,7 +521,7 @@ describe("Wave 15 8C P2 & P3 invariants", () => {
       "world_legends",
     ]) {
       const src = fs.readFileSync(path.join(WIN_DIR, `${win}/route.tsx`), "utf8");
-      assert.ok(src.includes("formatUserCommandError("), `${win}/route.tsx must format errors via formatUserCommandError`);
+      assert.ok(/formatUserCommandError\(|<QueryErrorNotice/.test(src), `${win}/route.tsx must localize its query error`);
     }
 
     // market, auction, succession use useWindowRuntimeEpoch().revision instead of useSimSession().revision.

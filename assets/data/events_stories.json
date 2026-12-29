@@ -76957,7 +76957,12 @@
             "stat": "ngo_tinh",
             "difficulty": 56
           },
-          "always": [],
+          "always": [
+            {
+              "type": "story_stage",
+              "stage": "s2_cordon"
+            }
+          ],
           "success": {
             "text": "Ngươi nhấc nắp gốm chỉ ra vết men nung sạch độc tính của lò Hồng Đậu. Đàm Dạ Hỏa ghé mũi ngửi khẽ rồi hạ lưỡi đao cong xuống ngay: \"Lắm trò che mắt thật,\" còn Thẩm Tịch Vũ nghiêng ô dẫn cả nhóm vào kho gỗ kín.",
             "effects": [
@@ -77007,7 +77012,12 @@
             "stat": "mi_luc",
             "difficulty": 56
           },
-          "always": [],
+          "always": [
+            {
+              "type": "story_stage",
+              "stage": "s2_cordon"
+            }
+          ],
           "success": {
             "text": "Ngươi chỉ ra cả ba—một người giấu thuốc sau vỏ độc, một người giữ luật nợ sa mạc, một người giăng tin cứu dân—đều chung một nỗi lo cho kẻ yếu. Đôi mắt mận chín của {other} cười trước cả làn môi, mời ngươi cùng bàn kế phá vây.",
             "effects": [
@@ -77097,7 +77107,12 @@
             "stat": "than_hon",
             "difficulty": 58
           },
-          "always": [],
+          "always": [
+            {
+              "type": "story_stage",
+              "stage": "s3_truce"
+            }
+          ],
           "success": {
             "text": "Thần thức ngươi hòa cùng mật kế của Thẩm Tịch Vũ dẫn ánh đuốc tuần tra đuổi theo mấy thùng rỗng; giữa màn mưa trắng, xe thuốc giải đã cập bến đò Yên Kiều trọn vẹn.",
             "effects": [
@@ -77156,7 +77171,12 @@
             "stat": "dao_tam",
             "difficulty": 58
           },
-          "always": [],
+          "always": [
+            {
+              "type": "story_stage",
+              "stage": "s3_clash"
+            }
+          ],
           "success": {
             "text": "Đội tuần tra chính đạo sững người khi thấy một nữ chấp pháp Dạ Quang tự tay ném tên buôn người cùng xấp khế ước đẫm máu xuống trước mũi kiếm của họ; cuộc vây ráp biến thành phiên đối chất rúng động.",
             "effects": [
@@ -77253,6 +77273,10 @@
             {
               "type": "tam_ma",
               "amount": 4
+            },
+            {
+              "type": "story_stage",
+              "stage": "s3_truce"
             }
           ],
           "success": {
@@ -77731,7 +77755,12 @@
             "stat": "than_hon",
             "difficulty": 56
           },
-          "always": [],
+          "always": [
+            {
+              "type": "story_stage",
+              "stage": "s2_thunder"
+            }
+          ],
           "success": {
             "text": "Thần thức ngươi bắt đúng âm ba trầm ấm mà Sa Kình Nhi nghe thấy, dẫn thẳng tới nắp khoang đồng còn kín khí. {other} vỗ vai ngươi cười sảng khoái tung dây thừng cho cả đội tụt xuống.",
             "effects": [
@@ -77776,7 +77805,12 @@
             "stat": "can_cot",
             "difficulty": 56
           },
-          "always": [],
+          "always": [
+            {
+              "type": "story_stage",
+              "stage": "s2_thunder"
+            }
+          ],
           "success": {
             "text": "Ngươi ghì chặt dây xích cùng Lâm Thúy Uyển và đôi cánh hạc xanh, khóa cứng mũi bảo thuyền vào đá ngầm. Phàn Kinh Đào khẽ gật đầu nể phục sức tay của ngươi trước khi cả nhóm lao xuống khoang.",
             "effects": [
@@ -77865,7 +77899,12 @@
             "stat": "can_cot",
             "difficulty": 58
           },
-          "always": [],
+          "always": [
+            {
+              "type": "story_stage",
+              "stage": "s3_harbor"
+            }
+          ],
           "success": {
             "text": "Ngươi tiếp lực dẫn tia sét trượt xuống mặt biển rồi một tay kéo bổng Sa Kình Nhi cùng cuộn hải đồ lên boong. Nhìn cả bốn người lẫn rương cổ đều vẹn nguyên, đôi mắt rực lửa của {other} ánh lên vẻ cảm kích sâu xa.",
             "effects": [
@@ -77916,7 +77955,12 @@
             "stat": "ngo_tinh",
             "difficulty": 58
           },
-          "always": [],
+          "always": [
+            {
+              "type": "story_stage",
+              "stage": "s3_harbor"
+            }
+          ],
           "success": {
             "text": "Trong ánh chớp lóe sáng, ngươi khắc trọn vẹn đồ hình dẫn triều cổ vào tâm trí, đọc ngay hướng gió giúp {other} bẻ lái lách qua xoáy nước tử thần bình an vô sự.",
             "effects": [
@@ -78001,6 +78045,10 @@
             {
               "type": "khi_huyet_loss_pct",
               "amount": 10
+            },
+            {
+              "type": "story_stage",
+              "stage": "s3_harbor"
             }
           ],
           "success": {
@@ -78256,7 +78304,12 @@
             "stat": "ngo_tinh",
             "difficulty": 56
           },
-          "always": [],
+          "always": [
+            {
+              "type": "story_stage",
+              "stage": "s2_flute"
+            }
+          ],
           "success": {
             "text": "Ngươi lắng nghe đúng những nhịp dừng êm giữa tiếng sáo trúc mà dẫn sinh khí vào rễ cổ. Đỗ Thanh Tiêu mỉm cười rạng rỡ, còn chú chồn bạc trên vai Sầm Mạn Đằng tò mò bước xuống ngửi tay áo ngươi.",
             "effects": [
@@ -78301,7 +78354,12 @@
             "stat": "mi_luc",
             "difficulty": 56
           },
-          "always": [],
+          "always": [
+            {
+              "type": "story_stage",
+              "stage": "s2_flute"
+            }
+          ],
           "success": {
             "text": "Ngươi phân tích rõ rằng đào vội sẽ làm chết cả gốc mạch ngàn năm. Đội hái thuốc chịu lùi ra bìa rừng; Sầm Mạn Đằng nhảy phắt xuống đất cười tươi, còn Tống Thúy Vũ hạ cánh cung gật đầu tán thưởng.",
             "effects": [
@@ -78391,7 +78449,12 @@
             "stat": "than_hon",
             "difficulty": 58
           },
-          "always": [],
+          "always": [
+            {
+              "type": "story_stage",
+              "stage": "s3_covenant"
+            }
+          ],
           "success": {
             "text": "Từng chiếc kẹp sắt bật tung dưới luồng thần thức êm dịu; tiếng gầm dữ lắng thành tiếng thở đều đặn. Lâm Thúy Uyển thu binh khí, Sầm Mạn Đằng rưng rưng cảm ơn, còn cả ba tông Mộc – Thú đều tin cậy ngươi.",
             "effects": [
@@ -78442,7 +78505,12 @@
             "stat": "dao_tam",
             "difficulty": 58
           },
-          "always": [],
+          "always": [
+            {
+              "type": "story_stage",
+              "stage": "s3_covenant"
+            }
+          ],
           "success": {
             "text": "Uy thế thẳng thắn của ngươi khiến đám thợ tham lam quỳ rạp nộp sạch cuốc xẻng ngay tại chỗ. Giọt nhựa sương quý đầu mùa được bảo toàn trọn vẹn bên gốc đào cổ.",
             "effects": [
@@ -78519,6 +78587,10 @@
               "scope": "story",
               "var": "bond",
               "amount": 1
+            },
+            {
+              "type": "story_stage",
+              "stage": "s3_covenant"
             }
           ],
           "success": {
@@ -78798,7 +78870,12 @@
             "stat": "ngo_tinh",
             "difficulty": 58
           },
-          "always": [],
+          "always": [
+            {
+              "type": "story_stage",
+              "stage": "s2_seal"
+            }
+          ],
           "success": {
             "text": "Đồ hình mica vừa áp lên lớp mực nấm ánh tím liền bừng sáng sắc ngọc bích, làm lộ rõ ba ổ khóa tinh thiết thật giữa đám bia giả. Tống Mặc Tinh khẽ gật đầu, còn {other} mừng rỡ vỗ tay.",
             "effects": [
@@ -78848,7 +78925,12 @@
             "stat": "than_hon",
             "difficulty": 58
           },
-          "always": [],
+          "always": [
+            {
+              "type": "story_stage",
+              "stage": "s2_seal"
+            }
+          ],
           "success": {
             "text": "Vương Kim Tri dùng kẹp kim vàng bóc gọn ba lá phù độc nấp dưới dấu sáp giả nhờ thần thức ngươi chỉ điểm. Chử Xích Thiết cười ha hả khen hai người mắt tinh hơn cả thợ rèn soi nứt thép.",
             "effects": [
@@ -78938,7 +79020,12 @@
             "stat": "than_hon",
             "difficulty": 60
           },
-          "always": [],
+          "always": [
+            {
+              "type": "story_stage",
+              "stage": "s3_share"
+            }
+          ],
           "success": {
             "text": "Thần thức ngươi giữ nhịp cho búa lửa, mực sao và bàn cân khớp nhau trong một hơi thở. Cánh cửa ngàn năm trượt mở êm ru không rụng một hạt bụi, phơi bày sảnh tinh đồ còn sáng nguyên.",
             "effects": [
@@ -78997,7 +79084,12 @@
             "stat": "can_cot",
             "difficulty": 60
           },
-          "always": [],
+          "always": [
+            {
+              "type": "story_stage",
+              "stage": "s3_claim"
+            }
+          ],
           "success": {
             "text": "Ngươi nắm chặt chốt tinh thiết gồng lực giật bật cả khối khóa trung tâm! Cánh cửa nứt toác làm đôi, để lộ lõi ấn cổ sáng rực ngay trong tầm tay—khiến Chử Xích Thiết hét lên khoái chí.",
             "effects": [
@@ -79093,6 +79185,10 @@
               "scope": "story",
               "var": "bond",
               "amount": 1
+            },
+            {
+              "type": "story_stage",
+              "stage": "s3_share"
             }
           ],
           "success": {

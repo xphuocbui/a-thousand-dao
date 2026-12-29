@@ -8,6 +8,7 @@
  * sticky `SuccessionActionBar` footer.
  */
 
+import { QueryErrorNotice } from "../../components/QueryErrorNotice.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AbodeDetailView, InventoryView, SettingsView } from "@ttd/bridge-types";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
@@ -35,11 +36,6 @@ import {
 } from "../../components/index.js";
 import { LineageTreeCanvas } from "../../widgets/LineageTreeCanvas.js";
 import {
-  getCachedPortraitManifest,
-  loadPortraitManifest,
-  type PortraitManifest,
-} from "../character/portrait_resolver.js";
-import {
   SUCCESSION_MEMORIAL_ICON,
   buildSuccessionLineageGraph,
 } from "./succession_helpers.js";
@@ -66,6 +62,7 @@ import {
   type ExtendedSuccessionView,
 } from "./succession_logic.js";
 import { useSuccessionInventory } from "./use_succession_inventory.js";
+import { usePortraitManifest } from "../character/use_portrait_manifest.js";
 
 export const route: WindowRouteMeta = {
   kind: "succession",
@@ -110,7 +107,7 @@ function SuccessionScreen({ locked, onClose, onSetPostDeathLock }: SuccessionRou
   const [busyCmd, setBusyCmd] = useState(false);
   const [loadingStalled, setLoadingStalled] = useState(false);
   const [showLineageTree, setShowLineageTree] = useState(true);
-  const [manifest, setManifest] = useState<PortraitManifest | null>(() => getCachedPortraitManifest());
+  const manifest = usePortraitManifest();
 
   useEffect(() => {
     setArmedAction(null);
@@ -137,17 +134,6 @@ function SuccessionScreen({ locked, onClose, onSetPostDeathLock }: SuccessionRou
   useEffect(() => {
     fxRef.current?.setReducedMotion(reducedMotion);
   }, [reducedMotion]);
-
-  useEffect(() => {
-    if (manifest !== null) return undefined;
-    let cancelled = false;
-    void loadPortraitManifest().then((loaded) => {
-      if (!cancelled && loaded !== null) setManifest(loaded);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [manifest]);
 
   const query = useWindowQuery<ExtendedSuccessionDetailView & { readonly kind: "succession_detail" }>(
     "succession_detail",
@@ -215,8 +201,6 @@ function SuccessionScreen({ locked, onClose, onSetPostDeathLock }: SuccessionRou
         playUiCue("button_click");
       }
       setArmedAction(null);
-      query.refetch();
-      invQuery.refetch();
       if (exitOnSuccess) {
         onSetPostDeathLock?.(false);
         requestFullScreenClose(onClose, true);
@@ -384,19 +368,11 @@ function SuccessionScreen({ locked, onClose, onSetPostDeathLock }: SuccessionRou
           </div>
         )}
 
-        {query.error !== null && (
-          <div style={{ ...ERROR_NOTICE_STYLE, display: "flex", flexDirection: "column", gap: 6 }} role="alert" data-testid="succession-error-box">
-            <span>{formatUserCommandError({ ok: false, message: query.error, errorCode: null }, lang)}</span>
-            <div style={FILTER_ROW_STYLE}>
-              <button type="button" className="ttd-wood-btn" data-testid="btn-succession-retry" onClick={() => query.refetch()}>
-                {uiText(lang, "Retry", "Thử lại", "重试")}
-              </button>
-              <button type="button" className="ttd-btn ttd-btn-compact ttd-btn-commit" data-testid="btn-succession-error-title" onClick={handleReturnToTitle}>
-                {uiText(lang, "Return to Title", "Về màn hình chính", "返回标题")}
-              </button>
-            </div>
-          </div>
-        )}
+        <QueryErrorNotice query={query} lang={lang} testId="succession-error-box" retryTestId="btn-succession-retry">
+          <button type="button" className="ttd-btn ttd-btn-compact ttd-btn-commit" data-testid="btn-succession-error-title" onClick={handleReturnToTitle}>
+            {uiText(lang, "Return to Title", "Về màn hình chính", "返回标题")}
+          </button>
+        </QueryErrorNotice>
 
         {data !== null && (
           <>

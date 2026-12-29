@@ -105,7 +105,11 @@ pub fn abandon_quest(db: &mut WorldDb, actor_id: PersonId, quest_id: &str) -> Qu
         )
     };
     let abs_season = crate::story_facts::abs_season_of_db(db);
-    let cur_stage = rec_snap.fields.get("stage").and_then(Value::as_u64).unwrap_or(0);
+    let cur_stage = rec_snap
+        .fields
+        .get("stage")
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
     if !was_offered && !was_orphaned && cur_stage > 0 {
         let _ = crate::quests::service_outcomes::apply_quest_outcomes(
             db,

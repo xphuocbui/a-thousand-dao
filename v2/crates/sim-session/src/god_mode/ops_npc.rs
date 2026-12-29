@@ -531,7 +531,7 @@ fn op_advance_realm(
         }
         refresh_person_power(host, pid, gd);
     }
-    host.db.mark_hook_dirty(pid);
+    host.db.mark_hook_dirty_with_pinned(pid);
     log_divine_event(
         host,
         "divine_advance_realm",

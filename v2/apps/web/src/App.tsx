@@ -48,9 +48,12 @@ import { TooltipLayer, type TooltipAnchor } from "./ui/tooltip/TooltipLayer.js";
 import { TooltipChain, notifyTooltipChainActivated } from "./ui/tooltip/tooltip_chain.js";
 import { useTooltipChainBridge, type TooltipPointerState } from "./ui/tooltip/use_tooltip_chain_bridge.js";
 import { TRAVELER_ORDER } from "./ui/shell/shell_host_helpers.js";
-import { getCachedPortraitManifest, loadPortraitManifest, resolveCharacterPortraitUrl, type PortraitManifest } from "./ui/windows/character/portrait_resolver.js";
+import { resolveCharacterPortraitUrl } from "./ui/windows/character/portrait_resolver.js";
+import { usePortraitManifest } from "./ui/windows/character/use_portrait_manifest.js";
+import { syncWindowLocaleFromDom } from "./ui/components/window_locale.js";
+import { useManagedTimeout } from "./ui/components/use_transient_flag.js";
 import { TurnControls } from "./ui/turn/TurnControls.js";
-import { DebugConsoleDrawer } from "./ui/debug/DebugConsoleDrawer.js";
+import { DebugConsoleMount } from "./ui/debug/DebugConsoleMount.js";
 
 export function App() {
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -59,7 +62,8 @@ export function App() {
   const pointerHitRef = useRef<TooltipPointerState>({ level: -1, word: "", source: "", content: null, inSafeTriangle: false });
 
   const devMode = useMemo(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("dev") === "1", []);
-  const session = useWorldSession();
+  const [ledgerOpen, setLedgerOpen] = useState(devMode);
+  const session = useWorldSession({ ledgerOpen });
   const { settings, activeLocale, summary, activeLens, activeSpeed, mapSnapshot, provinces, playerView, realmSpecs } = session;
   const { l10n, audioEngine, musicDirector, localeVersion } = useShellMedia(activeLocale, summary, playerView);
   const tooltipReqSeqRef = useRef(0);
@@ -73,7 +77,6 @@ export function App() {
   const effectiveReducedMotion = settings.reduced_motion || osReducedMotion;
   const [lensMenuOpen, setLensMenuOpen] = useState(false);
   const [outlinerOpen, setOutlinerOpen] = useState(true);
-  const [ledgerOpen, setLedgerOpen] = useState(devMode);
   const [showBorders, setShowBorders] = useState(true);
   const [showNames, setShowNames] = useState(false);
   const [isNearZoom, setIsNearZoom] = useState(false);
@@ -247,7 +250,7 @@ export function App() {
   }, []);
 
   useEffect(() => { mapHostRef.current?.setReducedMotion(effectiveReducedMotion); mapHostRef.current?.setColorblind(settings.colorblind); }, [effectiveReducedMotion, settings.colorblind]);
-  useEffect(() => { mapHostRef.current?.setLocale(activeLocale); }, [activeLocale]);
+  useEffect(() => { mapHostRef.current?.setLocale(activeLocale); syncWindowLocaleFromDom(); }, [activeLocale]);
   useEffect(() => { mapHostRef.current?.setSnapshot(mapSnapshot); }, [mapSnapshot]);
   useEffect(() => { mapHostRef.current?.setLoopPaused(fullScreenState.visible); if (fullScreenState.visible) setLensMenuOpen(false); }, [fullScreenState.visible]);
   useEffect(() => observeMapBottomBarMargin((px) => mapHostRef.current?.setBottomSafeMargin(px)), []);
@@ -260,13 +263,7 @@ export function App() {
   useEffect(() => { mapHostRef.current?.setBordersVisible(showBorders); }, [showBorders]);
   useEffect(() => { mapHostRef.current?.setTravelersVisible(session.travelerScope !== "off"); }, [session.travelerScope]);
 
-  const [portraitManifest, setPortraitManifest] = useState<PortraitManifest | null>(() => getCachedPortraitManifest());
-  useEffect(() => {
-    if (portraitManifest !== null) return undefined;
-    let cancelled = false;
-    void loadPortraitManifest().then((loaded) => { if (!cancelled && loaded !== null) setPortraitManifest(loaded); });
-    return () => { cancelled = true; };
-  }, [portraitManifest]);
+  const portraitManifest = usePortraitManifest();
   const hideMortalVitals = observerModeActive || (fullScreenState.visible && fullScreenState.active?.kind === "succession" && fullScreenState.active.postDeathSuccession);
   const playerPortraitUrl = useMemo(() => (playerView !== null && !hideMortalVitals ? resolveCharacterPortraitUrl(playerView, portraitManifest) : null), [hideMortalVitals, playerView, portraitManifest]);
   useEffect(() => { mapHostRef.current?.setNamesVisible(showNames); }, [showNames]);
@@ -359,11 +356,13 @@ export function App() {
   }, [l10n, session, uiLocale]);
 
   const handleToggleOutliner = useCallback(() => {
-    setOutlinerOpen((prev) => { void session.patchSettings(partialSettingsPatch({ outliner_open: !prev })); return !prev; });
-  }, [session.patchSettings]);
+    setOutlinerOpen(!outlinerOpen);
+    void session.patchSettings(partialSettingsPatch({ outliner_open: !outlinerOpen }));
+  }, [outlinerOpen, session.patchSettings]);
   const handleToggleBorders = useCallback(() => {
-    setShowBorders((prev) => { void session.patchSettings(partialSettingsPatch({ borders: !prev })); return !prev; });
-  }, [session.patchSettings]);
+    setShowBorders(!showBorders);
+    void session.patchSettings(partialSettingsPatch({ borders: !showBorders }));
+  }, [session.patchSettings, showBorders]);
 
   useShellHotkeys({
     tooltipChainRef, tooltipReqSeqRef, wikiNavGenRef, activeOverlays: session.activeOverlays, settingsOpen, lensMenuOpen, observerRunning,
@@ -416,10 +415,11 @@ export function App() {
     else if (stepId === "market") handleOpenWindowSafe("market");
     else if (stepId === "practice") handleOpenWindowSafe("fight");
   };
+  const focusSoon = useManagedTimeout();
   const handleFocusFirstSteps = (): void => {
     if (!outlinerOpen) setOutlinerOpen(true);
     if (summary !== null && summary.frontend.first_steps_dismissed) void session.updateFrontend({ ...summary.frontend, first_steps_dismissed: false });
-    window.setTimeout(() => {
+    focusSoon(() => {
       document.querySelector<HTMLElement>('[data-testid="first-steps-card"] button[data-step-done="false"], [data-testid="first-steps-card"] button')?.focus();
     }, 0);
   };
@@ -447,6 +447,18 @@ export function App() {
       lensMenuOpen={lensMenuOpen} letterHotkeys={settings.letter_hotkeys}
       selectedProvId={selectedProv.id} busy={session.busy} newsUnreadCount={newsUnreadCount} wikiNavGenRef={wikiNavGenRef}
       onToggleOutliner={handleToggleOutliner}
+      chrome={<TopHudBar
+        transport={session.transport} summary={summary} player={playerView} playerSettled={session.playerViewSettled} realmSpecs={realmSpecs}
+        activeLens={activeLens} locale={activeLocale} statusMessage={session.statusMessage} busy={session.busy}
+        canImport={session.canImport} devMode={devMode} compact={viewportWidth < UI_COMPACT_WIDTH}
+        outlinerOpen={outlinerVisible} ledgerOpen={ledgerOpen}
+        observerMode={observerModeActive} hideVitals={hideMortalVitals} spiritStoneFormat={settings.spirit_stone_format} worldResetNonce={session.worldResetNonce} l10n={l10n}
+        musicWidget={musicDirector !== null ? <MusicPlayerWidget director={musicDirector} engine={audioEngine} l10n={l10n} locale={activeLocale} initialVolumePct={settings.audio_music} compact={viewportWidth < 1600} onPersistSettings={(p) => void session.patchSettings(partialSettingsPatch({ audio_mute: p.audio_mute ?? null, audio_music: p.audio_music ?? null }))} /> : undefined}
+        onToggleOutliner={handleToggleOutliner} onToggleLedger={() => setLedgerOpen((prev) => !prev)}
+        onCycleLens={handleCycleLens} onImportY200={() => void session.importY200()}
+        onOpenSettings={() => setSettingsOpen(true)} onOpenGameMenu={() => session.openOverlay("game_menu")}
+        onOpenWiki={() => handleOpenWindowSafe("wiki")} onOpenWindow={(kind, subj, sec) => handleOpenWindowSafe(kind, subj, sec)}
+      />}
     >
     <main
       className="ttd-shell" data-theme="rosewood" data-locale={activeLocale} data-l10n-ver={localeVersion}
@@ -458,19 +470,6 @@ export function App() {
       <MapFloatingLabels labels={mapLabels} />
       <MapActionBubbles {...actionBubbleCtx} observerMode={observerModeActive} hidden={hasBlockingOverlay || mapContextOpen} locale={activeLocale} sampleAnchor={sampleActionBubbleAnchor} onActivate={(kind, pid, sid) => routeMapActionBubbleClick(kind, pid, handleOpenWindowSafe, session.openOverlay, sid)} />
       <TravelerClusterPopover cluster={clusterPopover?.cluster ?? null} anchorX={clusterPopover?.x ?? 0} anchorY={clusterPopover?.y ?? 0} observerMode={observerModeActive} locale={activeLocale} onInspect={(pid) => handleOpenWindowSafe("character", pid)} onFollow={(pid, tile) => { mapHostRef.current?.focusTile(tile, 10); void session.postCommand({ kind: "observer_watch", watch_kind: "person", target_id: pid, watched: true }); }} onClose={() => setClusterPopover(null)} />
-
-      <TopHudBar
-        transport={session.transport} summary={summary} player={playerView} realmSpecs={realmSpecs}
-        activeLens={activeLens} locale={activeLocale} statusMessage={session.statusMessage} busy={session.busy}
-        canImport={session.canImport} devMode={devMode} compact={viewportWidth < UI_COMPACT_WIDTH}
-        outlinerOpen={outlinerVisible} ledgerOpen={ledgerOpen}
-        observerMode={observerModeActive} hideVitals={hideMortalVitals} spiritStoneFormat={settings.spirit_stone_format} worldResetNonce={session.worldResetNonce} l10n={l10n}
-        musicWidget={musicDirector !== null ? <MusicPlayerWidget director={musicDirector} engine={audioEngine} l10n={l10n} locale={activeLocale} initialVolumePct={settings.audio_music} compact={viewportWidth < 1600} onPersistSettings={(p) => void session.patchSettings(partialSettingsPatch({ audio_mute: p.audio_mute ?? null, audio_music: p.audio_music ?? null }))} /> : undefined}
-        onToggleOutliner={handleToggleOutliner} onToggleLedger={() => setLedgerOpen((prev) => !prev)}
-        onCycleLens={handleCycleLens} onImportY200={() => void session.importY200()}
-        onOpenSettings={() => setSettingsOpen(true)} onOpenGameMenu={() => session.openOverlay("game_menu")}
-        onOpenWiki={() => handleOpenWindowSafe("wiki")} onOpenWindow={(kind, subj, sec) => handleOpenWindowSafe(kind, subj, sec)}
-      />
       <MapLensPopover
         open={lensMenuOpen} activeLens={activeLens} travelerScope={session.travelerScope}
         disabled={session.busy || summary === null} locale={activeLocale} l10n={l10n} onSelectLens={handleSelectLens}
@@ -587,7 +586,7 @@ export function App() {
           session.setStatusMessage(trUiText(uiLocale, `Wiki: ${slug}`, `Bách khoa: ${slug}`, `百科：${slug}`, l10n));
         }}
       />
-      <DebugConsoleDrawer />
+      <DebugConsoleMount />
     </main>
     </ShellWindowHosts>
   );

@@ -6,6 +6,7 @@
 //! [`WorldDb::rebuild_indices`]), updated eagerly via setters, and verified by [`WorldDb::audit`].
 
 mod audit;
+mod guarded;
 mod indices;
 mod setters;
 
@@ -415,12 +416,7 @@ impl WorldDb {
 
     /// Inserts or replaces a person and updates all person indices eagerly.
     pub fn upsert_person(&mut self, id: PersonId, record: PersonRecord) {
-        let existed = self.people.get(id).is_some();
-        if existed {
-            self.detach_person_indices(id);
-        }
-        self.people.insert_with_id(id, record);
-        self.attach_person_indices(id, !existed);
+        let _ = self.try_upsert_person(id, record);
     }
 
     /// Updates a person's `alive` flag and keeps `living` / spatial / sect indices in sync.
@@ -432,6 +428,7 @@ impl WorldDb {
             });
         };
         if old_alive == alive {
+            self.debug_assert_person_indexed(id);
             return Ok(());
         }
         self.detach_person_indices(id);
@@ -439,6 +436,7 @@ impl WorldDb {
             p.alive = alive;
         }
         self.attach_person_indices(id, false);
+        self.debug_assert_person_indexed(id);
         Ok(())
     }
 
@@ -515,17 +513,13 @@ impl WorldDb {
                 indices::put_vec(&mut self.by_province, pr, id, Some(&self.people));
             }
         }
+        self.mark_hook_dirty_with_pinned(id);
         Ok(())
     }
 
     /// Inserts or replaces an item and updates `items_by_owner` and `items_by_named`.
     pub fn upsert_item(&mut self, id: ItemId, record: ItemRecord) {
-        let existed = self.items.get(id).is_some();
-        if existed {
-            self.detach_item_indices(id);
-        }
-        self.items.insert_with_id(id, record);
-        self.attach_item_indices(id, !existed);
+        let _ = self.try_upsert_item(id, record);
     }
 
     /// Updates an item's `owner_id` and keeps `items_by_owner` in sync.
@@ -550,17 +544,13 @@ impl WorldDb {
         {
             indices::put_vec(&mut self.items_by_owner, owner, id, Some(&self.items));
         }
+        self.debug_assert_item_indexed(id);
         Ok(())
     }
 
     /// Inserts or replaces a tie and updates `ties_by_person` and `ties_pair`.
     pub fn upsert_tie(&mut self, id: TieId, record: TieRecord) {
-        let existed = self.ties.get(id).is_some();
-        if existed {
-            self.detach_tie_indices(id);
-        }
-        self.ties.insert_with_id(id, record);
-        self.attach_tie_indices(id, !existed);
+        let _ = self.try_upsert_tie(id, record);
     }
 
     /// Removes a tie and updates `ties_by_person` and `ties_pair`.
@@ -571,17 +561,17 @@ impl WorldDb {
 
     /// Inserts or replaces a sect record preserving table order.
     pub fn upsert_sect(&mut self, id: SectId, record: SectRecord) {
-        self.sects.insert_with_id(id, record);
+        let _ = self.try_upsert_sect(id, record);
     }
 
     /// Inserts or replaces an event record preserving table order.
     pub fn upsert_event(&mut self, id: EventId, record: EventRecord) {
-        self.events.insert_with_id(id, record);
+        let _ = self.try_upsert_event(id, record);
     }
 
     /// Inserts or replaces an auction record preserving table order.
     pub fn upsert_auction(&mut self, id: AuctionId, record: AuctionRecord) {
-        self.auctions.insert_with_id(id, record);
+        let _ = self.try_upsert_auction(id, record);
     }
 
     /// Removes an item record and eagerly detaches its secondary indices.

@@ -16,22 +16,28 @@ import type {
   WireRequest,
 } from "@ttd/bridge-types";
 import type { PortGameClient, SimErrorWithDomain } from "../../client/port_protocol.js";
-import { L10nStore, PSEUDO_LOCALE, setDefaultUiL10nStore, trUiText } from "../../l10n/index.js";
-import { patchPersistedSettings } from "../settings/settings_helpers.js";
-import type { UiLang } from "./panel_styles.js";
 import {
-  clearAllPendingWindowNav, clearAllWindowRuntimeCaches, clearInFlightTooltip,
-  clearWindowRevisionCaches, deleteCachedWindowView, deletePendingWindowNav,
-  getCachedTooltipEntry, getCachedWindowView, getInFlightTooltip,
-  getPendingWindowSection, getPendingWindowSubject, hasCachedWindowView,
-  setBoundedWindowView, setCachedTooltipEntry, setInFlightTooltip, setPendingWindowNav,
+  commandRevisionScope, isStaticTooltipKey, makeViewCacheKey, viewRevisionDeps, type RevisionBump,
+} from "../../client/use_view_revisions.js";
+import { patchPersistedSettings } from "../settings/settings_helpers.js";
+import {
+  clearAllWindowRuntimeCaches, clearInFlightTooltip, clearWindowRevisionCaches, deleteCachedWindowView,
+  getCachedTooltipEntry, getCachedWindowView, getInFlightTooltip, peekCachedWindowView,
+  setBoundedWindowView, setCachedTooltipEntry, setInFlightTooltip,
 } from "./window_cache.js";
 import {
-  closeActiveWindowPanel, formatUserCommandError, inferWindowKindForEntity,
-  isUsableCatalogLabel, jumpToProvinceTile, makeQueryCacheKey, makeTooltipCacheKey,
-  makeWindowEnvelope, normalizeWindowSubject, parseWindowWireReply, readDomLocaleRaw,
-  readDomUiLang, toWindowWireLocale, wireReplyToCommandResult, type WindowCommandResult,
+  bumpWindowRevisions, getWindowRuntimeEpoch, localeChannel, navigationChannel, revisionChannel, windowRevisionKey,
+} from "./window_channels.js";
+import {
+  getActiveRawLocale, getActiveWindowLang, getWindowLocaleVersion, installLocaleObserver,
+} from "./window_locale.js";
+import { installLauncherClickReset } from "./window_navigation.js";
+import {
+  closeActiveWindowPanel, formatUserCommandError, inferWindowKindForEntity, jumpToProvinceTile,
+  makeWindowEnvelope, parseWindowWireReply, toWindowWireLocale, wireReplyToCommandResult,
+  type WindowCommandResult,
 } from "./window_runtime_helpers.js";
+import { joinWindowFlight } from "./window_view_flights.js";
 
 export {
   bindFullScreenControls, bindRefiningEscHandler, clearPostDeathSuccession,
@@ -42,6 +48,12 @@ export {
   closeActiveWindowPanel, formatUserCommandError, inferWindowKindForEntity,
   jumpToProvinceTile, type WindowCommandResult,
 };
+export { getWindowRuntimeEpoch, useWindowRuntimeEpoch, type WindowRuntimeEpoch } from "./window_channels.js";
+export { getWindowL10n, syncWindowLocaleFromDom, tLabel, useWindowLocale } from "./window_locale.js";
+export {
+  bindWindowNavigation, clearAllWindowSubjects, clearWindowSubject, hasWindowNavigationHandler,
+  navigateToWindow, useResolvedSection, useResolvedSubject,
+} from "./window_navigation.js";
 
 /** Options controlling client acquisition in `window_runtime.ts`. */
 export interface WindowClientOptions {
@@ -51,53 +63,23 @@ export interface WindowClientOptions {
 /** Binding supplied by `useWorldSession` connecting panels to the sole `PortGameClient`. */
 export interface SharedSessionBinding {
   readonly ensureClient: (options?: WindowClientOptions) => Promise<PortGameClient>;
-  readonly bumpRevision: () => void;
+  readonly bumpRevision: (scope?: RevisionBump) => void;
   readonly postCommand?: (command: Command) => Promise<WireReply>;
 }
 
 export interface WindowQueryState<T> {
   readonly data: T | null;
+  /** Localized failure of the latest fetch; `data` keeps the last good payload of the same view. */
   readonly error: string | null;
   readonly loading: boolean;
+  /** Retry handle for error notices. Never call it after a command: a successful command bumps the revision. */
   readonly refetch: () => void;
 }
 
-const l10nStore = new L10nStore({
-  enabledLocales: ["vi", "en", "zh_CN"],
-  defaultFallbackLocale: "en",
-  catalogBaseUrl: "/assets/l10n/ui",
-});
-setDefaultUiL10nStore(l10nStore);
-
 let sharedBinding: SharedSessionBinding | null = null;
-let sharedNavHandler: ((kind: string, subject: string, section: string) => void) | null = null;
 const bindingWaiters = new Set<(b: SharedSessionBinding) => void>();
 let clientInstance: PortGameClient | null = null;
 let bootstrapPromise: Promise<PortGameClient> | null = null;
-let revisionCounter = 0;
-let worldResetEpoch = 0;
-let runtimeVersion = 0;
-let cachedEpochSnapshot: { readonly revision: number; readonly worldResetEpoch: number } = {
-  revision: 0,
-  worldResetEpoch: 0,
-};
-let activeLocaleCode: UiLang = "en";
-let activeRawLocale: string = "en";
-let observerInstalled = false;
-let clickResetInstalled = false;
-let inNavigateCall = false;
-
-const listeners = new Set<() => void>();
-
-/** Registers the shell's direct navigation router (preserves per-frame `subject`/`section` in history). */
-export function bindWindowNavigation(
-  handler: ((kind: string, subject: string, section: string) => void) | null,
-): void {
-  sharedNavHandler = handler;
-}
-
-/** Returns true while a shell router is bound; it may still refuse a navigation behind a blocking surface. */
-export function hasWindowNavigationHandler(): boolean { return sharedNavHandler !== null; }
 
 /** Binds the single app-wide `PortGameClient` owner (`useWorldSession`) into `window_runtime`. */
 export function bindSharedSession(binding: SharedSessionBinding): void {
@@ -105,11 +87,10 @@ export function bindSharedSession(binding: SharedSessionBinding): void {
   clientInstance = null;
   bootstrapPromise = null;
   clearAllWindowRuntimeCaches();
-  worldResetEpoch += 1;
-  revisionCounter += 1;
   for (const resolve of bindingWaiters) resolve(binding);
   bindingWaiters.clear();
-  emit();
+  bumpWindowRevisions("all", true);
+  navigationChannel.emit();
 }
 
 function waitForBinding(): Promise<SharedSessionBinding> {
@@ -121,139 +102,24 @@ function waitForBinding(): Promise<SharedSessionBinding> {
   });
 }
 
-function emit(): void {
-  runtimeVersion += 1;
-  if (
-    cachedEpochSnapshot.revision !== revisionCounter ||
-    cachedEpochSnapshot.worldResetEpoch !== worldResetEpoch
-  ) {
-    cachedEpochSnapshot = { revision: revisionCounter, worldResetEpoch };
-  }
-  for (const listener of listeners) {
-    listener();
-  }
-}
-
-function getEpochSnapshot(): { readonly revision: number; readonly worldResetEpoch: number } {
-  return cachedEpochSnapshot;
-}
-
-/** Returns the live `(revision, worldResetEpoch)` snapshot outside React (`IC-W14-M4-INT-05`). */
-export function getWindowRuntimeEpoch(): { readonly revision: number; readonly worldResetEpoch: number } {
-  return cachedEpochSnapshot;
-}
-
-/**
- * External-store hook exposing `(revision, worldResetEpoch)` inside both `<SimSessionProvider>`
- * and standalone E2E roots so paginated panels reliably invalidate across world resets (`IC-W14-M4-INT-05`).
- */
-export function useWindowRuntimeEpoch(): { readonly revision: number; readonly worldResetEpoch: number } {
-  return useSyncExternalStore(subscribe, getEpochSnapshot, getEpochSnapshot);
-}
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-function getVersion(): number {
-  return runtimeVersion;
-}
-
-function syncLocaleFromDom(): void {
-  const raw = readDomLocaleRaw();
-  const next = readDomUiLang();
-  const storeLocale = raw === PSEUDO_LOCALE ? PSEUDO_LOCALE : next;
-  if (raw === activeRawLocale && next === activeLocaleCode && l10nStore.activeLocale() === storeLocale) {
-    return;
-  }
-  activeRawLocale = raw;
-  activeLocaleCode = next;
-  void l10nStore
-    .loadLocale(storeLocale)
-    .catch(() => undefined)
-    .finally(() => {
-      l10nStore.setLocale(activeRawLocale === PSEUDO_LOCALE ? PSEUDO_LOCALE : activeLocaleCode);
-      emit();
-    });
-}
-
-function installLauncherClickReset(): void {
-  if (clickResetInstalled || typeof document === "undefined") {
-    return;
-  }
-  clickResetInstalled = true;
-  document.addEventListener(
-    "click",
-    (ev: MouseEvent) => {
-      if (inNavigateCall || !(ev.target instanceof Element)) {
-        return;
-      }
-      const portraitBtn = ev.target.closest('[data-testid="player-portrait-dock"]');
-      if (portraitBtn !== null) {
-        if (deletePendingWindowNav("character")) {
-          emit();
-        }
-        return;
-      }
-      const launcherBtn = ev.target.closest<HTMLElement>('[data-testid^="btn-open-window-"]');
-      const testId = launcherBtn?.getAttribute("data-testid") ?? "";
-      if (testId.startsWith("btn-open-window-")) {
-        const kind = testId.slice("btn-open-window-".length).trim();
-        if (kind.length > 0 && deletePendingWindowNav(kind)) {
-          emit();
-        }
-      }
-    },
-    { capture: true },
-  );
-}
-
-function installLocaleObserver(): void {
-  installLauncherClickReset();
-  if (observerInstalled || typeof document === "undefined" || typeof MutationObserver === "undefined") {
-    return;
-  }
-  observerInstalled = true;
-  activeRawLocale = readDomLocaleRaw();
-  activeLocaleCode = readDomUiLang();
-  const targetStoreLocale = activeRawLocale === PSEUDO_LOCALE ? PSEUDO_LOCALE : activeLocaleCode;
-  void l10nStore.loadLocale("en").catch(() => undefined).finally(() => emit());
-  if (targetStoreLocale !== "en") {
-    void l10nStore.loadLocale(targetStoreLocale).catch(() => undefined).finally(() => emit());
-  }
-  l10nStore.setLocale(targetStoreLocale);
-  const observer = new MutationObserver(() => {
-    syncLocaleFromDom();
-  });
-  observer.observe(document.documentElement, {
-    attributes: true,
-    subtree: true,
-    attributeFilter: ["data-locale"],
-  });
-}
-
 /** Clears all window caches and pending navigation subjects on world replace / reset. */
 export function resetWindowRuntimeState(): void {
   clearAllWindowRuntimeCaches();
-  worldResetEpoch += 1;
-  revisionCounter += 1;
-  emit();
+  bumpWindowRevisions("all", true);
+  navigationChannel.emit();
 }
 
-/** Invalidates cached window views/tooltips and advances `revisionCounter` for all open panels. */
-export function notifyWindowRuntimeRevision(): void {
-  clearWindowRevisionCaches();
-  revisionCounter += 1;
-  emit();
+/** Invalidates the panel views and tooltips that read `scope` and wakes only the panels using them. */
+export function notifyWindowRuntimeRevision(scope: RevisionBump = "all"): void {
+  clearWindowRevisionCaches(scope);
+  bumpWindowRevisions(scope);
 }
 
 /** Awaits the single shared `SimHost` client bound by `useWorldSession` (never auto-imports Y200 unless opted in). */
 export async function ensureWindowClient(
   options?: WindowClientOptions,
 ): Promise<PortGameClient> {
+  installLauncherClickReset();
   installLocaleObserver();
   if (clientInstance !== null && clientInstance.isDisposed) {
     clientInstance = null;
@@ -274,12 +140,8 @@ export async function ensureWindowClient(
       const binding = await waitForBinding();
       const client = await binding.ensureClient({ autoImportWorld: true });
       clientInstance = client.isDisposed ? null : client;
-      revisionCounter += 1;
-      emit();
+      bumpWindowRevisions("all");
       return client;
-    } catch (err: unknown) {
-      emit();
-      throw err;
     } finally {
       if (bootstrapPromise === promise) {
         bootstrapPromise = null;
@@ -290,54 +152,22 @@ export async function ensureWindowClient(
   return promise;
 }
 
-/** Resolves a Tier-1 catalog label checking the active locale strictly before inline fallbacks. */
-export function tLabel(key: string, enFallback: string, viFallback: string, zhFallback?: string): string {
-  const exact = l10nStore.tExact(key);
-  if (isUsableCatalogLabel(exact)) {
-    return exact;
-  }
-  if (activeLocaleCode === "en" || activeLocaleCode === PSEUDO_LOCALE) {
-    const out = l10nStore.t(key);
-    if (isUsableCatalogLabel(out)) {
-      return out;
-    }
-  }
-  return trUiText(activeLocaleCode, enFallback, viFallback, zhFallback, l10nStore);
-}
-
-/** Hook returning the live synced UI language (`en`, `vi`, `zh_CN`, or `en_PSEUDO`). */
-export function useWindowLocale(): UiLang {
-  useSyncExternalStore(subscribe, getVersion, getVersion);
-  useEffect(() => {
-    installLocaleObserver();
-    syncLocaleFromDom();
-  }, []);
-  return activeLocaleCode;
-}
-
-/** Returns the live `L10nStore` shared by window panels. */
-export function getWindowL10n(): L10nStore {
-  return l10nStore;
-}
-
 function makeCodedViewError(message: string, errorCode: string): Error & { readonly errorCode: string } {
   const err = new Error(message) as Error & { errorCode: string };
   err.errorCode = errorCode;
   return err;
 }
 
-/** Queries a live `ViewReq` from the shared `SimHost` worker. */
-export async function fetchWindowView<T extends WireReply>(
+/** Turns a transport or host failure into an `Error` carrying `errorCode`. */
+async function requestWindowView(
   view: ViewReq,
-  options?: WindowClientOptions,
-): Promise<T> {
+  rawLocale: string,
+  options: WindowClientOptions | undefined,
+  signal: AbortSignal,
+): Promise<WireReply> {
   const client = await ensureWindowClient(options);
-  const req: WireRequest = {
-    kind: "view",
-    view,
-    locale: toWindowWireLocale(activeRawLocale),
-  };
-  const reply = await client.post(makeWindowEnvelope(req, activeRawLocale), { timeoutMs: 30_000 });
+  const req: WireRequest = { kind: "view", view, locale: toWindowWireLocale(rawLocale) };
+  const reply = await client.post(makeWindowEnvelope(req, rawLocale), { timeoutMs: 30_000, signal });
   if (!reply.ok) {
     const errWithDomain = reply.error as SimErrorWithDomain;
     throw makeCodedViewError(errWithDomain.message, errWithDomain.domainCode ?? errWithDomain.code);
@@ -349,7 +179,39 @@ export async function fetchWindowView<T extends WireReply>(
   if (parsed.kind === "sim_fault") {
     throw makeCodedViewError(parsed.reason, "sim_fault");
   }
-  return parsed as T;
+  return parsed;
+}
+
+/** Cache key shared by the panel view cache and the in-flight registry. */
+function makeWindowViewKey(kind: ViewReq["kind"], viewKey: string, rawLocale: string): string {
+  return makeViewCacheKey(windowRevisionKey(viewRevisionDeps(kind)), rawLocale, viewKey);
+}
+
+/**
+ * Queries a live `ViewReq` from the shared `SimHost` worker. Identical concurrent requests share one
+ * round trip; `signal` releases this caller and aborts the request once nobody is left waiting.
+ */
+export async function fetchWindowView<T extends WireReply>(
+  view: ViewReq,
+  options?: WindowClientOptions,
+  signal?: AbortSignal,
+): Promise<T> {
+  installLocaleObserver();
+  const rawLocale = getActiveRawLocale();
+  const importSuffix = options?.autoImportWorld === true ? "::import" : "";
+  const reply = await joinWindowFlight(
+    `${makeWindowViewKey(view.kind, JSON.stringify(view), rawLocale)}${importSuffix}`,
+    (flightSignal) => requestWindowView(view, rawLocale, options, flightSignal),
+    signal,
+  );
+  return reply as T;
+}
+
+/** Static tooltips depend only on the world and locale; live ones also on the simulation revision. */
+function makeTooltipKey(key: string): string {
+  const clean = key.trim();
+  const deps = isStaticTooltipKey(clean) ? [] : viewRevisionDeps("tooltip_detail");
+  return makeViewCacheKey(windowRevisionKey(deps), getActiveRawLocale(), clean);
 }
 
 /** Fetches and caches a live `TooltipView` with bounded LRU capacity and in-flight dedup. */
@@ -358,7 +220,7 @@ export async function fetchWindowTooltip(key: string): Promise<TooltipView | nul
   if (cleanKey.length === 0) {
     return null;
   }
-  const cacheKey = makeTooltipCacheKey(worldResetEpoch, revisionCounter, activeRawLocale, cleanKey);
+  const cacheKey = makeTooltipKey(cleanKey);
   const cached = getCachedTooltipEntry(cacheKey);
   if (cached !== undefined) {
     return cached;
@@ -390,7 +252,7 @@ export async function fetchWindowTooltip(key: string): Promise<TooltipView | nul
 
 /** Reads a cached tooltip synchronously if already loaded for the current world/revision/locale. */
 export function getCachedWindowTooltip(key: string): TooltipView | null {
-  return getCachedTooltipEntry(makeTooltipCacheKey(worldResetEpoch, revisionCounter, activeRawLocale, key)) ?? null;
+  return getCachedTooltipEntry(makeTooltipKey(key)) ?? null;
 }
 
 /**
@@ -408,12 +270,13 @@ export async function dispatchWindowCommand(command: Command): Promise<WindowCom
       return result;
     }
     const client = await ensureWindowClient();
+    const rawLocale = getActiveRawLocale();
     const req: WireRequest = {
       kind: "command",
       command,
-      locale: toWindowWireLocale(activeRawLocale),
+      locale: toWindowWireLocale(rawLocale),
     };
-    const reply = await client.post(makeWindowEnvelope(req, activeRawLocale), { timeoutMs: 30_000 });
+    const reply = await client.post(makeWindowEnvelope(req, rawLocale), { timeoutMs: 30_000 });
     if (!reply.ok) {
       const errWithDomain = reply.error as SimErrorWithDomain;
       return {
@@ -428,10 +291,11 @@ export async function dispatchWindowCommand(command: Command): Promise<WindowCom
       if (command.kind === "update_settings") {
         void patchPersistedSettings(parsed.kind === "settings" ? parsed : command.settings);
       }
+      const scope = commandRevisionScope(command.kind);
       if (sharedBinding !== null) {
-        sharedBinding.bumpRevision();
+        sharedBinding.bumpRevision(scope);
       } else {
-        notifyWindowRuntimeRevision();
+        notifyWindowRuntimeRevision(scope);
       }
     }
     return result;
@@ -444,131 +308,66 @@ export async function dispatchWindowCommand(command: Command): Promise<WindowCom
   }
 }
 
-/** React hook loading a live `SimHost` view keyed by `(worldResetEpoch, requestKey, viewKey)`. */
+interface WindowQuerySettled<T> {
+  readonly slot: string;
+  readonly token: string;
+  readonly data: T | null;
+  readonly error: string | null;
+}
+
+/**
+ * React hook loading a live `SimHost` view. It refetches only when a revision the view reads, the world,
+ * the locale or the request itself changes, and keeps the last good payload while loading and on error.
+ */
 export function useWindowQuery<T extends WireReply>(
   requestKey: string,
   view: ViewReq,
   enabled = true,
 ): WindowQueryState<T> {
-  useSyncExternalStore(subscribe, getVersion, getVersion);
-  const [nonce, setNonce] = useState(0);
+  useSyncExternalStore(localeChannel.subscribe, getWindowLocaleVersion, getWindowLocaleVersion);
   const viewKey = JSON.stringify(view);
-  const epoch = worldResetEpoch;
-  const cacheKey = makeQueryCacheKey(epoch, revisionCounter, activeRawLocale, requestKey, viewKey, nonce);
-  const [state, setState] = useState<{
-    readonly epoch: number;
-    readonly key: string;
-    readonly reqKey: string;
-    readonly viewKey: string;
-    readonly data: T | null;
-    readonly error: string | null;
-    readonly loading: boolean;
-  }>(() => ({
-    epoch,
-    key: cacheKey,
-    reqKey: requestKey,
-    viewKey,
-    data: getCachedWindowView<T>(cacheKey) ?? null,
-    error: null,
-    loading: enabled && !hasCachedWindowView(cacheKey),
-  }));
+  const getKey = (): string => makeWindowViewKey(view.kind, viewKey, getActiveRawLocale());
+  const cacheKey = useSyncExternalStore(revisionChannel.subscribe, getKey, getKey);
+  const slot = `${getWindowRuntimeEpoch().worldResetEpoch}::${requestKey}::${viewKey}`;
+  const [attempt, setAttempt] = useState(0);
+  const token = `${attempt}::${cacheKey}`;
+  const [settled, setSettled] = useState<WindowQuerySettled<T> | null>(null);
   useEffect(() => {
+    if (!enabled) return undefined;
     installLocaleObserver();
-    if (!enabled) {
-      setState({ epoch, key: cacheKey, reqKey: requestKey, viewKey, data: null, error: null, loading: false });
-      return undefined;
-    }
     const cached = getCachedWindowView<T>(cacheKey);
     if (cached !== undefined) {
-      setState({ epoch, key: cacheKey, reqKey: requestKey, viewKey, data: cached, error: null, loading: false });
+      setSettled({ slot, token, data: cached, error: null });
       return undefined;
     }
-    let cancelled = false;
-    setState((prev) => ({
-      epoch,
-      key: cacheKey,
-      reqKey: requestKey,
-      viewKey,
-      data: prev.epoch === epoch && prev.reqKey === requestKey && prev.viewKey === viewKey ? prev.data : null,
-      error: null,
-      loading: true,
-    }));
-    void fetchWindowView<T>(view).then(
+    const controller = new AbortController();
+    void fetchWindowView<T>(JSON.parse(viewKey) as ViewReq, undefined, controller.signal).then(
       (data) => {
-        if (!cancelled && worldResetEpoch === epoch) {
-          setBoundedWindowView(cacheKey, data);
-          setState({ epoch, key: cacheKey, reqKey: requestKey, viewKey, data, error: null, loading: false });
-        }
+        if (controller.signal.aborted) return;
+        setBoundedWindowView(cacheKey, data);
+        setSettled({ slot, token, data, error: null });
       },
       (err: unknown) => {
-        if (!cancelled && worldResetEpoch === epoch) {
-          const code = typeof err === "object" && err !== null && "errorCode" in err ? String((err as { errorCode?: unknown }).errorCode ?? "") : null;
-          const rawMsg = err instanceof Error ? err.message : String(err);
-          const localized = formatUserCommandError({ ok: false, message: rawMsg, errorCode: code }, activeLocaleCode);
-          setState({ epoch, key: cacheKey, reqKey: requestKey, viewKey, data: null, error: localized, loading: false });
-        }
+        if (controller.signal.aborted) return;
+        const code = typeof err === "object" && err !== null && "errorCode" in err ? String((err as { errorCode?: unknown }).errorCode ?? "") : null;
+        const rawMsg = err instanceof Error ? err.message : String(err);
+        const error = formatUserCommandError({ ok: false, message: rawMsg, errorCode: code }, getActiveWindowLang());
+        setSettled((prev) => ({ slot, token, data: prev?.slot === slot ? prev.data : null, error }));
       },
     );
-    return () => { cancelled = true; };
-  }, [cacheKey, enabled, epoch, requestKey, viewKey]);
+    return () => controller.abort();
+  }, [cacheKey, enabled, slot, token, viewKey]);
   const refetch = useCallback(() => {
     deleteCachedWindowView(cacheKey);
-    setNonce((n) => n + 1);
+    setAttempt((n) => n + 1);
   }, [cacheKey]);
-  const cached = getCachedWindowView<T>(cacheKey);
-  const sameScope = state.epoch === epoch && state.reqKey === requestKey && state.viewKey === viewKey;
+  if (!enabled) return { data: null, error: null, loading: false, refetch };
+  const cached = peekCachedWindowView<T>(cacheKey);
+  const isSettled = settled?.token === token;
   return {
-    data: cached ?? (enabled && sameScope ? state.data : null),
-    error: state.key === cacheKey ? state.error : null,
-    loading: enabled && cached === undefined && (state.key !== cacheKey || state.loading),
+    data: cached ?? (settled?.slot === slot ? settled.data : null),
+    error: isSettled && cached === undefined ? settled.error : null,
+    loading: cached === undefined && !isSettled,
     refetch,
   };
-}
-
-/** Resolves a route's active subject, honoring `WindowHost` props first then pending nav state. */
-export function useResolvedSubject(kind: string, propSubject: string): string {
-  useSyncExternalStore(subscribe, getVersion, getVersion);
-  const raw = propSubject.trim();
-  return normalizeWindowSubject(raw.length > 0 ? raw : getPendingWindowSubject(kind));
-}
-
-/** Resolves a route's active section, honoring `WindowHost` props first then pending nav state. */
-export function useResolvedSection(kind: string, propSection: string): string {
-  useSyncExternalStore(subscribe, getVersion, getVersion);
-  const raw = propSection.trim();
-  return raw.length > 0 ? raw : getPendingWindowSection(kind);
-}
-
-/** Clears any pending subject/section stored for `kind` so future opens reset to default. */
-export function clearWindowSubject(kind: string): void { if (deletePendingWindowNav(kind.trim())) emit(); }
-
-/** Clears all pending subjects/sections (e.g. on Back/Forward/Close so stale subjects never leak). */
-export function clearAllWindowSubjects(): void { if (clearAllPendingWindowNav()) emit(); }
-
-/** Pushes a window/full-screen/overlay directly via shell router (keeping per-entry history subjects). */
-export function navigateToWindow(kind: string, subject = "", section = ""): void {
-  const cleanKind = kind.trim();
-  const cleanSubject = normalizeWindowSubject(subject);
-  const cleanSection = section.trim();
-  if (sharedNavHandler !== null) {
-    deletePendingWindowNav(cleanKind);
-    emit();
-    sharedNavHandler(cleanKind, cleanSubject, cleanSection);
-    return;
-  }
-  setPendingWindowNav(cleanKind, cleanSubject, cleanSection);
-  emit();
-  if (typeof document === "undefined") return;
-  if (typeof window !== "undefined") {
-    const evt = new CustomEvent("ttd:navigate-window", {
-      detail: { kind: cleanKind, subject: cleanSubject, section: cleanSection },
-      cancelable: true,
-    });
-    if (!window.dispatchEvent(evt)) return;
-  }
-  const btn = document.querySelector<HTMLButtonElement>(`[data-testid="btn-open-window-${cleanKind}"]`);
-  if (btn !== null) {
-    inNavigateCall = true;
-    try { btn.click(); } finally { inNavigateCall = false; }
-  }
 }

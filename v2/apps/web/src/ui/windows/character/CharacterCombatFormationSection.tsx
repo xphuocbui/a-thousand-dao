@@ -32,7 +32,6 @@ export interface CharacterCombatFormationSectionProps {
   readonly data: CharacterView;
   readonly lang: UiLang;
   readonly locked: boolean;
-  readonly onRefetch?: () => void;
 }
 
 /** Inline Formation editor, preset switcher, 4 price tiles, Talisman Pouch, and Guard Inspector. */
@@ -40,7 +39,6 @@ export function CharacterCombatFormationSection({
   data,
   lang,
   locked,
-  onRefetch,
 }: CharacterCombatFormationSectionProps) {
   const [preset, setPreset] = useState<CombatPresetSlot>("foreseen");
   const [selectedSlot, setSelectedSlot] = useState(0);
@@ -83,11 +81,6 @@ export function CharacterCombatFormationSection({
     setBusy(false);
     setStatus(res);
     playUiCue(res.ok ? "button_click" : "refusal");
-    if (res.ok) {
-      boardQuery.refetch();
-      talismanQuery.refetch();
-      onRefetch?.();
-    }
   };
 
   const activeSlots = board?.slots ?? [];
@@ -523,7 +516,6 @@ export function CharacterCombatFormationSection({
           realmIndex={data.realm_index}
           lang={lang}
           locked={locked}
-          {...(onRefetch !== undefined ? { onRefetch: () => { talismanQuery.refetch(); onRefetch(); } } : { onRefetch: talismanQuery.refetch })}
         />
       )}
     </section>

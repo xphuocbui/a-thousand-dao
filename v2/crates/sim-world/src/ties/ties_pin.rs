@@ -414,6 +414,7 @@ pub fn add_pinned_checked(
             || has_past_ket_nghia(pa, &b_s)
             || has_past_ket_nghia(pb, &a_s)
             || pa.master_id.as_deref() == Some(b_s.as_str())
+            || crate::ties::is_master_ancestor(db, a, b)
         {
             return false;
         }

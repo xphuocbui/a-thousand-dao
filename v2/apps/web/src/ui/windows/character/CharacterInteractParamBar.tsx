@@ -12,6 +12,7 @@
 import { useEffect, useState } from "react";
 import type { CharacterView, InventoryView, ItemCardDto } from "@ttd/bridge-types";
 import { ERROR_NOTICE_STYLE, fetchWindowView, type UiLang } from "../../components/index.js";
+import { UncontrolledTextInput } from "../../input/index.js";
 import { trChar } from "./character_helpers.js";
 import type { NpcInteractVerbEntry } from "./character_interact_catalog.js";
 
@@ -110,13 +111,15 @@ export function CharacterInteractParamBar({
   const needsInv = verb.paramKind === "gift" || verb.paramKind === "curio";
   useEffect(() => {
     if (!needsInv) return undefined;
-    let cancelled = false;
+    const controller = new AbortController();
     setInvLoading(true);
     void fetchWindowView<Extract<import("@ttd/bridge-types").WireReply, { readonly kind: "inventory" }>>(
       { kind: "inventory", filter: null, category: null, offset: 0, limit: 200 },
+      undefined,
+      controller.signal,
     )
       .then((reply: InventoryView & { readonly kind: "inventory" }) => {
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
         const usable = reply.items.filter(
           (it) =>
             it.qty > 0 &&
@@ -139,15 +142,13 @@ export function CharacterInteractParamBar({
         );
       })
       .catch(() => {
-        if (!cancelled) setInvItems([]);
+        if (!controller.signal.aborted) setInvItems([]);
       })
       .finally(() => {
-        if (!cancelled) setInvLoading(false);
+        if (!controller.signal.aborted) setInvLoading(false);
       });
-    return () => {
-      cancelled = true;
-    };
-  }, [needsInv, verb.paramKind]);
+    return () => controller.abort();
+  }, [lang, needsInv, verb.paramKind]);
 
   useEffect(() => {
     setNatalGiftConfirmed(false);
@@ -384,14 +385,13 @@ export function CharacterInteractParamBar({
               ))}
             </select>
           )}
-          <input
-            type="text"
+          <UncontrolledTextInput
             className="ttd-input"
             style={{ width: 110 }}
-            value={targetPersonId}
+            syncValue={targetPersonId}
             placeholder="p5267"
             data-testid="input-interact-about-person"
-            onChange={(ev) => setTargetPersonId(ev.currentTarget.value)}
+            onRawInput={setTargetPersonId}
           />
         </div>
       )}
@@ -409,13 +409,12 @@ export function CharacterInteractParamBar({
       )}
 
       {verb.paramKind === "obligation" && (
-        <input
-          type="text"
+        <UncontrolledTextInput
           className="ttd-input"
-          value={obligationNote}
+          syncValue={obligationNote}
           placeholder={trChar(lang, "Obligation key (optional)", "Mã ân nghĩa (tùy chọn)", "人情编号（可选）")}
           data-testid="input-interact-obligation"
-          onChange={(ev) => setObligationNote(ev.currentTarget.value)}
+          onRawInput={setObligationNote}
         />
       )}
 

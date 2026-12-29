@@ -1,17 +1,18 @@
-//! Dense monotonic table preserving exact insertion order with tombstones.
+//! Paged sparse-ID monotonic table preserving exact insertion order with tombstones.
 //!
 //! IDs are never reused; replacing an existing ID keeps its slot in insertion
-//! order, while removing and re-inserting appends at the end.
+//! order, while removing and re-inserting appends at the end. Lookup uses a
+//! two-level paged array (`4096` slots / `16 KiB` per page) so sparse IDs near
+//! [`MAX_TABLE_ID`] allocate `O(live_pages)` memory instead of `64 MiB` per table.
 
 use crate::ids::IdKey;
 
-/// Sentinel stored in `slot_of` when an ID slot is empty or tombstoned.
+/// Sentinel stored in slot pages when an ID slot is empty or tombstoned.
 const EMPTY_SLOT: u32 = u32::MAX;
 
 /// Highest ID a [`Table`] accepts.
 ///
-/// IDs index a dense slot vector, so an absurd ID from a corrupt save would otherwise
-/// allocate gigabytes. A 200-year world uses about 16,000 item IDs; this allows 16.7 million.
+/// A 200-year world uses about 16,000 item IDs; this allows 16.7 million.
 /// Inserting `id == MAX_TABLE_ID` legally advances `next_id` to `MAX_TABLE_ID + 1`, which is the
 /// valid exhausted-table `next_id` sentinel.
 pub const MAX_TABLE_ID: u32 = 1 << 24;
@@ -19,12 +20,27 @@ pub const MAX_TABLE_ID: u32 = 1 << 24;
 /// Tombstones tolerated before [`Table::remove`] compacts the table.
 const MIN_TOMBSTONES_TO_COMPACT: usize = 1_024;
 
+/// Bit shift for each two-level slot page (`4096` entries = `16 KiB` per page).
+const SLOT_PAGE_SHIFT: usize = 12;
+const SLOT_PAGE_SIZE: usize = 1 << SLOT_PAGE_SHIFT;
+const SLOT_PAGE_MASK: usize = SLOT_PAGE_SIZE - 1;
+
+/// Allocates an empty slot page directly on the heap without a 16 KiB stack temporary.
+fn alloc_empty_slot_page() -> Box<[u32; SLOT_PAGE_SIZE]> {
+    let boxed = vec![EMPTY_SLOT; SLOT_PAGE_SIZE].into_boxed_slice();
+    Box::<[u32; SLOT_PAGE_SIZE]>::try_from(boxed)
+        .unwrap_or_else(|_| Box::new([EMPTY_SLOT; SLOT_PAGE_SIZE]))
+}
+
 /// Monotonic entity table indexed by a typed [`IdKey`].
 #[derive(Debug, Clone)]
 pub struct Table<Id: IdKey, T> {
     rows: Vec<Option<T>>,
     keys: Vec<Id>,
-    slot_of: Vec<u32>,
+    /// Two-level paged sparse index mapping `id.get()` -> slot index in `rows`/`keys`.
+    slot_pages: Vec<Option<Box<[u32; SLOT_PAGE_SIZE]>>>,
+    /// Number of currently live IDs stored in each page of `slot_pages`.
+    page_live: Vec<u16>,
     live: u32,
     next_id: u32,
 }
@@ -42,7 +58,8 @@ impl<Id: IdKey, T> Table<Id, T> {
         Self {
             rows: Vec::new(),
             keys: Vec::new(),
-            slot_of: Vec::new(),
+            slot_pages: Vec::new(),
+            page_live: Vec::new(),
             live: 0,
             next_id: 1,
         }
@@ -66,6 +83,20 @@ impl<Id: IdKey, T> Table<Id, T> {
         self.next_id
     }
 
+    /// Number of allocated sparse-ID lookup pages currently resident in memory.
+    #[must_use]
+    pub fn allocated_slot_pages(&self) -> usize {
+        self.slot_pages.iter().filter(|p| p.is_some()).count()
+    }
+
+    /// Approximate heap bytes occupied by the paged slot directory and resident pages.
+    #[must_use]
+    pub fn slot_index_bytes(&self) -> usize {
+        self.slot_pages.capacity() * std::mem::size_of::<Option<Box<[u32; SLOT_PAGE_SIZE]>>>()
+            + self.page_live.capacity() * std::mem::size_of::<u16>()
+            + self.allocated_slot_pages() * (SLOT_PAGE_SIZE * std::mem::size_of::<u32>())
+    }
+
     /// Raises `next_id` to at least `floor` (never below `1`) so future
     /// allocations never reuse tombstoned IDs after reload or import.
     pub fn set_next_id_floor(&mut self, floor: u32) {
@@ -79,15 +110,48 @@ impl<Id: IdKey, T> Table<Id, T> {
     /// the highest currently live ID (`max_live_id + 1`), so future allocations can
     /// never collide with an existing row.
     pub fn rewind_next_id(&mut self, target: u32) {
-        let min_legal = self
-            .slot_of
-            .iter()
-            .rposition(|&slot| slot != EMPTY_SLOT)
-            .map_or(1, |idx| (idx as u32).saturating_add(1));
+        let min_legal = self.max_live_id().map_or(1, |id| id.saturating_add(1));
         let floored = target.max(min_legal).min(MAX_TABLE_ID + 1);
         if floored < self.next_id {
             self.next_id = floored;
         }
+    }
+
+    #[inline]
+    fn slot_at(&self, idx: usize) -> Option<u32> {
+        let page = self.slot_pages.get(idx >> SLOT_PAGE_SHIFT)?.as_deref()?;
+        let slot = page[idx & SLOT_PAGE_MASK];
+        (slot != EMPTY_SLOT).then_some(slot)
+    }
+
+    fn set_slot_new(&mut self, idx: usize, slot: u32) {
+        let page_idx = idx >> SLOT_PAGE_SHIFT;
+        if self.slot_pages.len() <= page_idx {
+            self.slot_pages.resize_with(page_idx + 1, || None);
+            self.page_live.resize(page_idx + 1, 0);
+        }
+        let page = self.slot_pages[page_idx].get_or_insert_with(alloc_empty_slot_page);
+        page[idx & SLOT_PAGE_MASK] = slot;
+        self.page_live[page_idx] = self.page_live[page_idx].saturating_add(1);
+    }
+
+    fn trim_trailing_empty_pages(&mut self) {
+        while self.slot_pages.last().is_some_and(Option::is_none) {
+            self.slot_pages.pop();
+            self.page_live.pop();
+        }
+    }
+
+    fn max_live_id(&self) -> Option<u32> {
+        for (page_idx, page_opt) in self.slot_pages.iter().enumerate().rev() {
+            let Some(page) = page_opt.as_deref() else {
+                continue;
+            };
+            if let Some(in_page) = page.iter().rposition(|&slot| slot != EMPTY_SLOT) {
+                return Some(((page_idx << SLOT_PAGE_SHIFT) | in_page) as u32);
+            }
+        }
+        None
     }
 
     /// Returns `true` when `id` refers to a live record.
@@ -131,22 +195,21 @@ impl<Id: IdKey, T> Table<Id, T> {
             return Err(value);
         }
         let idx = id.get() as usize;
-        let existing_slot = self.slot_of.get(idx).copied().unwrap_or(EMPTY_SLOT);
-        if existing_slot != EMPTY_SLOT {
+        if let Some(existing_slot) = self.slot_at(idx) {
             return Ok(self.rows[existing_slot as usize].replace(value));
         }
         let Ok(slot_u32) = u32::try_from(self.rows.len()) else {
             return Err(value);
         };
-        if self.slot_of.len() <= idx {
-            self.slot_of.resize(idx + 1, EMPTY_SLOT);
+        if slot_u32 == EMPTY_SLOT {
+            return Err(value);
         }
         if self.next_id <= id.get() {
             self.next_id = id.get().saturating_add(1);
         }
         self.rows.push(Some(value));
         self.keys.push(id);
-        self.slot_of[idx] = slot_u32;
+        self.set_slot_new(idx, slot_u32);
         self.live = self.live.saturating_add(1);
         Ok(None)
     }
@@ -156,29 +219,20 @@ impl<Id: IdKey, T> Table<Id, T> {
     /// Only the relative order of two slots is meaningful: compaction renumbers them.
     #[must_use]
     pub fn order_slot(&self, id: Id) -> Option<u32> {
-        self.slot_of
-            .get(id.get() as usize)
-            .copied()
-            .filter(|&slot| slot != EMPTY_SLOT)
+        self.slot_at(id.get() as usize)
     }
 
     /// Returns a shared reference to the live row for `id`.
     #[must_use]
     pub fn get(&self, id: Id) -> Option<&T> {
-        let slot = *self.slot_of.get(id.get() as usize)?;
-        if slot == EMPTY_SLOT {
-            return None;
-        }
+        let slot = self.slot_at(id.get() as usize)?;
         self.rows.get(slot as usize)?.as_ref()
     }
 
     /// Returns a mutable reference to the live row for `id`.
     #[must_use]
     pub fn get_mut(&mut self, id: Id) -> Option<&mut T> {
-        let slot = *self.slot_of.get(id.get() as usize)?;
-        if slot == EMPTY_SLOT {
-            return None;
-        }
+        let slot = self.slot_at(id.get() as usize)?;
         self.rows.get_mut(slot as usize)?.as_mut()
     }
 
@@ -186,12 +240,20 @@ impl<Id: IdKey, T> Table<Id, T> {
     ///
     /// Compacts once tombstones outnumber live rows, so long runs do not grow without bound.
     pub fn remove(&mut self, id: Id) -> Option<T> {
-        let slot_entry = self.slot_of.get_mut(id.get() as usize)?;
-        let slot = *slot_entry;
+        let idx = id.get() as usize;
+        let page_idx = idx >> SLOT_PAGE_SHIFT;
+        let in_page = idx & SLOT_PAGE_MASK;
+        let page = self.slot_pages.get_mut(page_idx)?.as_deref_mut()?;
+        let slot = page[in_page];
         if slot == EMPTY_SLOT {
             return None;
         }
-        *slot_entry = EMPTY_SLOT;
+        page[in_page] = EMPTY_SLOT;
+        self.page_live[page_idx] = self.page_live[page_idx].saturating_sub(1);
+        if self.page_live[page_idx] == 0 {
+            self.slot_pages[page_idx] = None;
+            self.trim_trailing_empty_pages();
+        }
         let removed = self.rows.get_mut(slot as usize)?.take();
         if removed.is_some() {
             self.live = self.live.saturating_sub(1);
@@ -238,18 +300,24 @@ impl<Id: IdKey, T> Table<Id, T> {
         for (id, row) in self.keys.iter().copied().zip(self.rows.drain(..)) {
             if let Some(value) = row {
                 let new_slot = new_rows.len() as u32;
-                self.slot_of[id.get() as usize] = new_slot;
+                let idx = id.get() as usize;
+                if let Some(page) = self
+                    .slot_pages
+                    .get_mut(idx >> SLOT_PAGE_SHIFT)
+                    .and_then(Option::as_deref_mut)
+                {
+                    page[idx & SLOT_PAGE_MASK] = new_slot;
+                }
                 new_keys.push(id);
                 new_rows.push(Some(value));
             }
         }
         self.rows = new_rows;
         self.keys = new_keys;
-        while self.slot_of.last().copied() == Some(EMPTY_SLOT) {
-            self.slot_of.pop();
-        }
-        if self.slot_of.capacity() > 4 * self.slot_of.len().max(1024) {
-            self.slot_of.shrink_to_fit();
+        self.trim_trailing_empty_pages();
+        if self.slot_pages.capacity() > 4 * self.slot_pages.len().max(16) {
+            self.slot_pages.shrink_to_fit();
+            self.page_live.shrink_to_fit();
         }
     }
 }
@@ -299,6 +367,7 @@ mod tests {
         assert_eq!(t.insert_with_id(huge, "x"), None);
         assert!(t.is_empty() && !t.contains_key(huge));
         assert_eq!(t.next_id(), 1);
+        assert_eq!(t.allocated_slot_pages(), 0);
 
         t.set_next_id_floor(MAX_TABLE_ID + 1);
         assert_eq!(t.alloc(|_| "never"), None);
@@ -324,6 +393,7 @@ mod tests {
         );
         assert!(t.order_slot(a) < t.order_slot(b));
         assert_eq!(t.order_slot(PersonId::from_u32(1).unwrap()), None);
+        assert_eq!(t.allocated_slot_pages(), 1);
     }
 
     #[test]
@@ -342,18 +412,20 @@ mod tests {
     }
 
     #[test]
-    fn compact_trims_trailing_empty_slots_and_shrinks_slot_of() {
+    fn compact_trims_trailing_empty_pages_and_shrinks_directory() {
         let mut t: Table<PersonId, u32> = Table::new();
         let keep = t.alloc(IdKey::get).unwrap();
-        let high = PersonId::from_u32(20_000).unwrap();
-        t.insert_with_id(high, 20_000);
-        assert!(t.slot_of.len() > 20_000);
-        assert_eq!(t.remove(high), Some(20_000));
+        let high = PersonId::from_u32(1_000_000).unwrap();
+        t.insert_with_id(high, 1_000_000);
+        assert_eq!(t.allocated_slot_pages(), 2);
+        assert!(t.slot_index_bytes() < 64 * 1024);
+        assert_eq!(t.remove(high), Some(1_000_000));
         t.compact();
-        assert_eq!(t.slot_of.len(), 2);
-        assert!(t.slot_of.capacity() <= 4 * 1024);
+        assert_eq!(t.allocated_slot_pages(), 1);
+        assert_eq!(t.slot_pages.len(), 1);
+        assert!(t.slot_pages.capacity() <= 64);
         assert_eq!(t.get(keep), Some(&1));
-        assert_eq!(t.next_id(), 20_001);
+        assert_eq!(t.next_id(), 1_000_001);
     }
 
     #[test]

@@ -508,9 +508,9 @@ export class FightScene implements ManagedScene {
     const useTexMode = bdTex === null ? 0 : activeBdMode === "arena" ? 2 : 1;
     setF(bdMat, "uUseTexture", useTexMode);
     setF(bdMat, "uRectAspect", this.stageAspect);
-    setF(bdMat, "uExposure", 0.60);
-    setF(bdMat, "uDesaturate", 0.16);
-    setF(bdMat, "uVignetteStrength", activeBdMode === "arena" ? 0.92 : 0.72);
+    setF(bdMat, "uExposure", 0.46);
+    setF(bdMat, "uDesaturate", 0.26);
+    setF(bdMat, "uVignetteStrength", activeBdMode === "arena" ? 0.92 : 0.84);
     setF(bdMat, "uTime", this.elapsedSeconds);
     setF(bdMat, "uIsTribulation", f.isTribulation ? 1 : 0);
     setF(bdMat, "uReducedMotion", rm);

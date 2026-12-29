@@ -7,6 +7,7 @@ use sim_core::{OrdMap, PersonId, SectId};
 use sim_data::{DataVal, GameData, QuestRecord};
 use sim_state::WorldDb;
 
+use crate::events::l10n_overlay::{is_vi_locale, is_zh_locale};
 use crate::quests::generator::QuestOffer;
 
 const EVERGREEN_DEFENSE_TPL: &str = "evergreen_beast_tide_defense";
@@ -31,17 +32,8 @@ impl QuestSubs {
     }
 }
 
-fn has_locale_prefix(locale: &str, prefix: &str) -> bool {
-    let t = locale.trim();
-    t.eq_ignore_ascii_case(prefix)
-        || (t.len() > prefix.len()
-            && t.is_char_boundary(prefix.len())
-            && t[..prefix.len()].eq_ignore_ascii_case(prefix)
-            && matches!(t.as_bytes()[prefix.len()], b'-' | b'_'))
-}
-
 fn localized_stage_objective(kind: &str, locale: &str) -> &'static str {
-    match (has_locale_prefix(locale, "zh"), kind) {
+    match (is_zh_locale(locale), kind) {
         (true, "visit") => "前往指定地点或拜会联系人。",
         (true, "deliver") => "交付所需物品或灵石。",
         (true, "defeat") => "击败目标敌手。",
@@ -117,7 +109,7 @@ struct QuestSlotIds<'a> {
 }
 
 fn build_subs_from_ids(db: &WorldDb, locale: &str, ids: &QuestSlotIds<'_>) -> QuestSubs {
-    let zh = has_locale_prefix(locale, "zh");
+    let zh = is_zh_locale(locale);
     let place = lookup_place_name(db, ids.place_id)
         .unwrap_or(ids.place_id)
         .to_owned();
@@ -134,6 +126,11 @@ fn build_subs_from_ids(db: &WorldDb, locale: &str, ids: &QuestSlotIds<'_>) -> Qu
                 .and_then(|pl| pl.holder.as_ref())
                 .and_then(Value::as_str)
         });
+    let adv_fb = if zh {
+        "敌对修士"
+    } else {
+        "rival cultivator"
+    };
     QuestSubs {
         offerer: lookup_person_or_sect_name(db, ids.offerer_id)
             .unwrap_or(if zh { "执事" } else { "Steward" })
@@ -151,11 +148,7 @@ fn build_subs_from_ids(db: &WorldDb, locale: &str, ids: &QuestSlotIds<'_>) -> Qu
             .to_owned(),
         adversary: lookup_person_or_sect_name(db, ids.adversary_id)
             .or_else(|| lookup_person_or_sect_name(db, ids.target_person_id))
-            .unwrap_or(if zh {
-                "敌对修士"
-            } else {
-                "rival cultivator"
-            })
+            .unwrap_or(adv_fb)
             .to_owned(),
         place,
     }
@@ -223,11 +216,7 @@ fn evergreen_defense_strings(
 ) -> (String, String, String, String) {
     let reg = lookup_region_name(db, reg_id, place_id);
     let pl = lookup_place_name(db, place_id).unwrap_or(place_id);
-    let (t, o, s0, s1) = match (
-        has_locale_prefix(locale, "vi"),
-        has_locale_prefix(locale, "zh"),
-        demonic,
-    ) {
+    let (t, o, s0, s1) = match (is_vi_locale(locale), is_zh_locale(locale), demonic) {
         (true, _, true) => (
             "Chống ma kiếp xâm lấn ({reg})",
             "Tuần tra và trấn thủ {pl} chống ma kiếp xâm lấn.",
@@ -362,7 +351,7 @@ pub fn localize_quest_offer(offer: &mut QuestOffer, db: &WorldDb, gd: &GameData,
         localize_evergreen_offer(offer, db, locale);
         return;
     }
-    if has_locale_prefix(locale, "vi") || offer.template_id.is_empty() {
+    if is_vi_locale(locale) || offer.template_id.is_empty() {
         return;
     }
     let tpl_id = offer.template_id.as_str();
@@ -592,7 +581,7 @@ pub fn localize_quest_json(
         localize_evergreen_json(fields, db, locale);
         return;
     }
-    if has_locale_prefix(locale, "vi") {
+    if is_vi_locale(locale) {
         return;
     }
     let Some(tpl_id) = non_empty_str(fields, "template_id").map(str::to_owned) else {
@@ -691,7 +680,10 @@ pub(crate) fn stamp_quest_event_subs(
 ) {
     let fmap = fields_to_json_map(&rec.fields);
     let q_tid = non_empty_str(&fmap, "template_id").unwrap_or("");
-    let stage_u = obj.get("stage_idx").or_else(|| obj.get("stage")).and_then(Value::as_u64);
+    let stage_u = obj
+        .get("stage_idx")
+        .or_else(|| obj.get("stage"))
+        .and_then(Value::as_u64);
     if !q_tid.is_empty() {
         obj.insert("quest_template_id".to_owned(), json!(q_tid));
     }

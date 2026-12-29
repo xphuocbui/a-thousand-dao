@@ -152,7 +152,7 @@ describe("Wave 23b — R23-WEB-P1-02 & R23-LP03-P1-01 regressions", () => {
 
     const routeSrc = readWin("character_finder", "route.tsx");
     assert.match(routeSrc, /resolvePortraitUrl/);
-    assert.match(routeSrc, /const \[manifestReady,\s*setManifestReady\] = useState\(0\)/);
+    assert.match(routeSrc, /const portraitManifest = usePortraitManifest\(\)/);
     assert.match(routeSrc, /const startIdx = \(clampedPage - 1\) \* FINDER_DISPLAY_PAGE_SIZE/);
     assert.match(routeSrc, /startIdx \+ 20/);
     assert.match(routeSrc, /if \(topUrls\.length > 0\) void warmImageUrls\(topUrls\)/);

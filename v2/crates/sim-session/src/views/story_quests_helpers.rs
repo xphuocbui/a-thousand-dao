@@ -252,6 +252,54 @@ pub(super) fn extract_budget_breakdown(budget: Option<&Value>) -> Option<QuestBu
     })
 }
 
+/// Resolves the active stage's target place ID from `stages[stage_idx].{place_id,place}`,
+/// falling back to the active stage's bound target NPC location, then quest-level
+/// `target_place_id` / `place_id` (`RC-041` / `T-062`).
+#[must_use]
+pub(super) fn resolve_active_stage_place_id(
+    fields: &OrdMap<String, Value>,
+    stage_idx: usize,
+    db: &WorldDb,
+) -> Option<String> {
+    let active_stage = fields
+        .get("stages")
+        .and_then(Value::as_array)
+        .and_then(|arr| arr.get(stage_idx));
+    if let Some(st) = active_stage {
+        if let Some(pl) = st
+            .get("place_id")
+            .or_else(|| st.get("place"))
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
+            return Some(pl.to_owned());
+        }
+        if let Some(tid) = st
+            .get("target_id")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            && let Ok(pid) = tid.parse::<sim_core::PersonId>()
+            && let Some(loc) = db
+                .people
+                .get(pid)
+                .filter(|p| p.alive)
+                .and_then(|p| p.location_id.as_deref())
+                .filter(|s| !s.is_empty())
+        {
+            return Some(loc.to_owned());
+        }
+    }
+    fields
+        .get("target_place_id")
+        .or_else(|| fields.get("place_id"))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned)
+}
+
 /// Enriched metadata extracted for one `QuestSummaryDto`.
 pub(super) struct QuestSummaryExtras {
     pub reward_lt: Option<f64>,
@@ -302,8 +350,10 @@ pub(super) fn extract_quest_summary_extras(
             .and_then(Value::as_f64)
     });
     let renown_bonus = f64_from_map(fields, &["renown_bonus", "renown"]);
-    let sect_contrib_bonus =
-        f64_from_map(fields, &["sect_contrib_bonus", "contrib_bonus", "contribution"]);
+    let sect_contrib_bonus = f64_from_map(
+        fields,
+        &["sect_contrib_bonus", "contrib_bonus", "contribution"],
+    );
     let realm_index = fields
         .get("realm_index")
         .or_else(|| fields.get("realm"))
@@ -404,8 +454,11 @@ pub(super) fn extract_board_slot_extras(
         slot_val,
         &["source_fact", "source_fact_text", "fact_summary"],
     );
-    let stake_text = str_from_sources(loc_map, rec_fields, slot_val, &["stake_text"])
-        .or_else(|| tpl.filter(|t| !t.stake_text.trim().is_empty()).map(|t| t.stake_text.clone()));
+    let stake_text =
+        str_from_sources(loc_map, rec_fields, slot_val, &["stake_text"]).or_else(|| {
+            tpl.filter(|t| !t.stake_text.trim().is_empty())
+                .map(|t| t.stake_text.clone())
+        });
     let offer_text = str_from_sources(loc_map, rec_fields, slot_val, &["offer_text", "objective"])
         .or_else(|| {
             tpl.and_then(|t| t.offer_text.first())
@@ -488,10 +541,7 @@ pub(super) fn extract_board_slot_extras(
 
 /// Collects active narrative story chains from `WorldDb::event_stories` for the player.
 #[must_use]
-pub(super) fn collect_quest_stories(
-    session: &SessionState,
-    db: &WorldDb,
-) -> Vec<QuestStoryDto> {
+pub(super) fn collect_quest_stories(session: &SessionState, db: &WorldDb) -> Vec<QuestStoryDto> {
     let player_id = session.player_id.as_str();
     let abs_season = resolve_abs_season(session, db);
     let mut out = Vec::new();
@@ -622,7 +672,10 @@ pub(super) fn collect_rumor_leads(
         }
     }
     if let Some(player) = resolve_person_id(None, session, db).and_then(|pid| db.people.get(pid))
-        && let Some(arr) = player.extras.get("set_rumor_leads").and_then(Value::as_array)
+        && let Some(arr) = player
+            .extras
+            .get("set_rumor_leads")
+            .and_then(Value::as_array)
     {
         for (idx, lead) in arr.iter().enumerate() {
             let title = lead

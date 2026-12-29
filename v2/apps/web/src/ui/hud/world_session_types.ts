@@ -13,6 +13,8 @@ import type {
   WireReply,
 } from "@ttd/bridge-types";
 import type { PortGameClient } from "../../client/port_protocol.js";
+import type { RevisionBump } from "../../client/use_view_revisions.js";
+import type { QueryErrorSource } from "../components/QueryErrorNotice.js";
 
 /** Tri-state result for `advanceSeason()` so transient `"busy"` collisions never stop auto-advance. */
 export type AdvanceSeasonResult = "ok" | "busy" | "stopped";
@@ -34,14 +36,18 @@ export interface ActiveOverlayEntry {
 /** React context surface exposing the single shared `PortGameClient` and overlay controls. */
 export interface SimSessionContextValue {
   readonly client: PortGameClient | null;
+  /** Simulation revision: unchanged by frontend or settings edits. */
   readonly revision: number;
-  readonly bumpRevision: () => void;
+  /** Invalidates the views reading `scope` (default: all of them). */
+  readonly bumpRevision: (scope?: RevisionBump) => void;
   readonly observerModeActive: boolean;
   readonly setObserverModeActive: (active: boolean) => void;
   readonly postCommand: (command: Command, locale?: Locale) => Promise<WireReply>;
   readonly openOverlay: (id: string, subject?: string, payload?: unknown) => void;
   readonly closeOverlay: (id?: string) => void;
   readonly activeOverlays: readonly ActiveOverlayEntry[];
+  /** Failed shell view (summary, map, player, settings, ledger) with its Retry. */
+  readonly viewError?: QueryErrorSource | null;
 }
 
 const DEFAULT_CONTEXT_VALUE: SimSessionContextValue = {

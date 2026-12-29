@@ -24,7 +24,7 @@ const DEFAULT_COOLDOWN_SEASONS: i64 = 8;
 /// - `1,112` authored story events (`gd.story_events`)
 /// - `915` hook event templates (`gd.events_hooks`)
 /// - `224` random/pulse event templates (`gd.events_templates`)
-/// - `1` cultivation event template (`gd.events_cultivation`)
+/// - `12` cultivation event templates (`gd.events_cultivation`)
 /// - `events_budgets` (`gd.events_budgets`)
 #[must_use]
 pub fn populate_template_library(gd: &GameData) -> TemplateLibrary {

@@ -525,7 +525,6 @@ fn refresh_rumor_leads(db: &WorldDb, rec: &mut QuestBoardRecord, ctx: &RumorRefr
         }
         cands.sort_by(|a, b| a.cmp_numeric(*b));
         let mut pairs: Vec<(PersonId, Option<&QuestTemplate>)> = Vec::new();
-        let mut relaxed: Vec<(PersonId, Option<&QuestTemplate>)> = Vec::new();
         for &pid in &cands {
             let Some(p) = db.people.get(pid) else {
                 continue;
@@ -547,8 +546,11 @@ fn refresh_rumor_leads(db: &WorldDb, rec: &mut QuestBoardRecord, ctx: &RumorRefr
                 continue;
             }
             for &t in &major_tpls {
+                // `RC-W2D-04`: match `ask_work_with_templates` source polarity & `place_kinds`
+                // strictly so every advertised board lead is consumable by talking to its patron.
                 let allows_person = t.offer_kinds.iter().any(|k| k == "person");
-                if !allows_person && !c_sect_ok {
+                let allows_sect = t.offer_kinds.iter().any(|k| k == "sect");
+                if (c_sect_ok && !allows_sect) || (!c_sect_ok && !allows_person) {
                     continue;
                 }
                 if t.requires_sect_war
@@ -560,12 +562,10 @@ fn refresh_rumor_leads(db: &WorldDb, rec: &mut QuestBoardRecord, ctx: &RumorRefr
                     || t.place_kinds.iter().any(|k| k == "any" || k == c_pl_kind);
                 if pk_ok {
                     pairs.push((pid, Some(t)));
-                } else {
-                    relaxed.push((pid, Some(t)));
                 }
             }
         }
-        let mut pool = if !pairs.is_empty() { pairs } else { relaxed };
+        let mut pool = pairs;
         let mut lrng = GodotPcg32::keyed(
             ctx.seed,
             &format!("rumor_lead:{}:{}", ctx.place_id, ctx.abs_season),
@@ -573,6 +573,8 @@ fn refresh_rumor_leads(db: &WorldDb, rec: &mut QuestBoardRecord, ctx: &RumorRefr
         while leads.len() < max_major_leads && !pool.is_empty() {
             let idx = lrng.rand_bounded(pool.len() as u32) as usize;
             let (pid, tpl_opt) = pool.remove(idx);
+            // Enforce at most 1 rumor lead per patron on a single board (`RC-W2D-04`).
+            pool.retain(|(p_cand, _)| *p_cand != pid);
             if let Some(p) = db.people.get(pid) {
                 let c_place_id = p.location_id.as_deref().unwrap_or("");
                 let c_place_name = parse_place_id(c_place_id)
@@ -594,7 +596,7 @@ fn refresh_rumor_leads(db: &WorldDb, rec: &mut QuestBoardRecord, ctx: &RumorRefr
                     )
                 };
                 leads.push(serde_json::json!({
-                    "id": format!("lead_{}_{}", ctx.place_id, ctx.abs_season),
+                    "id": format!("lead_{}_{}_{}", ctx.place_id, ctx.abs_season, p.id),
                     "tier": "major",
                     "kind": "major_rumor_lead",
                     "board_place_id": ctx.place_id,

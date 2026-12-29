@@ -294,6 +294,14 @@ pub(crate) fn build_localized_story_outcome(
     let mut text_params = sim_core::OrdMap::new();
     text_params.insert("vi".to_owned(), Value::String(vi_summary.clone()));
     text_params.insert("en".to_owned(), Value::String(en_summary));
+    if live.template_id.starts_with("qev_") {
+        let zh_summary = with_note(
+            super::story::render_loc_clone(live, gd, "zh_CN", out, (choice_idx, used_empty)).2,
+        );
+        if !zh_summary.trim().is_empty() && zh_summary != vi_summary {
+            text_params.insert("zh_CN".to_owned(), Value::String(zh_summary));
+        }
+    }
     let mut ev_data = serde_json::Map::from_iter([(
         "template_id".to_owned(),
         Value::String(live.template_id.clone()),

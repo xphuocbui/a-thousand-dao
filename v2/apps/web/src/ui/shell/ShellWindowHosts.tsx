@@ -117,6 +117,8 @@ export interface ShellWindowHostsProps {
   readonly newsUnreadCount?: number;
   readonly wikiNavGenRef?: MutableRefObject<number>;
   readonly onToggleOutliner?: () => void;
+  /** Persistent HUD chrome (`TopHudBar`) kept outside the `inert` map layer so it stays live over full screens (`T-107`). */
+  readonly chrome?: ReactNode;
   readonly children: ReactNode;
 }
 
@@ -141,10 +143,12 @@ export function ShellWindowHosts({
   newsUnreadCount = 0,
   wikiNavGenRef: externalWikiNavGenRef,
   onToggleOutliner,
+  chrome,
   children,
 }: ShellWindowHostsProps) {
   const drawerScrollRef = useRef<HTMLDivElement | null>(null);
   const bgContentRef = useRef<HTMLDivElement | null>(null);
+  const chromeRef = useRef<HTMLDivElement | null>(null);
   const drawerHostRef = useRef<HTMLElement | null>(null);
   const fullScreenHostRef = useRef<HTMLElement | null>(null);
   const [drawerFooterEl, setDrawerFooterEl] = useState<HTMLDivElement | null>(null);
@@ -180,11 +184,17 @@ export function ShellWindowHosts({
       return layer === "modal" || layer === "z7";
     });
 
+  // The fight screen paints over the whole viewport, HUD chrome included.
+  const chromeInert = hasBlockingModal || activeFull?.kind === "fight";
+
   // Layout phase: `inert` must be lifted before passive focus-trap cleanups refocus the opener.
   useLayoutEffect(() => {
     const el = bgContentRef.current;
     if (el !== null) {
       el.inert = activeFull !== null || hasBlockingModal;
+    }
+    if (chromeRef.current !== null) {
+      chromeRef.current.inert = chromeInert;
     }
     if (drawerHostRef.current !== null) {
       drawerHostRef.current.inert = hasBlockingModal;
@@ -192,8 +202,9 @@ export function ShellWindowHosts({
     if (fullScreenHostRef.current !== null) {
       fullScreenHostRef.current.inert = hasBlockingModal;
     }
-  }, [activeFull, activePanel, hasBlockingModal]);
+  }, [activeFull, activePanel, chromeInert, hasBlockingModal]);
   useInertFocusRestore(bgContentRef, activeFull !== null || hasBlockingModal);
+  useInertFocusRestore(chromeRef, chromeInert);
 
   useShellWindowEffects({
     sessionContext,
@@ -361,6 +372,17 @@ export function ShellWindowHosts({
       <WebGLHostProvider>
         <ActiveFullScreenKindProvider kind={activeFull?.kind ?? null}>
         <WindowTooltipPortal />
+        {chrome !== undefined && (
+          <div
+            ref={chromeRef}
+            className="ttd-hud-chrome-layer"
+            aria-hidden={chromeInert ? true : undefined}
+            data-testid="hud-chrome-layer"
+            data-over-fullscreen={activeFull !== null && !chromeInert ? "true" : "false"}
+          >
+            {chrome}
+          </div>
+        )}
         <div
           ref={bgContentRef}
           aria-hidden={activeFull !== null || hasBlockingModal ? true : undefined}

@@ -13,11 +13,9 @@ import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_regis
 import { playUiCue } from "../../../audio/ui_cues.js";
 import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
 import {
-  ERROR_NOTICE_STYLE,
   NOTICE_STYLE,
   closeActiveWindowPanel,
   formatSeason,
-  formatUserCommandError,
   navigateToWindow,
   uiText,
   useWindowLocale,
@@ -25,7 +23,6 @@ import {
   warmImageUrls,
 } from "../../components/index.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
-import { getCachedPortraitManifest, loadPortraitManifest, type PortraitManifest } from "../character/portrait_resolver.js";
 import { CenturySparkline } from "./CenturySparkline.js";
 import { mergeLiveDramaArcs } from "./LegendsArcsTab.js";
 import {
@@ -47,6 +44,8 @@ import {
   LegendsRelicsTab,
   LegendsWarsTab,
 } from "./WorldLegendsTabs.js";
+import { QueryErrorNotice } from "../../components/QueryErrorNotice.js";
+import { usePortraitManifest } from "../character/use_portrait_manifest.js";
 
 export const route: WindowRouteMeta = {
   kind: "world_legends",
@@ -92,7 +91,7 @@ function WorldLegendsPanel(_props: WindowRouteProps) {
   const [selectedCentury, setSelectedCentury] = useState<number | null>(null);
   const [searchFold, setSearchFold] = useState<string>("");
   const [page, setPage] = useState<number>(1);
-  const [manifest, setManifest] = useState<PortraitManifest | null>(() => getCachedPortraitManifest());
+  const manifest = usePortraitManifest();
   const [seenTotal, setSeenTotal] = useState<number | null>(null);
   const initializedSeenRef = useRef(false);
 
@@ -105,15 +104,6 @@ function WorldLegendsPanel(_props: WindowRouteProps) {
       "/assets/icons/ui/medal_rank_3_bronze.png",
     ]);
   }, []);
-
-  useEffect(() => {
-    if (manifest !== null) return undefined;
-    let cancelled = false;
-    void loadPortraitManifest().then((loaded) => {
-      if (!cancelled && loaded !== null) setManifest(loaded);
-    });
-    return () => { cancelled = true; };
-  }, [manifest]);
 
   const query = useWindowQuery<WorldLegendsView & { readonly kind: "world_legends" }>(
     "world_legends",
@@ -314,9 +304,7 @@ function WorldLegendsPanel(_props: WindowRouteProps) {
       {query.loading && data === null && (
         <div style={NOTICE_STYLE}>{uiText(lang, "Reading continental annals...", "Đang đọc sử ký đại lục...", "正在查阅大陆史志...")}</div>
       )}
-      {query.error !== null && (
-        <div style={ERROR_NOTICE_STYLE} role="alert">{formatUserCommandError({ ok: false, message: query.error, errorCode: null }, lang)}</div>
-      )}
+      <QueryErrorNotice query={query} lang={lang} />
 
       {data !== null && (
         <>
@@ -451,7 +439,6 @@ function WorldLegendsPanel(_props: WindowRouteProps) {
                 legendsArcs={data.arcs ?? null}
                 searchFold={searchFold}
                 manifest={manifest}
-                onRefetchObserver={observerQuery.refetch}
               />
             )}
             {tab === "ledger" && <LegendsLedgerTab data={data} lang={lang} economyData={economyQuery.data} observerData={observerQuery.data} />}

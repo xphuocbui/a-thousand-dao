@@ -557,6 +557,7 @@ fn settle_executed_duel_opts(
                     duel,
                 );
             }
+            super::combat_settle_life::settle_duel_life_stats(db, &p_sheet, spec, duel);
         }
         if let Some(ref o_rec) = o_snap {
             let o_sheet = build_full_sheet(o_rec, db, gd, graphs);
@@ -624,12 +625,7 @@ fn settle_single_fight_talismans(
     let (off_iid, def_iid) = (off_res.as_ref().map(|x| x.1), def_res.as_ref().map(|x| x.1));
     let (offense_prep, defense_prep) = (off_res.map(|x| x.0), def_res.map(|x| x.0));
     let pb_opt = db.people.get(pid).and_then(|p| {
-        let pb_id = p
-            .slotted_phu_bao
-            .as_ref()?
-            .get("item_id")?
-            .as_str()
-            .filter(|s| !s.is_empty())?;
+        let pb_id = p.slotted_phu_bao.as_ref()?.get("item_id")?.as_str().filter(|s| !s.is_empty())?;
         let iid = parse_item_id(pb_id)?;
         let it = db.items.get(iid)?;
         if is_free_stock(it, &p_str) && it.is_phu_bao == Some(true) {

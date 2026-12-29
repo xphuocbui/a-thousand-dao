@@ -184,22 +184,23 @@ export function formatCultivationHud(
   locale: string,
 ): {
   readonly label: string;
+  /** Realm plus level (`Qi Refining L3` / `Luyện Khí tầng 3`) in Qi Refining, realm plus stage above it. */
+  readonly rankText: string;
   readonly pct: number;
   readonly deltaText: string;
+  /** `deltaText` with its unit (`+12.5%/season`). */
+  readonly rateText: string;
 } {
   if (player === null) {
-    return {
-      label:
-        locale === PSEUDO_LOCALE
-          ? pseudoTransform("Awaiting world")
-          : locale === "vi"
-            ? "Chưa nhập thế giới"
-            : locale === "zh_CN"
-              ? "等待世界载入"
-              : "Awaiting world",
-      pct: 0,
-      deltaText: "",
-    };
+    const label =
+      locale === PSEUDO_LOCALE
+        ? pseudoTransform("Awaiting world")
+        : locale === "vi"
+          ? "Chưa nhập thế giới"
+          : locale === "zh_CN"
+            ? "等待世界载入"
+            : "Awaiting world";
+    return { label, rankText: label, pct: 0, deltaText: "", rateText: "" };
   }
   const realmIdx = Math.max(0, Math.min(4, Math.trunc(player.realm_index)));
   const realmWord =
@@ -262,10 +263,24 @@ export function formatCultivationHud(
     }
   }
   const rawLabel = `${realmWord} · ${stageWord} ${pct}%`;
+  const level = Math.max(1, Math.trunc(player.level));
+  // Qi Refining (Luyện Khí) is counted in levels (tầng); higher realms are counted in stages.
+  const rawRank =
+    realmIdx > 0
+      ? `${realmWord} · ${stageWord}`
+      : locale === "vi"
+        ? `${realmWord} tầng ${level}`
+        : locale === "zh_CN"
+          ? `${realmWord}${level}层`
+          : `${realmWord} L${level}`;
+  const perSeason = locale === "vi" ? "/mùa" : locale === "zh_CN" ? "/季" : "/season";
+  const isPseudo = locale === PSEUDO_LOCALE;
   return {
-    label: locale === PSEUDO_LOCALE ? pseudoTransform(rawLabel) : rawLabel,
+    label: isPseudo ? pseudoTransform(rawLabel) : rawLabel,
+    rankText: isPseudo ? pseudoTransform(rawRank) : rawRank,
     pct,
     deltaText,
+    rateText: deltaText.length > 0 ? `${deltaText}${perSeason}` : "",
   };
 }
 

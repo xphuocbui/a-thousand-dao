@@ -12,6 +12,7 @@ import type { FrontendBlock, Locale, SettingsPatch, TooltipView, WireRequest } f
 import type { ElectronGameClient } from "../../client/electron_client.js";
 import type { PortGameClient, SimErrorWithDomain } from "../../client/port_protocol.js";
 import { PSEUDO_LOCALE, trUiText, type SupportedUiLocale } from "../../l10n/index.js";
+import { reportMutationFailure } from "../components/mutation_feedback.js";
 import {
   applyDisplayPrefsToDocument,
   buildSettingsReplayPatch,
@@ -383,7 +384,7 @@ export function attachElectronClientHandlers(
       .then(async () => {
         if (deps.isCancelled() || deps.getReconnectGen() !== myGen) return;
         if (deps.replayPersistedSettings !== undefined) {
-          await deps.replayPersistedSettings().catch(() => undefined);
+          await deps.replayPersistedSettings().catch((err: unknown) => reportMutationFailure("replay_settings", err));
         }
         if (deps.isCancelled() || deps.getReconnectGen() !== myGen) return;
         if (info?.restarted) {

@@ -27,6 +27,248 @@
           }
         }
       ]
+    },
+    "ev_cult_meridian_resonance": {
+      "title": "Meridian Qi Resonance",
+      "text": "During quiet meditation at {place}, your circulation falls into exact rhythm with the spirit veins beneath the earth. Streams of true qi turn effortlessly, offering a rare chance to push your cultivation forward.",
+      "log": "{root} attained meridian resonance with the spirit veins at {place}.",
+      "choices": [
+        {
+          "label": "Ride the surge through a Grand Circulation (Root Bone)",
+          "success": {
+            "text": "Your meridians hold steady under the surging current, driving a marked leap in your dantian's cultivation."
+          },
+          "failure": {
+            "text": "The rushing qi slams against your meridian walls with a dull ache, forcing you to rein in your technique."
+          }
+        },
+        {
+          "label": "Keep an even breath and absorb at a measured pace",
+          "success": {
+            "text": "You guide the qi gently along your breath, gaining steady cultivation while soothing stray thoughts."
+          }
+        }
+      ]
+    },
+    "ev_cult_heart_demon_whisper": {
+      "title": "Whispers of the Heart Demon",
+      "text": "In the deep stillness of night at {place}, as your breathing slows, old faces and unresolved attachments rise across your sea of consciousness, whispering doubts about the path you walk.",
+      "log": "{root} confronted heart-demon whispers during quiet cultivation at {place}.",
+      "choices": [
+        {
+          "label": "Face the phantoms and cleave them with your Dao-Heart (Dao Heart)",
+          "success": {
+            "text": "A quiet thunder inside your mind scatters the mist; your Dao-Heart hardens and your qi turns purer still."
+          },
+          "failure": {
+            "text": "The illusions linger until cold sweat drenches your robe, leaving unrest coiled deeper within."
+          }
+        },
+        {
+          "label": "Do not contend with shadows; recite a calming chant",
+          "success": {
+            "text": "You loosen your grip on attachment and let the dark whispers settle like cold ash in dawn air."
+          }
+        }
+      ]
+    },
+    "ev_cult_bottleneck_clarity": {
+      "title": "Clarity at the Bottleneck",
+      "text": "With your cultivation pressing against the ceiling of your realm, the unseen barrier in your dantian shivers during meditation at {place}. Through a hairline seam, you glimpse the laws of the realm beyond.",
+      "log": "{root} gained sudden clarity before a cultivation bottleneck at {place}.",
+      "choices": [
+        {
+          "label": "Pour your Divine Sense into tracing the breakthrough veins (Comprehension)",
+          "success": {
+            "text": "Long-tangled knots unravel one by one; your mind turns limpid and lingering pill dregs disperse with your breath."
+          },
+          "failure": {
+            "text": "Straining to peer through heavenly laws leaves your spirit weary and restless."
+          }
+        },
+        {
+          "label": "Consolidate your foundation and steady your qi and blood",
+          "success": {
+            "text": "Rather than forcing the gate, you tend your foundation until your dantian rests calm and deep."
+          }
+        }
+      ]
+    },
+    "ev_cult_dan_doc_purge": {
+      "title": "Purging Pill Toxins",
+      "text": "Turning your awareness inward in your quiet chamber at {place}, you notice residue from past medicinal pills dulling the flow of spiritual qi around your dantian.",
+      "log": "{root} circulated qi to purge pill toxins at {place}.",
+      "choices": [
+        {
+          "label": "Ignite fierce true fire to burn the impurities clean (Root Bone)",
+          "success": {
+            "text": "Dark mist seeps out through your pores, leaving your frame light as though washed free of mortal dust."
+          },
+          "failure": {
+            "text": "The fierce flame scorches your channels; part of the toxin clears, but your vitality takes a toll."
+          }
+        },
+        {
+          "label": "Cycle gentle minor orbits to draw the dregs out slowly",
+          "success": {
+            "text": "Patient, unhurried breaths carry away much of the lingering residue without straining your meridians."
+          }
+        }
+      ]
+    },
+    "ev_cult_spirit_vein_tide": {
+      "title": "Subterranean Spirit-Vein Tide",
+      "text": "A low hum rises from the stone floor at {place}; the earth vein suddenly swells into a dense spiritual tide, coiling white qi mist around your meditation mat.",
+      "log": "{root} encountered a subterranean spirit-vein tide at {place}.",
+      "choices": [
+        {
+          "label": "Open every acupoint and drink the full tide (Spirit Soul)",
+          "success": {
+            "text": "Your steady Divine Sense channels the torrent smoothly into your dantian, advancing your cultivation greatly."
+          },
+          "failure": {
+            "text": "The surge proves too violent and jolts your meridians, forcing you to seal your acupoints in haste."
+          }
+        },
+        {
+          "label": "Skim only the calm outer edge of the tide",
+          "success": {
+            "text": "You draw in just the gentlest essence, enriching your cultivation without risk."
+          }
+        }
+      ]
+    },
+    "ev_cult_five_elements_cycle": {
+      "title": "Five-Element Breath Cycle",
+      "text": "In the quiet dawn at {place}, the five elemental qi currents around you spontaneously link into a generating wheel—water nourishing wood, wood feeding fire—turning in unbroken harmony.",
+      "log": "{root} contemplated a harmonious Five-Element cycle at {place}.",
+      "choices": [
+        {
+          "label": "Align your breathing with the generating cycle (Comprehension)",
+          "success": {
+            "text": "Elemental qi resolves its own friction as it enters your dantian, advancing your cultivation and quieting the mind."
+          },
+          "failure": {
+            "text": "A slight slip in rhythm breaks the wheel, leaving you with only modest wisps of qi."
+          }
+        },
+        {
+          "label": "Observe quietly and let your spirit rest with nature",
+          "success": {
+            "text": "Without grasping for power, you feel your thoughts lighten and subtle impurities settle away."
+          }
+        }
+      ]
+    },
+    "ev_cult_starlight_meditation": {
+      "title": "Starlight Entering the Acupoints",
+      "text": "On a crisp autumn or winter night at {place}, clear starlight pours down like silver frost upon your crown, rendering your Divine Sense startlingly translucent.",
+      "log": "{root} meditated beneath clear starlight at {place}.",
+      "choices": [
+        {
+          "label": "Draw the starlight inward to temper your spirit (Spirit Soul)",
+          "success": {
+            "text": "Cool starlight sinks into your brow like mountain spring water, lifting your cultivation and sweeping stray thoughts away."
+          },
+          "failure": {
+            "text": "The cold astral chill bites deep into your blood vessels, forcing you to end the session early."
+          }
+        },
+        {
+          "label": "Sit quietly beneath the stars and let worries fade",
+          "success": {
+            "text": "The brisk night breeze carries away lingering burdens, leaving rare stillness in your heart."
+          }
+        }
+      ]
+    },
+    "ev_cult_ancient_stele_dream": {
+      "title": "Dream of an Ancient Stele",
+      "text": "Sinking into deep trance at {place}, a moss-covered stone stele rises inside your sea of consciousness, its carved characters glowing faintly like an elder's final transmission.",
+      "log": "{root} dreamed of an ancient cultivation stele during trance at {place}.",
+      "choices": [
+        {
+          "label": "Memorize and decipher each archaic stroke (Comprehension)",
+          "success": {
+            "text": "Several ancient pith verses burn themselves into memory, quickening the flow of your true qi."
+          },
+          "failure": {
+            "text": "The abstruse script tangles your thoughts until you wake heavy-headed and irritable."
+          }
+        },
+        {
+          "label": "Bow respectfully and let the dream fade of its own accord",
+          "success": {
+            "text": "A warm afterglow still lingers in your dantian when you open your eyes to morning light."
+          }
+        }
+      ]
+    },
+    "ev_cult_dew_condensation": {
+      "title": "Condensed Spirit Dew",
+      "text": "After an entire night of breathing exercises at {place}, stray spiritual qi blends with morning mist and condenses into gleaming beads of spirit dew upon the wild grass beside you.",
+      "log": "{root} discovered condensed spirit dew at dawn in {place}.",
+      "choices": [
+        {
+          "label": "Search the grass for freshly sprouted spirit herbs (Fortune)",
+          "success": {
+            "text": "Beneath the damp moss you uncover a thriving spirit herb steeped in morning essence."
+          },
+          "failure": {
+            "text": "Only ordinary weeds grow nearby, yet the crisp morning scent still replenishes a measure of true qi."
+          }
+        },
+        {
+          "label": "Inhale the dawn qi directly into your dantian",
+          "success": {
+            "text": "Fresh morning qi fills your lungs, nudging your cultivation upward while soothing lingering pill residue."
+          }
+        }
+      ]
+    },
+    "ev_cult_dao_heart_mirror": {
+      "title": "Mirror of the Dao-Heart",
+      "text": "In a moment of absolute stillness at {place}, your sea of consciousness flattens like a bronze mirror, reflecting every triumph and regret since the day you stepped onto the immortal path.",
+      "log": "{root} beheld the Mirror of the Dao-Heart in stillness at {place}.",
+      "choices": [
+        {
+          "label": "Confront old regrets to hone your resolve (Dao Heart)",
+          "success": {
+            "text": "Past shadows become whetstones for your will; heart demons recede deeply and your cultivation sharpens."
+          },
+          "failure": {
+            "text": "Heavy memories ripple across the mirror's surface, leaving your heart momentarily unsettled."
+          }
+        },
+        {
+          "label": "Accept the past with quiet equanimity",
+          "success": {
+            "text": "You offer your own reflection a silent nod; the bronze mirror stays clear and unrippled."
+          }
+        }
+      ]
+    },
+    "ev_cult_seclusion_dawn_emergence": {
+      "title": "Dawn After Deep Focus",
+      "text": "After long days of inward cultivation at {place}, you push open the door to morning sunlight and find every rustle of wind and drift of ambient qi twice as vivid as before.",
+      "log": "{root} felt renewed qi clarity after deep cultivation at {place}.",
+      "choices": [
+        {
+          "label": "Practice forms in the courtyard to test your refined qi (Root Bone)",
+          "success": {
+            "text": "Blood and true qi move as one, sweat carrying impurities out as your foundation settles stronger."
+          },
+          "failure": {
+            "text": "Pushing too briskly after long stillness leaves your sinews mildly strained."
+          }
+        },
+        {
+          "label": "Stroll slowly in the sunlight to preserve your clarity",
+          "success": {
+            "text": "Warm morning light eases every knot of tension, letting your quiet gains sink deep into your foundation."
+          }
+        }
+      ]
     }
   }
 }

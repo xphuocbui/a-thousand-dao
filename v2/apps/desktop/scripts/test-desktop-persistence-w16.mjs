@@ -163,9 +163,14 @@ test("rc16_6_05_readInitialVsyncPreference_and_index_pre_ready_wiring", () => {
 
 test("rc16_6_06_open_abode_season_advance_slot_ops_non_dirty_and_rejected_load_keeps_dirty", async () => {
   assert.equal(protocol.isSeasonAdvancingCommand("abode_op", { command: { kind: "abode_op", op: "open_abode" } }, null), true);
-  assert.equal(protocol.isSeasonAdvancingCommand("pick_perk", null, null), true);
-  assert.equal(protocol.isSeasonAdvancingCommand("choose_dao_way", null, null), true);
+  assert.equal(protocol.isSeasonAdvancingCommand("abode_op", { command: { kind: "abode_op", op: "build_work" } }, null), true);
+  assert.equal(protocol.isSeasonAdvancingCommand("commit_perk", null, null), true);
+  assert.equal(protocol.isSeasonAdvancingCommand("way_apply", null, null), true);
+  assert.equal(protocol.isSeasonAdvancingCommand("resolve_event_choice", null, null), true);
+  assert.equal(protocol.isSeasonAdvancingCommand("choose_mercy", null, null), true);
   assert.equal(protocol.isSeasonAdvancingCommand("choose_tribulation_reward", null, null), true);
+  assert.equal(protocol.isSeasonAdvancingCommand("pick_perk", null, null), false);
+  assert.equal(protocol.isSeasonAdvancingCommand("choose_dao_way", null, null), false);
   assert.equal(protocol.shouldMarkWorldDirty("save_to_slot"), false);
   assert.equal(protocol.shouldMarkWorldDirty("delete_save_slot"), false);
 

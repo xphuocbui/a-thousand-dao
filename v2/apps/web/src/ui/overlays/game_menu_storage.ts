@@ -5,6 +5,7 @@
  * Pure helper module (NO default export so `overlay_registry.ts` skips this file).
  */
 
+import { warnBackgroundFailure } from "../components/mutation_feedback.js";
 import type { SaveSlotDto } from "@ttd/bridge-types";
 
 /** Enriched save-slot card metadata (additive optional fields over wire `SaveSlotDto`). */
@@ -567,7 +568,7 @@ export async function saveNamedSlotFromHost(
   const wr = await writeOpfsSlot(slotId, reply.ttd2_base64, meta);
   if (!wr.ok) {
     if (rollbackFn !== undefined) {
-      await rollbackFn(slotId).catch(() => undefined);
+      await rollbackFn(slotId).catch((err: unknown) => warnBackgroundFailure("rollback_save_slot", err));
     }
     return false;
   }

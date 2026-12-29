@@ -583,9 +583,11 @@ pub(super) fn drain_npc_queue_entries(
     }
 }
 
-/// True when `p` is in closed-door seclusion (`closed_door: true` or `turn_mode` in
-/// `"closed_door" | "be_quan"`), suppressing pulse and `on_season_start` hook delivery.
-pub(super) fn is_closed_door(p: &sim_data::PersonRecord) -> bool {
+/// True when `p` is in closed-door seclusion (`closed_door: true`, or non-empty `turn_mode` /
+/// `last_turn_mode` in `"closed_door" | "be_quan"`), suppressing pulse and
+/// `on_season_start` / `on_year_start` hook delivery.
+#[must_use]
+pub fn is_closed_door(p: &sim_data::PersonRecord) -> bool {
     p.extras
         .get("closed_door")
         .and_then(Value::as_bool)
@@ -593,6 +595,8 @@ pub(super) fn is_closed_door(p: &sim_data::PersonRecord) -> bool {
         || p.extras
             .get("turn_mode")
             .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+            .or_else(|| p.extras.get("last_turn_mode").and_then(Value::as_str))
             .is_some_and(|m| matches!(m, "closed_door" | "be_quan"))
 }
 

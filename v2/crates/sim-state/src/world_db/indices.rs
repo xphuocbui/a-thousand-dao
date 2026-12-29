@@ -247,7 +247,7 @@ impl WorldDb {
     }
 
     /// Last tie in table order still indexed under `person` that links `pair`.
-    fn last_tie_of_pair(&self, person: PersonId, pair: (u32, u32)) -> Option<TieId> {
+    pub(super) fn last_tie_of_pair(&self, person: PersonId, pair: (u32, u32)) -> Option<TieId> {
         self.ties_by_person(person)
             .iter()
             .rev()

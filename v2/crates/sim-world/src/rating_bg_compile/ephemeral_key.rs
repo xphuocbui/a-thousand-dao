@@ -28,8 +28,9 @@ pub fn build_ephemeral_key_with_db(person: &PersonRecord, db: &WorldDb) -> Strin
 /// Deterministic bucketed build signature (`RatingRecord.sig`) matching `rating_service.gd:571-746`.
 ///
 /// Separate from [`build_ephemeral_key_at_season`]: hashes persistent combat build state with
-/// bucketed `natal_seasons_eff` and omits per-tick ephemeral fields (`location_id`, `at_seat`,
-/// `khi_van`, `dan_doc`, `tam_ma`, `age`, `vitality`, `season_buffs`, `fight_meters`).
+/// bucketed `natal_seasons_eff`, plus combat-relevant `own.life.*` keys from `fight_meters` via
+/// `push_life_facts_fingerprint`, and omits unrelated per-tick ephemeral fields (`location_id`,
+/// `at_seat`, `khi_van`, `dan_doc`, `tam_ma`, `age`, `vitality`, `season_buffs`).
 #[must_use]
 pub fn build_rating_sig(person: &PersonRecord, db: &WorldDb) -> String {
     build_rating_sig_at_season(person, Some(db), None)
@@ -282,6 +283,7 @@ fn push_persistent_build_parts(
     push_opt_json(build_buf, person.slotted_talismans.as_ref());
     push_opt_json(build_buf, person.slotted_phu_bao.as_ref());
     push_canonical_interaction_flags(build_buf, person);
+    push_life_facts_fingerprint(build_buf, person, db_opt);
     for tr in &person.tie_rows {
         build_buf.push_str(&tr.source);
         build_buf.push(':');
@@ -458,6 +460,68 @@ fn push_canonical_interaction_flags(buf: &mut String, person: &PersonRecord) {
                 buf.push(',');
             }
         }
+    }
+    buf.push('|');
+}
+
+/// Hashes combat-relevant `own.life.*` inputs (`extras`/`fight_meters`/`interaction_flags`,
+/// lethal/`mercy_execute` memories, and sect `standing` fallback) so rating caches invalidate
+/// whenever any life fact changes (`T-006` / `RC-W2B-05`).
+fn push_life_facts_fingerprint(buf: &mut String, person: &PersonRecord, db_opt: Option<&WorldDb>) {
+    const LIFE_KEYS: &[&str] = &[
+        "kill_count",
+        "win_streak",
+        "tribulations_survived",
+        "merit",
+        "merit_lifetime",
+        "renown",
+        "danh_vong",
+        "reputation",
+        "tournament_renown",
+        "tipsiness",
+        "tuu_tipsy",
+        "calamity_marks",
+        "blood_purity",
+        "soul_charges",
+    ];
+    let iflags = person.interaction_flags.as_ref().and_then(Value::as_object);
+    let fmeters = person.fight_meters.as_ref().and_then(Value::as_object);
+    for &k in LIFE_KEYS {
+        for src in [
+            person.extras.get(k),
+            fmeters.and_then(|m| m.get(k)),
+            iflags.and_then(|m| m.get(k)),
+        ] {
+            if let Some(v) = src.and_then(Value::as_f64).filter(|v| v.is_finite()) {
+                buf.push_str(k);
+                buf.push('=');
+                buf.push_str(&(gmath::round(v * 100.0) as i64).to_string());
+                buf.push(',');
+            }
+        }
+    }
+    let mem_kills = person
+        .memories
+        .iter()
+        .filter(|m| {
+            let kind = m.get("kind").and_then(Value::as_str);
+            kind == Some("mercy_execute")
+                || (kind == Some("duel_win")
+                    && m.get("lethal").and_then(Value::as_bool) == Some(true))
+        })
+        .count();
+    buf.push_str("mk=");
+    buf.push_str(&mem_kills.to_string());
+    if let (Some(db), Some(sid), Some(pid)) = (db_opt, person.parsed_sect_id(), person.parsed_id())
+    {
+        let st = db
+            .standing
+            .get(&crate::sects::members::standing_key(sid, pid))
+            .or_else(|| db.standing.get(&format!("{pid}:{sid}")))
+            .or_else(|| db.standing.get(&format!("{sid}:{pid}")))
+            .map_or(0.0, |s| s.standing.max(0.0));
+        buf.push_str(",st=");
+        buf.push_str(&(gmath::round(st * 100.0) as i64).to_string());
     }
     buf.push('|');
 }

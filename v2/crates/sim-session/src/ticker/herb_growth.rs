@@ -16,7 +16,10 @@ use sim_rules::character::LinhCan;
 use sim_rules::character::rules::field_plots;
 use sim_rules::character::stat_sheet::StatSheet;
 use sim_state::{WorldDb, parse_prefixed_id};
-use sim_world::provinces::{a_cap, check_gp_access, effective_stage, is_gp_complete_active};
+use sim_world::provinces::{
+    a_cap, check_gp_access, effective_element_shares, effective_stage, herb_effective_density,
+    is_gp_complete_active,
+};
 
 /// Parses a planted plot index (`>= 0`). Returns `None` for unplanted `None`, `Null`, or `-1`.
 #[must_use]
@@ -38,13 +41,16 @@ fn climate_band(x: f64, ideal: f64, tol: f64, fall: f64) -> f64 {
     (1.0 - excess / fall.max(1e-6)).clamp(0.0, 1.0)
 }
 
-/// Computes Formula G `HerbFit.fit(...).growth` (`herb_fit.gd:100-172`).
+/// Computes Formula G `HerbFit.fit(...).growth` (`herb_fit.gd:100-172`), including Layer-2
+/// (`qi_channel`, `spirit_grove`, `sect_array`) and optional Layer-1 (`private_spring`,
+/// `focus_array`, `tended_abode`) abode works (`T-045` / `RC-034`).
 /// Places without `qi` or climate (`temp_c`/`rain_mm`) fall back to `1.0`.
 #[must_use]
-pub(crate) fn herb_fit_growth(
+pub(crate) fn herb_fit_growth_for(
     gd: &GameData,
     hdef: &HerbDef,
     place_opt: Option<&PlaceRecord>,
+    person_opt: Option<&PersonRecord>,
 ) -> f64 {
     let Some(place) = place_opt else {
         return 1.0;
@@ -70,22 +76,10 @@ pub(crate) fn herb_fit_growth(
     let fall = cfg_f("fall", 30.0).max(1e-6);
     let g_max = cfg_f("growth_max", 1.2).max(0.0);
 
-    let shares = qi.get("shares").and_then(Value::as_object);
-    let variants = qi.get("variants").and_then(Value::as_object);
-    let l3_items = qi.get("layer3").and_then(Value::as_array);
-    let l3_cap = gd
-        .world_map_config
-        .match_rules
-        .get("density_cap_l3")
-        .and_then(DataVal::as_f64)
-        .unwrap_or(1.0);
-    let l3_d: f64 = l3_items
-        .into_iter()
-        .flatten()
-        .filter(|it| it.get("active").and_then(Value::as_bool) == Some(true))
-        .filter_map(|it| it.get("dD").and_then(Value::as_f64))
-        .sum::<f64>()
-        .min(l3_cap);
+    let pid_opt = person_opt.map(|p| p.id.as_str());
+    let dormant_opt = person_opt.and_then(|p| p.extras.get("dormant_works"));
+    let (eff_base, eff_vars) = effective_element_shares(gd, place, pid_opt, dormant_opt, true);
+    let raw_shares = qi.get("shares").and_then(Value::as_object);
 
     let els: Vec<&str> = if !hdef.elements.is_empty() {
         hdef.elements.iter().map(String::as_str).collect()
@@ -96,30 +90,12 @@ pub(crate) fn herb_fit_growth(
     };
     let mut f_e = -1.0_f64;
     for el in &els {
-        let is_base = shares.is_some_and(|s| s.contains_key(*el));
-        let mut sh_v = if is_base {
-            shares
-                .and_then(|s| s.get(*el))
-                .and_then(Value::as_f64)
-                .unwrap_or(0.0)
+        let is_base = raw_shares.is_some_and(|s| s.contains_key(*el)) || eff_base.contains_key(*el);
+        let sh_v = if is_base {
+            eff_base.get(*el).copied().unwrap_or(0.0)
         } else {
-            variants
-                .and_then(|v| v.get(*el))
-                .and_then(Value::as_f64)
-                .unwrap_or(0.0)
+            eff_vars.get(*el).copied().unwrap_or(0.0)
         };
-        if let Some(arr) = l3_items {
-            for item in arr {
-                if item.get("active").and_then(Value::as_bool) == Some(true)
-                    && let Some(pv) = item
-                        .get("push")
-                        .and_then(|p| p.get(*el))
-                        .and_then(Value::as_f64)
-                {
-                    sh_v += pv;
-                }
-            }
-        }
         let denom = if is_base { s_full_base } else { s_full_var };
         let fe_c = e_floor + (1.0 - e_floor) * (sh_v / denom).clamp(0.0, 1.0);
         if fe_c > f_e {
@@ -154,12 +130,7 @@ pub(crate) fn herb_fit_growth(
         .and_then(|l| l.get(r_idx).or_else(|| l.last()))
         .and_then(DataVal::as_f64)
         .unwrap_or([0.0, 0.0, 0.0, 1.0, 1.2, 1.5, 1.8][r_idx]);
-    let base_d = qi
-        .get("land_density")
-        .and_then(Value::as_f64)
-        .or(place.density)
-        .unwrap_or(1.0);
-    let d_eff = (base_d + l3_d).max(0.0);
+    let d_eff = herb_effective_density(gd, place, pid_opt, dormant_opt);
     let f_d = if d_need <= 0.0 {
         1.0
     } else {
@@ -293,7 +264,9 @@ pub(super) fn step_player_herb_growth(
                     it.template_id
                         .as_deref()
                         .and_then(|tid| d.items_herbs.herbs.get_by_key(tid))
-                        .map(|hdef| herb_fit_growth(d, hdef, home_place.as_ref()))
+                        .map(|hdef| {
+                            herb_fit_growth_for(d, hdef, home_place.as_ref(), Some(&person))
+                        })
                 })
                 .unwrap_or(1.0);
             let sg_used = it

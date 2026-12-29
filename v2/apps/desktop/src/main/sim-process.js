@@ -24,6 +24,7 @@ const {
   isSeasonAdvancingCommand,
   isSeasonReportReplyPrefix,
   normalizeWireError,
+  extractReplySimHash,
   extractReplyYearSeasonFromPrefix,
   computeSeasonDelta,
 } = require("./sim-protocol.js");
@@ -461,7 +462,7 @@ function handlePortMessage(event) {
         reply: {
           ok: true,
           revision,
-          simHash: typeof value.state_hash === "string" ? value.state_hash : "0",
+          simHash: extractReplySimHash(value),
           rngState: typeof value.rng_state === "string" ? value.rng_state : "0",
           payloadJson: text,
         },

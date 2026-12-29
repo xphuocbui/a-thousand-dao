@@ -337,6 +337,9 @@ fn lookup_quest_stage_texts(
 }
 
 fn localize_quest_proceed_live(ev: &mut LiveEvent, locale: &str, rendered_text: Option<&str>) {
+    if crate::quests::stage_event_archetypes::localize_archetype_live(ev, locale, rendered_text) {
+        return;
+    }
     if ev.choices.len() == 1
         && let Some(ch) = ev.choices.first_mut()
         && (ch.id == "choice_0" || ch.id.is_empty())
@@ -354,6 +357,10 @@ fn localize_quest_proceed_json(
     locale: &str,
     rendered_text: Option<&str>,
 ) {
+    if crate::quests::stage_event_archetypes::localize_archetype_json(ev_obj, locale, rendered_text)
+    {
+        return;
+    }
     if let Some(Value::Array(arr)) = ev_obj.get_mut("choices")
         && arr.len() == 1
         && let Some(ch_obj) = arr.first_mut().and_then(Value::as_object_mut)

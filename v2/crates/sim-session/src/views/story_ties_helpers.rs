@@ -16,6 +16,102 @@ use super::super::{
     is_pin_entry_active, is_place_visible, place_name, resolve_portrait_path_with_data, sect_name,
 };
 
+/// Canonical pin display priority shared by `RelationshipsView` and `CharacterView` (`RC24-027`).
+pub(crate) const PIN_PRIORITY: &[&str] = &[
+    "dao_lu",
+    "spouse",
+    "su_do",
+    "ket_nghia",
+    "kin",
+    "companion",
+    "patron",
+    "sworn",
+];
+
+/// Resolves the highest-priority active pin kind on `tie` deterministically.
+#[must_use]
+pub(crate) fn resolve_active_pin(tie: &TieRecord) -> Option<String> {
+    tie.pin.as_ref().and_then(Value::as_object).and_then(|m| {
+        for &key in PIN_PRIORITY {
+            if m.get(key).is_some_and(is_pin_entry_active) {
+                return Some(key.to_owned());
+            }
+        }
+        let mut rem: Vec<&String> = m
+            .iter()
+            .filter(|(_, v)| is_pin_entry_active(v))
+            .map(|(k, _)| k)
+            .collect();
+        rem.sort();
+        rem.first().map(|k| (*k).clone())
+    })
+}
+
+/// Blends player-facing `attitude` (when either endpoint is the player), active pin weight,
+/// directional feud weight, and signed soft tie strength into `[-100.0, 100.0]` (`RC24-027`,
+/// `RC-039`, `RC-W2C-04`).
+#[must_use]
+pub(crate) fn compute_blended_tie_affinity(
+    tcfg: &TiesConfig,
+    tie: &TieRecord,
+    subject_pid: PersonId,
+    subject_id: &str,
+    subject: Option<&PersonRecord>,
+    other: Option<&PersonRecord>,
+    abs_season: i64,
+) -> f64 {
+    let soft_strength =
+        (sim_world::ties::soft_s(tcfg, tie, subject_pid, abs_season) as f64) / 100.0;
+    let soft_kind = tie
+        .soft
+        .as_ref()
+        .and_then(|s| s.get("kind"))
+        .and_then(Value::as_str)
+        .unwrap_or("");
+    let soft_signed = if matches!(soft_kind, "enmity" | "rival") {
+        -soft_strength
+    } else {
+        soft_strength
+    };
+    let mut best_pin = 0.0_f64;
+    if let Some(pin_map) = tie.pin.as_ref().and_then(Value::as_object) {
+        for (k, v) in pin_map {
+            if !is_pin_entry_active(v) {
+                continue;
+            }
+            let w = match k.as_str() {
+                "dao_lu" | "spouse" => tcfg.pin_dao_lu,
+                "ket_nghia" | "sworn" => tcfg.pin_ket_nghia,
+                "kin" => tcfg.pin_kin,
+                "su_do" => tcfg.pin_su_do,
+                "companion" => tcfg.pin_companion,
+                _ => 0.0,
+            };
+            best_pin = best_pin.max(w);
+        }
+    }
+    let feud_term = if tie
+        .feud
+        .as_ref()
+        .and_then(Value::as_object)
+        .is_some_and(|m| m.contains_key(subject_id))
+    {
+        tcfg.feud_weight
+    } else {
+        0.0
+    };
+    let player_facing_att = if subject.is_some_and(|p| p.is_player) {
+        read_attitude_f64(other.and_then(|p| p.attitude.as_ref()))
+    } else if other.is_some_and(|p| p.is_player) {
+        read_attitude_f64(subject.and_then(|p| p.attitude.as_ref()))
+    } else {
+        None
+    }
+    .unwrap_or(0.0)
+    .clamp(-100.0, 100.0);
+    (player_facing_att + best_pin + feud_term + soft_signed).clamp(-100.0, 100.0)
+}
+
 /// Hydrates [`TiesConfig`] from `gd.npc_relationships` (`RC05-P1-51`).
 #[must_use]
 pub(crate) fn ties_config_from_gd(gd: Option<&GameData>) -> TiesConfig {
@@ -76,11 +172,19 @@ pub(crate) fn ties_config_from_gd(gd: Option<&GameData>) -> TiesConfig {
     cfg
 }
 
-fn read_attitude_i32(att: Option<&Value>) -> Option<i32> {
+fn read_attitude_f64(att: Option<&Value>) -> Option<f64> {
     let v = att?;
-    v.as_i64()
-        .map(|n| n as i32)
-        .or_else(|| v.as_f64().map(|f| f.round() as i32))
+    v.as_f64()
+        .or_else(|| v.as_i64().map(|n| n as f64))
+        .or_else(|| {
+            v.get("value")
+                .and_then(|inner| inner.as_f64().or_else(|| inner.as_i64().map(|n| n as f64)))
+        })
+        .filter(|n| n.is_finite())
+}
+
+fn read_attitude_i32(att: Option<&Value>) -> Option<i32> {
+    read_attitude_f64(att).map(|f| f.round() as i32)
 }
 
 fn place_region_id<'a>(db: &'a WorldDb, place_id: Option<&str>) -> Option<&'a str> {
@@ -204,11 +308,7 @@ pub(super) fn compute_tie_giang_ho(input: &TieGiangHoInput<'_>) -> TieGiangHoMet
         .and_then(|f| {
             f.get("inherited")
                 .and_then(Value::as_bool)
-                .or_else(|| {
-                    f.get("generation")
-                        .and_then(Value::as_i64)
-                        .map(|g| g > 0)
-                })
+                .or_else(|| f.get("generation").and_then(Value::as_i64).map(|g| g > 0))
         })
         .or_else(|| tie.extras.get("inherited").and_then(Value::as_bool));
 
@@ -243,10 +343,8 @@ pub(super) fn compute_tie_giang_ho(input: &TieGiangHoInput<'_>) -> TieGiangHoMet
 
     let subj_region = place_region_id(db, subject.and_then(|p| p.location_id.as_deref()));
     let other_region = place_region_id(db, other_loc);
-    let in_player_region = Some(
-        colocated
-            || (subj_region.is_some() && subj_region == other_region),
-    );
+    let in_player_region =
+        Some(colocated || (subj_region.is_some() && subj_region == other_region));
 
     let is_alive_human = other.is_some_and(|p| p.alive && !p.is_beast);
     let has_any_feud = self_feud.is_some() || other_feud.is_some();
@@ -255,14 +353,20 @@ pub(super) fn compute_tie_giang_ho(input: &TieGiangHoInput<'_>) -> TieGiangHoMet
     let can_protect = is_alive_human
         && !has_any_feud
         && matches!(category, "master" | "dao_lu" | "sworn" | "family")
-        && other.zip(subject).is_some_and(|(op, sp)| op.realm_index >= sp.realm_index);
-    let protector_active = subject.is_some_and(|sp| {
-        sp.extras.get("protector_id").and_then(Value::as_str) == Some(other_id)
-    }) || tie.extras.get("protector_active").and_then(Value::as_bool) == Some(true)
+        && other
+            .zip(subject)
+            .is_some_and(|(op, sp)| op.realm_index >= sp.realm_index);
+    let protector_active = subject
+        .is_some_and(|sp| sp.extras.get("protector_id").and_then(Value::as_str) == Some(other_id))
+        || tie.extras.get("protector_active").and_then(Value::as_bool) == Some(true)
         || (can_protect && colocated && category == "master");
     let travel_guard_active = subject.is_some_and(|sp| {
         sp.extras.get("travel_guard_id").and_then(Value::as_str) == Some(other_id)
-    }) || tie.extras.get("travel_guard_active").and_then(Value::as_bool) == Some(true)
+    }) || tie
+        .extras
+        .get("travel_guard_active")
+        .and_then(Value::as_bool)
+        == Some(true)
         || (category == "companion" && is_alive_human && colocated);
 
     let vendetta_cd_key = format!("flag:{subject_id}|vendetta_cd_{other_id}");
@@ -275,7 +379,9 @@ pub(super) fn compute_tie_giang_ho(input: &TieGiangHoInput<'_>) -> TieGiangHoMet
     let alarm_protected = has_any_feud.then(|| {
         tie.extras.get("alarm_protected").and_then(Value::as_bool) == Some(true)
             || subject.is_some_and(|sp| {
-                sp.home_id.is_some() && sp.home_id == sp.location_id && sp.abode_grade.unwrap_or(0) >= 2
+                sp.home_id.is_some()
+                    && sp.home_id == sp.location_id
+                    && sp.abode_grade.unwrap_or(0) >= 2
             })
     });
 
@@ -286,9 +392,8 @@ pub(super) fn compute_tie_giang_ho(input: &TieGiangHoInput<'_>) -> TieGiangHoMet
             .unwrap_or(0)
             .max(0) as i32
     });
-    let errand_eligible = is_disciple.then(|| {
-        is_alive_human && errand_cooldown_left.unwrap_or(0) == 0
-    });
+    let errand_eligible =
+        is_disciple.then(|| is_alive_human && errand_cooldown_left.unwrap_or(0) == 0);
     let errand_cost_lt = if is_disciple {
         let d_realm = other.map_or(0, |p| p.realm_index);
         let cost = gd.map_or_else(
@@ -324,7 +429,8 @@ pub(super) fn compute_tie_giang_ho(input: &TieGiangHoInput<'_>) -> TieGiangHoMet
     let can_call_help =
         is_sworn.then_some(is_alive_human && !has_any_feud && !favour_owed_flag && help_cd == 0);
     let p_help = is_sworn.then(|| {
-        let att = f64::from(read_attitude_i32(other.and_then(|p| p.attitude.as_ref())).unwrap_or(20));
+        let att =
+            f64::from(read_attitude_i32(other.and_then(|p| p.attitude.as_ref())).unwrap_or(20));
         (0.55 + att * 0.004).clamp(0.15, 0.95)
     });
 
@@ -483,9 +589,8 @@ pub(super) fn collect_adoptable_candidates(
         }
         let pin_obj = tie.pin.as_ref().and_then(Value::as_object);
         let is_disciple = other.master_id.as_deref() == Some(subject_id)
-            || pin_obj.is_some_and(|pin| {
-                pin.get("su_do").and_then(Value::as_str) == Some(subject_id)
-            });
+            || pin_obj
+                .is_some_and(|pin| pin.get("su_do").and_then(Value::as_str) == Some(subject_id));
         if !is_disciple {
             continue;
         }
@@ -506,6 +611,10 @@ pub(super) fn collect_adoptable_candidates(
             is_disciple: true,
         });
     }
-    out.sort_by(|a, b| b.realm_index.cmp(&a.realm_index).then_with(|| a.id.cmp(&b.id)));
+    out.sort_by(|a, b| {
+        b.realm_index
+            .cmp(&a.realm_index)
+            .then_with(|| a.id.cmp(&b.id))
+    });
     out
 }

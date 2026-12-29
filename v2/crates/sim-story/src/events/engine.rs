@@ -235,37 +235,46 @@ impl EventEngine {
                 }
             }
             if !event.story_instance_id.is_empty() {
-                if !root_dead {
-                    for next_stage in &out.advance_stages {
-                        if self.advance_story(db, &event.story_instance_id, next_stage)
-                            && let Some(r) =
-                                db.event_store.stories.get_mut(&event.story_instance_id)
-                        {
-                            r.extras.insert(
-                                "stage_entered_season".to_owned(),
-                                Value::Number(abs_season.into()),
-                            );
+                if out.free_exit && out.advance_stages.is_empty() && out.end_story_status.is_none()
+                {
+                    if let Some(r) = db.event_store.stories.get_mut(&event.story_instance_id) {
+                        r.stage_fired.clear();
+                    }
+                } else {
+                    if !root_dead {
+                        for next_stage in &out.advance_stages {
+                            if self.advance_story(db, &event.story_instance_id, next_stage)
+                                && let Some(r) =
+                                    db.event_store.stories.get_mut(&event.story_instance_id)
+                            {
+                                r.extras.insert(
+                                    "stage_entered_season".to_owned(),
+                                    Value::Number(abs_season.into()),
+                                );
+                            }
                         }
                     }
-                }
-                if let Some(status) = out.end_story_status.as_deref() {
-                    self.end_story(
-                        db,
-                        &event.story_instance_id,
-                        status,
-                        year,
-                        season,
-                        abs_season,
-                    );
-                } else {
-                    close_story_if_terminal_stage(
-                        db,
-                        &self.templates,
-                        &event.story_instance_id,
-                        &event.story_stage,
-                        &out,
-                        (year, season, abs_season),
-                    );
+                    if let Some(status) = out.end_story_status.as_deref() {
+                        if !root_dead || status != "done" {
+                            self.end_story(
+                                db,
+                                &event.story_instance_id,
+                                status,
+                                year,
+                                season,
+                                abs_season,
+                            );
+                        }
+                    } else if !root_dead {
+                        close_story_if_terminal_stage(
+                            db,
+                            &self.templates,
+                            &event.story_instance_id,
+                            &event.story_stage,
+                            &out,
+                            (year, season, abs_season),
+                        );
+                    }
                 }
             }
         }
@@ -425,6 +434,27 @@ impl EventEngine {
             &mut self.last_warnings,
             db,
             req,
+        )
+    }
+
+    /// Applies post-resolve story transitions (`start_stories`, `free_exit` recovery,
+    /// `advance_stages` + optional zero-wait chaining, and `end_story` / terminal stage closure)
+    /// for interactive session resolution (`T-062`).
+    pub fn finish_player_story_resolve(
+        &mut self,
+        db: &mut WorldDb,
+        live: &LiveEvent,
+        out: &ResolveOutcome,
+        time: (i32, u32, i64),
+        allow_zero_wait_chain: bool,
+    ) -> Option<LiveEvent> {
+        crate::events::engine_queue::finish_player_story_resolve_impl(
+            self,
+            db,
+            live,
+            out,
+            time,
+            allow_zero_wait_chain,
         )
     }
 

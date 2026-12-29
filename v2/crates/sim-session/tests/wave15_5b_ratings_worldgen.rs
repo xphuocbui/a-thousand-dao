@@ -243,11 +243,21 @@ fn draw(host: &mut SimHost, pid: PersonId, works_upkeep: f64) -> TestRes<Draw> {
     })
 }
 
-/// Computes expected `RC17-5B-07` Layer-1 `talisman_altar` seasonal upkeep (`ceil(12 * lv * (1 - tho_cut))`).
+/// Computes expected `RC17-5B-07` Layer-1 `talisman_altar` seasonal upkeep from live `map_works.json`.
 fn altar_upkeep(host: &SimHost, pid: PersonId, level: i64, dormant: bool) -> f64 {
     if dormant || level <= 0 {
         return 0.0;
     }
+    let per_lv = shared_gd()
+        .ok()
+        .and_then(|gd| {
+            gd.map_works
+                .works
+                .get("talisman_altar")
+                .and_then(|w| w.get("upkeep"))
+                .and_then(sim_data::DataVal::as_f64)
+        })
+        .unwrap_or(2.0);
     let tho = host
         .db()
         .people
@@ -259,7 +269,7 @@ fn altar_upkeep(host: &SimHost, pid: PersonId, level: i64, dormant: bool) -> f64
         })
         .unwrap_or(0.0);
     let cut = (tho * 0.004).clamp(0.0, 0.9);
-    let raw = sim_core::gmath::snappedf(12.0 * (level as f64) * (1.0 - cut), 0.000_001);
+    let raw = sim_core::gmath::snappedf(per_lv * (level as f64) * (1.0 - cut), 0.000_001);
     if raw > 0.0 { raw.ceil().max(1.0) } else { 0.0 }
 }
 

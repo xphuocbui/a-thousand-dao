@@ -43,7 +43,6 @@ export interface CharacterOverviewTabProps {
   readonly data: CharacterView;
   readonly lang: UiLang;
   readonly locked?: boolean;
-  readonly onRefetch?: () => void;
 }
 
 function readViewportLayoutMode(): CharLayoutMode {
@@ -56,7 +55,6 @@ export function CharacterOverviewTab({
   data,
   lang,
   locked = false,
-  onRefetch,
 }: CharacterOverviewTabProps) {
   const [realmSpecs, setRealmSpecs] = useState<readonly RealmLadderSpec[] | null>(() =>
     getCachedRealmLadderSpecs(),
@@ -269,7 +267,6 @@ export function CharacterOverviewTab({
                 isFull={seasonsLeft === 0 || tuViPct >= 99.5}
                 lang={lang}
                 locked={locked}
-                {...(onRefetch !== undefined ? { onRefetch } : {})}
               />
             )}
           </section>
@@ -279,14 +276,12 @@ export function CharacterOverviewTab({
             lang={lang}
             layoutMode={layoutMode}
             locked={locked}
-            {...(onRefetch !== undefined ? { onRefetch } : {})}
           />
 
           <CharacterOverviewCongPhapCard
             data={data}
             lang={lang}
             locked={locked}
-            {...(onRefetch !== undefined ? { onRefetch } : {})}
           />
         </div>
       </div>

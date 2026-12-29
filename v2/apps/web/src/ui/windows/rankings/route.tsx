@@ -13,10 +13,11 @@ import { playUiCue } from "../../../audio/ui_cues.js";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
 import { WindowHostFooter } from "../../shell/WindowHostFooterContext.js";
 import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
-import { loadPortraitManifest } from "../character/portrait_resolver.js";
+import { useManagedTimeout } from "../../components/use_transient_flag.js";
+import { usePortraitManifest } from "../character/use_portrait_manifest.js";
 import {
-  ERROR_NOTICE_STYLE, InlineSymbol, NOTICE_STYLE, PILL_BADGE_STYLE, VirtualList,
-  formatNum, formatRealm, formatUserCommandError, navigateToWindow, resolvePortraitUrl,
+  InlineSymbol, NOTICE_STYLE, PILL_BADGE_STYLE, VirtualList,
+  formatNum, formatRealm, navigateToWindow, resolvePortraitUrl,
   uiText, useResolvedSubject, useWindowLocale, useWindowQuery, warmImageUrls,
 } from "../../components/index.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
@@ -28,6 +29,7 @@ import {
   computeChampionCountsByPerson, computeSectHegemonyRows, formatRankingsSeasonBadge,
   formatRatingBreakdownTooltip, isRowProvisional, type ExtendedRankingRowDto,
 } from "./rankings_helpers.js";
+import { QueryErrorNotice } from "../../components/QueryErrorNotice.js";
 
 export { formatRankingsSeasonBadge };
 
@@ -72,11 +74,10 @@ function RankingsPanel({ subject }: WindowRouteProps) {
   const [pendingJumpId, setPendingJumpId] = useState<string | null>(null);
   const [offset, setOffset] = useState(0);
   const [listHeight, setListHeight] = useState(420);
-  const [manifestReady, setManifestReady] = useState(0);
+  const portraitManifest = usePortraitManifest();
   const listContainerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    void loadPortraitManifest().then(() => setManifestReady((v) => v + 1));
     void warmImageUrls([...REALM_TABS.map((r) => r.iconUrl), "/assets/icons/ui/medal_rank_1_gold.png", "/assets/icons/ui/medal_rank_2_silver.png", "/assets/icons/ui/medal_rank_3_bronze.png", "/assets/icons/ui/win_rankings.png", "/assets/icons/ui/win_sect.png", "/assets/icons/ui/medallion_realm_power.png"]);
   }, []);
 
@@ -131,7 +132,7 @@ function RankingsPanel({ subject }: WindowRouteProps) {
   useEffect(() => {
     const topUrls = displayRows.slice(0, 20).map((row) => resolvePortraitUrl({ person_id: row.person_id, name: row.name, age: row.age ?? 30, realm_index: row.realm_index, sect_id: row.sect_id, sect_name: row.sect_name, sex: row.sex ?? null, portrait_path: row.portrait_path ?? null }));
     if (topUrls.length > 0) void warmImageUrls(topUrls);
-  }, [displayRows, manifestReady]);
+  }, [displayRows, portraitManifest]);
 
   const sectSummary = useMemo(
     () => computeSectHegemonyRows({ rows, economyData: economyQuery.data, legendsData: legendsQuery.data, championByPerson, playerSectId: playerQuery.data?.sect_id ?? null }),
@@ -142,19 +143,20 @@ function RankingsPanel({ subject }: WindowRouteProps) {
   const effectiveSubjectId = resolvedSubject.length > 0 ? resolvedSubject : (playerQuery.data?.person_id ?? "");
   const subjectRow = useMemo(() => (effectiveSubjectId.length === 0 ? null : rows.find((r) => r.person_id === effectiveSubjectId) ?? null), [effectiveSubjectId, rows]);
 
+  const focusLater = useManagedTimeout();
   useEffect(() => {
     if (pendingJumpId === null || searchFold.length > 0) return;
     const scroller = listContainerRef.current?.querySelector<HTMLElement>('[data-testid="rankings-virtual-list"]');
     const targetIdx = displayRows.findIndex((r) => r.person_id === pendingJumpId);
     if (scroller !== null && scroller !== undefined && targetIdx >= 0) {
       scroller.scrollTop = Math.max(0, targetIdx * 48 - Math.floor(listHeight / 3));
-      window.setTimeout(() => {
+      focusLater(() => {
         const btn = listContainerRef.current?.querySelector<HTMLButtonElement>(`[data-testid="ranking-row-${pendingJumpId}"]`);
         btn?.focus();
       }, 30);
     }
     setPendingJumpId(null);
-  }, [displayRows, listHeight, pendingJumpId, searchFold]);
+  }, [displayRows, focusLater, listHeight, pendingJumpId, searchFold]);
 
   const handleJumpToMe = () => {
     if (subjectRow === null) return;
@@ -253,7 +255,7 @@ function RankingsPanel({ subject }: WindowRouteProps) {
       )}
 
       {query.loading && data === null && <div style={NOTICE_STYLE}>{uiText(lang, "Loading live rankings...", "Đang tải bảng xếp hạng...", "正在载入榜单...")}</div>}
-      {query.error !== null && <div style={ERROR_NOTICE_STYLE} role="alert">{formatUserCommandError({ ok: false, message: query.error, errorCode: null }, lang)}</div>}
+      <QueryErrorNotice query={query} lang={lang} />
 
       {isOffState ? (
         <RankingsOffState lang={lang} />

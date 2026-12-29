@@ -57,6 +57,7 @@ pub(super) fn resolve_combat_enemy_pid(
     enemy_spec: &str,
 ) -> Option<PersonId> {
     let raw = match enemy_spec {
+        "synthetic" | "none" => return None,
         "other" => {
             if !event.story_anchor_id.is_empty() {
                 event.story_anchor_id.as_str()

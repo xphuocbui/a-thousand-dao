@@ -9,6 +9,7 @@ pub(crate) mod helpers_cycles;
 pub(crate) mod helpers_state;
 pub(crate) mod lineage_boot;
 mod observer_pause;
+pub(crate) mod retreat_wake;
 mod runtime;
 pub(crate) mod turn_verbs;
 
@@ -22,7 +23,9 @@ use helpers::{
     collect_npc_beast_ids, detect_blocker, mortal_pre_tick, news_to_dtos, reconcile_post_tick,
     run_s4_admission, seasons_per_year,
 };
-use helpers_state::{bump_state_revision, canonicalize_rating_seed_counts};
+use helpers_state::{
+    bump_state_revision, canonicalize_rating_seed_counts, resolve_observer_rating_anchor,
+};
 pub use runtime::WorldTickerRuntime;
 use runtime::{ensure_way_catalog_for_people, runtime_graphs};
 
@@ -89,33 +92,10 @@ pub struct SeasonOutcome {
     pub observer_pause_events: Vec<ObserverPauseEventDto>,
     /// Populated when `try_s7a_money` failed and rolled back cleanly during `#16 S7a_money`.
     pub s7a_money_error: Option<String>,
-}
-
-fn resolve_observer_rating_anchor(db: &mut WorldDb, cur_abs: i64) -> i64 {
-    let obs = db
-        .world
-        .w_observer_state
-        .get_or_insert_with(sim_core::OrdMap::new);
-    obs.insert(
-        "id".to_owned(),
-        Value::String("w_observer_state".to_owned()),
-    );
-    let existing = obs
-        .get("rating_cursor")
-        .and_then(|v| v.get("observer_rating_anchor"))
-        .and_then(Value::as_i64)
-        .filter(|&a| a >= 0);
-    if let Some(a) = existing {
-        return a;
-    }
-    let mut rc = obs
-        .get("rating_cursor")
-        .and_then(Value::as_object)
-        .cloned()
-        .unwrap_or_default();
-    rc.insert("observer_rating_anchor".to_owned(), json!(cur_abs));
-    obs.insert("rating_cursor".to_owned(), Value::Object(rc));
-    cur_abs
+    /// Known NPCs (ties / `met_player`) who died during this mortal season (`T-057`).
+    pub known_deaths: Vec<PersonId>,
+    /// Transient flag set when any player abode/work/formation/rent upkeep fell short (`RC-W2C-08`).
+    pub upkeep_shortfall: bool,
 }
 
 /// Advances one full season in exact `StepName::ALL` order (Mortal or Observer pipeline).
@@ -136,11 +116,12 @@ pub fn execute_season(mut req: SeasonAdvance<'_, '_, '_, '_>) -> SeasonOutcome {
 
     // 1. Mortal pre-tick (techniques -> cultivation -> herbs/abode/errands/stipends/travel -> aging).
     let mut hit_pinnacle = false;
+    let mut upkeep_shortfall = false;
     if !req.observer_only
         && let Some(pid) = player_id
     {
         let graphs = runtime_graphs(req.runtime);
-        hit_pinnacle = mortal_pre_tick(
+        let (pinnacle, pre_shortfall) = mortal_pre_tick(
             req.db,
             req.game_data,
             pid,
@@ -156,6 +137,8 @@ pub fn execute_season(mut req: SeasonAdvance<'_, '_, '_, '_>) -> SeasonOutcome {
                 session: &mut *req.session,
             },
         );
+        hit_pinnacle = pinnacle;
+        upkeep_shortfall |= pre_shortfall;
     }
 
     // 2. S0_auctions strictly BEFORE season += 1.
@@ -277,6 +260,14 @@ pub fn execute_season(mut req: SeasonAdvance<'_, '_, '_, '_>) -> SeasonOutcome {
     }
 
     // 5. Execute WorldTicker::tick (S1 .. S11_prune in exact StepName::ALL order).
+    let (known_living_before, pre_abode_state) =
+        match (!req.observer_only).then_some(player_id).flatten() {
+            Some(pid) => (
+                retreat_wake::snapshot_known_living_npcs(req.db, pid),
+                Some((pid, retreat_wake::snapshot_abode_state(req.db, pid))),
+            ),
+            None => (Vec::new(), None),
+        };
     let pre_season_event_max = req.db.events.next_id();
     let (s8_events, _births, s7a_money_error) = run_world_ticker_steps(
         req.db,
@@ -288,22 +279,12 @@ pub fn execute_season(mut req: SeasonAdvance<'_, '_, '_, '_>) -> SeasonOutcome {
         req.observer,
     );
     let _ = s8_events;
-
-    // R2-06 P0-A / R2-09 P0-1: mirror `db.world.extras["pending_event"]` into `session.pending_event`
-    // only in mortal/embodied play with a living player (never leak onto observer mode).
-    if !req.observer_only
-        && player_id.is_some()
-        && sim_story::events::pulse::is_empty_pending_event(&req.session.pending_event)
-    {
-        // RC15-5B-37: in-memory "no event" is `Null` like `post_load_normalize`, so `sim_hash`
-        // survives a reload; `handle_save_to_slot` writes the v1 `{}` shape.
-        req.session.pending_event = Value::Null;
-        if let Some(ev) = sim_story::events::pulse::deliver_pending_event(req.db) {
-            req.session.pending_event = ev;
-        }
+    if let Some((pid, pre_abode)) = pre_abode_state {
+        upkeep_shortfall |= retreat_wake::abode_grade_shortfall(req.db, pid, pre_abode);
     }
 
-    // 6. Post-tick reconciliation (mortal vs observer parity).
+    // 6. Post-tick reconciliation (mortal vs observer parity), THEN mortal known-death hooks +
+    //    pending-event mirroring strictly when player is still alive (`RC-W2C-06`).
     let mut died = false;
     let graphs = runtime_graphs(req.runtime);
     let econ_cfg = req
@@ -329,6 +310,20 @@ pub fn execute_season(mut req: SeasonAdvance<'_, '_, '_, '_>) -> SeasonOutcome {
             econ_cfg,
         },
         &mut died,
+        &mut upkeep_shortfall,
+    );
+    let known_deaths = retreat_wake::finalize_mortal_season_events(
+        req.db,
+        req.session,
+        req.runtime.event_engine.as_mut(),
+        retreat_wake::FinalizeMortalEventsArgs {
+            player_id,
+            observer_only: req.observer_only,
+            died,
+            mode: req.mode,
+            known_before: &known_living_before,
+            ctx: &tctx,
+        },
     );
 
     // 7. Record T+1 ratings panel IDs and trigger the incremental T-1 lag ratings batch: every
@@ -469,6 +464,8 @@ pub fn execute_season(mut req: SeasonAdvance<'_, '_, '_, '_>) -> SeasonOutcome {
         died,
         observer_pause_events,
         s7a_money_error,
+        known_deaths,
+        upkeep_shortfall,
     }
 }
 

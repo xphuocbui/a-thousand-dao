@@ -185,9 +185,8 @@ pub fn build_barter_detail_for(
         .unwrap_or_default();
 
     let abs_season = (session.year.max(1) - 1) * 4 + (session.season.max(1) - 1);
-    let tier1_haggled = partner.is_some_and(|npc| {
-        sim_story::interaction::is_npc_haggled_this_season(npc, abs_season)
-    });
+    let tier1_haggled = partner
+        .is_some_and(|npc| sim_story::interaction::is_npc_haggled_this_season(npc, abs_season));
     let partner_attitude = partner.map_or(0, |npc| {
         sim_world::economy::barter::barter_partner_attitude(npc).clamp(-100, 100) as i32
     });
@@ -500,6 +499,19 @@ pub fn build_place_detail_for(
     is_observer: bool,
     db: &WorldDb,
 ) -> Option<PlaceDetailView> {
+    build_place_detail_with_data(place_id, session, is_observer, db, None)
+}
+
+/// Builds live [`PlaceDetailView`] with optional [`GameData`] so canonical `qi.shares`,
+/// `effective_element_shares`, and `T-045` abode/map-work density flow into the readout (`RC-W2D-08`).
+#[must_use]
+pub fn build_place_detail_with_data(
+    place_id: &str,
+    session: Option<&SessionState>,
+    is_observer: bool,
+    db: &WorldDb,
+    gd: Option<&sim_data::GameData>,
+) -> Option<PlaceDetailView> {
     let lid = parse_prefixed_id::<PlaceId>("l", place_id.trim())?;
     let pl = db.places.get(lid)?;
     if !super::super::is_place_visible(pl, session, db, is_observer) {
@@ -611,22 +623,76 @@ pub fn build_place_detail_for(
         .and_then(Value::as_str)
         .filter(|s| !s.is_empty())
         .map(str::to_owned);
+    let resident_player = (!is_observer)
+        .then(|| session.and_then(|s| resolve_person_id(None, s, db)))
+        .flatten()
+        .and_then(|pid| db.people.get(pid))
+        .filter(|p| p.home_id.as_deref() == Some(pl.id.as_str()));
+    let res_pid_opt = resident_player.map(|p| p.id.as_str());
+    let res_dormant_opt = resident_player.and_then(|p| p.extras.get("dormant_works"));
     let mut element_shares: BTreeMap<String, f64> = BTreeMap::new();
-    let elem_obj = pl
-        .qi
-        .as_ref()
-        .and_then(|q| q.get("elements").or_else(|| q.get("element_shares")))
-        .or_else(|| pl.extras.get("element_shares"))
-        .and_then(Value::as_object);
-    if let Some(m) = elem_obj {
-        for (k, v) in m {
-            if let Some(f) = v.as_f64()
-                && f.is_finite()
-            {
-                element_shares.insert(k.clone(), f);
+    if let Some(data) = gd {
+        let (eff_base, eff_vars) = sim_world::provinces::effective_element_shares(
+            data,
+            pl,
+            res_pid_opt,
+            res_dormant_opt,
+            true,
+        );
+        for (k, v) in eff_base.iter().chain(eff_vars.iter()) {
+            if v.is_finite() {
+                element_shares.insert(k.clone(), *v);
             }
         }
     }
+    if element_shares.is_empty() {
+        let elem_obj = pl
+            .qi
+            .as_ref()
+            .and_then(|q| {
+                q.get("shares")
+                    .or_else(|| q.get("elements"))
+                    .or_else(|| q.get("element_shares"))
+            })
+            .or_else(|| pl.extras.get("element_shares"))
+            .and_then(Value::as_object);
+        if let Some(m) = elem_obj {
+            for (k, v) in m {
+                if let Some(f) = v.as_f64()
+                    && f.is_finite()
+                {
+                    element_shares.insert(k.clone(), f);
+                }
+            }
+        }
+    }
+    let qi_density = if let Some(data) = gd {
+        let base_eff =
+            sim_world::provinces::herb_effective_density(data, pl, res_pid_opt, res_dormant_opt);
+        let prebuilt = pl
+            .qi
+            .as_ref()
+            .and_then(|q| q.get("prebuilt"))
+            .and_then(Value::as_f64)
+            .unwrap_or(0.0);
+        let seat_d = pl
+            .qi
+            .as_ref()
+            .and_then(|q| q.get("seat_array"))
+            .filter(|a| a.get("broken").and_then(Value::as_bool) != Some(true))
+            .and_then(|a| a.get("density"))
+            .and_then(Value::as_f64)
+            .unwrap_or(0.0)
+            .max(0.0);
+        base_eff + prebuilt + seat_d
+    } else {
+        pl.qi
+            .as_ref()
+            .and_then(|q| q.get("land_density"))
+            .and_then(Value::as_f64)
+            .or(pl.density)
+            .unwrap_or(0.0)
+    };
     let has_teleport_array = pl.array.as_ref().is_some_and(|v| {
         v.as_bool() == Some(true) || v.get("teleport").and_then(Value::as_bool) == Some(true)
     });
@@ -669,13 +735,7 @@ pub fn build_place_detail_for(
         region_id: pl.region_id.clone(),
         owner_sect_name: sect_name(db, owner_sect_id.as_deref()),
         owner_sect_id,
-        qi_density: pl
-            .qi
-            .as_ref()
-            .and_then(|q| q.get("land_density"))
-            .and_then(Value::as_f64)
-            .or(pl.density)
-            .unwrap_or(0.0),
+        qi_density,
         danger: pl.danger.unwrap_or(0.0),
         has_market: pl.market.unwrap_or(false),
         is_famous: pl.famous.unwrap_or(false),

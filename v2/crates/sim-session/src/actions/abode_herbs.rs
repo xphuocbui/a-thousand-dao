@@ -6,7 +6,7 @@ use sim_data::{DataVal, GameData, HerbDef};
 use sim_rules::crafting::herbs::{herb_def_from_gd, herb_value_gd, is_seed_allowed_at_realm};
 use sim_state::{Holder, MarketKey, MoneyCause};
 
-use crate::actions::land_density::herb_fit_at_place;
+use crate::actions::land_density::herb_fit_at_place_for;
 use crate::actions::{ActionCtx, ack, err, parse_place_id};
 
 /// Parses a non-negative integer plot index from either integer or whole-float JSON (`plot: 0.0`).
@@ -152,7 +152,14 @@ pub(super) fn op_apply_plant_plan(
                                     is_seed_allowed_at_realm(&hr, realm_idx, &seed_rarities)
                                 })
                                 && home_pl.is_none_or(|pl| {
-                                    herb_fit_at_place(gd, hd, pl, ctx.db).plantable
+                                    herb_fit_at_place_for(
+                                        gd,
+                                        hd,
+                                        pl,
+                                        ctx.db,
+                                        ctx.db.people.get(pid),
+                                    )
+                                    .plantable
                                 })
                         })
                         .min_by(|(_, _, a), (_, _, b)| {
@@ -560,7 +567,8 @@ fn finish_replant(ctx: &mut ActionCtx<'_>, req: ReplantReq<'_>, replanted: &mut 
         .and_then(|p| p.home_id.as_deref())
         .and_then(parse_place_id)
         .and_then(|lid| ctx.db.places.get(lid))
-        && !herb_fit_at_place(gd, replant_hdef, home_pl, ctx.db).plantable
+        && !herb_fit_at_place_for(gd, replant_hdef, home_pl, ctx.db, ctx.db.people.get(pid))
+            .plantable
     {
         return ack(
             "harvest_and_replant",

@@ -369,3 +369,247 @@ pub(super) fn drain_queue_impl(
     }
     out
 }
+
+/// Completes post-resolution story transitions (`start_stories`, `free_exit` recovery,
+/// `advance_stages` + optional zero-wait stage chaining, and `end_story` / terminal stage
+/// closure) through [`EventEngine`] with canonical `build_env` and NPC binding (`T-062`).
+pub(super) fn finish_player_story_resolve_impl(
+    engine: &mut EventEngine,
+    db: &mut WorldDb,
+    live: &LiveEvent,
+    out: &crate::events::resolver::ResolveOutcome,
+    time: (i32, u32, i64),
+    allow_zero_wait_chain: bool,
+) -> Option<LiveEvent> {
+    let (year, season, abs_season) = time;
+    let root_dead =
+        out.root_lethal || (!live.root_id.is_empty() && !pid_is_alive(db, &live.root_id));
+    if root_dead {
+        if !live.story_instance_id.is_empty()
+            && let Some(status) = out.end_story_status.as_deref()
+            && status != "done"
+        {
+            engine.end_story(
+                db,
+                &live.story_instance_id,
+                status,
+                year,
+                season,
+                abs_season,
+            );
+        }
+        return None;
+    }
+    for sid in &out.start_stories {
+        let mut scopes = sim_core::OrdMap::new();
+        let anchor_ck = engine
+            .templates
+            .get_story(sid)
+            .and_then(|s| s.scope_specs.get("other"))
+            .and_then(|v| {
+                (v.get("mode").and_then(Value::as_str) == Some("cast_key"))
+                    .then(|| v.get("key").and_then(Value::as_str))
+                    .flatten()
+            });
+        let npc_matches_ck = anchor_ck.is_none_or(|want| {
+            crate::events::materialize::person_by_str(db, &live.npc_id)
+                .and_then(|p| p.cast_key.as_deref())
+                == Some(want)
+        });
+        if !live.npc_id.is_empty() && npc_matches_ck {
+            scopes.insert("other".to_owned(), live.npc_id.clone());
+        }
+        let _ = engine.start_story(
+            db,
+            &crate::events::stories::StartStoryRequest {
+                story_id: sid,
+                root_id: &live.root_id,
+                scopes: &scopes,
+                is_quest: false,
+                year,
+                season,
+                abs_season,
+            },
+        );
+    }
+
+    if live.story_instance_id.is_empty() {
+        return None;
+    }
+
+    // `free_exit` back-out: clear `stage_fired` so the stage never soft-locks and can re-fire
+    // once the player acquires the required stones/conditions, without prematurely closing.
+    if out.free_exit && out.advance_stages.is_empty() && out.end_story_status.is_none() {
+        if let Some(rec) = db.event_store.stories.get_mut(&live.story_instance_id) {
+            rec.stage_fired.clear();
+        }
+        return None;
+    }
+
+    let mut chained: Option<LiveEvent> = None;
+    for next_stage_id in &out.advance_stages {
+        if !engine.advance_story(db, &live.story_instance_id, next_stage_id) {
+            continue;
+        }
+        let mut story_scopes_other = String::new();
+        let mut story_id_live = live.story_id.clone();
+        if let Some(rec) = db.event_store.stories.get_mut(&live.story_instance_id) {
+            rec.extras.insert(
+                "stage_entered_season".to_owned(),
+                Value::Number(abs_season.into()),
+            );
+            story_scopes_other = rec
+                .scopes
+                .get("other")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned();
+            if story_id_live.is_empty() {
+                story_id_live = rec.story_id.clone();
+            }
+        }
+        if !allow_zero_wait_chain || chained.is_some() {
+            continue;
+        }
+        let Some(st_def) = engine.templates.get_story(&story_id_live).cloned() else {
+            continue;
+        };
+        let Some(stg) = crate::events::stories::find_stage(&st_def, next_stage_id) else {
+            continue;
+        };
+        if stg.wait_seasons > 0 || stg.event_id.is_empty() {
+            continue;
+        }
+        let Some(next_tpl) = engine.templates.get_event(&stg.event_id).cloned() else {
+            continue;
+        };
+        let blocking_dead = db
+            .event_store
+            .stories
+            .get(&live.story_instance_id)
+            .is_some_and(|srec| {
+                st_def.required_living_scopes.iter().any(|sc| {
+                    let pid_s = srec.scopes.get(sc).and_then(Value::as_str).unwrap_or("");
+                    if pid_s.is_empty() || pid_is_alive(db, pid_s) {
+                        return false;
+                    }
+                    let is_death_stage = st_def.on_scope_death.get(sc).is_some_and(|ds| {
+                        !ds.is_empty() && ds != "fail" && ds != "failed" && next_stage_id == ds
+                    });
+                    !is_death_stage
+                })
+            });
+        if blocking_dead {
+            continue;
+        }
+        let mut eff_npc = if !story_scopes_other.is_empty() {
+            story_scopes_other
+        } else {
+            live.npc_id.clone()
+        };
+        let other_alive_ok =
+            next_tpl.allow_dead_other || eff_npc.is_empty() || pid_is_alive(db, &eff_npc);
+        if !other_alive_ok {
+            continue;
+        }
+        let mut env = crate::events::materialize::build_env(
+            db,
+            &live.root_id,
+            &eff_npc,
+            Some(&live.story_instance_id),
+            year,
+            season,
+            abs_season,
+        );
+        env.npc = crate::events::materialize::person_by_str(db, &eff_npc);
+        if !crate::events::conditions::evaluate_condition(&stg.conditions, &env, db)
+            || !crate::events::gates::pacing_allows(db, &next_tpl, &live.root_id, abs_season)
+        {
+            continue;
+        }
+        let mut bound_rec = None;
+        if crate::events::story_helpers::has_explicit_npc_spec(&next_tpl) {
+            let wseed = world_rng_seed(db);
+            let mut lrng = GodotPcg32::keyed(
+                wseed ^ abs_season as u64,
+                &format!(
+                    "story_chain:{}:{}:{}",
+                    live.story_instance_id, next_stage_id, stg.event_id
+                ),
+            );
+            let Some(bound) = bind_npc_tracked(
+                db,
+                &next_tpl.gates.npc,
+                BindRequest {
+                    root_id: &live.root_id,
+                    bound_npc: &eff_npc,
+                    allow_dead: next_tpl.allow_dead_other,
+                    year,
+                },
+                &mut lrng,
+            ) else {
+                continue;
+            };
+            if !bound.npc_id.is_empty() {
+                eff_npc = bound.npc_id.clone();
+            }
+            bound_rec = Some(bound);
+        }
+        if template_offers_dao_lu(&next_tpl)
+            && !eff_npc.is_empty()
+            && let (Some(r), Some(o)) = (
+                crate::events::materialize::person_by_str(db, &live.root_id),
+                crate::events::materialize::person_by_str(db, &eff_npc),
+            )
+            && !crate::events::materialize::can_pair_dao_lu_ex(db, r, o, true)
+        {
+            if let Some(ref b) = bound_rec {
+                rollback_bind(db, b);
+            }
+            continue;
+        }
+        let mut next_live = materialize_event(
+            db,
+            &next_tpl,
+            &live.root_id,
+            &eff_npc,
+            &live.story_instance_id,
+            "story",
+            next_stage_id,
+        );
+        if !next_live.choices.iter().any(|c| !c.locked) {
+            if let Some(ref b) = bound_rec {
+                rollback_bind(db, b);
+            }
+            continue;
+        }
+        if let Some(rec) = db.event_store.stories.get_mut(&live.story_instance_id) {
+            next_live.chain_id = rec.chain_id.clone();
+            rec.stage_fired = next_stage_id.clone();
+        }
+        crate::events::gates::mark_template_fired(db, &next_tpl, &live.root_id, abs_season);
+        crate::events::gates::note_season_event(db, &live.root_id, abs_season);
+        chained = Some(next_live);
+    }
+
+    if let Some(status) = out.end_story_status.as_deref() {
+        engine.end_story(
+            db,
+            &live.story_instance_id,
+            status,
+            year,
+            season,
+            abs_season,
+        );
+    } else if out.advance_stages.is_empty() {
+        let _ = crate::events::engine::close_story_if_terminal_stage(
+            db,
+            &engine.templates,
+            &live.story_instance_id,
+            &live.story_stage,
+            out,
+            (year, season, abs_season),
+        );
+    }
+    chained
+}

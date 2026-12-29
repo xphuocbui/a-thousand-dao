@@ -166,7 +166,6 @@ export function AbodeTinhTamAndRuins({
               onClick={() =>
                 void onRunAction(async () => {
                   const res = await dispatchWindowCommand({ kind: "meditate_heart_demon" });
-                  if (res.ok) charQuery.refetch();
                   return res;
                 }, "abode_heal")
               }

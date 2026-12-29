@@ -998,6 +998,7 @@ name = "sim-session"
 version = "0.1.0"
 dependencies = [
  "lz4_flex",
+ "proptest",
  "rmp-serde",
  "serde",
  "serde_json",

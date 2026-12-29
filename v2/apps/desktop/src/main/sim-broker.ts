@@ -395,9 +395,23 @@ export function createSimBroker(ctx: SimBrokerContext): SimBroker {
     return child;
   };
 
+  const triggerBootPreload = (child: UtilityProcess): void => {
+    try {
+      const dataDir = path.join(resolveAssetsRoot(), "data");
+      child.postMessage({
+        type: "preload",
+        isPackaged: app.isPackaged,
+        dataDir,
+      });
+    } catch {
+      // Mock or immediately exited child falls back to loading on `init-port`.
+    }
+  };
+
   return {
     spawnInitial: () => {
       simProcess = spawnSimProcess();
+      triggerBootPreload(simProcess);
     },
     ensureSpawned: () => {
       // RC16-6-14: macOS Dock `activate` must respect the restart-rate cap when crashed.
@@ -406,6 +420,7 @@ export function createSimBroker(ctx: SimBrokerContext): SimBroker {
           recordRestart();
         }
         simProcess = spawnSimProcess();
+        triggerBootPreload(simProcess);
       }
     },
     brokerSimPort,

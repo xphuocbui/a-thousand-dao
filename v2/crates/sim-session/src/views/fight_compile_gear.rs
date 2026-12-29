@@ -453,8 +453,9 @@ pub(crate) fn build_counts_tags_life_meters(
     sheet: &StatSheet,
     owned_items: &[ItemRecord],
     used_ids: &[String],
-    tech_effects: &[Value],
+    ctx: super::fight_compile_life::LifeEffectsCtx<'_>,
 ) -> (Value, Vec<String>, Value, Value) {
+    let tech_effects = ctx.tech_effects;
     let lc = LinhCan::from_person(person);
     let mut swords = 0_i64;
     let mut weapons = 0_i64;
@@ -563,6 +564,13 @@ pub(crate) fn build_counts_tags_life_meters(
             life.insert(format!("skill.{st_key}"), json!(sv));
         }
     }
+    super::fight_compile_life::insert_life_stat_facts(
+        person,
+        ctx.db,
+        sheet,
+        ctx.held_effects,
+        &mut life,
+    );
 
     let mut meters = serde_json::Map::new();
     let has_ptb = tech_effects.iter().any(|ef| {

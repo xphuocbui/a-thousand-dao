@@ -5,7 +5,7 @@
  * attaches shared Rosewood tooltips to every Z4 control, and toggles `Region view` <-> `Continent view`.
  */
 
-import { useEffect, useRef, useState, type CSSProperties, type FocusEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent } from "react";
 import type { TooltipView, TravelerScope } from "@ttd/bridge-types";
 import { PSEUDO_LOCALE, pseudoTransform, trUiText, type L10nStore, type SupportedUiLocale } from "../../l10n/index.js";
 import { isMapInputBlocked, resolveShiftDigitLens } from "../../render/map/map_input.js";
@@ -29,6 +29,15 @@ export function computeMapBottomBarLaneCenterPx(viewportWidth: number): {
     centerX: Math.round((MAP_BOTTOM_LANE_LEFT_PX + rightEdge) * 0.5),
     maxWidthPx: Math.max(320, Math.round(rightEdge - MAP_BOTTOM_LANE_LEFT_PX - 16)),
   };
+}
+
+/** One-line width of a toolbar group, summed from its children so it stays right after the group wraps. */
+function naturalRowWidthPx(row: HTMLElement): number {
+  const widths = Array.from(row.children, (c) => {
+    const cs = getComputedStyle(c);
+    return c.getBoundingClientRect().width + parseFloat(cs.marginLeft) + parseFloat(cs.marginRight);
+  });
+  return widths.reduce((sum, w) => sum + w, Math.max(0, widths.length - 1) * ROW_GAP_PX);
 }
 
 function makeHudTip(key: string, title: string, body: string): TooltipView {
@@ -81,9 +90,13 @@ export interface MapBottomBarProps {
 
 const WRAP_BASE_STYLE: CSSProperties = {
   position: "absolute", transform: "translateX(-50%)", display: "flex", flexDirection: "column",
-  alignItems: "center", gap: 5, zIndex: 22, pointerEvents: "none",
+  alignItems: "center", gap: 5, zIndex: 22, width: "max-content", pointerEvents: "none",
 };
-const ROW_STYLE: CSSProperties = { display: "flex", alignItems: "center", gap: 4, pointerEvents: "auto" };
+const ROW_GAP_PX = 4;
+const ROW_STYLE: CSSProperties = {
+  display: "flex", alignItems: "center", justifyContent: "center", flexWrap: "wrap", gap: ROW_GAP_PX,
+  maxWidth: "100%", boxSizing: "border-box", pointerEvents: "auto",
+};
 const DIVIDER_STYLE: CSSProperties = {
   width: 1, height: 18, margin: "0 2px", backgroundColor: "var(--ttd-brass-bright)", opacity: 0.65, flexShrink: 0,
 };
@@ -175,6 +188,9 @@ export function MapBottomBar({
   onHeightChange,
 }: MapBottomBarProps) {
   const barRef = useRef<HTMLDivElement | null>(null);
+  const modesRef = useRef<HTMLDivElement | null>(null);
+  const utilsRef = useRef<HTMLDivElement | null>(null);
+  const [combinedWidthPx, setCombinedWidthPx] = useState(0);
   const onSelectLensRef = useRef(onSelectLens);
   onSelectLensRef.current = onSelectLens;
   const disabledRef = useRef(disabled);
@@ -195,8 +211,23 @@ export function MapBottomBar({
     return () => window.removeEventListener("resize", onResize);
   }, [viewportWidthProp]);
 
-  const isDesktop = measuredVw >= UI_COMPACT_WIDTH;
   const lane = computeMapBottomBarLaneCenterPx(measuredVw);
+  // Vietnamese labels run wider than the lane at some desktop widths, so the shared row also has to fit.
+  const isDesktop = measuredVw >= UI_COMPACT_WIDTH && combinedWidthPx <= lane.maxWidthPx;
+
+  useLayoutEffect(() => {
+    const groups = [modesRef.current, utilsRef.current].filter((el) => el !== null);
+    if (groups.length < 2) return undefined;
+    const measure = (): void => {
+      // Divider (1px + 4px margins) and the two gaps around it.
+      setCombinedWidthPx(Math.ceil(groups.reduce((sum, el) => sum + naturalRowWidthPx(el), 5 + ROW_GAP_PX * 2)));
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const obs = new ResizeObserver(measure);
+    for (const group of groups) for (const child of Array.from(group.children)) obs.observe(child);
+    return () => obs.disconnect();
+  }, [isDesktop, observerMode, locale]);
 
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
@@ -375,7 +406,7 @@ export function MapBottomBar({
         data-testid="btn-cycle-travelers"
         {...rosewoodTipHandlers("hud:map:travelers", `${travelerPrefix}: ${scopeLabel}`, travelersTip)}
       >
-        <img src="/assets/icons/symbols/sym_travel.png" alt="" style={iconStyle(15)} />
+        <img src="/assets/icons/ui/bubble_people.png" alt="" style={iconStyle(15)} />
         <span>{`${travelerPrefix}: ${scopeLabel}`}</span>
       </button>
 
@@ -410,7 +441,7 @@ export function MapBottomBar({
           borderRadius: 4,
           backgroundColor: "var(--ttd-lacquer-translucent)",
           border: "1px solid var(--ttd-brass-line)",
-          gap: 10,
+          gap: "2px 10px",
         }}
         data-testid="map-legend-row"
         data-legend-lens={normalizedLens}
@@ -472,15 +503,15 @@ export function MapBottomBar({
       </div>
 
       {isDesktop ? (
-        <div style={ROW_STYLE} data-testid="map-toolbar-combined-row">
-          {modeButtons}
+        <div style={{ ...ROW_STYLE, flexWrap: "nowrap" }} data-testid="map-toolbar-combined-row">
+          <div ref={modesRef} style={ROW_STYLE}>{modeButtons}</div>
           <span style={DIVIDER_STYLE} aria-hidden="true" />
-          {utilityButtons}
+          <div ref={utilsRef} style={ROW_STYLE}>{utilityButtons}</div>
         </div>
       ) : (
         <>
-          <div style={ROW_STYLE}>{modeButtons}</div>
-          <div style={ROW_STYLE}>{utilityButtons}</div>
+          <div ref={modesRef} style={ROW_STYLE}>{modeButtons}</div>
+          <div ref={utilsRef} style={ROW_STYLE}>{utilityButtons}</div>
         </>
       )}
     </div>

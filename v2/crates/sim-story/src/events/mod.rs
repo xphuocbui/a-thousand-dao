@@ -56,6 +56,7 @@ pub use pulse::{
     raise_hook_with_engine_payload, raise_hook_with_payload, roll_player_pulse,
     store_pending_event,
 };
+pub use pulse_hooks::is_closed_door;
 pub use resolver::{
     CombatCheckOutcome, CombatCheckRequest, ResolveOutcome, resolve_choice,
     resolve_choice_with_combat, resolve_choice_with_gd,

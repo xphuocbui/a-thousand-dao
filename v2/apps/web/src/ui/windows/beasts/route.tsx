@@ -27,6 +27,7 @@ import {
   filterCompanionAdvanceMaterials, filterHatchableItems, resolveInsectIcon,
   sumFeedCoreQty, type BeastsViewExtras, type ExtendedBeastDto, type ExtendedColonyDto,
 } from "./beasts_logic.js";
+import { QueryErrorNotice } from "../../components/QueryErrorNotice.js";
 
 export { filterBeastFeedCoreIds, filterHatchableItems };
 
@@ -74,7 +75,6 @@ function BeastsPanel(props: WindowRouteProps) {
       const res = await fn();
       setCmdStatus(res);
       playUiCue(res.ok ? "button_click" : "refusal");
-      if (res.ok) { query.refetch(); invQuery.refetch(); frontendQuery.refetch(); }
       return res.ok;
     } finally {
       busyRef.current = false;
@@ -192,7 +192,7 @@ function BeastsPanel(props: WindowRouteProps) {
         </div>
       )}
       {query.loading && data === null && <div style={NOTICE_STYLE}>{uiText(lang, "Loading Spirit Beasts & Colonies...", "Đang tải Linh Thú & Trùng Bầy...", "正在加载灵兽与虫群...")}</div>}
-      {query.error !== null && <div style={ERROR_NOTICE_STYLE} role="alert">{formatUserCommandError({ ok: false, message: query.error, errorCode: null }, lang)}</div>}
+      <QueryErrorNotice query={query} lang={lang} />
 
       {data !== null && (
         <>

@@ -662,7 +662,11 @@ pub fn build_wiki_index_paged(
                 let pt = elem_title_for(p);
                 links.push(WikiLinkDto {
                     key: format!("element/{p}"),
-                    title: if pt.is_empty() { p.to_owned() } else { pt.to_owned() },
+                    title: if pt.is_empty() {
+                        p.to_owned()
+                    } else {
+                        pt.to_owned()
+                    },
                     kind: Some("related".to_owned()),
                 });
             }

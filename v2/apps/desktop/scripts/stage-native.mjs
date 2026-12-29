@@ -113,12 +113,18 @@ for (const { crate, destName } of artifacts) {
   console.log(`[stage-native] staged ${src} -> ${dest} (${size} bytes)`);
 }
 
+const stagedFiles = {
+  "napi-sim.node": fs.statSync(path.join(nativeDir, "napi-sim.node")).size,
+  "napi-steam.node": fs.statSync(path.join(nativeDir, "napi-steam.node")).size,
+};
+
 const steamLibName = steamRuntimeName();
 const steamLibSrc = findNewestSteamRuntime(profileDir, steamLibName);
 if (steamLibSrc !== null) {
   const steamLibDest = path.join(nativeDir, steamLibName);
   fs.copyFileSync(steamLibSrc, steamLibDest);
   const size = fs.statSync(steamLibDest).size;
+  stagedFiles[steamLibName] = size;
   console.log(`[stage-native] staged ${steamLibSrc} -> ${steamLibDest} (${size} bytes)`);
 } else if (process.argv.includes("--allow-missing-steam-dll")) {
   console.warn(`[stage-native] warning: ${steamLibName} not found under ${profileDir}/build/steamworks-sys (--allow-missing-steam-dll set)`);
@@ -128,3 +134,15 @@ if (steamLibSrc !== null) {
   );
   process.exit(1);
 }
+
+const stageMetaPath = path.join(nativeDir, "stage-meta.json");
+const stageMeta = {
+  profile,
+  release: isRelease,
+  platform: process.platform,
+  arch: process.arch,
+  stagedAt: new Date().toISOString(),
+  files: stagedFiles,
+};
+fs.writeFileSync(stageMetaPath, JSON.stringify(stageMeta, null, 2) + "\n", "utf8");
+console.log(`[stage-native] wrote ${stageMetaPath} (profile=${profile}, release=${isRelease})`);

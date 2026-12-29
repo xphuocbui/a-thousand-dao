@@ -367,7 +367,8 @@ describe("Wave 16 8A Mandatory P1 Regression Tests (Session, Auto-Pause, Overlay
     assert.ok(placesSrc.includes("clues={data.clues}"), "PlacesPanelOverlay must pass PlaceDetailView.clues");
     assert.ok(placesSrc.includes("onAfterNavigate={onClose}"), "PlaceLandPlate must dismiss PlacesPanelOverlay on sect click");
     assert.ok(placesLedgerSrc.includes("disabled={busy || !hasPlace || playerAtPlace}"), "Travel Here must disable when playerAtPlace");
-    assert.ok(placesSrc.includes("provDetailQuery.refetch()"), "GP mutations must refetch provDetailQuery");
+    // GP mutations refresh province detail through the revision bump of dispatchWindowCommand (T-130), not by hand.
+    assert.equal(placesSrc.includes(".refetch()"), false, "GP mutations must rely on the revision bump");
     assert.equal(discSrc.includes("const isCity ="), false, "false isCity Search Wilds block must be removed");
     assert.ok(discSrc.includes("disabled={disabled || !playerAtPlace || clue.corroborated === true"), "Corroborate must require playerAtPlace");
     assert.ok(discSrc.includes("disabled={!canActHere || !needsRepair"), "Repair must require needs_repair");

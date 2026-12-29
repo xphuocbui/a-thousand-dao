@@ -271,6 +271,9 @@ fn move_to(db: &mut WorldDb, pid: &str, place: &str) -> Option<MovedNpcBackup> {
     ) else {
         return None;
     };
+    if !db.places.is_empty() && db.places.get(pl).is_none() {
+        return None;
+    }
     let prev_location = db
         .people
         .get(pid)

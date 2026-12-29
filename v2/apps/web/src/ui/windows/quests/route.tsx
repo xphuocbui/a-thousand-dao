@@ -15,6 +15,7 @@ import { ActiveQuestCard, QuestBoardCard, SEASONS_PER_YEAR, type ExtendedQuestBo
 import { QuestSidebar } from "./QuestSidebar.js";
 import { RegionalRumorLeadsPanel, StoryCard } from "./QuestStoriesPanel.js";
 import { resolveActiveStories, resolveRumorLeads, type ExtendedQuestsView } from "./quest_types_helpers.js";
+import { QueryErrorNotice } from "../../components/QueryErrorNotice.js";
 
 if (typeof document !== "undefined") {
   void import("./quests.css");
@@ -116,7 +117,6 @@ function QuestsPanel({ locked }: WindowRouteProps) {
     if (action === "decline" && res.ok) setDeclinedIds((prev) => new Set(prev).add(questId));
     setCmdStatus(res.ok ? { ...res, message: formatQuestActionBanner(action, title, res.message, lang) } : res);
     playUiCue(res.ok ? "button_click" : "refusal");
-    if (res.ok) query.refetch();
   };
 
   const runTravelToPlace = async (placeId: string): Promise<void> => {
@@ -126,7 +126,6 @@ function QuestsPanel({ locked }: WindowRouteProps) {
     setBusyKey(null);
     setCmdStatus(res);
     playUiCue(res.ok ? "button_click" : "refusal");
-    if (res.ok) { query.refetch(); playerQuery.refetch(); }
   };
 
   const askForWork = async (): Promise<void> => {
@@ -141,7 +140,6 @@ function QuestsPanel({ locked }: WindowRouteProps) {
     setBusyKey(null);
     setCmdStatus(res.ok ? { ...res, message: formatQuestActionBanner("accept", undefined, res.message, lang) } : res);
     playUiCue(res.ok ? "button_click" : "refusal");
-    if (res.ok) query.refetch();
   };
 
   const data: ExtendedQuestsView | null = query.data;
@@ -256,7 +254,7 @@ function QuestsPanel({ locked }: WindowRouteProps) {
         <div className="ttd-quests-status-wrap">
           {cmdStatus !== null && <div style={cmdStatus.ok ? NOTICE_STYLE : ERROR_NOTICE_STYLE} role={cmdStatus.ok ? "status" : "alert"} data-testid="quests-command-status">{cmdStatus.ok ? cmdStatus.message : formatUserCommandError(cmdStatus, lang)}</div>}
           {query.loading && data === null && <div style={NOTICE_STYLE}>{uiText(lang, "Loading quests & boards...", "Đang tải nhiệm vụ...", "正在载入任务...")}</div>}
-          {query.error !== null && <div style={ERROR_NOTICE_STYLE} role="alert">{formatUserCommandError({ ok: false, message: query.error, errorCode: null }, lang)}</div>}
+          <QueryErrorNotice query={query} lang={lang} />
         </div>
       )}
 

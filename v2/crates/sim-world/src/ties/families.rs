@@ -275,6 +275,10 @@ pub fn apply_widow_transition(db: &mut WorldDb, dead_id: PersonId, year: i32) ->
     let dead_name = dead.name.clone();
     let dead_realm = dead.realm_index;
     let dead_born = dead.born_year;
+    let dead_spouse_id = dead
+        .spouse_id
+        .as_deref()
+        .and_then(crate::demographics::s2_people::fast_parse_person_id);
     let mut spouses = Vec::new();
     for &tid in db.ties_by_person(dead_id) {
         let Some(rec) = db.ties.get(tid) else {
@@ -293,6 +297,14 @@ pub fn apply_widow_transition(db: &mut WorldDb, dead_id: PersonId, year: i32) ->
             spouses.push(other);
         }
     }
+    // Same-season marriages set `spouse_id` synchronously before `S8b_ties` drains `w_tie_queue` (`RC-004`).
+    if let Some(sp_id) = dead_spouse_id
+        && sp_id != dead_id
+        && db.people.get(sp_id).is_some_and(|p| p.alive && !p.is_beast)
+        && !spouses.contains(&sp_id)
+    {
+        spouses.push(sp_id);
+    }
     spouses.sort_by(|a, b| a.cmp_numeric(*b));
     let dead_season_i = db
         .world
@@ -308,6 +320,7 @@ pub fn apply_widow_transition(db: &mut WorldDb, dead_id: PersonId, year: i32) ->
         .unwrap_or(0) as u32;
     let abs_season = i64::from(year) * 4 + i64::from(dead_season_i);
     if let Some(dead_mut) = db.people.get_mut(dead_id) {
+        dead_mut.spouse_id = None;
         dead_mut.extras.shift_remove("co_residing_with");
         dead_mut.extras.shift_remove("co_residing");
     }

@@ -228,9 +228,11 @@ fn p1_st26_repay_precond_matches_param_and_loan_prefix() -> Res {
     let (mut db, p1, p2, _p3, _s1) = make_world()?;
     // Give player exactly 20 stones (cannot afford loan_1 = 500, CAN afford loan_2 = 10 and favour = 20).
     let cur = db.ledger.balance(&Holder::Player);
-    let _ = db
-        .ledger
-        .burn(&Holder::Player, cur - 20.0, &sim_state::MoneyCause::Custom("test".to_owned()));
+    let _ = db.ledger.burn(
+        &Holder::Player,
+        cur - 20.0,
+        &sim_state::MoneyCause::Custom("test".to_owned()),
+    );
     db.people.get_mut(p2).must("p2")?.realm_index = 0; // favour_repay_cost = 3
 
     let mut loans = OrdMap::new();
@@ -277,8 +279,19 @@ fn p1_st26_repay_precond_matches_param_and_loan_prefix() -> Res {
     );
 
     // 1. Free tie debt succeeds via `"debt"` even while `loan_1` (500 LT) is unaffordable.
-    let d1 = interact_npc_with_gd(&mut db, gd, p1, p2, "repay", &meta(4800, "en", Some("debt")));
-    assert!(d1.ok && d1.reason.is_empty(), "repay(debt) failed: {}", d1.reason);
+    let d1 = interact_npc_with_gd(
+        &mut db,
+        gd,
+        p1,
+        p2,
+        "repay",
+        &meta(4800, "en", Some("debt")),
+    );
+    assert!(
+        d1.ok && d1.reason.is_empty(),
+        "repay(debt) failed: {}",
+        d1.reason
+    );
     assert!(d1.stones_moved.abs() < 1e-6);
     assert!(db.ties.get(tid).and_then(|t| t.debt.as_ref()).is_none());
 
@@ -293,7 +306,11 @@ fn p1_st26_repay_precond_matches_param_and_loan_prefix() -> Res {
         "repay",
         &meta(4800, "en", Some("tie_debt")),
     );
-    assert!(d2.ok && d2.reason.is_empty(), "repay(tie_debt) failed: {}", d2.reason);
+    assert!(
+        d2.ok && d2.reason.is_empty(),
+        "repay(tie_debt) failed: {}",
+        d2.reason
+    );
     assert!(db.ties.get(tid).and_then(|t| t.debt.as_ref()).is_none());
 
     // 3. Affordable `"favour"` succeeds despite unaffordable `loan_1`.
@@ -305,7 +322,11 @@ fn p1_st26_repay_precond_matches_param_and_loan_prefix() -> Res {
         "repay",
         &meta(4800, "en", Some("favour")),
     );
-    assert!(fav.ok && fav.reason.is_empty(), "repay(favour) failed: {}", fav.reason);
+    assert!(
+        fav.ok && fav.reason.is_empty(),
+        "repay(favour) failed: {}",
+        fav.reason
+    );
     assert!(fav.stones_moved >= 1.0);
     assert!(db.ties.get(tid).and_then(|t| t.favour.as_ref()).is_none());
 
@@ -484,7 +505,11 @@ fn p1_st27_guide_never_leaks_hidden_and_awards_fallback_buff() -> Res {
         "call_favour",
         &meta(4801, "en", Some("debt:guide")),
     );
-    assert!(cf.ok && cf.reason.is_empty(), "call_favour failed: {}", cf.reason);
+    assert!(
+        cf.ok && cf.reason.is_empty(),
+        "call_favour failed: {}",
+        cf.reason
+    );
     let rev2 = db
         .people
         .get(p1)
@@ -543,7 +568,9 @@ fn p1_st28_call_favour_uses_help_dialogue_across_locales() -> Res {
         assert!(!line.text.trim().is_empty());
         if locale == "zh_CN" {
             assert!(
-                line.text.chars().any(|c| ('\u{4e00}'..='\u{9fff}').contains(&c)),
+                line.text
+                    .chars()
+                    .any(|c| ('\u{4e00}'..='\u{9fff}').contains(&c)),
                 "expected Chinese `help` dialogue under zh_CN, got: {}",
                 line.text
             );
@@ -648,7 +675,14 @@ fn p1_st29_zh_cn_lore_and_rumour_interpolation_no_duplication() -> Res {
     );
 
     // 3. `ask_history` in `zh_CN`: interpolates `zh_ev` directly into `{rumour}` once, no VI/EN leak.
-    let h1 = interact_npc_with_gd(&mut db, gd, p1, p2, "ask_history", &meta(4802, "zh_CN", None));
+    let h1 = interact_npc_with_gd(
+        &mut db,
+        gd,
+        p1,
+        p2,
+        "ask_history",
+        &meta(4802, "zh_CN", None),
+    );
     assert!(h1.ok && h1.reason.is_empty());
     let l_h1 = h1.line.as_ref().must("h1 line")?;
     assert_eq!(
@@ -664,20 +698,16 @@ fn p1_st29_zh_cn_lore_and_rumour_interpolation_no_duplication() -> Res {
     );
 
     // 4. `command_mortals` in `zh_CN`: calm fallback renders Chinese text once when no unseen news.
-    db.people
-        .get_mut(p1)
-        .must("p1")?
-        .extras
-        .insert(
-            "seen_regional_rumours".to_owned(),
-            json!(
-                gd.npc_dialogue_lines
-                    .regional_rumours
-                    .iter()
-                    .map(|r| r.id.clone())
-                    .collect::<Vec<_>>()
-            ),
-        );
+    db.people.get_mut(p1).must("p1")?.extras.insert(
+        "seen_regional_rumours".to_owned(),
+        json!(
+            gd.npc_dialogue_lines
+                .regional_rumours
+                .iter()
+                .map(|r| r.id.clone())
+                .collect::<Vec<_>>()
+        ),
+    );
     let cm = interact_npc_with_gd(
         &mut db,
         gd,
@@ -686,7 +716,11 @@ fn p1_st29_zh_cn_lore_and_rumour_interpolation_no_duplication() -> Res {
         "command_mortals",
         &meta(4803, "zh_CN", None),
     );
-    assert!(cm.ok && cm.reason.is_empty(), "command_mortals failed: {}", cm.reason);
+    assert!(
+        cm.ok && cm.reason.is_empty(),
+        "command_mortals failed: {}",
+        cm.reason
+    );
     let l_cm = cm.line.as_ref().must("cm line")?;
     assert_eq!(
         l_cm.text.matches("一带暂且安稳").count(),
@@ -699,8 +733,14 @@ fn p1_st29_zh_cn_lore_and_rumour_interpolation_no_duplication() -> Res {
     // 5. `drink_with` in `zh_CN` with a fresh unseen event: leaks `zh_ev2` once without bogus rumour.
     let zh_ev2 = "东南灵脉突现异动";
     let mut tp2 = OrdMap::new();
-    tp2.insert("vi".to_owned(), Value::String("Linh mạch Đông Nam dị động".to_owned()));
-    tp2.insert("en".to_owned(), Value::String("Southeastern spirit vein stirs".to_owned()));
+    tp2.insert(
+        "vi".to_owned(),
+        Value::String("Linh mạch Đông Nam dị động".to_owned()),
+    );
+    tp2.insert(
+        "en".to_owned(),
+        Value::String("Southeastern spirit vein stirs".to_owned()),
+    );
     tp2.insert("zh_CN".to_owned(), Value::String(zh_ev2.to_owned()));
     let e2 = EventId::from_u32(2).must("e2")?;
     db.upsert_event(
@@ -833,7 +873,11 @@ fn p1_st30_trade_curio_and_gift_release_natal_and_refund_side_tree() -> Res {
         "trade_curio",
         &meta(4800, "en", Some("confirm:i5")),
     );
-    assert!(tc.ok && tc.reason.is_empty(), "trade_curio failed: {}", tc.reason);
+    assert!(
+        tc.ok && tc.reason.is_empty(),
+        "trade_curio failed: {}",
+        tc.reason
+    );
     assert_eq!(
         db.items.get(i5).and_then(|it| it.owner_id.as_deref()),
         Some("p2")

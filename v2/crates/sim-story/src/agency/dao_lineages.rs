@@ -626,8 +626,8 @@ pub(crate) fn apply_milestone_lineage_hook(
             );
         }
         "take_protege" => {
-            let has_sumon = !sumon_id.is_empty()
-                && sref(db).is_some_and(|m| m.contains_key(&sumon_id));
+            let has_sumon =
+                !sumon_id.is_empty() && sref(db).is_some_and(|m| m.contains_key(&sumon_id));
             let eff_sumon_id = if has_sumon {
                 let _ = add_renown(db, &sumon_id, 10.0);
                 sumon_id
@@ -650,13 +650,13 @@ pub(crate) fn apply_milestone_lineage_hook(
             };
             if !eff_sumon_id.is_empty()
                 && let Some(protege_id) = pick_protege_for_lineage(db, pid, &eff_sumon_id)
+                && sim_world::ties::Ties::set_master(
+                    db,
+                    protege_id,
+                    Some(pid),
+                    i64::from(year) * 4 + i64::from(season),
+                )
             {
-                let pid_s = pid.to_string();
-                if let Some(pr) = db.people.get_mut(protege_id)
-                    && pr.master_id.as_deref().is_none_or(str::is_empty)
-                {
-                    pr.master_id = Some(pid_s);
-                }
                 let _ = enroll_member(db, &eff_sumon_id, protege_id);
             }
         }
@@ -680,11 +680,22 @@ fn is_excluded_protege_pair(
     if master.spouse_id.as_deref() == Some(c.id.as_str())
         || c.spouse_id.as_deref() == Some(master.id.as_str())
         || super::arcs::is_protected_sworn_sibling_pair(db, master_id, cid)
-        || sim_rules::interaction_rules::shares_kin_relation(&master.id, master, &c.id, c, false, &[], &[])
+        || sim_rules::interaction_rules::shares_kin_relation(
+            &master.id,
+            master,
+            &c.id,
+            c,
+            false,
+            &[],
+            &[],
+        )
     {
         return true;
     }
-    let Some(tie) = db.tie_by_pair(master_id, cid).and_then(|tid| db.ties.get(tid)) else {
+    let Some(tie) = db
+        .tie_by_pair(master_id, cid)
+        .and_then(|tid| db.ties.get(tid))
+    else {
         return false;
     };
     if tie

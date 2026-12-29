@@ -182,7 +182,7 @@ describe("T-104 — world/save switch cleanup", () => {
     assert.ok(hudReset.includes("setObserverData(null); setAdvisorSignals({});"));
     assert.equal(hudReset.includes("lastAutoOpenedSigRef.current ="), false, "blanking the signature reopens the previous world's event modal");
     assert.ok(hudSrc.includes("setPendingModalState({ nonce: worldResetNonce, view: res })"), "replies carry the world they were read from");
-    assert.ok(hudSrc.includes("}, [revision, hasWorld, obsRefreshNonce, worldResetNonce]);"));
+    assert.ok(hudSrc.includes("}, [revision, hasWorld, obsRefreshNonce, worldResetNonce, windowLocale]);"));
   });
 
   it("never reports Mortal mode while a same-world reset refetches, and drops Observer data on leaving it", () => {

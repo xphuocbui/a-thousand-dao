@@ -83,16 +83,10 @@ impl SimHost {
                 })
             });
 
-        // RC15-5C-24 / Wave 27R: honor all six event-wake keys including `ripe_herb`.
+        // RC15-5C-24 / Wave 27R / RC-W2C-07: shared master resolver honoring all six wake keys.
         let wake_prefs = &self.session.retreat_wake_prefs;
-        let v1_keys = ["quest_deadline", "watched_auction", "upkeep_shortfall", "heart_demon", "open_secret_realm", "ripe_herb"];
-        let retreat_wake_on_event = wake_prefs.get("wake_on_event").copied().unwrap_or_else(|| {
-            if v1_keys.iter().any(|k| wake_prefs.contains_key(*k)) {
-                v1_keys.iter().any(|k| wake_prefs.get(*k).copied().unwrap_or(false))
-            } else {
-                true
-            }
-        });
+        let retreat_wake_on_event =
+            crate::ticker::retreat_wake::resolve_retreat_wake_master(wake_prefs);
         let wake_flag = |k: &str| Some(wake_prefs.get(k).copied().unwrap_or(retreat_wake_on_event));
         let retreat_wake_on_season_cap = wake_prefs.get("wake_on_season_cap").copied().unwrap_or(true);
         let retreat_max_seasons = player_rec
@@ -612,12 +606,8 @@ impl SimHost {
             ViewReq::EconomyDetail => Reply::EconomyDetail(v_craft::build_economy_detail(&self.db)),
             ViewReq::PlaceDetail { place_id } => {
                 let is_obs = self.observer_mode || self.session.player_id.is_empty();
-                match v_craft::build_place_detail_for(
-                    &place_id,
-                    Some(&self.session),
-                    is_obs,
-                    &self.db,
-                ) {
+                let (s, gd) = (Some(&self.session), self.game_data.as_deref());
+                match v_craft::build_place_detail_with_data(&place_id, s, is_obs, &self.db, gd) {
                     Some(view) => Reply::PlaceDetail(view),
                     None => not_found(&format!("unknown place '{place_id}'")),
                 }

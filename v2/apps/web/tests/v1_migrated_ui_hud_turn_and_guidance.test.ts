@@ -392,11 +392,11 @@ describe("U03 — Outliner Pins, TurnControls, ToastStack, Onboarding & FocusCom
     assert.ok(turnSrc.includes('data-testid="btn-next-season"'));
     assert.ok(turnSrc.includes("disabled={busy}"));
 
-    // ToastStack cap = 3, default 3000ms, warning 4500ms, deferred trickle 250ms, consecutive dedup.
+    // ToastStack cap = 3, default 4500ms, warning 6500ms, deferred trickle 250ms, consecutive dedup.
     const toastSrc = fs.readFileSync(path.join(SRC, "ui/hud/ToastStack.tsx"), "utf8");
     assert.ok(toastSrc.includes("export const MAX_VISIBLE_TOASTS = 3"));
-    assert.ok(toastSrc.includes("export const DEFAULT_TOAST_MS = 3000"));
-    assert.ok(toastSrc.includes("export const WARNING_TOAST_MS = 4500"));
+    assert.ok(toastSrc.includes("export const DEFAULT_TOAST_MS = 4500"));
+    assert.ok(toastSrc.includes("export const WARNING_TOAST_MS = 6500"));
     assert.ok(toastSrc.includes("const TRICKLE_STAGGER_MS = 250"));
     assert.ok(toastSrc.includes('aria-live="polite"'));
 

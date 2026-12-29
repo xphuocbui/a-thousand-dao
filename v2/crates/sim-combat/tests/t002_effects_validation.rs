@@ -882,3 +882,245 @@ fn t002_rc_w1d_07_move_own_debuffs_cap_and_hit_stopped_return_damage() -> Result
     );
     Ok(())
 }
+
+/// `T-006` (`#02` / `no-environment-conditions.md`): zero `world_season` references anywhere
+/// in `assets/data/combat_effects.json`, and all 15 rewritten Way effects compile cleanly onto
+/// legal fight-clock conditions (`cycle.24` / `time`).
+#[test]
+fn t006_zero_world_season_in_combat_effects() -> Result<(), String> {
+    let e = env()?;
+    let assets = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../assets/data");
+    let raw_bytes = FsAssetSource::new(assets, None)
+        .read_bytes("combat_effects.json")
+        .map_err(|err| format!("read combat_effects.json: {err}"))?;
+    let raw_text = std::str::from_utf8(&raw_bytes)
+        .map_err(|err| format!("utf8 combat_effects.json: {err}"))?;
+    assert!(
+        !raw_text.contains("world_season"),
+        "banned world_season condition found in assets/data/combat_effects.json (no-environment-conditions.md)"
+    );
+    assert!(
+        !raw_text.contains("\r\n"),
+        "combat_effects.json must preserve LF line endings"
+    );
+
+    let effects_obj = e
+        .raw_effects_json
+        .get("effects")
+        .and_then(Value::as_object)
+        .ok_or_else(|| "missing top-level effects object".to_owned())?;
+    const REWRITTEN: &[&str] = &[
+        "Autumn's Killing Qi",
+        "Bare Branches",
+        "Endless Summer",
+        "First Green",
+        "Frozen Ground",
+        "Ghost Month",
+        "Heat Wave",
+        "Night Fight",
+        "Season's Turn",
+        "Short Nights",
+        "Spring Awakening",
+        "Spring Thaw",
+        "Summer Fury",
+        "The Long Winter",
+        "Winter Stillness",
+    ];
+    for name in REWRITTEN {
+        let eff = effects_obj
+            .get(*name)
+            .ok_or_else(|| format!("missing rewritten Way effect '{name}'"))?;
+        let records = eff
+            .get("records")
+            .and_then(Value::as_array)
+            .ok_or_else(|| format!("missing records on '{name}'"))?;
+        assert!(!records.is_empty(), "empty records on '{name}'");
+        for rec in records {
+            let mut bpos = Vec::new();
+            compile_raw_effect(&e.k, &e.lib.event_alias, rec, Some(&mut bpos))
+                .map_err(|err| format!("{name}: compile error: {err}"))?;
+        }
+    }
+    Ok(())
+}
+
+/// `T-006` (`RC-W2B-03`): `Season's Turn` fires all 4 phase element buffs at pulses 0, 6, 12,
+/// 18, and cycle wrap 24 with zero missed fight-start Wood stacks and zero double-grants.
+#[test]
+fn t006_rc_w2b_03_seasons_turn_grants_all_four_phase_buffs_at_pulses_0_6_12_18_24()
+-> Result<(), String> {
+    let e = env()?;
+    let st = e
+        .raw_effects_json
+        .get("effects")
+        .and_then(|m| m.get("Season's Turn"))
+        .and_then(|v| v.get("records"))
+        .and_then(Value::as_array)
+        .ok_or_else(|| "missing Season's Turn records".to_owned())?;
+
+    let mut effs_a = Vec::new();
+    for (i, rec) in st.iter().enumerate() {
+        let (mut def, _) = compile_raw_effect(&e.k, &e.lib.event_alias, rec, None)?;
+        def.eff_state_idx = i;
+        effs_a.push(def);
+    }
+    let mut p_a = base_profile(&e.k, effs_a);
+    p_a.n_body = 1_000.0;
+    p_a.n_qi = 1_000.0;
+    p_a.body_shield = 0.0;
+    let mut p_b = base_profile(&e.k, Vec::new());
+    p_b.n_body = 1_000.0;
+    p_b.n_qi = 1_000.0;
+    p_b.body_shield = 0.0;
+
+    let mut k = e.k.clone();
+    k.time_limit = 25.0;
+    k.time_limit_ms = 25_000;
+    let mut f = Fight::new(k);
+    f.init(
+        &p_a,
+        &p_b,
+        1,
+        &FightOptions {
+            fixed_order: true,
+            log_enabled: true,
+            track_telemetry: false,
+            setup: Default::default(),
+        },
+    );
+    let res = f.run();
+
+    let el_at = |t_ms: i64| -> Vec<(String, f64)> {
+        res.log
+            .iter()
+            .filter(|r| {
+                r.kind == sim_combat::types::LogKind::Stacks && r.side == 'A' && r.t == t_ms
+            })
+            .map(|r| (r.name.clone(), r.v[0]))
+            .collect()
+    };
+    let check_grant = |t_ms: i64, expected_el: &str| {
+        let grants = el_at(t_ms);
+        assert_eq!(
+            grants.len(),
+            1,
+            "at t={t_ms}ms expected exactly 1 grant for {expected_el}, got {grants:?}"
+        );
+        assert!(
+            grants[0].0.to_ascii_lowercase().contains(expected_el),
+            "at t={t_ms}ms expected {expected_el}, got {:?}",
+            grants[0]
+        );
+        assert!(
+            (grants[0].1 - 10.0).abs() < 1e-6,
+            "at t={t_ms}ms expected +10 stacks, got {:?}",
+            grants[0]
+        );
+    };
+    check_grant(0, "wood");
+    check_grant(6_000, "fire");
+    check_grant(12_000, "metal");
+    check_grant(18_000, "water");
+    check_grant(24_000, "wood");
+    Ok(())
+}
+
+/// `T-006` (`RC-W2B-04`): `dao.json` `tu_thoi` summary/`closes` and `l10n/{en,vi}/combat_effects.json`
+/// overlays for all 15 rewritten effects contain zero stale banned world-season prose.
+#[test]
+fn t006_rc_w2b_04_dao_json_and_l10n_overlays_have_zero_stale_seasonal_prose() -> Result<(), String>
+{
+    let assets = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../assets/data");
+    let src = FsAssetSource::new(assets, None);
+    let read_json = |rel: &str| -> Result<Value, String> {
+        let bytes = src.read_bytes(rel).map_err(|err| format!("{rel}: {err}"))?;
+        serde_json::from_slice(&bytes).map_err(|err| format!("{rel}: {err}"))
+    };
+
+    let dao = read_json("dao.json")?;
+    let tu_thoi = dao["ways"]
+        .as_array()
+        .and_then(|arr| arr.iter().find(|w| w["id"] == "tu_thoi"))
+        .ok_or_else(|| "missing tu_thoi in dao.json".to_owned())?;
+    let summary = tu_thoi["summary"].as_str().unwrap_or("");
+    assert!(
+        !summary.contains("Calendar-driven seasonal"),
+        "stale tu_thoi.summary in dao.json: {summary}"
+    );
+    let pack = tu_thoi["nodes_pack"].as_str().unwrap_or("");
+    for name in ["Endless Summer", "The Long Winter"] {
+        let line = pack
+            .lines()
+            .find(|l| l.contains(&format!("\t{name}\t")))
+            .ok_or_else(|| format!("missing {name} in tu_thoi.nodes_pack"))?;
+        let low = line.to_ascii_lowercase();
+        for banned in ["all year", "every season", "out of those seasons"] {
+            assert!(
+                !low.contains(banned),
+                "stale seasonal closes in dao.json for {name}: {line}"
+            );
+        }
+    }
+
+    const REWRITTEN: &[&str] = &[
+        "Autumn's Killing Qi",
+        "Bare Branches",
+        "Endless Summer",
+        "First Green",
+        "Frozen Ground",
+        "Ghost Month",
+        "Heat Wave",
+        "Night Fight",
+        "Season's Turn",
+        "Short Nights",
+        "Spring Awakening",
+        "Spring Thaw",
+        "Summer Fury",
+        "The Long Winter",
+        "Winter Stillness",
+    ];
+    const BANNED_EN: &[&str] = &[
+        "In Spring,",
+        "In Summer,",
+        "In Autumn,",
+        "In Winter,",
+        "Fights at night",
+        "seventh month",
+        "first month of each season",
+        "all year",
+        "in every season",
+    ];
+    const BANNED_VI: &[&str] = &[
+        "Vào mùa Xuân",
+        "Vào mùa Hạ",
+        "Vào mùa Thu",
+        "Vào mùa Đông",
+        "vào ban đêm",
+        "tháng Bảy âm lịch",
+        "quanh năm",
+        "trong mọi mùa",
+    ];
+    for (rel, banned) in [
+        ("l10n/en/combat_effects.json", BANNED_EN),
+        ("l10n/vi/combat_effects.json", BANNED_VI),
+    ] {
+        let ov = read_json(rel)?;
+        let recs = ov["records"]
+            .as_object()
+            .ok_or_else(|| format!("missing records in {rel}"))?;
+        for &name in REWRITTEN {
+            let s = recs
+                .get(name)
+                .and_then(|v| v.get("summary"))
+                .and_then(Value::as_str)
+                .ok_or_else(|| format!("missing {name}.summary in {rel}"))?;
+            for &bad in banned {
+                assert!(
+                    !s.contains(bad),
+                    "stale seasonal prose '{bad}' in {rel} [{name}]: {s}"
+                );
+            }
+        }
+    }
+    Ok(())
+}

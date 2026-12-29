@@ -2,6 +2,7 @@
 
 pub mod abode_beasts;
 mod combat_settle;
+pub mod combat_settle_life;
 pub mod dao;
 pub mod economy;
 pub(crate) mod guards;

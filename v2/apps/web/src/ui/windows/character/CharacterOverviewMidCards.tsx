@@ -44,7 +44,6 @@ export interface CharacterOverviewMidCardsProps {
   readonly lang: UiLang;
   readonly layoutMode: CharLayoutMode;
   readonly locked?: boolean;
-  readonly onRefetch?: () => void;
 }
 
 /** v1-parity `TRAITS` box + side-by-side `LINH CĂN` and `VITALS` section cards. */
@@ -53,7 +52,6 @@ export function CharacterOverviewMidCards({
   lang,
   layoutMode,
   locked = false,
-  onRefetch,
 }: CharacterOverviewMidCardsProps) {
   const isCompact = layoutMode === "compact";
   const isMid = layoutMode === "mid";
@@ -327,7 +325,6 @@ export function CharacterOverviewMidCards({
           lang={lang}
           layoutMode={layoutMode}
           locked={locked}
-          {...(onRefetch !== undefined ? { onRefetch } : {})}
         />
       </div>
     </>

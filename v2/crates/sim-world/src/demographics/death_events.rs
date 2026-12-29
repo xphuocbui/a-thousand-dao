@@ -640,3 +640,39 @@ pub(crate) fn log_debt_repaid(db: &mut WorldDb, debtor: PersonId, creditor: Pers
         },
     );
 }
+
+/// Increments the killer's persistent `extras["kill_count"]` SSOT when a living non-beast person
+/// slays another non-beast person (`T-006` / `RC-W2B-02`).
+pub(super) fn record_killer_kill(
+    db: &mut WorldDb,
+    killer: Option<PersonId>,
+    victim: PersonId,
+    is_beast: bool,
+) {
+    if is_beast {
+        return;
+    }
+    let Some(k) = killer.filter(|&k| k != victim) else {
+        return;
+    };
+    if let Some(kp) = db.people.get_mut(k).filter(|p| p.alive && !p.is_beast) {
+        let mem_kills = kp
+            .memories
+            .iter()
+            .filter(|m| {
+                let kind = m.get("kind").and_then(serde_json::Value::as_str);
+                kind == Some("mercy_execute")
+                    || (kind == Some("duel_win")
+                        && m.get("lethal").and_then(serde_json::Value::as_bool) == Some(true))
+            })
+            .count() as f64;
+        let cur = kp
+            .extras
+            .get("kill_count")
+            .and_then(serde_json::Value::as_f64)
+            .filter(|v| v.is_finite() && *v >= 0.0)
+            .unwrap_or(0.0)
+            .max(mem_kills);
+        kp.extras.insert("kill_count".to_owned(), json!(cur + 1.0));
+    }
+}

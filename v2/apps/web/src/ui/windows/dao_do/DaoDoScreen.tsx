@@ -423,7 +423,7 @@ export function DaoDoScreen(props: Partial<WindowRouteProps> = {}) {
     const rid = targetId ?? selectedNodeId;
     if (rid === null) return;
     void runCommand({ kind: "dao_respec_subtree", root_node_id: rid, pay_with_pill: pillOverride ?? payWithPill }).then((ok) => {
-      if (ok) { setPlannedRoute([]); clearHoverCard(); pillQ.refetch(); }
+      if (ok) { setPlannedRoute([]); clearHoverCard(); }
     });
   };
   const runBenchmark = useCallback(() => {

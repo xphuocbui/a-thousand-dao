@@ -26,6 +26,135 @@ pub use ties_pin::{
     pin_dao_lu_checked, pin_dao_lu_full,
 };
 
+/// Canonical relationship writer namespace mirroring `gameplay/relationships/ties.gd`.
+pub struct Ties;
+
+impl Ties {
+    /// Single canonical writer for `su_do` master-disciple bonds (`npc-relationships-built.md`),
+    /// keeping `disciple.master_id`, the `pin["su_do"]` tie record, `su_mon` lineage enrollment,
+    /// and `hook_dirty` flags strictly symmetric (`RC-039`).
+    pub fn set_master(
+        db: &mut WorldDb,
+        disciple: PersonId,
+        master: Option<PersonId>,
+        season: i64,
+    ) -> bool {
+        let Some(master_id) = master else {
+            return clear_master_bond(db, disciple, season);
+        };
+        if master_id == disciple || is_master_ancestor(db, master_id, disciple) {
+            return false;
+        }
+        let (Some(pm), Some(pd)) = (db.people.get(master_id), db.people.get(disciple)) else {
+            return false;
+        };
+        if !pm.alive || !pd.alive || pm.is_beast || pd.is_beast {
+            return false;
+        }
+        let master_s = master_id.to_string();
+        if let Some(existing_m) = master_of(db, disciple)
+            && existing_m != master_id
+        {
+            return false;
+        }
+        if let Some(raw_m) = pd
+            .master_id
+            .as_deref()
+            .filter(|s| !s.is_empty() && *s != master_s)
+            .and_then(|s| s.parse::<PersonId>().ok())
+            && db.people.get(raw_m).is_some_and(|p| p.alive)
+        {
+            return false;
+        }
+        if master_of(db, disciple) == Some(master_id) {
+            if let Some(d_mut) = db.people.get_mut(disciple) {
+                d_mut.master_id = Some(master_s);
+            }
+            crate::demographics::s2_bt_helpers::enroll_disciple_su_mon_lineage(
+                db, master_id, disciple,
+            );
+            db.mark_hook_dirty(master_id);
+            db.mark_hook_dirty(disciple);
+            return true;
+        }
+        ties_pin::add_pinned_checked(db, master_id, disciple, "su_do", season, false, true)
+    }
+}
+
+/// Returns `true` when `target` is `start` or reachable along master links (`master_of` or
+/// `PersonRecord::master_id`) starting from `start`, preventing multi-hop `su_do` cycles (`RC-W2C-03`).
+pub(crate) fn is_master_ancestor(db: &WorldDb, start: PersonId, target: PersonId) -> bool {
+    let mut visited = std::collections::BTreeSet::<u32>::new();
+    let mut stack = vec![start];
+    while let Some(cur) = stack.pop() {
+        if cur == target {
+            return true;
+        }
+        if !visited.insert(sim_core::IdKey::get(cur)) || visited.len() > 256 {
+            continue;
+        }
+        if let Some(m) = master_of(db, cur) {
+            stack.push(m);
+        }
+        if let Some(raw_m) = db
+            .people
+            .get(cur)
+            .and_then(|p| p.master_id.as_deref())
+            .filter(|s| !s.is_empty())
+            .and_then(|s| s.parse::<PersonId>().ok())
+        {
+            stack.push(raw_m);
+        }
+    }
+    false
+}
+
+fn clear_master_bond(db: &mut WorldDb, disciple: PersonId, season: i64) -> bool {
+    let mut changed = false;
+    let mut masters: Vec<PersonId> = Vec::new();
+    if let Some(m) = master_of(db, disciple) {
+        masters.push(m);
+    }
+    if let Some(raw_m) = db
+        .people
+        .get(disciple)
+        .and_then(|p| p.master_id.as_deref())
+        .filter(|s| !s.is_empty())
+        .and_then(|s| s.parse::<PersonId>().ok())
+        && !masters.contains(&raw_m)
+    {
+        masters.push(raw_m);
+    }
+    for m in masters {
+        if let Some(tid) = db.tie_by_pair(m, disciple)
+            && let Some(mut rec) = db.ties.get(tid).cloned()
+            && let Some(Value::Object(mut pin)) = rec.pin.take()
+            && pin.remove("su_do").is_some()
+        {
+            if !pin.is_empty() {
+                rec.pin = Some(Value::Object(pin));
+            }
+            if ties_ops::is_empty_record(&rec) {
+                let _ = db.remove_tie(tid);
+            } else {
+                db.upsert_tie(tid, rec);
+            }
+            ties_pin::end_part(db, m, disciple, "su_do", "parted", season);
+            changed = true;
+        }
+        db.mark_hook_dirty(m);
+    }
+    if let Some(d_mut) = db.people.get_mut(disciple)
+        && d_mut.master_id.take().is_some()
+    {
+        changed = true;
+    }
+    if changed {
+        db.mark_hook_dirty(disciple);
+    }
+    changed
+}
+
 /// Enqueues a deferred relationship tie operation into `db.world.w_tie_queue`.
 pub fn enqueue_tie_op(db: &mut WorldDb, op_kind: &str, a: PersonId, b: PersonId, payload: Value) {
     let queue_map = db.world.w_tie_queue.get_or_insert_with(Default::default);

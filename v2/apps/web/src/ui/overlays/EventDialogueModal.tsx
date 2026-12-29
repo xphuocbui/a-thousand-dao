@@ -28,11 +28,6 @@ import {
   resolveWireChoiceId,
 } from "./event_modal_helpers.js";
 import {
-  getCachedPortraitManifest,
-  loadPortraitManifest,
-  type PortraitManifest,
-} from "../windows/character/portrait_resolver.js";
-import {
   ERROR_NOTICE_STYLE,
   FILTER_ROW_STYLE,
   NOTICE_STYLE,
@@ -48,6 +43,8 @@ import {
   useWindowQuery,
   type WindowCommandResult,
 } from "../components/index.js";
+import { QueryErrorNotice } from "../components/QueryErrorNotice.js";
+import { usePortraitManifest } from "../windows/character/use_portrait_manifest.js";
 
 export const overlay: OverlayMeta = {
   id: "event_modal",
@@ -102,16 +99,9 @@ function EventDialogueModal({ payload, onClose }: OverlayProps) {
   const [status, setStatus] = useState<WindowCommandResult | null>(null);
   const [failedPortraitUrl, setFailedPortraitUrl] = useState<string | null>(null);
   const [failedSpeakerUrl, setFailedSpeakerUrl] = useState<string | null>(null);
-  const [manifest, setManifest] = useState<PortraitManifest | null>(() => getCachedPortraitManifest());
+  const manifest = usePortraitManifest();
   const [useCheckTalisman, setUseCheckTalisman] = useState(false);
   const [prepPreset, setPrepPreset] = useState<"foreseen" | "ambush">("foreseen");
-
-  useEffect(() => {
-    if (manifest !== null) return undefined;
-    let cancelled = false;
-    void loadPortraitManifest().then((loaded) => { if (!cancelled && loaded !== null) setManifest(loaded); });
-    return () => { cancelled = true; };
-  }, [manifest]);
 
   const seasonSummary = isSeasonSummaryPayload(payload) ? payload : null;
   const overridePayload = isPendingModalPayload(payload) ? payload : null;
@@ -223,7 +213,6 @@ function EventDialogueModal({ payload, onClose }: OverlayProps) {
         }
         onClose();
       } else {
-        query.refetch();
       }
     } else {
       playUiCue("refusal");
@@ -365,9 +354,7 @@ function EventDialogueModal({ payload, onClose }: OverlayProps) {
           {seasonSummary === null && query.loading && overridePayload === null && activePayload.kind === "none" && (
             <div style={NOTICE_STYLE}>{uiText(lang, "Checking pending events...", "Đang kiểm tra sự kiện...", "正在检查待处理事件...")}</div>
           )}
-          {seasonSummary === null && query.error !== null && overridePayload === null && (
-            <div style={ERROR_NOTICE_STYLE} role="alert">{query.error}</div>
-          )}
+          {seasonSummary === null && overridePayload === null && <QueryErrorNotice query={query} lang={lang} />}
 
           {seasonSummary === null && activePayload.kind === "none" && !query.loading && (
             <section style={{ position: "relative", zIndex: 1, display: "flex", flexDirection: "column", gap: 8 }}>

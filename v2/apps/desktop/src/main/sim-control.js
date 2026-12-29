@@ -41,10 +41,34 @@ function closePortQuietly(port) {
   }
 }
 
+function preloadSimAndData(msg, ctx) {
+  if (typeof msg.isPackaged === "boolean" && typeof ctx.setIsPackaged === "function") ctx.setIsPackaged(msg.isPackaged);
+  const sim = ctx.ensureSimLoaded(msg.seed);
+  if (!ctx.isDataPreloaded() && typeof msg.dataDir === "string" && msg.dataDir.length > 0 && typeof sim.loadGameDataDir === "function") {
+    const { value } = safeParseJson(sim.loadGameDataDir(msg.dataDir));
+    if (value && value.ok === true) {
+      ctx.setDataLoadState(true, null);
+    } else {
+      ctx.maybeRestartIfPoisoned(value);
+      const loadErr = String((value && (value.error || value.reason)) || "loadGameDataDir failed");
+      ctx.setDataLoadState(false, loadErr);
+      console.error("[sim-process] native loadGameDataDir failed:", loadErr);
+      if (isPoisonedFault(value)) return { sim, poisoned: true };
+    }
+  }
+  return { sim, poisoned: false };
+}
+
 function createParentMessageHandler(ctx) {
   return async (event) => {
     const msg = event.data;
     if (!msg || typeof msg !== "object") {
+      return;
+    }
+    if (msg.type === "preload") {
+      try { preloadSimAndData(msg, ctx); } catch (err) {
+        console.warn("[sim-process] boot preload skipped:", err instanceof Error ? err.message : String(err));
+      }
       return;
     }
     if (msg.type === "init-port" && Array.isArray(event.ports) && event.ports[0]) {
@@ -55,40 +79,13 @@ function createParentMessageHandler(ctx) {
       let recoveryQuarantined = false;
       const brokerSeq = typeof msg.brokerSeq === "number" ? msg.brokerSeq : null;
       try {
-        if (typeof msg.isPackaged === "boolean" && typeof ctx.setIsPackaged === "function") {
-          ctx.setIsPackaged(msg.isPackaged);
-        }
-        const sim = ctx.ensureSimLoaded(msg.seed);
-        if (typeof msg.y200Path === "string" && msg.y200Path.length > 0) {
-          ctx.setY200FixturePath(msg.y200Path);
-        }
-        if (typeof msg.recoveryTtd2Path === "string" && msg.recoveryTtd2Path.length > 0) {
-          ctx.setRecoveryTtd2Path(msg.recoveryTtd2Path);
-        }
-        if (typeof msg.savesDir === "string" && msg.savesDir.length > 0) {
-          ctx.setSavesDir(msg.savesDir);
-        }
-        if (
-          !ctx.isDataPreloaded() &&
-          typeof msg.dataDir === "string" &&
-          msg.dataDir.length > 0 &&
-          typeof sim.loadGameDataDir === "function"
-        ) {
-          const { value } = safeParseJson(sim.loadGameDataDir(msg.dataDir));
-          if (value && value.ok === true) {
-            ctx.setDataLoadState(true, null);
-          } else {
-            ctx.maybeRestartIfPoisoned(value);
-            const loadErr = String(
-              (value && (value.error || value.reason)) || "loadGameDataDir failed",
-            );
-            ctx.setDataLoadState(false, loadErr);
-            console.error("[sim-process] native loadGameDataDir failed:", loadErr);
-            if (isPoisonedFault(value)) {
-              closePortQuietly(event.ports[0]);
-              return;
-            }
-          }
+        const { sim, poisoned } = preloadSimAndData(msg, ctx);
+        if (typeof msg.y200Path === "string" && msg.y200Path.length > 0) ctx.setY200FixturePath(msg.y200Path);
+        if (typeof msg.recoveryTtd2Path === "string" && msg.recoveryTtd2Path.length > 0) ctx.setRecoveryTtd2Path(msg.recoveryTtd2Path);
+        if (typeof msg.savesDir === "string" && msg.savesDir.length > 0) ctx.setSavesDir(msg.savesDir);
+        if (poisoned) {
+          closePortQuietly(event.ports[0]);
+          return;
         }
         const recoveryPath = ctx.getRecoveryTtd2Path();
         if (

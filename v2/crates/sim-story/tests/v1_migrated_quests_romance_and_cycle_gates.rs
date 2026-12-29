@@ -179,7 +179,7 @@ fn m17_p1_quests_lint_formulas_hostility_and_caps() {
     assert!(chk("slack", 0.3, 1.0) && chk("quest_boon_w", 4.0, 12.0));
     assert!(chk("quest_gain_cap_w", 24.0, 60.0) && (0..=8).contains(&gi("stage_hold").unwrap()));
     assert!((gf("tree_point_w") - 2.58).abs() < 1e-6 && gi("fail_relationship_floor") == Some(-29));
-    assert!(gi("offers_per_season") == Some(3) && gi("board_major_rumor_leads_max") == Some(1));
+    assert!(gi("offers_per_season") == Some(3) && gi("board_major_rumor_leads_max") == Some(2));
     let wsh = cfg.get("war_quest_warscore_shift").unwrap();
     let wv = |t| wsh.get(t).unwrap().as_i64();
     assert!(wv("errand") == Some(3) && wv("ordinary") == Some(5) && wv("major") == Some(8));

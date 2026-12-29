@@ -58,6 +58,7 @@ import {
   deriveCrafterSnapshot,
   type RefiningOutcomePayload,
 } from "./refining_preview_logic.js";
+import { QueryErrorNotice } from "../../components/QueryErrorNotice.js";
 
 export { filterSealableCombatTalismans };
 
@@ -140,10 +141,6 @@ function RefiningScreen(props: WindowRouteProps) {
       if (sfxCue !== undefined) playGameSfx(sfxCue);
       else playUiCue("button_click");
       if (fxCue !== undefined && fxRef.current !== null) fxRef.current.trigger(fxCue, { intensity: 0.85, durationSec: 1.2 });
-      query.refetch();
-      invQuery.refetch();
-      talQuery.refetch();
-      charQuery.refetch();
     } else {
       playGameSfx("sfx_refine_crack_fail");
     }
@@ -277,7 +274,7 @@ function RefiningScreen(props: WindowRouteProps) {
           )}
 
           {query.loading && data === null && <div style={NOTICE_STYLE}>{uiText(lang, "Loading Refining Furnace...", "Đang tải Luyện Đan / Luyện Khí...", "正在加载炼器炼丹炉...")}</div>}
-          {query.error !== null && <div style={ERROR_NOTICE_STYLE} role="alert">{formatUserCommandError({ ok: false, message: query.error, errorCode: null }, lang)}</div>}
+          <QueryErrorNotice query={query} lang={lang} />
 
           {data !== null && (
             <>

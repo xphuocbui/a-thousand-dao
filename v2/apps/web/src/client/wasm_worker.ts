@@ -7,10 +7,11 @@
 
 import initWasm, { WasmSimHost } from "../../../../edge/sim-wasm/pkg/sim_wasm.js";
 import {
-  NON_SIM_UI_COMMANDS,
-  READ_ONLY_COMMANDS,
   encodeCommandFallback,
+  extractReplySimHash,
+  isNonSimUiCommand,
   isObjectRecord,
+  isReadOnlyCommand,
   isWorldReplaceCommand,
 } from "./port_protocol_helpers.js";
 import {
@@ -139,10 +140,14 @@ async function handlePost(reqId: number, req: Record<string, unknown>): Promise<
     const meta = readEnvelopeMeta(req["cmd"], inputBytes, req["commandKind"]);
     const isCommand = meta.isCommand;
     const cmdKind = meta.commandKind;
-    const isReadOnlyCommand = cmdKind !== null && READ_ONLY_COMMANDS.has(cmdKind);
-    const isUiCommand = cmdKind !== null && NON_SIM_UI_COMMANDS.has(cmdKind);
-    if (isCommand && activeRun !== null && !isReadOnlyCommand && !isUiCommand) {
-      if (isWorldReplaceCommand({ kind: cmdKind, op: meta.miscOp })) {
+    const isReadOnlyCommandFlag = isReadOnlyCommand(cmdKind);
+    const isUiCommand = isNonSimUiCommand(cmdKind);
+    const effectiveMiscOp =
+      typeof req["commandOp"] === "string" && req["commandOp"].length > 0
+        ? req["commandOp"]
+        : meta.miscOp;
+    if (isCommand && activeRun !== null && !isReadOnlyCommandFlag && !isUiCommand) {
+      if (isWorldReplaceCommand({ kind: cmdKind, op: effectiveMiscOp })) {
         cancelActiveRun(`step run cancelled by ${cmdKind ?? "world_replace"}`);
       } else if (req["rawBytes"] === true) {
         const busyBytes = encoder.encode(
@@ -175,7 +180,7 @@ async function handlePost(reqId: number, req: Record<string, unknown>): Promise<
     const isErr = kind === "error" || kind === "sim_fault";
 
     if (req["rawBytes"] === true) {
-      if (isCommand && !isErr && !isReadOnlyCommand) {
+      if (isCommand && !isErr && !isReadOnlyCommandFlag) {
         revision += 1;
         updateLastSeasonFromReply(value);
       }
@@ -192,7 +197,7 @@ async function handlePost(reqId: number, req: Record<string, unknown>): Promise<
       return;
     }
 
-    if (isCommand && !isReadOnlyCommand) {
+    if (isCommand && !isReadOnlyCommandFlag) {
       revision += 1;
     }
     updateLastSeasonFromReply(value);
@@ -202,7 +207,7 @@ async function handlePost(reqId: number, req: Record<string, unknown>): Promise<
       reply: {
         ok: true,
         revision,
-        simHash: typeof value["state_hash"] === "string" ? value["state_hash"] : "0",
+        simHash: extractReplySimHash(value),
         rngState: typeof value["rng_state"] === "string" ? value["rng_state"] : "0",
         payloadJson: text,
       },
@@ -392,7 +397,7 @@ async function handleStep(reqId: number, rawSteps: unknown): Promise<void> {
               revision,
               season: lastSeason,
               completedSteps: run.completed,
-              simHash: typeof value["state_hash"] === "string" ? value["state_hash"] : "0",
+              simHash: extractReplySimHash(value),
               rngState: typeof value["rng_state"] === "string" ? value["rng_state"] : "0",
               done: true,
               elapsedMs: Date.now() - run.startMs,
@@ -430,7 +435,7 @@ async function handleStep(reqId: number, rawSteps: unknown): Promise<void> {
           ok: true,
           revision,
           season: lastSeason,
-          simHash: typeof value["state_hash"] === "string" ? value["state_hash"] : "0",
+          simHash: extractReplySimHash(value),
           rngState: typeof value["rng_state"] === "string" ? value["rng_state"] : "0",
           done: true,
           elapsedMs: Date.now() - startMs,

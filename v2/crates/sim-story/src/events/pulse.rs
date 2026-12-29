@@ -430,7 +430,14 @@ pub fn raise_hook_with_engine_payload(
     payload: Option<&HookGatePayload<'_>>,
     ctx: &TickCtx,
 ) -> Option<LiveEvent> {
-    if engine.busy || has_pending_event_in_world(db) {
+    let delivered = count_season_events(db, root_id, ctx.year, ctx.season).max(season_event_count(
+        db,
+        root_id,
+        ctx.abs_season,
+    ));
+    let season_capped =
+        delivered >= engine.config.player_events_per_season_max && hook_id != "on_season_start";
+    if engine.busy || has_pending_event_in_world(db) || season_capped {
         engine.enqueue_item(
             db,
             QueuedEvent {
@@ -444,7 +451,7 @@ pub fn raise_hook_with_engine_payload(
                 hook_payload: payload
                     .map(crate::events::validator::QueuedHookPayload::from_borrowed),
                 event_id: String::new(),
-                scheduled_at: ctx.abs_season,
+                scheduled_at: ctx.abs_season + i64::from(season_capped),
                 year: ctx.year,
                 season: ctx.season,
             },
@@ -685,16 +692,18 @@ fn deliver_player_event_inner(
         .get(player_id)
         .and_then(|p| p.location_id.clone())
         .unwrap_or_default();
-    let _ = engine.check_hook_followups(db, &ps, "on_season_start", &place_id, ctx);
+    let closed = db
+        .people
+        .get(player_id)
+        .is_some_and(crate::events::pulse_hooks::is_closed_door);
     let _ = engine.check_hook_followups(db, &ps, "season_pass", &place_id, ctx);
-    if ctx.season == 0 {
-        let _ = engine.check_hook_followups(db, &ps, "on_year_start", &place_id, ctx);
+    if !closed {
+        let _ = engine.check_hook_followups(db, &ps, "on_season_start", &place_id, ctx);
+        if ctx.season == 0 {
+            let _ = engine.check_hook_followups(db, &ps, "on_year_start", &place_id, ctx);
+        }
     }
     if !has_pending_event_in_world(db) {
-        let closed = db
-            .people
-            .get(player_id)
-            .is_some_and(crate::events::pulse_hooks::is_closed_door);
         let picked = engine
             .drain_queue(db, &ps, ctx.year, ctx.season, ctx.abs_season)
             .or_else(|| {

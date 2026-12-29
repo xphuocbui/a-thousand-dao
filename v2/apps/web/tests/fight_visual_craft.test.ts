@@ -352,14 +352,13 @@ describe("Status auras & boss layering (RC-099)", () => {
     scope.dispose();
   });
 
-  it("mounts a boss ring only once a diagram exists, and hides the card aura behind bosses", () => {
+  it("never mounts a ring under a boss, even with a diagram, and hides the card aura behind bosses", () => {
     const pb = playback([], {}, { boss_id: registry.listBossKeys("tribulation")[0]!, is_tribulation: true });
     const ctrl = mountDuel(pb);
     assert.deepEqual(ctrl.getSideModes(), { A: "living", B: "boss" });
-    assert.ok(ctrl.getRingFx("B") === null, "no diagram, no ring");
     assert.ok(ctrl.getRingFx("A") !== null);
     ctrl.setFormationDiagram("B", { nodes: [{ n: 1, pos: [0, 0] }] });
-    assert.ok(ctrl.getRingFx("B") !== null);
+    assert.ok(ctrl.getRingFx("B") === null);
     ctrl.dispose();
     const scene = fs.readFileSync(path.join(repoRoot, "v2/apps/web/src/render/fight/fight_scene.ts"), "utf8");
     assert.match(scene, /suppressAuraA: modes\.A !== "fallback",\s+suppressAuraB: modes\.B !== "fallback"/);

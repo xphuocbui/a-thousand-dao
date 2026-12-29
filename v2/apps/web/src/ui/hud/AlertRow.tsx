@@ -6,14 +6,22 @@
  * vertical divider between blocking & advisory alerts, width-aware `z1a_slot_cap` folding,
  * complete 18+ advisor icon mappings, assertive & polite `aria-live` announcements,
  * and right-click / Delete per-season snooze.
+ *
+ * While a non-fight full screen covers the map, the row docks into the live top bar slot.
  */
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import { PSEUDO_LOCALE, pseudoTransform } from "../../l10n/index.js";
 import { buildInlineTooltip, createTooltipTriggerProps, useTooltipTrigger } from "../tooltip/use_tooltip_trigger.js";
 import {
   isCoveredByHigherSurface, isImeComposingEvent, isTextInputActive, isTopHudPopoverEsc, registerHudPopoverEsc,
 } from "../input/input_guards.js";
+import { useActiveFullScreenKind } from "../shell/WindowHostFooterContext.js";
+import { HUD_CHROME_ESC_UNWIND_EVENT } from "./shell_hotkeys_helpers.js";
+
+/** Flexible `TopHudBar` gap that hosts the alert row while a full screen covers the map (`T-107`). */
+export const TOPBAR_ALERT_SLOT_ID = "ttd-topbar-alert-slot";
 
 export type AlertSeverity = "blocking" | "warning" | "opportunity";
 
@@ -90,6 +98,11 @@ const STRIP_STYLE: CSSProperties = {
   border: "1px solid var(--ttd-brass-line)", boxShadow: "0 4px 12px var(--ttd-shadow)", pointerEvents: "auto",
 };
 
+/** The top bar already supplies the lacquer plate, so the docked row drops its own. */
+const DOCKED_STRIP_STYLE: CSSProperties = {
+  minHeight: 0, padding: 0, border: "none", backgroundColor: "transparent", boxShadow: "none",
+};
+
 const BLOCKING_DIVIDER_STYLE: CSSProperties = {
   width: 2, height: 26, margin: "0 2px", borderRadius: 1,
   backgroundColor: "var(--ttd-brass-bright)", opacity: 0.85, flexShrink: 0,
@@ -121,12 +134,50 @@ export function computeAlertSlotCap(compact: boolean, availableWidthPx?: number)
   return Math.min(baseCap, widthCap);
 }
 
+const DOCK_SLOT_PITCH_PX = 40;
+const DOCK_DIVIDER_PX = 12;
+
+/** Pennants that fit a docked row of `widthPx`, keeping room for each overflow chip the folded rest needs. */
+export function computeDockedAlertCap(widthPx: number, blockingCount: number, otherCount: number): number {
+  const total = blockingCount + otherCount;
+  const dividerPx = blockingCount > 0 && otherCount > 0 ? DOCK_DIVIDER_PX : 0;
+  const slots = Math.max(0, Math.floor((widthPx - dividerPx + 6) / DOCK_SLOT_PITCH_PX));
+  if (total <= slots) return total;
+  const withOneChip = Math.max(0, slots - 1);
+  return withOneChip >= blockingCount || otherCount === 0 ? withOneChip : Math.max(0, slots - 2);
+}
+
 /** Renders sorted clickable hanging-pennant alerts with blocking divider, width folding & aria-live. */
 export function AlertRow({ alerts, compact = false, availableWidthPx, locale = "en", onActivate, onSnooze }: AlertRowProps) {
   const [overflowMode, setOverflowMode] = useState<"blocking" | "other" | null>(null);
   const toolbarRef = useRef<HTMLDivElement | null>(null);
 
-  const maxShown = computeAlertSlotCap(compact, availableWidthPx);
+  const fullScreenKind = useActiveFullScreenKind();
+  const wantsDock = fullScreenKind !== null && fullScreenKind !== "fight";
+  const [dock, setDock] = useState<{ readonly el: HTMLElement; readonly widthPx: number } | null>(null);
+  const docked = wantsDock && dock !== null;
+  const lastFocusedAlertRef = useRef("");
+
+  useLayoutEffect(() => {
+    const el = wantsDock ? document.getElementById(TOPBAR_ALERT_SLOT_ID) : null;
+    if (el === null) { setDock(null); return undefined; }
+    const measure = (): void => setDock((prev) => (prev?.el === el && prev.widthPx === el.clientWidth ? prev : { el, widthPx: el.clientWidth }));
+    measure();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const obs = new ResizeObserver(measure);
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [wantsDock]);
+
+  // Moving between the map and the top bar remounts the pennants, so hand focus back by alert id.
+  useEffect(() => {
+    if (wantsDock || lastFocusedAlertRef.current.length === 0) return;
+    if (document.activeElement !== null && document.activeElement !== document.body) return;
+    toolbarRef.current?.querySelector<HTMLElement>(`[data-testid="alert-btn-${CSS.escape(lastFocusedAlertRef.current)}"]`)?.focus({ preventScroll: true });
+  }, [wantsDock]);
+
+  const blockingCount = alerts.filter((a) => a.severity === "blocking").length;
+  const maxShown = docked ? computeDockedAlertCap(dock.widthPx, blockingCount, alerts.length - blockingCount) : computeAlertSlotCap(compact, availableWidthPx);
   const sorted = [...alerts].sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
   const visible = sorted.slice(0, maxShown);
   const hidden = sorted.slice(maxShown);
@@ -156,9 +207,13 @@ export function AlertRow({ alerts, compact = false, availableWidthPx, locale = "
       setOverflowMode(null);
     };
     window.addEventListener("keydown", onEsc, { capture: true });
+    // Under a full screen the shell router owns Escape and asks the topmost surface to unwind first.
+    const onChromeUnwind = (ev: Event): void => { ev.preventDefault(); setOverflowMode(null); };
     document.addEventListener("pointerdown", onOutsidePointerDown);
+    window.addEventListener(HUD_CHROME_ESC_UNWIND_EVENT, onChromeUnwind);
     return () => {
       unregister();
+      window.removeEventListener(HUD_CHROME_ESC_UNWIND_EVENT, onChromeUnwind);
       window.removeEventListener("keydown", onEsc, { capture: true });
       document.removeEventListener("pointerdown", onOutsidePointerDown);
     };
@@ -178,13 +233,14 @@ export function AlertRow({ alerts, compact = false, availableWidthPx, locale = "
   });
 
   if (alerts.length === 0) return null;
-  const btnW = compact ? 34 : 38;
-  const btnH = compact ? 36 : 40;
+  const small = compact || docked;
+  const btnW = small ? 34 : 38;
+  const btnH = small ? 36 : 40;
   const blockingAnnouncement = sorted.filter((a) => a.severity === "blocking").map((a) => a.title).join("; ");
   const advisoryAnnouncement = sorted.filter((a) => a.severity !== "blocking").map((a) => a.title).join("; ");
 
-  return (
-    <div ref={toolbarRef} style={{ ...STRIP_STYLE, position: "relative" }} role="toolbar" aria-label={alertText(locale, "Active Alerts", "Hàng cảnh báo", "当前提醒")} data-testid="hud-alert-row">
+  const row = (
+    <div ref={toolbarRef} style={{ ...STRIP_STYLE, ...(docked ? DOCKED_STRIP_STYLE : {}), position: "relative" }} data-docked={docked ? "true" : "false"} role="toolbar" aria-label={alertText(locale, "Active Alerts", "Hàng cảnh báo", "当前提醒")} data-testid="hud-alert-row">
       <span className="ttd-sr-only" aria-live="assertive" data-testid="alert-live-assertive">{blockingAnnouncement}</span>
       <span className="ttd-sr-only" aria-live="polite" data-testid="alert-live-polite">{advisoryAnnouncement}</span>
 
@@ -208,6 +264,7 @@ export function AlertRow({ alerts, compact = false, availableWidthPx, locale = "
               data-pennant="true"
               {...alertTip}
               aria-label={alert.title}
+              onFocus={(ev) => { lastFocusedAlertRef.current = alert.id; alertTip.onFocus(ev); }}
               onClick={() => onActivate(alert)}
               onContextMenu={(ev) => { if (!canSnooze) return; ev.preventDefault(); onSnooze(alert.id); }}
               onKeyDown={(ev) => {
@@ -259,4 +316,5 @@ export function AlertRow({ alerts, compact = false, availableWidthPx, locale = "
       )}
     </div>
   );
+  return docked ? createPortal(row, dock.el) : row;
 }

@@ -514,9 +514,11 @@ pub fn attempt_breakthrough_ex(
         let sandbox_tainted = ctx.session.cheated
             || ctx.session.playthrough_mode == "sandbox"
             || crate::lifecycle::is_sandbox_latched(ctx.db);
+        let mut did_realm_advance = false;
         if let Some(p) = ctx.db.people.get_mut(pid)
             && p.realm_index > prev_realm
         {
+            did_realm_advance = true;
             // RC15-5A-47: record the age of every realm breakthrough (`game_session.gd:~9561`).
             let mut ages = p
                 .breakthrough_ages
@@ -590,6 +592,9 @@ pub fn attempt_breakthrough_ex(
                 "breakthrough_talisman_used:{}",
                 p.realm_index.saturating_sub(1)
             ));
+        }
+        if did_realm_advance {
+            ctx.db.mark_hook_dirty_with_pinned(pid);
         }
         let awaken_note = if awakened.is_empty() {
             String::new()

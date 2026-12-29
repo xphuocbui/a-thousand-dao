@@ -42,6 +42,7 @@ import {
   CharacterEquipmentTab,
   CharacterFateTab,
 } from "./CharacterTabs.js";
+import { QueryErrorNotice } from "../../components/QueryErrorNotice.js";
 
 export const route: WindowRouteMeta = {
   kind: "character",
@@ -162,9 +163,7 @@ function CharacterPanel({ subject, section, locked }: WindowRouteProps) {
     setObserverBusy(false);
     setObserverStatus(res);
     if (res.ok) {
-      query.refetch();
       sim.setObserverModeActive(false);
-      sim.bumpRevision();
     }
   };
 
@@ -192,11 +191,7 @@ function CharacterPanel({ subject, section, locked }: WindowRouteProps) {
         </div>
       )}
 
-      {query.error !== null && (
-        <div style={ERROR_NOTICE_STYLE} role="alert" data-testid="character-error">
-          {formatUserCommandError({ ok: false, message: query.error, errorCode: null }, lang)}
-        </div>
-      )}
+      <QueryErrorNotice query={query} lang={lang} testId="character-error" />
 
       {data !== null && (
         <>
@@ -263,7 +258,6 @@ function CharacterPanel({ subject, section, locked }: WindowRouteProps) {
                 lang={lang}
                 locked={locked}
                 onOpenBiography={() => setActiveTab("biography")}
-                onRefetch={query.refetch}
               />
             )}
             {effectiveTab === "overview" && (
@@ -271,17 +265,16 @@ function CharacterPanel({ subject, section, locked }: WindowRouteProps) {
                 data={data}
                 lang={lang}
                 locked={locked}
-                onRefetch={query.refetch}
               />
             )}
             {effectiveTab === "biography" && (
               <CharacterBiographyTab data={data} lang={lang} observerMode={sim.observerModeActive} />
             )}
             {effectiveTab === "combat" && (
-              <CharacterCombatTab data={data} lang={lang} locked={locked} onRefetch={query.refetch} />
+              <CharacterCombatTab data={data} lang={lang} locked={locked} />
             )}
             {effectiveTab === "equipment" && (
-              <CharacterEquipmentTab data={data} lang={lang} locked={locked} onRefetch={query.refetch} />
+              <CharacterEquipmentTab data={data} lang={lang} locked={locked} />
             )}
             {effectiveTab === "fate" && <CharacterFateTab data={data} lang={lang} />}
           </div>

@@ -18,7 +18,9 @@ use sim_state::{SessionState, WorldDb};
 
 use super::{json_str, len_u32, resolve_abs_season, resolve_person_id};
 
-pub(crate) use story_ties_helpers::ties_config_from_gd;
+pub(crate) use story_ties_helpers::{
+    compute_blended_tie_affinity, resolve_active_pin, ties_config_from_gd,
+};
 
 /// Builds live [`QuestsView`] backed by `WorldDb::quests` and `quest_boards`.
 #[must_use]
@@ -130,13 +132,16 @@ pub fn build_quests_state_for_locale(
                 .or_else(|| tpl.map(|t| t.name.as_str()).filter(|s| !s.is_empty()))
                 .unwrap_or(qid)
                 .to_owned();
-            let target_place_id = rec
+            let stage_idx = rec
                 .fields
-                .get("target_place_id")
-                .or_else(|| rec.fields.get("place_id"))
-                .and_then(Value::as_str)
-                .filter(|s| !s.is_empty())
-                .map(str::to_owned);
+                .get("stage")
+                .and_then(|v| {
+                    v.as_u64()
+                        .or_else(|| v.as_str().and_then(|s| s.trim().parse::<u64>().ok()))
+                })
+                .unwrap_or(0) as usize;
+            let target_place_id =
+                story_quests_helpers::resolve_active_stage_place_id(&rec.fields, stage_idx, db);
             let target_province_id = rec
                 .fields
                 .get("target_province_id")
@@ -160,14 +165,6 @@ pub fn build_quests_state_for_locale(
                         .and_then(|n| u32::try_from(n).ok())
                         .filter(|&n| n > 0)
                 });
-            let stage_idx = rec
-                .fields
-                .get("stage")
-                .and_then(|v| {
-                    v.as_u64()
-                        .or_else(|| v.as_str().and_then(|s| s.trim().parse::<u64>().ok()))
-                })
-                .unwrap_or(0) as usize;
             let current_stage_kind = rec
                 .fields
                 .get("stages")
@@ -488,7 +485,7 @@ pub fn build_relationships_with_data(
         return RelationshipsView {
             person_id: String::new(),
             pinned_count: 0,
-            pinned_cap: tcfg.cap_ordinary as u32,
+            pinned_cap: tcfg.cap_ordinary.saturating_sub(tcfg.soft_reserve_ordinary) as u32,
             soft_count: 0,
             soft_cap: tcfg.soft_reserve_ordinary as u32,
             ties: Vec::new(),
@@ -507,6 +504,12 @@ pub fn build_relationships_with_data(
     } else {
         tcfg.cap_ordinary
     } as u32;
+    let soft_reserve = if is_notable {
+        tcfg.soft_reserve_notable
+    } else {
+        tcfg.soft_reserve_ordinary
+    } as u32;
+    let pinned_cap = actor_cap.saturating_sub(soft_reserve);
     let abs_season = resolve_abs_season(session, db);
     let self_id = pid.to_string();
     let mut pinned_count = 0_u32;
@@ -515,7 +518,6 @@ pub fn build_relationships_with_data(
     let mut outside_cap_ids = std::collections::BTreeSet::new();
     let mut tied_partner_ids = std::collections::BTreeSet::new();
     let mut ties = Vec::new();
-    const PIN_PRIORITY: &[&str] = &["dao_lu", "spouse", "su_do", "ket_nghia", "kin", "companion"];
     for &tid in db.ties_by_person(pid) {
         let Some(tie) = db.ties.get(tid) else {
             continue;
@@ -525,17 +527,7 @@ pub fn build_relationships_with_data(
             .parse::<PersonId>()
             .ok()
             .and_then(|oid| db.people.get(oid));
-        let active_pin = tie.pin.as_ref().and_then(Value::as_object).and_then(|m| {
-            PIN_PRIORITY
-                .iter()
-                .find(|&&k| m.get(k).is_some_and(super::is_pin_entry_active))
-                .map(|&k| k.to_owned())
-                .or_else(|| {
-                    m.iter()
-                        .find(|(_, v)| super::is_pin_entry_active(v))
-                        .map(|(k, _)| k.clone())
-                })
-        });
+        let active_pin = resolve_active_pin(tie);
         let pinned = sim_world::ties::is_pinned(tie);
         let is_outside = story_ties_helpers::is_tie_outside_cap_for(tie, &self_id);
         if is_outside {
@@ -585,7 +577,7 @@ pub fn build_relationships_with_data(
                 || label_low.contains("dao_lu")
             {
                 "dao_lu"
-            } else if label_low == "ket_nghia" || label_low.contains("sworn") {
+            } else if label_low.contains("ket_nghia") || label_low.contains("sworn") {
                 "sworn"
             } else if label_low == "kin"
                 || label_low.contains("parent")
@@ -609,18 +601,15 @@ pub fn build_relationships_with_data(
             };
             (lbl, cat)
         };
-        let soft_strength = (sim_world::ties::soft_s(&tcfg, tie, pid, abs_season) as f64) / 100.0;
-        let soft_kind = tie
-            .soft
-            .as_ref()
-            .and_then(|s| s.get("kind"))
-            .and_then(Value::as_str)
-            .unwrap_or("");
-        let affinity = if matches!(soft_kind, "enmity" | "rival") {
-            -soft_strength
-        } else {
-            soft_strength
-        };
+        let affinity = compute_blended_tie_affinity(
+            &tcfg,
+            tie,
+            pid,
+            &self_id,
+            subject_person,
+            other,
+            abs_season,
+        );
         let feud_score = if let Some(entry) = self_feud {
             let generation = entry
                 .get("generation")
@@ -722,12 +711,6 @@ pub fn build_relationships_with_data(
             p_help: gh.p_help,
         });
     }
-    // Unpinned ties conflict once every pin slot is taken (`IC-W15-M4-06`).
-    if pinned_count >= actor_cap {
-        for row in ties.iter_mut().filter(|r| !r.pinned) {
-            row.has_conflicting_pin = true;
-        }
-    }
     let soft_cap = sim_world::ties::soft_limit(&tcfg, db, pid) as u32;
     let next_evict = story_ties_helpers::compute_next_evict(&ties, &outside_cap_ids);
     let met = story_ties_helpers::collect_met_acquaintances(
@@ -744,7 +727,7 @@ pub fn build_relationships_with_data(
     RelationshipsView {
         person_id: self_id,
         pinned_count,
-        pinned_cap: actor_cap,
+        pinned_cap,
         soft_count,
         soft_cap,
         ties,

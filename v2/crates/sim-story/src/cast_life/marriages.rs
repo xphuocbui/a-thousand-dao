@@ -11,8 +11,9 @@ use sim_world::tick_ctx::{ActorClaims, NewsEntry, TickCtx};
 
 pub(crate) use crate::cast_life::marriages_rules::{are_sects_at_war, children_of, master_id_str};
 pub use crate::cast_life::marriages_rules::{
-    can_pair_marry, can_pair_marry_ex, has_living_dao_lu_tie, has_pending_dao_lu_or_ket_nghia,
-    is_celibate_blocked, is_high_rank_or_celibate_blocked, master_id_of,
+    can_pair_marry, can_pair_marry_ex, has_living_dao_lu_tie, has_living_spouse_id,
+    has_pending_dao_lu_or_ket_nghia, is_celibate_blocked, is_high_rank_or_celibate_blocked,
+    master_id_of,
 };
 use crate::data_cache::enqueue_story_tie_op;
 use crate::story_facts_cast::CANON_OLD_CAST;
@@ -174,8 +175,7 @@ pub fn tick_s8_marriages_with_claims(
             continue;
         }
         adult_pool_total += 1;
-        let has_dl =
-            p.spouse_id.as_deref().is_some_and(|s| !s.is_empty()) || has_living_dao_lu_tie(db, pid);
+        let has_dl = has_living_spouse_id(db, p) || has_living_dao_lu_tie(db, pid);
         if has_dl {
             adult_married_total += 1;
             continue;
@@ -186,10 +186,12 @@ pub fn tick_s8_marriages_with_claims(
             .unwrap_or("single")
             .trim()
             .to_ascii_lowercase();
-        // Recover stale `"married"` status with no living spouse to `"widowed_open"` (`RC4A-P1-10`).
-        if ms == "married" {
+        // Recover stale `"married"` status or dead `spouse_id` with no living spouse (`RC4A-P1-10`, `RC-004`).
+        if ms == "married" || p.spouse_id.as_deref().is_some_and(|s| !s.is_empty()) {
             stale_widows.push(pid);
-            ms = "widowed_open".to_owned();
+            if ms == "married" {
+                ms = "widowed_open".to_owned();
+            }
         }
         // Skip unknown/empty gender instead of treating as male (`RC4A-P1-10`).
         if !is_male(p) && !is_female(p) {
@@ -217,7 +219,13 @@ pub fn tick_s8_marriages_with_claims(
     }
     for pid in stale_widows {
         if let Some(p) = db.people.get_mut(pid) {
-            p.marital_status = Some("widowed_open".to_owned());
+            p.spouse_id = None;
+            if p.marital_status
+                .as_deref()
+                .is_some_and(|s| s.trim().eq_ignore_ascii_case("married"))
+            {
+                p.marital_status = Some("widowed_open".to_owned());
+            }
         }
     }
     singles.sort_by(|a, b| a.cmp_numeric(*b));

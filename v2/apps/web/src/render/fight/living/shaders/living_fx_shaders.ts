@@ -9,6 +9,7 @@
  * 4, 5 and 8 keep premultiplied `rgb <= alpha`; 6 and the procedural blade of 7 are additive by design (`alpha = 0`).
  */
 
+import { FORMATION_GROUND_GLSL } from "./formation_ring_shaders.js";
 import { LIVING_NOISE_GLSL } from "./living_fighter_shaders.js";
 
 /**
@@ -318,13 +319,14 @@ uniform float uSpinScale;
 uniform vec3 uTint;
 uniform vec3 uAccent;
 uniform float uOpacity;
-${LIVING_NOISE_GLSL}
+uniform vec2 uPlateHalf;
+${LIVING_NOISE_GLSL}${FORMATION_GROUND_GLSL}
 float band(float r, float at, float w) {
   return 1.0 - smoothstep(0.0, max(w, 1e-5), abs(r - at));
 }
 
 void main() {
-  vec2 p = vUv * 2.0 - 1.0;
+  vec2 p = screenToFloor((vUv * 2.0 - 1.0) * uPlateHalf);
   float r = length(p);
   float aa = max(fwidth(r) * 1.3, 0.004);
   // Angular pixel footprint, so the trigram bars stay crisp but unaliased on the foreshortened plate at any DPR.

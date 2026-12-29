@@ -61,9 +61,81 @@ export function resolveY200FixturePath(): string | null {
   return fs.existsSync(candidate) ? candidate : null;
 }
 
-type SafeFileResult = { ok: true; path: string } | { ok: false; status: 400 | 403 };
+export type SafeFileResult = { ok: true; path: string } | { ok: false; status: 400 | 403 };
 
-function resolveSafeFile(baseDir: string, relativePath: string): SafeFileResult {
+/** `/assets/<prefix>/` subtrees served exclusively from `assetsRoot` (skips `webDistRoot` probe). */
+const DIRECT_ASSETS_PREFIXES = [
+  "/assets/data/",
+  "/assets/portraits/",
+  "/assets/map/",
+  "/assets/audio/",
+  "/assets/icons/",
+  "/assets/art/",
+  "/assets/ui/",
+  "/assets/fighters/",
+  "/assets/vfx/",
+  "/assets/illustrations/",
+  "/assets/l10n/",
+] as const;
+
+const realBaseCache = new Map<string, string>();
+const realDirCache = new Map<string, { ok: true; realDir: string } | { ok: false }>();
+
+/** Clears cached `realpathSync` base and directory entries (for tests or root changes). */
+export function clearProtocolPathCache(): void {
+  realBaseCache.clear();
+  realDirCache.clear();
+}
+
+function isWithinBase(target: string, base: string): boolean {
+  return target === base || target.startsWith(base + path.sep);
+}
+
+function getRealBase(normalizedBase: string): string | null {
+  const cached = realBaseCache.get(normalizedBase);
+  if (cached !== undefined) {
+    return cached;
+  }
+  try {
+    const resolved = fs.realpathSync(normalizedBase);
+    realBaseCache.set(normalizedBase, resolved);
+    return resolved;
+  } catch {
+    return null;
+  }
+}
+
+function getVerifiedRealDir(
+  normalizedBase: string,
+  realBase: string,
+  dirPath: string,
+): { ok: true; realDir: string } | { ok: false } {
+  if (dirPath === normalizedBase) {
+    return { ok: true, realDir: realBase };
+  }
+  const key = `${realBase}\0${dirPath}`;
+  const cached = realDirCache.get(key);
+  if (cached !== undefined) {
+    return cached;
+  }
+  try {
+    const realDir = fs.realpathSync(dirPath);
+    const result: { ok: true; realDir: string } | { ok: false } = isWithinBase(realDir, realBase)
+      ? { ok: true, realDir }
+      : { ok: false };
+    realDirCache.set(key, result);
+    return result;
+  } catch {
+    return { ok: false };
+  }
+}
+
+/**
+ * Resolves `relativePath` safely under `baseDir` without per-asset `realpathSync`.
+ * Normal files verify their parent directory via a per-directory `realpathSync` cache;
+ * symlinks are always resolved and containment-checked against `realBase`.
+ */
+export function resolveSafeFile(baseDir: string, relativePath: string): SafeFileResult {
   const normalizedBase = path.resolve(baseDir);
   let decoded: string;
   try {
@@ -71,17 +143,20 @@ function resolveSafeFile(baseDir: string, relativePath: string): SafeFileResult 
   } catch {
     return { ok: false, status: 400 };
   }
+  if (decoded.includes("\0")) {
+    return { ok: false, status: 400 };
+  }
   const resolved = path.resolve(normalizedBase, decoded);
-  if (resolved !== normalizedBase && !resolved.startsWith(normalizedBase + path.sep)) {
+  if (!isWithinBase(resolved, normalizedBase)) {
     return { ok: false, status: 403 };
   }
+  const realBase = getRealBase(normalizedBase);
+  if (realBase === null) {
+    return { ok: true, path: resolved };
+  }
+  let lstat: fs.Stats;
   try {
-    const realBase = fs.realpathSync(normalizedBase);
-    const realTarget = fs.realpathSync(resolved);
-    if (realTarget !== realBase && !realTarget.startsWith(realBase + path.sep)) {
-      return { ok: false, status: 403 };
-    }
-    return { ok: true, path: realTarget };
+    lstat = fs.lstatSync(resolved);
   } catch (err: unknown) {
     if ((err as NodeJS.ErrnoException)?.code === "ENOENT") {
       // Missing files fall through to serveFileWithRange -> 404.
@@ -89,6 +164,52 @@ function resolveSafeFile(baseDir: string, relativePath: string): SafeFileResult 
     }
     return { ok: false, status: 403 };
   }
+  if (lstat.isSymbolicLink()) {
+    try {
+      const realTarget = fs.realpathSync(resolved);
+      if (!isWithinBase(realTarget, realBase)) {
+        return { ok: false, status: 403 };
+      }
+      return { ok: true, path: realTarget };
+    } catch (err: unknown) {
+      if ((err as NodeJS.ErrnoException)?.code === "ENOENT") {
+        return { ok: true, path: resolved };
+      }
+      return { ok: false, status: 403 };
+    }
+  }
+  const parentCheck = getVerifiedRealDir(normalizedBase, realBase, path.dirname(resolved));
+  if (!parentCheck.ok) {
+    return { ok: false, status: 403 };
+  }
+  const finalPath = path.join(parentCheck.realDir, path.basename(resolved));
+  if (!isWithinBase(finalPath, realBase)) {
+    return { ok: false, status: 403 };
+  }
+  return { ok: true, path: finalPath };
+}
+
+/** Resolves an `/assets/*` pathname, routing known asset directories straight to `assetsRoot`. */
+export function resolveAssetRequestTarget(
+  pathname: string,
+  webDistRoot: string,
+  assetsRoot: string,
+): SafeFileResult {
+  const subPath = pathname.slice("/assets/".length);
+  if (DIRECT_ASSETS_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
+    return resolveSafeFile(assetsRoot, subPath);
+  }
+  const webAssetTarget = resolveSafeFile(webDistRoot, pathname);
+  if (webAssetTarget.ok) {
+    try {
+      if (fs.statSync(webAssetTarget.path).isFile()) {
+        return webAssetTarget;
+      }
+    } catch {
+      // Fall through to repo assetsRoot.
+    }
+  }
+  return resolveSafeFile(assetsRoot, subPath);
 }
 
 function toWebReadableStream(stream: fs.ReadStream): ReadableStream<Uint8Array> {
@@ -230,18 +351,7 @@ export function registerAppProtocol(isSpikeMode: boolean): void {
     }
 
     if (url.pathname.startsWith("/assets/")) {
-      const subPath = url.pathname.slice("/assets/".length);
-      const webAssetTarget = resolveSafeFile(webDistRoot, url.pathname);
-      if (webAssetTarget.ok) {
-        try {
-          if (fs.statSync(webAssetTarget.path).isFile()) {
-            return serveFileWithRange(request, webAssetTarget.path);
-          }
-        } catch {
-          // Fall through to repo assetsRoot.
-        }
-      }
-      const target = resolveSafeFile(assetsRoot, subPath);
+      const target = resolveAssetRequestTarget(url.pathname, webDistRoot, assetsRoot);
       if (!target.ok) {
         return new Response(target.status === 400 ? "Bad Request" : "Forbidden", {
           status: target.status,

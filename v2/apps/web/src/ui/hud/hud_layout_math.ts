@@ -102,6 +102,56 @@ export function computeHintBottomPx(mapBottomBarHeightPx: number, _compact: bool
   return HINT_MIN_BOTTOM_CLEARANCE_PX;
 }
 
+/** Rail plate column (`228px` plate + `16px` margin) that toasts must stay left of at every width. */
+export const RAIL_PLATE_CLEARANCE_PX = 244;
+
+export interface ToastPlacement {
+  readonly centerPx: number;
+  readonly bottomPx: number;
+  readonly widthPx: number;
+}
+
+/**
+ * Places the toast stack in the open lane between a left-docked window and the right rail plate,
+ * above the hint banner (`hintTopPx`) or the bottom bar. Full screens hide those, so toasts drop to
+ * the bottom edge there, except in a fight, whose command deck sits at the bottom.
+ */
+export function computeToastPlacement(args: {
+  readonly viewportWidth: number;
+  readonly viewportHeight: number;
+  readonly leftWindowWidthPx: number;
+  readonly barClearancePx: number;
+  readonly hintTopPx: number | null;
+  readonly fullScreenKind: string | null;
+  readonly compact: boolean;
+}): ToastPlacement {
+  const vw = Number.isFinite(args.viewportWidth) && args.viewportWidth > 0 ? args.viewportWidth : 1280;
+  const preferredWidth = args.compact ? 340 : 400;
+  if (args.fullScreenKind !== null) {
+    return { centerPx: Math.round(vw / 2), bottomPx: args.fullScreenKind === "fight" ? 162 : 24, widthPx: Math.min(preferredWidth, vw - 24) };
+  }
+  const leftPx = computeOpenLaneBounds(vw, args.leftWindowWidthPx).leftPx;
+  const rightEdge = Math.max(leftPx + 240, vw - RAIL_PLATE_CLEARANCE_PX - 8);
+  const bottomPx = args.hintTopPx !== null ? Math.max(args.barClearancePx, args.viewportHeight - args.hintTopPx + 8) : args.barClearancePx;
+  return {
+    centerPx: Math.round((leftPx + rightEdge) / 2),
+    bottomPx: Math.ceil(bottomPx),
+    widthPx: Math.min(preferredWidth, rightEdge - leftPx),
+  };
+}
+
+/** Height of the First Steps card with all 4 steps listed. */
+const FIRST_STEPS_CARD_PX = 144;
+/** Outliner height that must stay visible under the card before the pinned list may scroll. */
+const OUTLINER_MIN_VISIBLE_PX = 140;
+/** Rail plate padding, border, and the gap between its two sections. */
+const RAIL_PLATE_CHROME_PX = 20;
+
+/** True when the full First Steps card would push the Outliner below it out of the rail plate. */
+export function shouldFoldFirstSteps(spacePx: number, outlinerPx: number): boolean {
+  return spacePx < FIRST_STEPS_CARD_PX + Math.min(outlinerPx, OUTLINER_MIN_VISIBLE_PX) + RAIL_PLATE_CHROME_PX;
+}
+
 /** Builds the default map onboarding hint descriptor in the active locale. */
 export function buildDefaultOnboardingHint(lang: UiLang): OnboardingHintDescriptor {
   return {

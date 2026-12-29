@@ -1309,8 +1309,18 @@ fn rc17_5b_07_abode_works_earth_discount_all_or_nothing_and_fade_decay() -> Test
         .ok_or("no home")?;
     let home_lid = parse_prefixed_id::<PlaceId>("l", &home_str).ok_or("bad home")?;
 
-    // Configure Earth (`tho = 80`) -> 32% discount on `earth_fire_furnace` Lv.2 (`upkeep = 15 * 2 = 30`).
-    // Expected bill = ceil(30 * 0.68) = ceil(20.4) = 21 LT.
+    // Configure Earth (`tho = 80`) -> 32% discount on `earth_fire_furnace` Lv.2 from live `map_works.json`.
+    let per_lv_upkeep = shared_gd()?
+        .map_works
+        .works
+        .get("earth_fire_furnace")
+        .and_then(|w| w.get("upkeep"))
+        .and_then(sim_data::DataVal::as_f64)
+        .unwrap_or(3.0);
+    let expected_bill = sim_core::gmath::snappedf(per_lv_upkeep * 2.0 * 0.68, 0.000_001)
+        .ceil()
+        .max(1.0);
+    let short_purse = (expected_bill - 1.0).max(0.0);
     if let Some(p) = host.db_mut().people.get_mut(pid) {
         p.home_id = Some(home_str.clone());
         p.location_id = Some(home_str);
@@ -1344,20 +1354,20 @@ fn rc17_5b_07_abode_works_earth_discount_all_or_nothing_and_fade_decay() -> Test
         );
     }
 
-    // (a) Funded purse pays exact Earth-discounted bill (`21 LT`).
+    // (a) Funded purse pays exact Earth-discounted bill.
     set_player_purse(&mut host, 100.0);
     let _ = host.step_with_observer(false, "cultivate", None);
     let spent = 100.0 - host.db().ledger.balance(&Holder::Player);
     assert!(
-        (spent - 21.0).abs() < 1e-6,
-        "expected Layer-1 tho=80 discounted furnace bill = 21 LT, got {spent}"
+        (spent - expected_bill).abs() < 1e-6,
+        "expected Layer-1 tho=80 discounted furnace bill = {expected_bill} LT, got {spent}"
     );
 
-    // (b) Short purse (`5 LT < 21 LT`) is NOT partial-drained and increments `unpaid -> 1`.
-    set_player_purse(&mut host, 5.0);
+    // (b) Short purse (< expected_bill) is NOT partial-drained and increments `unpaid -> 1`.
+    set_player_purse(&mut host, short_purse);
     let _ = host.step_with_observer(false, "cultivate", None);
     assert!(
-        (host.db().ledger.balance(&Holder::Player) - 5.0).abs() < 1e-6,
+        (host.db().ledger.balance(&Holder::Player) - short_purse).abs() < 1e-6,
         "all-or-nothing upkeep must NOT partial-drain short purse"
     );
     let furn_after_1 = host
@@ -1378,7 +1388,7 @@ fn rc17_5b_07_abode_works_earth_discount_all_or_nothing_and_fade_decay() -> Test
     // (c) Second unpaid season (`fade_seasons == 2`) decrements level `2 -> 1` & syncs `abode_work_levels`.
     let _ = host.step_with_observer(false, "cultivate", None);
     assert!(
-        (host.db().ledger.balance(&Holder::Player) - 5.0).abs() < 1e-6,
+        (host.db().ledger.balance(&Holder::Player) - short_purse).abs() < 1e-6,
         "short purse remains untouched on fade turn"
     );
     let furn_after_2 = host

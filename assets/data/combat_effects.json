@@ -53372,7 +53372,7 @@
       "records": []
     },
     "Autumn's Killing Qi": {
-      "rule": "In Autumn, hits below 35% target health deal L5 +40 and grant +1 material roll; out of Autumn, L5 +15.",
+      "rule": "In the Autumn phase of your 24-pulse cycle (pulses 12-17), hits below 35% target health deal L5 +40; in other phases, L5 +15.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -53386,9 +53386,14 @@
           "on": "always",
           "if": [
             {
-              "read": "own.life.world_season",
-              "op": "==",
-              "value": 2
+              "read": "cycle.24",
+              "op": ">=",
+              "value": 12
+            },
+            {
+              "read": "cycle.24",
+              "op": "<",
+              "value": 18
             },
             {
               "read": "foe.hp_share",
@@ -53411,14 +53416,14 @@
             {
               "any": [
                 {
-                  "read": "own.life.world_season",
+                  "read": "cycle.24",
                   "op": "<",
-                  "value": 2
+                  "value": 12
                 },
                 {
-                  "read": "own.life.world_season",
-                  "op": ">",
-                  "value": 2
+                  "read": "cycle.24",
+                  "op": ">=",
+                  "value": 18
                 }
               ]
             },
@@ -53634,7 +53639,7 @@
       "records": []
     },
     "Bare Branches": {
-      "rule": "In Autumn, your hits strip 1 enemy buff stack (once per pulse).",
+      "rule": "In the Autumn phase of your 24-pulse cycle (pulses 12-17), your hits strip 1 enemy buff stack (once per pulse).",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -53648,9 +53653,14 @@
           "on": "hit_landed",
           "if": [
             {
-              "read": "own.life.world_season",
-              "op": "==",
-              "value": 2
+              "read": "cycle.24",
+              "op": ">=",
+              "value": 12
+            },
+            {
+              "read": "cycle.24",
+              "op": "<",
+              "value": 18
             }
           ],
           "limit": {
@@ -62813,7 +62823,7 @@
       ]
     },
     "Endless Summer": {
-      "rule": "Summer Fury's in-season bonus applies in Spring and Autumn too. Closes: Out of those seasons Summer Fury gives nothing, and your regeneration is -25% all year.",
+      "rule": "Summer Fury's bonus applies in the Spring (pulses 0-5) and Autumn (pulses 12-17) phases of your 24-pulse cycle too. Closes: Out of those phases Summer Fury gives nothing, and your regeneration is -25%.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -62823,22 +62833,36 @@
       ],
       "records": [
         {
-          "id": "eff:Endless Summer",
+          "id": "eff:Endless Summer spring",
           "on": "always",
           "if": [
             {
-              "any": [
-                {
-                  "read": "own.life.world_season",
-                  "op": "==",
-                  "value": 0
-                },
-                {
-                  "read": "own.life.world_season",
-                  "op": "==",
-                  "value": 2
-                }
-              ]
+              "read": "cycle.24",
+              "op": "<",
+              "value": 6
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "L5": 30
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Endless Summer autumn",
+          "on": "always",
+          "if": [
+            {
+              "read": "cycle.24",
+              "op": ">=",
+              "value": 12
+            },
+            {
+              "read": "cycle.24",
+              "op": "<",
+              "value": 18
             }
           ],
           "do": [
@@ -64661,7 +64685,7 @@
       ]
     },
     "First Green": {
-      "rule": "In Spring, start each fight with 10 Wood buff stacks for 10 pulses.",
+      "rule": "At the opening Spring pulse of your 24-pulse cycle (fight start), gain 10 Wood buff stacks for 10 pulses.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -64673,13 +64697,6 @@
         {
           "id": "eff:First Green",
           "on": "fight_start",
-          "if": [
-            {
-              "read": "own.life.world_season",
-              "op": "==",
-              "value": 0
-            }
-          ],
           "do": [
             {
               "stacks": {
@@ -66113,7 +66130,7 @@
       ]
     },
     "Frozen Ground": {
-      "rule": "In Winter, your Cold hits apply 1 extra Ice stack for 6 pulses.",
+      "rule": "In the Winter phase of your 24-pulse cycle (pulses 18-23), your Cold hits apply 1 extra Ice stack for 6 pulses.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -66130,9 +66147,9 @@
           },
           "if": [
             {
-              "read": "own.life.world_season",
-              "op": "==",
-              "value": 3
+              "read": "cycle.24",
+              "op": ">=",
+              "value": 18
             }
           ],
           "limit": {
@@ -66482,7 +66499,7 @@
       ]
     },
     "Ghost Month": {
-      "rule": "During the seventh month, your soul attacks gain +15% power.",
+      "rule": "During the waning half of your 24-pulse cycle (pulses 12-23), your soul attacks gain L5 +15.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -66496,9 +66513,9 @@
           "on": "always",
           "if": [
             {
-              "read": "own.life.world_season",
-              "op": "==",
-              "value": 2
+              "read": "cycle.24",
+              "op": ">=",
+              "value": 12
             }
           ],
           "do": [
@@ -68051,7 +68068,7 @@
       ]
     },
     "Heat Wave": {
-      "rule": "In Summer, your Burn batches last 1 pulse longer.",
+      "rule": "In the Summer phase of your 24-pulse cycle (pulses 6-11), your Burn batches last 15% longer.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -68065,9 +68082,14 @@
           "on": "always",
           "if": [
             {
-              "read": "own.life.world_season",
-              "op": "==",
-              "value": 1
+              "read": "cycle.24",
+              "op": ">=",
+              "value": 6
+            },
+            {
+              "read": "cycle.24",
+              "op": "<",
+              "value": 12
             }
           ],
           "do": [
@@ -75342,7 +75364,7 @@
       ]
     },
     "Night Fight": {
-      "rule": "Fights at night begin in Full and Full lasts 2 s longer.",
+      "rule": "Open each fight in the Full phase: during the first 8 s of battle, gain L5 +40.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -75355,11 +75377,6 @@
           "id": "eff:Night Fight",
           "on": "always",
           "if": [
-            {
-              "read": "own.life.world_season",
-              "op": ">=",
-              "value": 2
-            },
             {
               "read": "time",
               "op": "<=",
@@ -82438,7 +82455,7 @@
       ]
     },
     "Season's Turn": {
-      "rule": "In the first month of each season, start fights with 10 buff stacks of that season's element.",
+      "rule": "At the start of each phase in your 24-pulse cycle (pulses 0/6/12/18), gain 10 buff stacks of Wood/Fire/Metal/Water for 8 pulses.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -82448,11 +82465,25 @@
       ],
       "records": [
         {
-          "id": "eff:Season's Turn spring",
+          "id": "eff:Season's Turn spring_start",
           "on": "fight_start",
+          "do": [
+            {
+              "stacks": {
+                "el": "wood",
+                "n": 10,
+                "for": 8,
+                "side": "own"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Season's Turn spring",
+          "on": "pulse",
           "if": [
             {
-              "read": "own.life.world_season",
+              "read": "cycle.24",
               "op": "==",
               "value": 0
             }
@@ -82470,12 +82501,12 @@
         },
         {
           "id": "eff:Season's Turn summer",
-          "on": "fight_start",
+          "on": "pulse",
           "if": [
             {
-              "read": "own.life.world_season",
+              "read": "cycle.24",
               "op": "==",
-              "value": 1
+              "value": 6
             }
           ],
           "do": [
@@ -82491,12 +82522,12 @@
         },
         {
           "id": "eff:Season's Turn autumn",
-          "on": "fight_start",
+          "on": "pulse",
           "if": [
             {
-              "read": "own.life.world_season",
+              "read": "cycle.24",
               "op": "==",
-              "value": 2
+              "value": 12
             }
           ],
           "do": [
@@ -82512,12 +82543,12 @@
         },
         {
           "id": "eff:Season's Turn winter",
-          "on": "fight_start",
+          "on": "pulse",
           "if": [
             {
-              "read": "own.life.world_season",
+              "read": "cycle.24",
               "op": "==",
-              "value": 3
+              "value": 18
             }
           ],
           "do": [
@@ -83766,7 +83797,7 @@
       ]
     },
     "Short Nights": {
-      "rule": "In Summer, your art speed is +10%.",
+      "rule": "In the Summer phase of your 24-pulse cycle (pulses 6-11), your art speed is +10%.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -83780,9 +83811,14 @@
           "on": "always",
           "if": [
             {
-              "read": "own.life.world_season",
-              "op": "==",
-              "value": 1
+              "read": "cycle.24",
+              "op": ">=",
+              "value": 6
+            },
+            {
+              "read": "cycle.24",
+              "op": "<",
+              "value": 12
             }
           ],
           "do": [
@@ -85929,7 +85965,7 @@
       ]
     },
     "Spring Awakening": {
-      "rule": "In Spring, double fight health regen and +25% herb growth; out of Spring, +10% healing.",
+      "rule": "In the Spring phase of your 24-pulse cycle (pulses 0-5), double fight health regen (+100%); in other phases, +10% healing.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -85943,9 +85979,9 @@
           "on": "always",
           "if": [
             {
-              "read": "own.life.world_season",
-              "op": "==",
-              "value": 0
+              "read": "cycle.24",
+              "op": "<",
+              "value": 6
             }
           ],
           "do": [
@@ -85961,9 +85997,9 @@
           "on": "always",
           "if": [
             {
-              "read": "own.life.world_season",
+              "read": "cycle.24",
               "op": ">=",
-              "value": 1
+              "value": 6
             }
           ],
           "do": [
@@ -85977,7 +86013,7 @@
       ]
     },
     "Spring Thaw": {
-      "rule": "In Spring, Ice stacks on you expire twice as fast.",
+      "rule": "In the Spring phase of your 24-pulse cycle (pulses 0-5), cleanse 2 Ice debuff stacks each pulse.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -85991,9 +86027,9 @@
           "on": "pulse",
           "if": [
             {
-              "read": "own.life.world_season",
-              "op": "==",
-              "value": 0
+              "read": "cycle.24",
+              "op": "<",
+              "value": 6
             },
             {
               "read": "own.debuff.ice",
@@ -87182,7 +87218,7 @@
       "records": []
     },
     "Summer Fury": {
-      "rule": "In Summer, your hits deal L5 +30; out of Summer, your first art each fight deals L5 +20.",
+      "rule": "In the Summer phase of your 24-pulse cycle (pulses 6-11), your hits deal L5 +30; in other phases, your first art deals L5 +20.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -87196,9 +87232,14 @@
           "on": "always",
           "if": [
             {
-              "read": "own.life.world_season",
-              "op": "==",
-              "value": 1
+              "read": "cycle.24",
+              "op": ">=",
+              "value": 6
+            },
+            {
+              "read": "cycle.24",
+              "op": "<",
+              "value": 12
             }
           ],
           "do": [
@@ -87216,14 +87257,14 @@
             {
               "any": [
                 {
-                  "read": "own.life.world_season",
+                  "read": "cycle.24",
                   "op": "<",
-                  "value": 1
+                  "value": 6
                 },
                 {
-                  "read": "own.life.world_season",
-                  "op": ">",
-                  "value": 1
+                  "read": "cycle.24",
+                  "op": ">=",
+                  "value": 12
                 }
               ]
             },
@@ -89788,7 +89829,7 @@
       ]
     },
     "The Long Winter": {
-      "rule": "Winter Stillness applies in Autumn and Winter with 25% dampening. Closes: Your regeneration is -25% in every season.",
+      "rule": "In the Autumn (pulses 12-17) and Winter (pulses 18-23) phases of your 24-pulse cycle, dampen damage taken by 20% and 10%. Closes: Your regeneration is -25%.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -89802,9 +89843,14 @@
           "on": "always",
           "if": [
             {
-              "read": "own.life.world_season",
-              "op": "==",
-              "value": 2
+              "read": "cycle.24",
+              "op": ">=",
+              "value": 12
+            },
+            {
+              "read": "cycle.24",
+              "op": "<",
+              "value": 18
             }
           ],
           "do": [
@@ -89820,9 +89866,9 @@
           "on": "always",
           "if": [
             {
-              "read": "own.life.world_season",
-              "op": "==",
-              "value": 3
+              "read": "cycle.24",
+              "op": ">=",
+              "value": 18
             }
           ],
           "do": [
@@ -95901,7 +95947,7 @@
       ]
     },
     "Winter Stillness": {
-      "rule": "In Winter, seclusion progress +10% and fight damage taken dampened 15%; out of Winter, dampened 5%.",
+      "rule": "In the Winter phase of your 24-pulse cycle (pulses 18-23), fight damage taken is dampened 15%; in other phases, dampened 5%.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -95915,9 +95961,9 @@
           "on": "always",
           "if": [
             {
-              "read": "own.life.world_season",
-              "op": "==",
-              "value": 3
+              "read": "cycle.24",
+              "op": ">=",
+              "value": 18
             }
           ],
           "do": [
@@ -95933,9 +95979,9 @@
           "on": "always",
           "if": [
             {
-              "read": "own.life.world_season",
+              "read": "cycle.24",
               "op": "<",
-              "value": 3
+              "value": 18
             }
           ],
           "do": [

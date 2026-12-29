@@ -26,7 +26,7 @@ use sim_world::ties::ties_ops::TiesConfig;
 use super::helpers_cycles::{consume_god_mode_player_flags, evaluate_achievements};
 use crate::views::fight::fight_compile::CompileGraphs;
 #[path = "helpers_abode_upkeep.rs"]
-mod helpers_abode_upkeep;
+pub(crate) mod helpers_abode_upkeep;
 #[path = "helpers_beasts.rs"]
 mod helpers_beasts;
 #[path = "helpers_player.rs"]
@@ -63,7 +63,7 @@ pub(super) fn mortal_pre_tick(
     gd: Option<&GameData>,
     player_id: PersonId,
     args: PreTickArgs<'_>,
-) -> bool {
+) -> (bool, bool) {
     let (mode, spy, year, season, seed, graphs, da_cfg) = (
         args.mode,
         args.spy,
@@ -93,7 +93,8 @@ pub(super) fn mortal_pre_tick(
     //    (density comes from canonical `stacked_density`).
     let (_abode_bonus, _abode_upkeep, bloodline_mult) =
         compute_player_pre_tick_mods(db, gd, player_id);
-    helpers_abode_upkeep::step_player_abode_works_upkeep(db, gd, player_id);
+    let pre_upkeep_shortfall =
+        helpers_abode_upkeep::step_player_abode_works_upkeep(db, gd, player_id);
 
     // 2. Technique mastery FIRST (matching `game_session.gd:1570-1579`), then cultivation & tu_vi
     //    using cached `CompileGraphs`, `da_cfg`, capability gates (#7/#8), Great Projects study_mult,
@@ -273,6 +274,19 @@ pub(super) fn mortal_pre_tick(
         }
         p.extras
             .insert("last_turn_mode".to_owned(), Value::String(mode.to_owned()));
+        if mode == "explore" {
+            let eb = gd
+                .and_then(|d| {
+                    d.events_templates
+                        .random_event_chance
+                        .get("explore_bonus")
+                        .copied()
+                })
+                .unwrap_or(0.55);
+            p.extras.insert("explore_bonus".to_owned(), json!(eb));
+        } else {
+            p.extras.shift_remove("explore_bonus");
+        }
         // RC14-5B-13: apply 1-season travel hazard AFTER vit_recov so recovery cannot wipe it.
         if let Some(hz) = p
             .extras
@@ -395,7 +409,7 @@ pub(super) fn mortal_pre_tick(
     step_player_natal_nourishment(db, gd, player_id, abs_season(year, season, spy), graphs);
     resolve_disciple_errands(db, gd, player_id);
 
-    hit_pinnacle
+    (hit_pinnacle, pre_upkeep_shortfall)
 }
 
 pub(super) struct PostTickArgs<'a> {
@@ -415,7 +429,11 @@ pub(super) struct PostTickArgs<'a> {
     pub(super) econ_cfg: &'a EconomyConfig,
 }
 
-pub(super) fn reconcile_post_tick(args: PostTickArgs<'_>, died: &mut bool) {
+pub(super) fn reconcile_post_tick(
+    args: PostTickArgs<'_>,
+    died: &mut bool,
+    upkeep_shortfall: &mut bool,
+) {
     let PostTickArgs {
         db,
         gd,
@@ -453,6 +471,11 @@ pub(super) fn reconcile_post_tick(args: PostTickArgs<'_>, died: &mut bool) {
     let Some(pid) = player_id else {
         return;
     };
+
+    // Clear per-season explore pulse bonus after S8_event_engine has consumed it (`T-057`).
+    if let Some(p) = db.people.get_mut(pid) {
+        p.extras.shift_remove("explore_bonus");
+    }
 
     // Consume God Mode `forced_arc_family` & `tribulation_queued` flags on player.
     consume_god_mode_player_flags(db, session, pid, year, season, abs_s);
@@ -492,6 +515,14 @@ pub(super) fn reconcile_post_tick(args: PostTickArgs<'_>, died: &mut bool) {
         // RC17-5B-03 / IC-W17-M2-07: full seasonal player Spirit Beasts & Insect Colonies lifecycle.
         step_player_beasts_season(db, data, pid, spy, graphs);
     }
+    // T-045 / RC-034: seasonal residence rent (2-season grace) & yearly standing formation upkeep.
+    *upkeep_shortfall |= helpers_abode_upkeep::step_player_formations_and_rent_upkeep(
+        db,
+        gd,
+        pid,
+        season == 0,
+        abs_s.saturating_sub(1),
+    );
     if let Some(data) = gd
         && let Some(person) = db.people.get(pid).cloned()
     {

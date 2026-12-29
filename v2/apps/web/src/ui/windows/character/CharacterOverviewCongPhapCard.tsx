@@ -58,7 +58,6 @@ export interface CharacterOverviewCongPhapCardProps {
   readonly data: CharacterView;
   readonly lang: UiLang;
   readonly locked?: boolean;
-  readonly onRefetch?: () => void;
 }
 
 function TechniqueSlotIcon({
@@ -164,7 +163,6 @@ export function CharacterOverviewCongPhapCard({
   data,
   lang,
   locked = false,
-  onRefetch,
 }: CharacterOverviewCongPhapCardProps) {
   const [chooserSlot, setChooserSlot] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -238,7 +236,6 @@ export function CharacterOverviewCongPhapCard({
     playUiCue(res.ok ? "button_click" : "refusal");
     if (res.ok) {
       setChooserSlot(null);
-      onRefetch?.();
     }
   };
 

@@ -18,7 +18,7 @@ import type {
 import { playUiCue } from "../../../audio/ui_cues.js";
 import type { PortGameClient } from "../../../client/port_protocol.js";
 import { InlineSymbol } from "../../components/InlineSymbol.js";
-import { notifyWindowRuntimeRevision, useWindowLocale } from "../../components/window_runtime.js";
+import { useWindowLocale } from "../../components/window_runtime.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
 import { FormationCanvasSvg } from "./FormationCanvasSvg.js";
 import { FormationGuardInspector } from "./FormationGuardInspector.js";
@@ -196,7 +196,6 @@ export function FormationBoard({ client, disabled = false, onRunPractice, onBoar
       if (!mountedRef.current) return;
       if (activePresetRef.current !== cmdPreset) { setBusy(false); return; }
       setStatus(label);
-      notifyWindowRuntimeRevision();
       await refresh(cmdPreset);
     } catch (err: unknown) {
       if (!mountedRef.current) return;

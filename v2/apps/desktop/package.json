@@ -4,12 +4,13 @@
   "private": true,
   "main": "dist/main/index.js",
   "scripts": {
-    "build": "tsc -p tsconfig.json && node -e \"const fs=require('node:fs'); const path=require('node:path'); fs.mkdirSync('dist/main',{recursive:true}); for (const f of fs.readdirSync('src/main')) { if (f.startsWith('sim-') && f.endsWith('.js')) fs.copyFileSync(path.join('src/main',f), path.join('dist/main',f)); }\"",
+    "build": "node -e \"const fs=require('node:fs'); fs.rmSync('dist/main',{recursive:true,force:true}); fs.rmSync('dist/preload',{recursive:true,force:true});\" && tsc -p tsconfig.json && node -e \"const fs=require('node:fs'); const path=require('node:path'); fs.mkdirSync('dist/main',{recursive:true}); for (const f of fs.readdirSync('src/main')) { if (f.startsWith('sim-') && f.endsWith('.js')) fs.copyFileSync(path.join('src/main',f), path.join('dist/main',f)); }\"",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "stage:native": "node scripts/stage-native.mjs",
+    "stage:native:release": "node scripts/stage-native.mjs --release",
     "pack:dir": "node scripts/pack-dir.mjs",
     "measure:rss": "node scripts/measure_desktop_rss.mjs",
-    "test:persistence": "node scripts/test-desktop-persistence.mjs && node --test scripts/test-desktop-persistence-w16.mjs scripts/test-desktop-persistence-w17.mjs scripts/test-desktop-persistence-t134.mjs",
+    "test:persistence": "node scripts/test-desktop-persistence.mjs && node --test scripts/test-desktop-persistence-w16.mjs scripts/test-desktop-persistence-w17.mjs scripts/test-desktop-persistence-t134.mjs scripts/test-desktop-packaging-t151.mjs",
     "test:spikes": "node scripts/stage-native.mjs && pnpm build && node scripts/spike_s1_s2.mjs",
     "start": "pnpm build && electron ."
   },
@@ -17,6 +18,8 @@
     "@ttd/bridge-types": "workspace:*"
   },
   "devDependencies": {
+    "@electron/asar": "3.4.1",
+    "@electron/fuses": "1.8.0",
     "@types/node": "catalog:",
     "electron": "catalog:",
     "electron-builder": "catalog:",

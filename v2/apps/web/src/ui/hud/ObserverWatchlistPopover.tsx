@@ -26,6 +26,7 @@ import {
   isTopHudPopoverEsc,
   registerHudPopoverEsc,
 } from "../input/input_guards.js";
+import { UncontrolledTextInput } from "../input/UncontrolledTextInput.js";
 import { WatchlistAutoPauseTab } from "./observer_watchlist_autopause.js";
 import {
   WatchlistDramasTab,
@@ -235,10 +236,10 @@ export function ObserverWatchlistPopover({
       {/* Dark-Wood Search + Clear Bar (non-Auto-Pause tabs) */}
       {tab !== "auto_pause" && (
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <input
+          <UncontrolledTextInput
             type="search"
-            value={searchText}
-            onChange={(ev) => setSearchText(ev.target.value)}
+            syncValue={searchText}
+            onRawInput={setSearchText}
             placeholder={obsText(locale, "Filter watched names or titles...", "Lọc tên hoặc danh hiệu (không cần dấu)...", "筛选关注姓名或称号...")}
             data-testid="watchlist-search-input"
             style={{

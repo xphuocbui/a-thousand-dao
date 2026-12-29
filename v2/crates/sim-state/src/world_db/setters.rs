@@ -5,7 +5,7 @@ use sim_core::{
 };
 use sim_data::{PersonRecord, PlaceRecord};
 
-use super::{WorldDb, indices, parse_prefixed_id};
+use super::{WorldDb, indices};
 use crate::ledger::Holder;
 
 impl WorldDb {
@@ -255,36 +255,7 @@ impl WorldDb {
     /// Inserts or replaces a place, moving its residents in `by_province` if its province changed,
     /// and advancing [`Self::places_tile_epoch`] on insert or `tile` change.
     pub fn upsert_place(&mut self, id: PlaceId, record: PlaceRecord) {
-        if id.get() > MAX_TABLE_ID {
-            return;
-        }
-        let (existed, old_prov, tile_changed) = match self.places.get(id) {
-            Some(existing) => (
-                true,
-                existing
-                    .province_id
-                    .as_deref()
-                    .and_then(|s| parse_prefixed_id("v", s)),
-                existing.tile != record.tile,
-            ),
-            None => (false, None, true),
-        };
-        self.places.insert_with_id(id, record);
-        if !existed || tile_changed {
-            self.places_tile_epoch = self.places_tile_epoch.wrapping_add(1);
-        }
-        let new_prov = self.province_of_place(id);
-        if old_prov == new_prov {
-            return;
-        }
-        for pid in self.by_place(id).to_vec() {
-            if let Some(pr) = old_prov {
-                indices::remove_vec_ordered(&mut self.by_province, &pr, pid, &self.people);
-            }
-            if let Some(pr) = new_prov {
-                indices::put_vec(&mut self.by_province, pr, pid, Some(&self.people));
-            }
-        }
+        let _ = self.try_upsert_place(id, record);
     }
 
     /// Updates a place's `province_id` and moves its living residents between `by_province` buckets.
@@ -315,6 +286,38 @@ impl WorldDb {
             }
         }
         Ok(())
+    }
+
+    /// Marks `id` and any existing pinned `dao_lu`/`su_do` counterparts dirty for `S8b_ties`
+    /// hook refresh whenever `id`'s location or realm changes (`npc-relationships-built.md`).
+    pub fn mark_hook_dirty_with_pinned(&mut self, id: PersonId) {
+        self.mark_hook_dirty(id);
+        let id_s = id.to_string();
+        let mut partners: Vec<PersonId> = Vec::new();
+        for &tid in self.ties_by_person(id) {
+            let Some(tie) = self.ties.get(tid) else {
+                continue;
+            };
+            let has_hook_pin = tie
+                .pin
+                .as_ref()
+                .and_then(serde_json::Value::as_object)
+                .is_some_and(|p| p.contains_key("dao_lu") || p.contains_key("su_do"));
+            if !has_hook_pin {
+                continue;
+            }
+            let other_s = if tie.a == id_s { &tie.b } else { &tie.a };
+            if let Ok(other_id) = other_s.parse::<PersonId>()
+                && other_id != id
+                && self.people.get(other_id).is_some()
+                && !partners.contains(&other_id)
+            {
+                partners.push(other_id);
+            }
+        }
+        for partner_id in partners {
+            self.mark_hook_dirty(partner_id);
+        }
     }
 
     /// Updates a tie's `(a, b)` endpoints and keeps `ties_by_person` and `ties_pair` in sync.

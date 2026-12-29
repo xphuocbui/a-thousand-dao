@@ -20,6 +20,7 @@ import {
   type UiLang,
 } from "../../components/index.js";
 import { PANEL_CARD_STYLE, PANEL_SECTION_STYLE } from "../../components/panel_styles.js";
+import { UncontrolledTextInput } from "../../input/index.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
 import {
   GREAT_PROJECT_COMMISSION_CATALOG,
@@ -510,16 +511,16 @@ export function ProvinceProjectsTab({
 
               {canRename && onRenameProject !== undefined && (
                 <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", paddingTop: 4, borderTop: "1px solid var(--ttd-parchment-border)" }}>
-                  <input
-                    type="text"
-                    maxLength={60}
-                    value={renameDraft}
+                  <UncontrolledTextInput
+                    key={gp.id}
+                    maxLengthCommit={60}
+                    syncValue={renameDraft}
                     disabled={busy}
                     className="ttd-input"
                     style={{ flex: 1, minWidth: 140, fontSize: "var(--ttd-text-xs)" }}
-                    aria-label={uiText(lang, "Rename Great Project", "Đổi tên Đại Công Trình", "重命名大工程")}
+                    ariaLabel={uiText(lang, "Rename Great Project", "Đổi tên Đại Công Trình", "重命名大工程")}
                     data-testid={`province-gp-rename-input-${gp.id}`}
-                    onChange={(ev) => setRenameDrafts((prev) => ({ ...prev, [gp.id]: ev.currentTarget.value }))}
+                    onRawInput={(raw) => setRenameDrafts((prev) => ({ ...prev, [gp.id]: raw }))}
                   />
                   <button type="button" className="ttd-wood-btn" disabled={busy || trimmedRename.length === 0 || trimmedRename === gp.name} data-testid={`btn-gp-rename-${gp.id}`} onClick={() => onRenameProject(gp.id, trimmedRename)}>
                     {uiText(lang, "Rename", "Đổi tên", "更名")}

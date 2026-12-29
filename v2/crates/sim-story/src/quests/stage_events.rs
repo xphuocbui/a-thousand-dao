@@ -8,7 +8,8 @@ use sim_data::{EventRecord, QuestRecord};
 use sim_state::WorldDb;
 use sim_world::memories::record_memory;
 
-use crate::events::stories::{ChoiceOutcome, EventChoice, LiveEvent};
+use crate::events::pulse::{PENDING_EVENT_EXTRAS_KEY, live_event_to_pending_json};
+use crate::events::stories::LiveEvent;
 use crate::quests::rewards::{grant_stage_reward_item, stage_seasons_val};
 use crate::quests::service::{QuestActionOutcome, advance_quest_stage, is_active_status, rule_i64};
 use crate::quests::service_deadlines::{
@@ -16,6 +17,7 @@ use crate::quests::service_deadlines::{
 };
 use crate::quests::service_offers::pay_quest_reward_conserved;
 use crate::quests::service_outcomes::apply_quest_outcomes;
+use crate::quests::stage_event_archetypes::build_quest_stage_choices;
 use crate::quests::stages::{
     active_quests_for, find_matching_item, mark_quest_stage_progress, stage_kind_at, stage_meta_at,
     stage_objective_met, stage_place_at, stage_target_at,
@@ -155,16 +157,27 @@ pub fn trigger_stage_event(
         })
         .unwrap_or(&stage_title)
         .to_owned();
+    let authored_ev_id = st
+        .and_then(|s| s.get("event_id"))
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty());
+    let issuer_id = rec
+        .fields
+        .get("issuer_id")
+        .and_then(Value::as_str)
+        .unwrap_or("");
     let npc_id = {
         let st_tgt = stage_target_at(&rec, cur_u32);
-        if !st_tgt.is_empty() {
+        if authored_ev_id == Some("qev_arch_ambush") {
+            if !st_tgt.is_empty() && st_tgt != issuer_id && st_tgt != actor_str {
+                st_tgt
+            } else {
+                String::new()
+            }
+        } else if !st_tgt.is_empty() {
             st_tgt
         } else {
-            rec.fields
-                .get("issuer_id")
-                .and_then(Value::as_str)
-                .unwrap_or("")
-                .to_owned()
+            issuer_id.to_owned()
         }
     };
     let sect_id = rec
@@ -179,12 +192,8 @@ pub fn trigger_stage_event(
         actor_loc
     };
 
-    // Materialize authored template from cached `TemplateLibrary` when `stage.event_id` resolves;
-    // keep the synthetic `"Proceed"` stub strictly as fallback (`RC15-4B-P3-05`, ADR-0007).
-    let authored_ev_id = st
-        .and_then(|s| s.get("event_id"))
-        .and_then(Value::as_str)
-        .filter(|s| !s.is_empty());
+    // Materialize authored template from `TemplateLibrary`, else parameterized archetype choices
+    // (`qev_arch_*`, `T-062` / `RC-033`), else fallback `"Proceed"` for unannotated test stages.
     let live = if let Some(ev_key) = authored_ev_id
         && let Some(lib) = crate::data_cache::get_cached_template_library()
         && let Some(tpl) = lib.get_event(ev_key)
@@ -204,6 +213,20 @@ pub fn trigger_stage_event(
         }
         mat
     } else {
+        let q_realm = rec
+            .fields
+            .get("realm_index")
+            .and_then(Value::as_i64)
+            .or_else(|| db.people.get(actor_id).map(|p| p.realm_index))
+            .unwrap_or(0);
+        let q_tier = rec
+            .fields
+            .get("kind")
+            .or_else(|| rec.fields.get("tier"))
+            .and_then(Value::as_str)
+            .unwrap_or("ordinary");
+        let choices =
+            build_quest_stage_choices(authored_ev_id, q_realm, q_tier, &sect_id, &stage_text);
         LiveEvent {
             template_id: stage_ev_id.clone(),
             source: "quest".to_owned(),
@@ -213,22 +236,13 @@ pub fn trigger_stage_event(
             place_id: place_id.clone(),
             sect_id,
             title: stage_title,
-            text: stage_text.clone(),
-            choices: vec![EventChoice {
-                id: "choice_0".to_owned(),
-                label: "Proceed".to_owned(),
-                orig_idx: 0,
-                on_success: ChoiceOutcome {
-                    text: stage_text,
-                    effects: Vec::new(),
-                },
-                ..EventChoice::default()
-            }],
+            text: stage_text,
+            choices,
             ..LiveEvent::default()
         }
     };
 
-    let mut payload = serde_json::to_value(&live).unwrap_or_else(|_| json!({}));
+    let mut payload = live_event_to_pending_json(&live);
     if let Some(obj) = payload.as_object_mut() {
         obj.insert(
             "id".to_owned(),
@@ -238,20 +252,6 @@ pub fn trigger_stage_event(
         obj.insert("stage".to_owned(), json!(cur));
         obj.insert("stage_idx".to_owned(), json!(cur));
         crate::quests::l10n_overlay::stamp_quest_event_subs(db, &rec, obj);
-        if let Some(Value::Array(arr)) = obj.get_mut("choices") {
-            for (idx, item) in arr.iter_mut().enumerate() {
-                if let Some(ch) = item.as_object_mut() {
-                    let cid = ch
-                        .get("id")
-                        .and_then(Value::as_str)
-                        .filter(|s| !s.is_empty())
-                        .map_or_else(|| format!("choice_{idx}"), str::to_owned);
-                    ch.insert("id".to_owned(), Value::String(cid));
-                    let locked = ch.get("locked").and_then(Value::as_bool).unwrap_or(false);
-                    ch.insert("disabled".to_owned(), Value::Bool(locked));
-                }
-            }
-        }
     }
 
     // Mirror to `db.world.extras["pending_event"]` matching `events::pulse::store_pending_event`.
@@ -264,7 +264,7 @@ pub fn trigger_stage_event(
     }
     db.world
         .extras
-        .insert("pending_event".to_owned(), pending_map);
+        .insert(PENDING_EVENT_EXTRAS_KEY.to_owned(), pending_map);
 
     QuestStageEventOutcome {
         ok: true,
@@ -323,7 +323,11 @@ pub fn on_event_resolved_with_story(
         let synth_id = format!("qev_{qid}_{cur}");
         let ev_hit = |want: &str| {
             want == synth_id
-                || (!stage_ev_id.is_empty() && stage_ev_id == want)
+                || (!stage_ev_id.is_empty()
+                    && !crate::quests::stage_event_archetypes::is_quest_stage_archetype(
+                        stage_ev_id,
+                    )
+                    && stage_ev_id == want)
                 || (!stage_ev_tag.is_empty() && stage_ev_tag == want)
         };
         let matches = if let Some(tpl) = event_template_id {

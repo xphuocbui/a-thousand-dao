@@ -77,14 +77,12 @@ export function LegendsArcsTab({
   legendsArcs = null,
   searchFold = "",
   manifest = null,
-  onRefetchObserver,
 }: {
   readonly lang: UiLang;
   readonly observerData?: ObserverDashboardView | null;
   readonly legendsArcs?: readonly ExtendedDramaArcDto[] | null;
   readonly searchFold?: string;
   readonly manifest?: PortraitManifest | null;
-  readonly onRefetchObserver?: () => void;
 }) {
   const [familyFilter, setFamilyFilter] = useState<string>("all");
   const [stageFilter, setStageFilter] = useState<string>("all");
@@ -123,8 +121,7 @@ export function LegendsArcsTab({
       watched: nextWatched,
     });
     setBusyId(null);
-    if (res.ok) onRefetchObserver?.();
-    else setWatchedOverrides((prev) => ({ ...prev, [arc.id]: !nextWatched }));
+    if (!res.ok) setWatchedOverrides((prev) => ({ ...prev, [arc.id]: !nextWatched }));
   };
 
   const activeCount = observerData?.active_drama_count ?? allArcs.length;

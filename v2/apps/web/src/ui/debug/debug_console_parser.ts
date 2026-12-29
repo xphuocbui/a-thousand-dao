@@ -14,10 +14,12 @@ import {
   MAX_HISTORY,
   OPEN_SCREENS,
   REALM_STAGE_CANDIDATES,
+  SANDBOX_SUBCOMMANDS,
   STYLE_MODES,
   VARIETY_MODES,
   WARD_ACTIONS,
   resolveCommandKey,
+  type AutocompleteCandidate,
   type AutocompleteCatalog,
   type AutocompleteResult,
 } from "./debug_console_types.js";
@@ -104,6 +106,7 @@ function getArgCandidates(
     if (argIndex === 1 && firstArg === "ui") return uniqueSorted(["list", ...(catalog.uiCues ?? [])]);
     return [];
   }
+  if (cmdKey === "sandbox") return argIndex === 0 ? SANDBOX_SUBCOMMANDS : [];
   if (cmdKey === "flag") return argIndex === 0 ? FLAG_SUBCOMMANDS : [];
   if (cmdKey === "realm") {
     if (argIndex === 0) return ["1", "2", "3", "4", "5", "luyen_khi", "truc_co", "ket_dan", "nguyen_anh", "hoa_than"];
@@ -142,6 +145,8 @@ function getArgCandidates(
   return [];
 }
 
+const NO_COMPLETIONS: AutocompleteResult = { replacement: null, candidates: [], hints: [], moreCount: 0 };
+
 /**
  * Computes Tab autocomplete replacement & hint bar entries:
  * - Single command match appends trailing space; quotes tokens containing spaces.
@@ -158,35 +163,84 @@ export function computeAutocomplete(
     const prefix = (tokens[0] ?? "").toLowerCase();
     const allNames = uniqueSorted([...COMMAND_ORDER, ...Object.keys(COMMAND_ALIASES)]);
     const matches = allNames.filter((name) => name.toLowerCase().startsWith(prefix));
-    if (matches.length === 0) return { replacement: null, hints: [], moreCount: 0 };
-    if (matches.length === 1) return { replacement: `${matches[0]} `, hints: matches, moreCount: 0 };
+    if (matches.length === 0) return NO_COMPLETIONS;
+    const candidates = matches.map((name) => ({ label: name, line: name }));
+    if (matches.length === 1) return { replacement: `${matches[0]} `, candidates, hints: matches, moreCount: 0 };
     const lcp = longestCommonPrefix(matches);
     const replacement = lcp.length > prefix.length ? lcp : null;
-    return { replacement, hints: matches.slice(0, MAX_HINT_COUNT), moreCount: Math.max(0, matches.length - MAX_HINT_COUNT) };
+    return { replacement, candidates, hints: matches.slice(0, MAX_HINT_COUNT), moreCount: Math.max(0, matches.length - MAX_HINT_COUNT) };
   }
 
   const cmdRaw = tokens[0] ?? "";
   const cmdKey = resolveCommandKey(cmdRaw);
-  if (cmdKey === null) return { replacement: null, hints: [], moreCount: 0 };
+  if (cmdKey === null) return NO_COMPLETIONS;
 
   const completedArgs = trailingSpace ? tokens.slice(1) : tokens.slice(1, -1);
   const currentPrefix = trailingSpace ? "" : (tokens[tokens.length - 1] ?? "");
   const argIndex = completedArgs.length;
   const candidates = getArgCandidates(cmdKey, argIndex, completedArgs, catalog);
-  if (candidates.length === 0) return { replacement: null, hints: [], moreCount: 0 };
+  if (candidates.length === 0) return NO_COMPLETIONS;
 
   const lowPrefix = currentPrefix.toLowerCase();
   const matches = candidates.filter((c) => c.toLowerCase().startsWith(lowPrefix));
-  if (matches.length === 0) return { replacement: null, hints: [], moreCount: 0 };
+  if (matches.length === 0) return NO_COMPLETIONS;
 
   const prefixParts = [cmdRaw, ...completedArgs.map(quoteTokenIfNeeded)].join(" ");
+  const completions = matches.map((m) => ({ label: m, line: `${prefixParts} ${quoteTokenIfNeeded(m)}` }));
   if (matches.length === 1) {
-    const single = quoteTokenIfNeeded(matches[0] ?? "");
-    return { replacement: `${prefixParts} ${single}`, hints: matches, moreCount: 0 };
+    return { replacement: completions[0]?.line ?? null, candidates: completions, hints: matches, moreCount: 0 };
   }
   const lcp = longestCommonPrefix(matches);
   const replacement = lcp.length > currentPrefix.length ? `${prefixParts} ${quoteTokenIfNeeded(lcp)}` : null;
-  return { replacement, hints: matches.slice(0, MAX_HINT_COUNT), moreCount: Math.max(0, matches.length - MAX_HINT_COUNT) };
+  return { replacement, candidates: completions, hints: matches.slice(0, MAX_HINT_COUNT), moreCount: Math.max(0, matches.length - MAX_HINT_COUNT) };
+}
+
+/** Position in a run of repeated Tab presses. */
+export interface AutocompleteCycle {
+  readonly candidates: readonly AutocompleteCandidate[];
+  /** Highlighted candidate, or `-1` before the first one is picked. */
+  readonly index: number;
+  /** Line the last Tab press left behind; any other input starts a new run. */
+  readonly line: string;
+}
+
+export interface AutocompleteStep {
+  readonly line: string;
+  readonly hintsText: string;
+  readonly cycle: AutocompleteCycle | null;
+}
+
+function formatHints(candidates: readonly AutocompleteCandidate[], index: number): string {
+  if (candidates.length === 0) return "No completions.";
+  const start = Math.floor(Math.max(0, index) / MAX_HINT_COUNT) * MAX_HINT_COUNT;
+  const shown = candidates.slice(start, start + MAX_HINT_COUNT);
+  const labels = shown.map((c, i) => (start + i === index ? `[${c.label}]` : c.label));
+  const more = candidates.length - shown.length;
+  return `Matches: ${labels.join("  ")}${more > 0 ? ` (+${more} more)` : ""}`;
+}
+
+/**
+ * Applies one Tab (`dir = 1`) or Shift+Tab (`dir = -1`) press. The first press completes the
+ * common prefix and lists matches; each repeat picks the next or previous match, wrapping around.
+ */
+export function stepAutocomplete(
+  input: string,
+  catalog: AutocompleteCatalog,
+  prev: AutocompleteCycle | null,
+  dir: 1 | -1,
+): AutocompleteStep {
+  if (prev === null || prev.line !== input) {
+    const ac = computeAutocomplete(input, catalog);
+    const line = ac.replacement ?? input;
+    const cycle = ac.candidates.length > 1 ? { candidates: ac.candidates, index: -1, line } : null;
+    return { line, hintsText: formatHints(ac.candidates, -1), cycle };
+  }
+  const n = prev.candidates.length;
+  let index = prev.index < 0 && dir < 0 ? n - 1 : (prev.index + dir + n) % n;
+  // The common prefix can itself be a match (`vfx`); step past it so every press changes the line.
+  if (prev.candidates[index]?.line === input) index = (index + dir + n) % n;
+  const line = prev.candidates[index]?.line ?? input;
+  return { line, hintsText: formatHints(prev.candidates, index), cycle: { ...prev, index, line } };
 }
 
 /** Ring-buffer command history (`MAX_HISTORY = 80`) that preserves the live draft line. */

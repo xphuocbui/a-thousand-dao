@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { SectMemberRowDto } from "@ttd/bridge-types";
 import { fold } from "../../../l10n/text_norm.js";
 import { PANEL_CARD_STYLE } from "../../components/panel_styles.js";
+import { UncontrolledTextInput } from "../../input/index.js";
 import {
   EntityLink,
   VirtualList,
@@ -303,13 +304,13 @@ export function SectRosterSection({
           </span>
         </span>
         <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-          <input
+          <UncontrolledTextInput
             id="sect-roster-search"
             type="search"
             className="ttd-input"
-            value={searchText}
-            onChange={(ev) => setSearchText(ev.currentTarget.value)}
-            aria-label={trSect(lang, "Search roster", "Tìm đệ tử", "搜索名册")}
+            syncValue={searchText}
+            onRawInput={setSearchText}
+            ariaLabel={trSect(lang, "Search roster", "Tìm đệ tử", "搜索名册")}
             placeholder={trSect(lang, "Search... (Ctrl+F)", "Tìm... (Ctrl+F)", "搜索... (Ctrl+F)")}
             data-testid="sect-roster-search"
             style={{ width: 164, height: 28, fontSize: "var(--ttd-text-xs)", padding: "2px 7px" }}

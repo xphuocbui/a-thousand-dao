@@ -53,6 +53,7 @@ import {
   useWindowQuery,
   type WindowCommandResult,
 } from "../components/index.js";
+import { QueryErrorNotice } from "../components/QueryErrorNotice.js";
 
 export const overlay: OverlayMeta = {
   id: "places_panel",
@@ -263,8 +264,6 @@ export function PlacesAtlasBody({ subject, onClose, onBusyChange, onCountChange 
     setCmdStatus(res);
     if (res.ok) {
       playUiCue("save_ok");
-      query.refetch();
-      provDetailQuery.refetch();
     } else {
       playUiCue("refusal");
     }
@@ -301,10 +300,6 @@ export function PlacesAtlasBody({ subject, onClose, onBusyChange, onCountChange 
     setBusyCmd(false);
     setCmdStatus(res);
     playUiCue(res.ok ? "save_ok" : "refusal");
-    if (res.ok) {
-      query.refetch();
-      playerQuery.refetch();
-    }
   };
 
   const data = query.data;
@@ -431,11 +426,7 @@ export function PlacesAtlasBody({ subject, onClose, onBusyChange, onCountChange 
             {cmdStatus.ok ? cmdStatus.message : formatUserCommandError(cmdStatus, lang)}
           </div>
         )}
-        {query.error !== null && (
-          <div style={ERROR_NOTICE_STYLE} role="alert" data-testid="places-detail-error">
-            {formatUserCommandError({ ok: false, message: query.error, errorCode: null }, lang)}
-          </div>
-        )}
+        <QueryErrorNotice query={query} lang={lang} testId="places-detail-error" />
 
         {data !== null && (
           <div className="ttd-places-detail" data-testid="places-detail-pane">
@@ -498,7 +489,7 @@ export function PlacesAtlasBody({ subject, onClose, onBusyChange, onCountChange 
                 <PlacesGreatProjectSection place={data} matchedProject={matchedProject} player={playerQuery.data} playerAtPlace={playerAtPlace} observerMode={observerModeActive || playerQuery.data === null} busy={busyCmd} lang={lang} onRunAction={runProjectAction} />
 
                 {!observerModeActive && playerQuery.data !== null && (
-                  <PlacesDiscoverySection placeId={data.place_id} placeKind={data.place_kind} playerAtPlace={playerAtPlace} residents={data.residents} clues={data.clues} busy={busyCmd} lang={lang} onResult={(res) => { setCmdStatus(res); if (res.ok) query.refetch(); }} />
+                  <PlacesDiscoverySection placeId={data.place_id} placeKind={data.place_kind} playerAtPlace={playerAtPlace} residents={data.residents} clues={data.clues} busy={busyCmd} lang={lang} onResult={(res) => { setCmdStatus(res); }} />
                 )}
               </>
             )}

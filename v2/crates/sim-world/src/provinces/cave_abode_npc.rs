@@ -8,7 +8,7 @@ use sim_data::{GameData, PlaceRecord, RealmDef};
 use sim_state::{Holder, MoneyCause, WorldDb, parse_prefixed_id};
 
 use super::cave_abode::{
-    cave_abode_config, map_works_subset, npc_roll, realm_budget_max, top_grade,
+    cave_abode_config, grade_tier_index, map_works_subset, npc_roll, realm_budget_max, top_grade,
 };
 
 /// Reads Thổ purity from `linh_can` matching `cave_abode.gd:1310-1317`:
@@ -119,7 +119,8 @@ fn player_abode_season(gd: &GameData, db: &mut WorldDb, realms: &[&RealmDef]) ->
         return 0.0;
     }
 
-    let bud = realm_budget_max(Some(gd), realms, realm_idx);
+    let bud = realm_budget_max(Some(gd), realms, grade_tier_index(cur_g).min(max_rl));
+    let _ = realm_idx;
     let cut = gmath::clamp_f64(tho * mw.tho_upkeep_cut_per_purity, 0.0, 0.9);
     let u_idx = (cur_g.clamp(1, cfg.upkeep_frac.len() as i64) - 1) as usize;
     let up = gmath::ceil(gmath::snappedf(
@@ -541,12 +542,12 @@ pub fn npc_season(gd: &GameData, db: &mut WorldDb, seed_s: &str, abs_season: i64
             continue;
         };
 
-        let bud = realm_budget_max(Some(gd), &realms, realm_idx);
+        let up_bud = realm_budget_max(Some(gd), &realms, grade_tier_index(prev_g).min(max_rl));
         let purse = db.ledger.balance(&Holder::Npc(pid));
         let cut = gmath::clamp_f64(tho * mw.tho_upkeep_cut_per_purity, 0.0, 0.9);
         let u_idx = (prev_g.clamp(1, cfg.upkeep_frac.len() as i64) - 1) as usize;
         let up = gmath::ceil(gmath::snappedf(
-            bud * cfg.upkeep_frac[u_idx] * (1.0 - cut),
+            up_bud * cfg.upkeep_frac[u_idx] * (1.0 - cut),
             0.000_001,
         ))
         .max(1.0);
@@ -555,12 +556,15 @@ pub fn npc_season(gd: &GameData, db: &mut WorldDb, seed_s: &str, abs_season: i64
         let mut g = prev_g;
         let mut raise_cost = 0.0;
         if g < top_grade(realm_idx) {
+            let next_g = g + 1;
             let frac = cfg
                 .grade_cost_frac
-                .get(&(g + 1).to_string())
+                .get(&next_g.to_string())
                 .copied()
                 .unwrap_or(0.0);
-            let next_cost = gmath::round(bud * frac);
+            let raise_bud =
+                realm_budget_max(Some(gd), &realms, grade_tier_index(next_g).min(max_rl));
+            let next_cost = gmath::round(raise_bud * frac);
             // Require `purse >= raise_cost + up` so upgrade and `abode_unpaid` never fire together.
             if purse >= next_cost * cfg.npc_reserve_mult
                 && purse >= next_cost + up

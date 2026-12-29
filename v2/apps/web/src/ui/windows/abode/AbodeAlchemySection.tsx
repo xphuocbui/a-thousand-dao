@@ -94,8 +94,6 @@ export function AbodeAlchemySection({
           lang={lang}
           onRunAction={async (fn) => {
             await onRunAction(fn, "abode_heal");
-            refQuery.refetch();
-            invQuery.refetch();
           }}
         />
       )}

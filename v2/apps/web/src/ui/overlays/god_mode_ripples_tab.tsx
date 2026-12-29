@@ -18,6 +18,7 @@ import {
   useWindowQuery,
   type UiLang,
 } from "../components/index.js";
+import { UncontrolledTextInput } from "../input/index.js";
 import { localizeStorySeedDecree } from "./god_mode_catalog.js";
 import {
   useGodSessionSnapshot,
@@ -135,10 +136,10 @@ export function GodModeRipplesTab({ lang, data, onOpenPlace }: GodModeRipplesTab
     <div style={{ display: "flex", flexDirection: "column", gap: 7 }} data-testid="god-ripples-tab">
       {/* Search + Category Filter */}
       <div style={{ display: "flex", gap: 4 }}>
-        <input
+        <UncontrolledTextInput
           type="search"
-          value={search}
-          onChange={(ev) => { setSearch(ev.target.value); setPage(0); }}
+          syncValue={search}
+          onRawInput={(raw) => { setSearch(raw); setPage(0); }}
           data-testid="god-ripples-search"
           placeholder={uiText(lang, "Search decrees or entities...", "Tìm sắc lệnh hoặc thực thể...", "搜索敕令或对象...")}
           style={{

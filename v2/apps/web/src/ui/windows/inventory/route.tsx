@@ -57,6 +57,7 @@ import { InventoryEquipmentStrip } from "./InventoryEquipmentStrip.js";
 import { InventoryHeaderBar } from "./InventoryHeaderBar.js";
 import { InventoryKindGrid } from "./InventoryKindGrid.js";
 import { usePaginatedInventory } from "./use_paginated_inventory.js";
+import { QueryErrorNotice } from "../../components/QueryErrorNotice.js";
 
 export const route: WindowRouteMeta = {
   kind: "inventory",
@@ -328,11 +329,6 @@ function InventoryPanel({ locked }: WindowRouteProps) {
     setCmdStatus(result);
     playUiCue(result.ok ? "button_click" : "refusal");
     if (result.ok) {
-      query.refetch();
-      playerQuery.refetch();
-      talQuery.refetch();
-      refQuery.refetch();
-      beastsQuery.refetch();
     }
   };
 
@@ -390,9 +386,7 @@ function InventoryPanel({ locked }: WindowRouteProps) {
         <div style={NOTICE_STYLE}>{uiText(lang, "Loading live inventory...", "Đang tải hành trang...", "正在加载行囊...")}</div>
       )}
 
-      {query.error !== null && (
-        <div style={ERROR_NOTICE_STYLE} role="alert">{formatUserCommandError({ ok: false, message: query.error, errorCode: null }, lang)}</div>
-      )}
+      <QueryErrorNotice query={query} lang={lang} />
 
       {data !== null && (
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 370px", gap: 10, flex: 1, minHeight: 0, overflow: "hidden" }}>

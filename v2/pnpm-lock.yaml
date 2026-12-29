@@ -81,6 +81,12 @@ importers:
         specifier: workspace:*
         version: link:../../packages/bridge-types
     devDependencies:
+      '@electron/asar':
+        specifier: 3.4.1
+        version: 3.4.1
+      '@electron/fuses':
+        specifier: 1.8.0
+        version: 1.8.0
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12

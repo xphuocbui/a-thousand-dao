@@ -234,6 +234,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -315,6 +316,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "target_place",
           "if_target_lost": "orphan",
@@ -369,6 +371,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -524,6 +527,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_bargain",
           "window": 2,
           "place_slot": "target_place",
           "if_target_lost": "orphan",
@@ -622,6 +626,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -689,6 +694,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "target_place",
           "if_target_lost": "orphan",
@@ -909,6 +915,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -985,6 +992,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_bargain",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -1070,6 +1078,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -1187,6 +1196,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -1277,6 +1287,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -1346,6 +1357,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -1422,6 +1434,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 3,
           "place_slot": "target_place",
           "if_target_lost": "orphan",
@@ -1432,6 +1445,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -1613,6 +1627,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -1697,6 +1712,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_bargain",
           "window": 2,
           "place_slot": "target_place",
           "if_target_lost": "orphan",
@@ -1802,6 +1818,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ambush",
           "window": 2,
           "place_slot": "target_place",
           "if_target_lost": "orphan",
@@ -1812,6 +1829,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -1979,6 +1997,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_bargain",
           "window": 2,
           "place_slot": "target_place",
           "if_target_lost": "orphan",
@@ -1989,6 +2008,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_bargain",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -2192,6 +2212,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -2259,6 +2280,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_ambush",
           "window": 3,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -2293,6 +2315,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -2422,6 +2445,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -2548,6 +2572,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_bargain",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -2665,6 +2690,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 3,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -2771,6 +2797,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 3,
           "place_slot": "target_place",
           "if_target_lost": "orphan",
@@ -2875,6 +2902,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -2997,6 +3025,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_bargain",
           "window": 3,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -3228,6 +3257,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 3,
           "place_slot": "target_place",
           "if_target_lost": "orphan",
@@ -3251,6 +3281,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -3371,6 +3402,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -3454,6 +3486,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 3,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -3502,6 +3535,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 3,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -3594,6 +3628,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ambush",
           "window": 3,
           "place_slot": "target_place",
           "if_target_lost": "orphan",
@@ -3629,6 +3664,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 3,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -3716,6 +3752,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_ambush",
           "window": 3,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -3762,6 +3799,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ambush",
           "window": 3,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -3857,6 +3895,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_bargain",
           "window": 3,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -3902,6 +3941,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 3,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -4032,6 +4072,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 3,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -4125,6 +4166,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 3,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -4170,6 +4212,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 3,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -4340,6 +4383,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ambush",
           "window": 2,
           "place_slot": "target_place",
           "if_target_lost": "orphan",
@@ -4350,6 +4394,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ambush",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -4447,6 +4492,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 3,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -4526,6 +4572,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_bargain",
           "window": 2,
           "place_slot": "target_place",
           "if_target_lost": "orphan",
@@ -4640,6 +4687,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -4746,6 +4794,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -4961,6 +5010,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ambush",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -5063,6 +5113,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -5190,6 +5241,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -5287,6 +5339,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -5427,6 +5480,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 3,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -5472,6 +5526,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 3,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -5830,6 +5885,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 2,
           "place_slot": "target_place",
           "if_target_lost": "orphan",
@@ -5924,6 +5980,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_bargain",
           "window": 2,
           "place_slot": "target_place",
           "if_target_lost": "orphan",
@@ -5947,6 +6004,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -6031,6 +6089,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -6099,6 +6158,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -6260,6 +6320,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -6387,6 +6448,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -6483,6 +6545,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_bargain",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -6517,6 +6580,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -6647,6 +6711,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_bargain",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -6740,6 +6805,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 3,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -6785,6 +6851,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -6892,6 +6959,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -6972,6 +7040,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -7064,6 +7133,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -7134,6 +7204,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_ambush",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -7166,6 +7237,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_bargain",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -7232,6 +7304,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_ambush",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -7253,6 +7326,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_bargain",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -7357,6 +7431,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_bargain",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -7449,6 +7524,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -7522,6 +7598,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -7554,6 +7631,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -7624,6 +7702,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_ambush",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -7645,6 +7724,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_bargain",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -7749,6 +7829,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -7888,6 +7969,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -7987,6 +8069,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -8021,6 +8104,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -8100,6 +8184,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_ambush",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -8132,6 +8217,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ambush",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -8233,6 +8319,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -8265,6 +8352,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -8393,6 +8481,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_bargain",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -8489,6 +8578,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -8521,6 +8611,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -8611,6 +8702,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -8781,6 +8873,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -8874,6 +8967,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 3,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -8918,6 +9012,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 3,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -9018,6 +9113,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 3,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -9063,6 +9159,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 3,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -9163,6 +9260,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_ambush",
           "window": 3,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -9208,6 +9306,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 3,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -9308,6 +9407,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_ambush",
           "window": 3,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -9352,6 +9452,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ambush",
           "window": 3,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -9452,6 +9553,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_ambush",
           "window": 3,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -9495,6 +9597,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 3,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -9594,6 +9697,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 3,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -9748,6 +9852,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -9840,6 +9945,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_bargain",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -9909,6 +10015,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -9941,6 +10048,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -10032,6 +10140,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -10126,6 +10235,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_bargain",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -10296,6 +10406,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -10330,6 +10441,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -10442,6 +10554,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -10578,6 +10691,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -10674,6 +10788,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -10706,6 +10821,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -10791,6 +10907,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_ambush",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -10823,6 +10940,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -10945,6 +11063,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -11039,6 +11158,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -11071,6 +11191,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -11165,6 +11286,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_ambush",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -11196,6 +11318,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -11283,6 +11406,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 3,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -11327,6 +11451,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 3,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -11426,6 +11551,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 3,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -11471,6 +11597,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 3,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -11571,6 +11698,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 3,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -11615,6 +11743,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 3,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -11709,6 +11838,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 3,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -11854,6 +11984,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -11888,6 +12019,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -12000,6 +12132,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -12133,6 +12266,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -12256,6 +12390,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -12334,6 +12469,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -12366,6 +12502,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_bargain",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -12461,6 +12598,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -12493,6 +12631,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_bargain",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -12615,6 +12754,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -12754,6 +12894,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -12877,6 +13018,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_bargain",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -13003,6 +13145,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -13091,6 +13234,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -13136,6 +13280,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -13252,6 +13397,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_bargain",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -13349,6 +13495,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -13453,6 +13600,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_bargain",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -13545,6 +13693,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -13579,6 +13728,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -13670,6 +13820,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_ambush",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -13716,6 +13867,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_bargain",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -13816,6 +13968,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ambush",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -13919,6 +14072,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -14140,6 +14294,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -14267,6 +14422,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -14408,6 +14564,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -14492,6 +14649,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -14526,6 +14684,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -14652,6 +14811,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -14776,6 +14936,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -14908,6 +15069,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_bargain",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -15029,6 +15191,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -15123,6 +15286,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -15157,6 +15321,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -15246,6 +15411,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ambush",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -15267,6 +15433,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -15487,6 +15654,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -15609,6 +15777,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -15735,6 +15904,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -15844,6 +16014,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_bargain",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -16044,6 +16215,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -16176,6 +16348,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -16285,6 +16458,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ambush",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -16394,6 +16568,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -16530,6 +16705,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -16653,6 +16829,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ambush",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -16745,6 +16922,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -16789,6 +16967,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -16907,6 +17086,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -17040,6 +17220,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -17168,6 +17349,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -17300,6 +17482,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -17421,6 +17604,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -17547,6 +17731,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -17640,6 +17825,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_bargain",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -17672,6 +17858,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -17794,6 +17981,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -17919,6 +18107,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -18010,6 +18199,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -18044,6 +18234,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -18183,6 +18374,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -18320,6 +18512,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -18416,6 +18609,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_ambush",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -18462,6 +18656,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -18592,6 +18787,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -18727,6 +18923,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -18860,6 +19057,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -18948,6 +19146,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -18982,6 +19181,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -19108,6 +19308,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -19206,6 +19407,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -19238,6 +19440,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -19454,6 +19657,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -19563,6 +19767,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_bargain",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -19643,6 +19848,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -19664,6 +19870,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_bargain",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -19790,6 +19997,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -19911,6 +20119,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -20032,6 +20241,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_bargain",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -20134,6 +20344,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -20239,6 +20450,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -20260,6 +20472,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -20369,6 +20582,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -20477,6 +20691,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -20605,6 +20820,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -20731,6 +20947,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -20958,6 +21175,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -21077,6 +21295,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -21204,6 +21423,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -21327,6 +21547,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -21455,6 +21676,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -21582,6 +21804,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_bargain",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -21707,6 +21930,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -21833,6 +22057,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -21965,6 +22190,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -22087,6 +22313,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -22209,6 +22436,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -22348,6 +22576,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -22484,6 +22713,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -22571,6 +22801,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_ambush",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -22617,6 +22848,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -22756,6 +22988,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -22891,6 +23124,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -22987,6 +23221,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -23033,6 +23268,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -23136,6 +23372,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -23206,6 +23443,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -23241,6 +23479,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_bargain",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -23322,6 +23561,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_bargain",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -23354,6 +23594,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_bargain",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -23460,6 +23701,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -23565,6 +23807,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_bargain",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -23653,6 +23896,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -23685,6 +23929,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_bargain",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -23797,6 +24042,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -23868,6 +24114,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -23900,6 +24147,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -23990,6 +24238,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -24022,6 +24271,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
@@ -24143,6 +24393,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "seasons": 0,
           "window": 4,
           "place_slot": "offer_place",
@@ -24284,6 +24535,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "seasons": 0,
           "window": 5,
           "place_slot": "offer_place",
@@ -24384,6 +24636,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "seasons": 0,
           "window": 4,
           "place_slot": "target_place",
@@ -24408,6 +24661,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_bargain",
           "seasons": 0,
           "window": 4,
           "place_slot": "offer_place",
@@ -24630,6 +24884,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "seasons": 0,
           "window": 4,
           "place_slot": "offer_place",
@@ -24770,6 +25025,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "seasons": 0,
           "window": 5,
           "place_slot": "offer_place",
@@ -24867,6 +25123,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "seasons": 0,
           "window": 4,
           "place_slot": "target_place",
@@ -24891,6 +25148,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "seasons": 0,
           "window": 4,
           "place_slot": "offer_place",
@@ -25000,6 +25258,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "seasons": 0,
           "window": 3,
           "place_slot": "offer_place",
@@ -25095,6 +25354,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ambush",
           "seasons": 0,
           "window": 3,
           "place_slot": "offer_place",
@@ -25187,6 +25447,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ambush",
           "seasons": 0,
           "window": 3,
           "place_slot": "offer_place",
@@ -25266,6 +25527,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "seasons": 1,
           "window": 3,
           "place_slot": "target_place",
@@ -25290,6 +25552,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "seasons": 0,
           "window": 3,
           "place_slot": "offer_place",
@@ -25397,6 +25660,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "seasons": 0,
           "window": 2,
           "place_slot": "offer_place",
@@ -25493,6 +25757,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ally_aid",
           "seasons": 0,
           "window": 3,
           "place_slot": "offer_place",
@@ -25551,6 +25816,7 @@
       "stages": [
         {
           "kind": "event",
+          "event_id": "qev_arch_investigate",
           "seasons": 1,
           "window": 2,
           "place_slot": "offer_place",
@@ -25649,6 +25915,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ambush",
           "seasons": 1,
           "window": 3,
           "place_slot": "target_place",
@@ -25672,6 +25939,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_ambush",
           "seasons": 0,
           "window": 3,
           "place_slot": "offer_place",
@@ -25779,6 +26047,7 @@
         },
         {
           "kind": "event",
+          "event_id": "qev_arch_skill_check",
           "seasons": 0,
           "window": 3,
           "place_slot": "offer_place",

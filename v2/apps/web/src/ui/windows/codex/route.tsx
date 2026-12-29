@@ -12,8 +12,7 @@ import { WindowHostFooter, useWindowDynamicTitle } from "../../shell/WindowHostF
 import { playGameSfx, playUiCue } from "../../../audio/ui_cues.js";
 import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
 import {
-  ERROR_NOTICE_STYLE, NOTICE_STYLE, PILL_BADGE_STYLE, formatNum, formatUserCommandError,
-  uiText, useResolvedSection, useResolvedSubject, useWindowLocale, useWindowQuery, warmImageUrls,
+  NOTICE_STYLE, PILL_BADGE_STYLE, formatNum, uiText, useResolvedSection, useResolvedSubject, useWindowLocale, useWindowQuery, warmImageUrls,
 } from "../../components/index.js";
 import {
   CODEX_ELEVEN_SCROLLS, formatCodexEntryPreviewMarkup, isUnknownCodexEntry,
@@ -22,6 +21,7 @@ import {
 import { CodexBookPane, type ExtendedCodexEntryDto } from "./CodexBookPane.js";
 import { CodexScrollRail, type CodexRailItem } from "./CodexScrollRail.js";
 import { CodexLivesTab, CodexOriginsTab, parseAchievements, type ExtendedCodexStateView } from "./CodexTabs.js";
+import { QueryErrorNotice } from "../../components/QueryErrorNotice.js";
 
 export const route: WindowRouteMeta = { kind: "codex", surface: "panel", hotkey: "x", titleKey: "ui.codex.title" };
 
@@ -138,7 +138,7 @@ function CodexPanel({ section, subject }: WindowRouteProps) {
   return (
     <div data-testid="window-codex" style={{ display: "flex", flexDirection: "column", gap: 8, flex: 1, minHeight: 0, height: "100%" }}>
       {query.loading && data === null && <div style={NOTICE_STYLE}>{uiText(lang, "Opening Thiên Thư codex...", "Đang mở Thiên Thư...", "正在开启天书...")}</div>}
-      {query.error !== null && <div style={ERROR_NOTICE_STYLE} role="alert">{formatUserCommandError({ ok: false, message: query.error, errorCode: null }, lang)}</div>}
+      <QueryErrorNotice query={query} lang={lang} />
 
       {data !== null && (
         <>

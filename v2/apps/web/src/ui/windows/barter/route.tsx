@@ -13,7 +13,7 @@ import { fold } from "../../../l10n/text_norm.js";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
 import { useWindowDynamicTitle } from "../../shell/WindowHostFooterContext.js";
 import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
-import { loadPortraitManifest } from "../character/portrait_resolver.js";
+import { usePortraitManifest } from "../character/use_portrait_manifest.js";
 import {
   ERROR_NOTICE_STYLE, NOTICE_STYLE, dispatchWindowCommand, fetchWindowView,
   formatLt, formatRealm, formatUserCommandError, resolvePortraitUrl, uiText,
@@ -48,6 +48,7 @@ import {
   type BarterTier1Feedback,
   type ExtendedBarterDetailView,
 } from "./barter_helpers.js";
+import { QueryErrorNotice } from "../../components/QueryErrorNotice.js";
 
 export const route: WindowRouteMeta = {
   kind: "barter",
@@ -79,7 +80,7 @@ function BarterPanel({ subject, locked }: WindowRouteProps) {
   const [appraisalResult, setAppraisalResult] = useState<BarterAppraisalResult | null>(null);
   const [cmdStatus, setCmdStatus] = useState<WindowCommandResult | null>(null);
   const [busyCmd, setBusyCmd] = useState(false);
-  const [, setManifestReady] = useState(0);
+  usePortraitManifest(); // re-renders once portraits can be resolved
   const appraisalSeqRef = useRef(0);
 
   const resetOffer = (): void => {
@@ -94,8 +95,6 @@ function BarterPanel({ subject, locked }: WindowRouteProps) {
       setSelectedPartnerId(resolvedPartnerId); setPartnerUserPinned(true); setTabUserPinned(false); setCmdStatus(null); resetOffer();
     }
   }, [resolvedPartnerId]);
-
-  useEffect(() => { void loadPortraitManifest().then(() => setManifestReady((v) => v + 1)); }, []);
 
   useEffect(() => {
     const onKeyDown = (ev: KeyboardEvent): void => {
@@ -186,7 +185,7 @@ function BarterPanel({ subject, locked }: WindowRouteProps) {
     setBusyCmd(false);
     setCmdStatus(res);
     onResult?.(res);
-    if (res.ok) { playGameSfx("sfx_trade_spirit_stones"); resetOffer(); query.refetch(); }
+    if (res.ok) { playGameSfx("sfx_trade_spirit_stones"); resetOffer(); }
     else { playUiCue("refusal"); }
   };
 
@@ -314,7 +313,7 @@ function BarterPanel({ subject, locked }: WindowRouteProps) {
         </div>
       )}
       {query.loading && data === null && <div style={NOTICE_STYLE}>{uiText(lang, "Loading Peer Barter...", "Đang tải Trao Đổi Vật Phẩm...", "正在载入易物台...")}</div>}
-      {query.error !== null && <div style={ERROR_NOTICE_STYLE} role="alert">{formatUserCommandError({ ok: false, message: query.error, errorCode: null }, lang)}</div>}
+      <QueryErrorNotice query={query} lang={lang} />
 
       {data !== null && (
         <>

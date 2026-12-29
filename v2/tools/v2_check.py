@@ -135,6 +135,21 @@ AS_UNKNOWN_AS_RE = re.compile(r"\bas\s+unknown\s+as\b")
 TS_IGNORE_RE = re.compile(r"@ts-ignore\b")
 TS_NOCHECK_RE = re.compile(r"@ts-nocheck\b")
 
+# T-115 / RC24-118: raw controlled text inputs drop Unikey / EVKey Vietnamese keystrokes.
+WEB_SRC_PREFIX = "v2/apps/web/src/"
+IME_WAIVER_RE = re.compile(r"(?://|/\*)[ \t]*IME-WAIVER:[ \t]*(?!\*/)\S")
+JSX_TEXT_TAG_RE = re.compile(r"<(input|textarea)(?=[\s/>])")
+CREATE_TEXT_ELEMENT_RE = re.compile(r"\bcreateElement\(\s*([\"'])(input|textarea)\1\s*,\s*(?=\{)")
+JSX_ATTR_NAME_RE = re.compile(r"[A-Za-z_$][\w$:.-]*")
+JS_STRING_LITERAL_RE = re.compile(r"\s*([\"'`])([\w-]+)\1\s*")
+OBJECT_VALUE_KEY_RE = re.compile(r"[{,]\s*value\s*[:,}]")
+OBJECT_TYPE_KEY_RE = re.compile(r"[{,]\s*type\s*:")
+# Input types with no free text entry, so no IME can compose into them.
+NON_IME_INPUT_TYPES = frozenset({
+    "button", "checkbox", "color", "date", "datetime-local", "file", "hidden", "image", "month",
+    "number", "radio", "range", "reset", "submit", "time", "week",
+})
+
 
 @dataclasses.dataclass
 class GateResult:
@@ -249,6 +264,145 @@ def gate_sizes() -> GateResult:
     return GateResult("sizes", status, time.monotonic() - started, note, warnings, errors)
 
 
+def _match_js_brace(raw: str, start: int) -> Optional[tuple[int, str]]:
+    """Return (end offset, string/comment-blanked text) of the `{...}` at `start`, or None if unbalanced."""
+    for window in (4000, len(raw) - start):
+        masked = strip_js_comments_and_strings(raw[start:start + window])
+        depth = 0
+        for idx, ch in enumerate(masked):
+            if ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+                if depth == 0:
+                    return start + idx + 1, masked[:idx + 1]
+    return None
+
+
+def _top_level_keys(masked_object: str) -> str:
+    """Blank everything nested inside a `{...}` object literal so only its own keys remain visible."""
+    out: list[str] = []
+    depth = 0
+    for ch in masked_object:
+        if ch in "}])":
+            depth -= 1
+        out.append(ch if depth <= 1 and not (depth == 1 and ch in "}])") else " ")
+        if ch in "{[(":
+            depth += 1
+    return "".join(out[:-1]) + "}"
+
+
+def _is_text_input_type(tag: str, type_source: Optional[str]) -> bool:
+    """True unless `type` is a literal non-text type. A dynamic `type={expr}` counts as text."""
+    if tag == "textarea" or type_source is None:
+        return True
+    literal = JS_STRING_LITERAL_RE.fullmatch(type_source)
+    return literal is None or literal.group(2).lower() not in NON_IME_INPUT_TYPES
+
+
+def _scan_jsx_text_tag(raw: str, tag: str, pos: int) -> tuple[bool, int]:
+    """Parse JSX attributes from `pos`; return (is a controlled text entry, end offset). Fails closed."""
+    controlled = False
+    type_source: Optional[str] = None
+    n = len(raw)
+    while pos < n:
+        ch = raw[pos]
+        if ch.isspace() or (ch == "/" and raw[pos + 1:pos + 2] not in ("/", "*")):
+            pos += 1
+            continue
+        if ch == ">":
+            return controlled and _is_text_input_type(tag, type_source), pos
+        if ch == "/":
+            end = raw.find("\n" if raw[pos + 1] == "/" else "*/", pos + 2)
+            pos = n if end == -1 else end + (1 if raw[pos + 1] == "/" else 2)
+            continue
+        if ch == "{":  # `{...spread}`
+            block = _match_js_brace(raw, pos)
+            if block is None:
+                break
+            pos, masked = block
+            controlled = controlled or OBJECT_VALUE_KEY_RE.search(masked) is not None
+            continue
+        name = JSX_ATTR_NAME_RE.match(raw, pos)
+        if name is None:
+            break
+        pos = name.end()
+        assign = re.compile(r"\s*=\s*").match(raw, pos)
+        if assign is None:
+            continue
+        start = assign.end()
+        opener = raw[start:start + 1]
+        if opener == "{":
+            block = _match_js_brace(raw, start)
+            if block is None:
+                break
+            pos = block[0]
+            value_source = raw[start + 1:pos - 1]
+        elif opener in ("\"", "'"):
+            close = raw.find(opener, start + 1)
+            if close == -1:
+                break
+            pos = close + 1
+            value_source = raw[start:pos]
+        else:
+            break
+        if name.group(0) == "value":
+            controlled = True
+        elif name.group(0) == "type":
+            type_source = value_source
+    return True, min(pos, n)
+
+
+def _is_in_comment(raw: str, offset: int) -> bool:
+    prefix = raw[raw.rfind("\n", 0, offset) + 1:offset]
+    lead = prefix.lstrip()
+    if lead.startswith("//") or (lead.startswith("*") and not lead.startswith("*/")):
+        return True
+    return prefix.rfind("/*") > prefix.rfind("*/")
+
+
+def _has_ime_waiver(raw: str, start: int, end: int) -> bool:
+    """A waiver sits inside the tag, on its first line, or on the line directly above it."""
+    line_start = raw.rfind("\n", 0, start) + 1
+    prev_line_start = raw.rfind("\n", 0, max(0, line_start - 1)) + 1
+    return IME_WAIVER_RE.search(raw, prev_line_start, end) is not None
+
+
+def scan_controlled_text_inputs(rel: str, raw: str) -> list[str]:
+    """Report raw controlled text `<input value>` / `<textarea value>` (T-115 Vietnamese IME safety).
+
+    Use `<UncontrolledTextInput syncValue={x} onRawInput={setX} />` instead, or document an exception with
+    `IME-WAIVER: <reason>` in a comment inside the tag or on the line above it.
+    """
+    hits: list[tuple[int, str]] = []
+    for m in JSX_TEXT_TAG_RE.finditer(raw):
+        if _is_in_comment(raw, m.start()):
+            continue
+        controlled, end = _scan_jsx_text_tag(raw, m.group(1), m.end())
+        if controlled and not _has_ime_waiver(raw, m.start(), end):
+            hits.append((m.start(), m.group(1)))
+    for m in CREATE_TEXT_ELEMENT_RE.finditer(raw):
+        if _is_in_comment(raw, m.start()):
+            continue
+        block = _match_js_brace(raw, m.end())
+        end = len(raw) if block is None else block[0]
+        if block is not None:
+            keys = _top_level_keys(block[1])
+            type_key = OBJECT_TYPE_KEY_RE.search(keys)
+            type_source: Optional[str] = None
+            if type_key is not None:
+                type_source = raw[m.end() + type_key.end():end - 1].split(",", 1)[0]
+            if OBJECT_VALUE_KEY_RE.search(keys) is None or not _is_text_input_type(m.group(2), type_source):
+                continue
+        if not _has_ime_waiver(raw, m.start(), end):
+            hits.append((m.start(), m.group(2)))
+    return [
+        f"{rel}:{_line_of_offset(raw, offset)}: banned controlled text '<{tag} value=...>' (breaks Vietnamese IME; "
+        "use <UncontrolledTextInput syncValue onRawInput> or document 'IME-WAIVER: <reason>')"
+        for offset, tag in sorted(hits)
+    ]
+
+
 def gate_banned() -> GateResult:
     started = time.monotonic()
     errors: list[str] = []
@@ -319,6 +473,8 @@ def gate_banned() -> GateResult:
                 errors.append(f"{rel}:{_line_of_offset(code, m.start())}: banned 'as any'")
             for m in AS_UNKNOWN_AS_RE.finditer(code):
                 errors.append(f"{rel}:{_line_of_offset(code, m.start())}: banned 'as unknown as'")
+            if rel.startswith(WEB_SRC_PREFIX) and not _is_size_exempt_test_or_bindings(rel):
+                errors.extend(scan_controlled_text_inputs(rel, raw))
 
     status = FAIL if errors else PASS
     note = f"{checked} file(s) scanned, {len(errors)} violation(s)"
@@ -691,7 +847,7 @@ def gate_node_script(name: str, rel_script: str, ci: bool) -> GateResult:
 def build_gate_registry(crate: Optional[str], ci: bool) -> dict[str, tuple[str, Callable[[], GateResult]]]:
     return {
         "sizes": ("production file-size caps (<=780 .rs / <=600 .ts,.tsx,.css,desktop src .js; 1500 LOC-WAIVER; excludes #[cfg(test)], tests/**, test/spec files, crates/*/bindings/**)", gate_sizes),
-        "banned": ("banned patterns (slotmap, deny.toml crates, HashMap/HashSet in crates/, .sendSync(, SharedArrayBuffer, nodeIntegration:true, Buffer::from_external, #[ignore], allow/expect/cfg_attr clippy/unsafe_code/warnings, as any, as unknown as, @ts-ignore, @ts-nocheck)", gate_banned),
+        "banned": ("banned patterns (slotmap, deny.toml crates, HashMap/HashSet in crates/, .sendSync(, SharedArrayBuffer, nodeIntegration:true, Buffer::from_external, #[ignore], allow/expect/cfg_attr clippy/unsafe_code/warnings, as any, as unknown as, @ts-ignore, @ts-nocheck, controlled text <input value> in web/src)", gate_banned),
         "code-map": ("validate v2/code-map.json and verify v2/code-map.md sync", gate_code_map),
         "bridge-types-dist": ("verify v2/packages/bridge-types/dist/ declarations match src/", gate_bridge_types_dist),
         "locks": ("verify no locked paths touched without ALLOW_LOCK_EDIT=1", gate_locks),

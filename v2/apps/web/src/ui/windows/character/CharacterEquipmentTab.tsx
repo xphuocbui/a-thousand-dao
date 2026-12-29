@@ -61,12 +61,10 @@ export function CharacterEquipmentTab({
   data,
   lang,
   locked = false,
-  onRefetch,
 }: {
   readonly data: CharacterView;
   readonly lang: UiLang;
   readonly locked?: boolean;
-  readonly onRefetch?: () => void;
 }) {
   const filledManuals = data.cong_phap.filter(isCongPhapSlotFilled).length;
   const [quickEditorOpen, setQuickEditorOpen] = useState(false);
@@ -373,7 +371,6 @@ export function CharacterEquipmentTab({
               data={data}
               lang={lang}
               locked={locked}
-              {...(onRefetch !== undefined ? { onRefetch } : {})}
             />
           </div>
         </details>

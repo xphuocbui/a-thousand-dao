@@ -20,7 +20,7 @@ import { deriveLiveAdvisorSignals, type AdvisorSignals } from "./hud_advisor_ale
 import { playUiCue } from "../../audio/index.js";
 import { PSEUDO_LOCALE } from "../../l10n/index.js";
 import { formatSeason, uiText, type UiLang } from "../components/panel_styles.js";
-import { fetchWindowView, formatUserCommandError, jumpToProvinceTile } from "../components/window_runtime.js";
+import { fetchWindowView, formatUserCommandError, jumpToProvinceTile, useWindowLocale } from "../components/window_runtime.js";
 import { AlertRow } from "../hud/AlertRow.js";
 import {
   buildDefaultOnboardingHint, computeAlertTopAnchorPx, computeBottomLaneBounds,
@@ -58,9 +58,12 @@ import {
   useObserverHotkeysListener,
   usePendingModalAutoOpen,
   useRunUntilStopWatcher,
+  pollWindowView,
+  useObserverWatchCommands,
   type PendingModalState,
 } from "./observer_hud_effects.js";
 import { useSimSession } from "../hud/use_world_session.js";
+import { QueryErrorNotice } from "../components/QueryErrorNotice.js";
 import { useActiveFullScreenKind } from "../shell/WindowHostFooterContext.js";
 
 export interface HudOverlaysMountProps {
@@ -107,6 +110,8 @@ export function HudOverlaysMount({
 }: HudOverlaysMountProps) {
   const lang: UiLang =
     locale === "vi" || locale === "zh_CN" || locale === PSEUDO_LOCALE ? locale : "en";
+  // Fetches follow this, not `props.locale`: the prop changes before the runtime sends requests in the new language.
+  const windowLocale = useWindowLocale();
   const [compact, setCompact] = useState<boolean>(() =>
     typeof window !== "undefined" ? window.innerHeight <= 768 || window.innerWidth <= 1366 : true,
   );
@@ -129,7 +134,7 @@ export function HudOverlaysMount({
   const [autoPauseConfig, setAutoPauseConfig] = useState<FrontendBlock["observer_auto_pause"] | null>(
     () => summary?.frontend.observer_auto_pause ?? null,
   );
-  const { postCommand, activeOverlays, observerModeActive } = useSimSession();
+  const { postCommand, activeOverlays, observerModeActive, viewError = null } = useSimSession();
   const godSession = useGodSessionSnapshot();
   const [observerData, setObserverData] = useState<ObserverDashboardView | null>(null);
   const [pendingModalState, setPendingModalState] = useState<PendingModalState>({ nonce: worldResetNonce, view: null });
@@ -207,19 +212,21 @@ export function HudOverlaysMount({
   }, []);
 
   useEffect(() => {
-    if (!hasWorld) { setObserverData(null); setPendingModalState({ nonce: worldResetNonce, view: null }); return undefined; }
-    let cancelled = false;
-    void fetchWindowView<ObserverDashboardView & { readonly kind: "observer_dashboard" }>({ kind: "observer_dashboard" }, { autoImportWorld: false }).then((res) => {
-      if (cancelled) return;
+    if (!hasWorld) { setPendingModalState({ nonce: worldResetNonce, view: null }); return undefined; }
+    return pollWindowView<PendingModalView & { readonly kind: "pending_modal" }>({ kind: "pending_modal" }, (res) => setPendingModalState({ nonce: worldResetNonce, view: res }));
+  }, [revision, hasWorld, obsRefreshNonce, worldResetNonce, windowLocale]);
+  // Mortal play never shows the dashboard, so it is polled only for observers.
+  const needsObserverDashboard = hasWorld && (observerModeActive || summary.observer_mode || !summary.player_id);
+  useEffect(() => {
+    if (!needsObserverDashboard) { setObserverData(null); return undefined; }
+    return pollWindowView<ObserverDashboardView & { readonly kind: "observer_dashboard" }>({ kind: "observer_dashboard" }, (res) => {
       setObserverData(res);
       if (prevLivingCountRef.current !== null && res.living_count !== prevLivingCountRef.current) {
         setLivingDelta(res.living_count - prevLivingCountRef.current);
       }
       prevLivingCountRef.current = res.living_count;
-    }).catch(() => undefined);
-    void fetchWindowView<PendingModalView & { readonly kind: "pending_modal" }>({ kind: "pending_modal" }, { autoImportWorld: false }).then((res) => { if (!cancelled) setPendingModalState({ nonce: worldResetNonce, view: res }); }).catch(() => undefined);
-    return () => { cancelled = true; };
-  }, [revision, hasWorld, obsRefreshNonce, worldResetNonce]);
+    });
+  }, [revision, needsObserverDashboard, obsRefreshNonce, worldResetNonce, windowLocale]);
 
   // While a same-world reset (rollback, possession) refetches the dashboard, keep the session's mode so the HUD never flickers.
   const isObserverActive = hasWorld && (observerData?.observer_mode ?? observerModeActive);
@@ -271,18 +278,7 @@ export function HudOverlaysMount({
     const prev = autoPauseDraftRef.current ?? summary?.frontend.observer_auto_pause ?? null;
     if (prev !== null) commitAutoPause(toggleAutoPauseTrigger(prev, key, enabled), prev);
   }, [commitAutoPause, summary]);
-  const handleCycleStar = useCallback((_kind: string, id: string, nextStar: 1 | 2): void => {
-    void postCommand({ kind: "world_misc_op", op: "set_watch_star", target_id: id, aux_id: String(nextStar), flag: null })
-      .then((reply) => { if (reply.kind !== "error" && reply.kind !== "sim_fault") setObsRefreshNonce((n) => n + 1); });
-  }, [postCommand]);
-  const handleToggleWatchPerson = useCallback((pid: string, watched: boolean): void => {
-    void postCommand({ kind: "observer_watch", watch_kind: "person", target_id: pid, watched })
-      .then((reply) => { if (reply.kind !== "error" && reply.kind !== "sim_fault") setObsRefreshNonce((n) => n + 1); });
-  }, [postCommand]);
-  const handleWatchAllLeads = useCallback((pids: readonly string[]): void => {
-    void Promise.all(pids.map((pid) => postCommand({ kind: "observer_watch", watch_kind: "person", target_id: pid, watched: true })))
-      .then(() => setObsRefreshNonce((n) => n + 1));
-  }, [postCommand]);
+  const { handleCycleStar, handleToggleWatchPerson, handleWatchAllLeads } = useObserverWatchCommands(postCommand, lang);
 
   const handleSpectateReplay = useCallback((replayId: string): void => {
     void postCommand({ kind: "replay_spectator_fight", replay_id: replayId }).then((reply) => {
@@ -336,7 +332,7 @@ export function HudOverlaysMount({
   const lane = computeOpenLaneBounds(viewportWidth, leftWindowWidthPx);
   const bottomLane = computeBottomLaneBounds(viewportWidth);
   const hintBottomPx = computeHintBottomPx(mapBarHeightPx, compact);
-  const dateLabel = summary !== null ? `Y${summary.year} · ${formatSeason(summary.season, lang)}` : uiText(lang, "No World", "Chưa tải", "未载入世界");
+  const dateLabel = hasWorld && summary !== null ? `Y${summary.year} · ${formatSeason(summary.season, lang)}` : uiText(lang, "No World", "Chưa tải", "未载入世界");
   const clockSpeed: ObserverClockSpeed = !observerRunning ? "pause" : activeSpeed;
   const spotlightEntries = useMemo(() => buildSpotlightEntries(observerData, lang), [lang, observerData]);
   const suggestedSpotlights = useMemo(() => buildSuggestedSpotlightEntries(finderRows, lang), [finderRows, lang]);
@@ -481,6 +477,10 @@ export function HudOverlaysMount({
           <HudErrorBanner message={errorMessage} lang={lang} onDismiss={onDismissError} />
         )}
 
+        {viewError !== null && (
+          <div style={{ pointerEvents: "auto", maxWidth: 520 }}><QueryErrorNotice query={viewError} lang={lang} testId="shell-view-error" /></div>
+        )}
+
         {pausePayload !== null && (
           <div style={{ zIndex: 2, pointerEvents: "none" }}>
             <SeasonPauseBanner
@@ -530,7 +530,7 @@ export function HudOverlaysMount({
         />
       )}
 
-      <ToastStack toasts={toasts} deferred={hasActiveOverlay} compact={compact} reducedMotion={reducedMotion} locale={locale} onDismiss={dismissToast} />
+      <ToastStack toasts={toasts} deferred={hasActiveOverlay} compact={compact} reducedMotion={reducedMotion} locale={locale} leftWindowWidthPx={leftWindowWidthPx} barClearancePx={hintBottomPx} onDismiss={dismissToast} />
 
       {onboardingHint !== null && (
         <div style={{ position: "absolute", bottom: hintBottomPx, left: bottomLane.laneCenterPx, transform: "translateX(-50%)", maxWidth: bottomLane.maxWidthPx, zIndex: 22, pointerEvents: "none" }}>

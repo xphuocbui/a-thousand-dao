@@ -5,6 +5,8 @@
 
 import type { Command, FrontendBlock, Locale, TooltipView, WireReply, WireRequest } from "@ttd/bridge-types";
 import {
+  EXTENDED_TIMEOUT_COMMANDS,
+  HEAVY_COMMAND_RPC_TIMEOUT_MS,
   WORLD_REPLACE_COMMANDS,
   isWorldReplaceCommand,
   type PortGameClient,
@@ -47,13 +49,13 @@ export function transportErrorToWireReply(err: SimErrorWithDomain): WireReply {
   };
 }
 
-/** Throws a descriptive `Error` if a `WireReply` is either `error` or `sim_fault`. */
+/** Throws an `Error` carrying `errorCode` (so toasts can localize it) if a `WireReply` is `error` or `sim_fault`. */
 export function assertWireReplyOk(reply: WireReply): void {
   if (reply.kind === "error") {
-    throw new Error(reply.error.message);
+    throw Object.assign(new Error(reply.error.message), { errorCode: reply.error.code });
   }
   if (reply.kind === "sim_fault") {
-    throw new Error(reply.reason);
+    throw Object.assign(new Error(reply.reason), { errorCode: "sim_fault" });
   }
 }
 
@@ -171,13 +173,37 @@ export async function executeSessionCommand(
   onStatus: (msg: string) => void,
 ): Promise<{ readonly reply: WireReply; readonly replacedWorld: boolean }> {
   try {
+    const uiLang: SupportedUiLocale =
+      locale === "vi" || locale === "zh_CN" || locale === PSEUDO_LOCALE ? locale : "en";
     if (DATA_PRELOAD_COMMANDS.has(command.kind)) {
       await ensureSharedGameDataLoaded(onStatus);
+    }
+    if (command.kind === "new_game") {
+      onStatus(
+        trUiText(
+          uiLang,
+          "Generating new world… this may take a moment.",
+          "Đang kiến tạo thế giới mới… xin chờ giây lát.",
+          "正在生成新世界…请稍候。",
+        ),
+      );
+    } else if (command.kind === "import_godot_json" || command.kind === "load_ttd2") {
+      onStatus(
+        trUiText(
+          uiLang,
+          "Loading world chronicle…",
+          "Đang tải sử ký thế giới…",
+          "正在加载世界存档…",
+        ),
+      );
     }
     const c = await waitForSharedClient();
     const wireLocale = toWireLocale(locale);
     const req: WireRequest = { kind: "command", command, locale: wireLocale };
-    const res = await c.post(makeWireEnvelope(req, wireLocale));
+    const postOpts = EXTENDED_TIMEOUT_COMMANDS.has(command.kind)
+      ? { timeoutMs: HEAVY_COMMAND_RPC_TIMEOUT_MS }
+      : undefined;
+    const res = await c.post(makeWireEnvelope(req, wireLocale), postOpts);
     if (!res.ok) {
       return {
         reply: transportErrorToWireReply(res.error as SimErrorWithDomain),
@@ -228,7 +254,7 @@ export async function executeImportY200(
         { kind: "command", command: { kind: "import_godot_json", json: jsonText }, locale: wireLocale },
         wireLocale,
       ),
-      { timeoutMs: 60_000 },
+      { timeoutMs: HEAVY_COMMAND_RPC_TIMEOUT_MS },
     );
     if (!res.ok) throw new Error(res.error.message);
     const reply = parseWireReply(res.payloadJson);

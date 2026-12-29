@@ -10,6 +10,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
+import { useTransientFlag } from "../components/use_transient_flag.js";
 import type { Command, TitleStateView } from "@ttd/bridge-types";
 import { playUiCue } from "../../audio/index.js";
 import { useSimSession } from "../hud/use_world_session.js";
@@ -53,6 +54,7 @@ import {
   useWindowQuery,
   type WindowCommandResult,
 } from "../components/index.js";
+import { QueryErrorNotice } from "../components/QueryErrorNotice.js";
 
 export const overlay: OverlayMeta = {
   id: "title_new_game",
@@ -91,7 +93,7 @@ function TitleNewGameModal({ payload, onClose }: OverlayProps) {
   const [observerStart, setObserverStart] = useState(false);
   const [seedDraft, setSeedDraft] = useState<string>("");
   const [confirmNewGame, setConfirmNewGame] = useState(false);
-  const [copiedSeed, setCopiedSeed] = useState(false);
+  const [copiedSeed, flashCopiedSeed] = useTransientFlag(1600);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<WindowCommandResult | null>(null);
   const quitDesktop = getDesktopQuitFn();
@@ -167,7 +169,16 @@ function TitleNewGameModal({ payload, onClose }: OverlayProps) {
     const seed = rawSeed.length > 0 ? rawSeed : displaySeed;
 
     setBusy(true);
-    setStatus(null);
+    setStatus({
+      ok: true,
+      message: uiText(
+        lang,
+        "Generating new world… this may take a moment.",
+        "Đang kiến tạo thế giới mới… xin chờ giây lát.",
+        "正在生成新世界…请稍候。",
+      ),
+      errorCode: null,
+    });
     try {
       const cmd: NewGameCommandWire = {
         kind: "new_game",
@@ -223,8 +234,7 @@ function TitleNewGameModal({ payload, onClose }: OverlayProps) {
       void navigator.clipboard.writeText(activeSeed).catch(() => undefined);
     }
     playUiCue("button_click");
-    setCopiedSeed(true);
-    window.setTimeout(() => setCopiedSeed(false), 1600);
+    flashCopiedSeed();
   };
 
   const seasonLabel = formatSeason(data?.current_season ?? 0, lang);
@@ -254,6 +264,8 @@ function TitleNewGameModal({ payload, onClose }: OverlayProps) {
           data-testid="btn-title-back"
           onClick={() => {
             playUiCue("tab_switch");
+            setStatus(null);
+            setConfirmNewGame(false);
             if (Boolean(data?.has_active_world) && explicitView === "new_game") onClose();
             else setViewOverride("title");
           }}
@@ -279,11 +291,13 @@ function TitleNewGameModal({ payload, onClose }: OverlayProps) {
         )}
         {view === "new_game" && (
           <button type="button" className="ttd-btn ttd-btn-compact ttd-btn-commit" disabled={busy} data-testid="btn-title-new-game" onClick={() => void handleStartNewGame()}>
-            {confirmNewGame
-              ? uiText(lang, "Confirm New Game?", "Xác nhận khởi tạo?", "确认开启新局？")
-              : observerStart
-                ? uiText(lang, "Begin Observer", "Bắt Đầu Quan Sát", "开启观想")
-                : uiText(lang, "Begin New Life", "Bắt Đầu Cuộc Đời", "开启新世")}
+            {busy
+              ? uiText(lang, "Generating…", "Đang tạo…", "正在生成…")
+              : confirmNewGame
+                ? uiText(lang, "Confirm New Game?", "Xác nhận khởi tạo?", "确认开启新局？")
+                : observerStart
+                  ? uiText(lang, "Begin Observer", "Bắt Đầu Quan Sát", "开启观想")
+                  : uiText(lang, "Begin New Life", "Bắt Đầu Cuộc Đời", "开启新世")}
           </button>
         )}
       </div>
@@ -319,7 +333,7 @@ function TitleNewGameModal({ payload, onClose }: OverlayProps) {
           {query.loading && data === null && (
             <div style={NOTICE_STYLE}>{uiText(lang, "Loading chronicle options...", "Đang tải tùy chọn khai cuộc...", "正在加载开局选项...")}</div>
           )}
-          {query.error !== null && <div style={ERROR_NOTICE_STYLE} role="alert">{query.error}</div>}
+          <QueryErrorNotice query={query} lang={lang} />
 
           {view === "title" && (
             <TitleLandingPage
@@ -328,7 +342,7 @@ function TitleNewGameModal({ payload, onClose }: OverlayProps) {
               busy={busy}
               hasDesktopQuit={quitDesktop !== null}
               onContinue={onClose}
-              onNewLife={() => { playUiCue("button_click"); setViewOverride("new_game"); }}
+              onNewLife={() => { playUiCue("button_click"); setStatus(null); setConfirmNewGame(false); setViewOverride("new_game"); }}
               onLoadGame={handleOpenSaves}
               onOpenCodex={() => { playUiCue("button_click"); onClose(); navigateToWindow("codex"); }}
               onChangeLocale={(loc) => {

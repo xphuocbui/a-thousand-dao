@@ -602,3 +602,70 @@ fn rc15_5c_33_insect_species_name_follows_the_locale() -> TestRes {
     }
     Ok(())
 }
+
+/// `T-006` (`#02`): all 8 Way `own.life.*` facts compile into fighter JSON from live state.
+#[test]
+fn t006_life_facts_compile_into_fighter_json() -> TestRes {
+    let d = gd()?;
+    let mut db = WorldDb::default();
+    let (pid, mut p) = mk_person(321, true, 2)?;
+    p.extras.insert("kill_count".to_owned(), json!(7));
+    p.extras.insert("win_streak".to_owned(), json!(4));
+    p.extras
+        .insert("tribulations_survived".to_owned(), json!(2));
+    p.extras.insert("merit".to_owned(), json!(120));
+    p.extras.insert("renown".to_owned(), json!(1500));
+    p.extras.insert("tipsiness".to_owned(), json!(12));
+    p.extras.insert("calamity_marks".to_owned(), json!(18));
+    p.extras.insert("blood_purity".to_owned(), json!(33));
+    db.upsert_person(pid, p.clone());
+    let life = build(&p, &db, d)["life"]
+        .as_object()
+        .cloned()
+        .ok_or("missing life object")?;
+    for (k, want) in [
+        ("kill_count", 7.0),
+        ("win_streak", 4.0),
+        ("tribulations_survived", 2.0),
+        ("merit", 120.0),
+        ("renown", 1500.0),
+        ("tipsiness", 12.0),
+        ("calamity_marks", 18.0),
+        ("blood_purity", 33.0),
+    ] {
+        assert_eq!(life.get(k).and_then(Value::as_f64), Some(want), "{k}");
+    }
+
+    // Fallback paths: lethal duel_win memories, tribulation_buffs, danh_vong, tuu_tipsy, defaults.
+    let (pid2, mut p2) = mk_person(322, false, 2)?;
+    p2.memories = vec![
+        json!({"kind": "duel_win", "lethal": true}),
+        json!({"kind": "duel_win", "lethal": false}),
+        json!({"kind": "duel_win", "lethal": true}),
+    ];
+    p2.tribulation_buffs = Some(json!([{"step_id": "s1"}, {"step_id": "s2"}, {"step_id": "s3"}]));
+    p2.extras.insert("danh_vong".to_owned(), json!(880));
+    p2.fight_meters = Some(json!({"tuu_tipsy": 9}));
+    db.upsert_person(pid2, p2.clone());
+    let life2 = build(&p2, &db, d)["life"]
+        .as_object()
+        .cloned()
+        .ok_or("missing life object 2")?;
+    for (k, want) in [
+        ("kill_count", 2.0),
+        ("win_streak", 0.0),
+        ("tribulations_survived", 3.0),
+        ("merit", 0.0),
+        ("renown", 880.0),
+        ("tipsiness", 9.0),
+        ("calamity_marks", 0.0),
+        ("blood_purity", 0.0),
+    ] {
+        assert_eq!(
+            life2.get(k).and_then(Value::as_f64),
+            Some(want),
+            "fallback {k}"
+        );
+    }
+    Ok(())
+}

@@ -308,7 +308,7 @@ pub(super) fn op_trigger_tribulation(
                     .insert("ascended_year".to_owned(), json!(host.year));
             }
             mark_person_divine_touched(host, pid);
-            host.db.mark_hook_dirty(pid);
+            host.db.mark_hook_dirty_with_pinned(pid);
         } else {
             let dest_realm = step.to_realm_index.max(realm_idx);
             let dest_lv = sim_rules::cultivation::ladder::stage_first_level(&gd, dest_realm, 0);
@@ -374,7 +374,7 @@ pub(super) fn op_trigger_tribulation(
             } else {
                 let _ = sim_world::build_gen::generator::refresh_power(&mut host.db, pid, &gd);
             }
-            host.db.mark_hook_dirty(pid);
+            host.db.mark_hook_dirty_with_pinned(pid);
         }
     } else {
         died = true;
@@ -396,7 +396,7 @@ pub(super) fn op_trigger_tribulation(
             },
         );
         mark_person_divine_touched(host, pid);
-        host.db.mark_hook_dirty(pid);
+        host.db.mark_hook_dirty_with_pinned(pid);
         let _ =
             sim_world::ties::tie_tick::run_s8b_ties(&mut host.db, &host.ticker_rt.ties_cfg, s_abs);
     }
@@ -445,7 +445,10 @@ pub(super) fn op_grant_dao_points(
     let pid = parse_living_person(host, args.target_id)?;
     let delta = args.amount.unwrap_or(5.0);
     if !delta.is_finite() || delta.abs() > 10_000.0 {
-        return Err(("invalid_amount", format!("Invalid dao points delta {delta}.")));
+        return Err((
+            "invalid_amount",
+            format!("Invalid dao points delta {delta}."),
+        ));
     }
     let delta_i = delta.round() as i64;
     let next_pts = if let Some(p) = host.db.people.get_mut(pid) {
@@ -456,7 +459,9 @@ pub(super) fn op_grant_dao_points(
         return Err(("unknown_person", format!("Unknown person '{pid}'.")));
     };
     mark_person_divine_touched(host, pid);
-    Ok(format!("set {pid} dao_points={next_pts} (delta {delta_i:+})"))
+    Ok(format!(
+        "set {pid} dao_points={next_pts} (delta {delta_i:+})"
+    ))
 }
 
 pub(super) fn op_grant_mastery_points(
@@ -466,7 +471,10 @@ pub(super) fn op_grant_mastery_points(
     let pid = parse_living_person(host, args.target_id)?;
     let delta = args.amount.unwrap_or(1.0);
     if !delta.is_finite() || delta.abs() > 100.0 {
-        return Err(("invalid_amount", format!("Invalid mastery points delta {delta}.")));
+        return Err((
+            "invalid_amount",
+            format!("Invalid mastery points delta {delta}."),
+        ));
     }
     let delta_i = delta.round() as i64;
     let next_pts = if let Some(p) = host.db.people.get_mut(pid) {

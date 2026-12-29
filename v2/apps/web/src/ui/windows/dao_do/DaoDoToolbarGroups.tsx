@@ -204,18 +204,19 @@ export function DaoPointsAndMasteryGroups({
             data-testid="dao-budget-pill"
             tabIndex={0}
             role="status"
-            aria-label={`${daoState?.budget.unspent ?? 0} points unspent`}
+            aria-label={daoState !== null ? `${daoState.budget.unspent} points unspent` : trUiText(locale, "Loading points", "Đang tải điểm", "点数加载中", l10n)}
+            aria-busy={daoState === null}
           >
             <span className="dao-budget-accent">
-              <span data-testid="dao-unspent">{daoState?.budget.unspent ?? 0}</span>{" "}
+              <span data-testid="dao-unspent">{daoState?.budget.unspent ?? "—"}</span>{" "}
               {trUiText(locale, "points unspent", "điểm chưa dùng", "未分配点数", l10n)}
             </span>
             <span className="dao-budget-sep">·</span>
-            <span>{locale === "zh_CN" ? "道图" : "Đạo Đồ"} {daoState?.budget.open ?? 0}</span>
+            <span>{locale === "zh_CN" ? "道图" : "Đạo Đồ"} {daoState?.budget.open ?? "—"}</span>
             <span className="dao-budget-sep">·</span>
-            <span>{trUiText(locale, "Side", "Phụ", "支", l10n)} {daoState?.budget.side ?? 0}</span>
+            <span>{trUiText(locale, "Side", "Phụ", "支", l10n)} {daoState?.budget.side ?? "—"}</span>
             <span className="dao-budget-sep">·</span>
-            <span>{trUiText(locale, "Way", "Đạo", "道", l10n)} {daoState?.budget.way ?? 0}</span>
+            <span>{trUiText(locale, "Way", "Đạo", "道", l10n)} {daoState?.budget.way ?? "—"}</span>
             <span className="dao-sr-only" data-testid="dao-open-count">
               {daoState?.open_nodes.length ?? 0}
             </span>

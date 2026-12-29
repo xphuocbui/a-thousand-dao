@@ -7,6 +7,7 @@
  */
 
 import type { TooltipView } from "@ttd/bridge-types";
+import type { RevisionBump } from "../../client/use_view_revisions.js";
 import { setBoundedWindowTooltip } from "./window_runtime_helpers.js";
 
 /** Maximum cached `useWindowQuery` view responses retained in memory (`RC608-P2-16`). */
@@ -27,11 +28,6 @@ export function getCachedWindowView<T>(cacheKey: string): T | undefined {
   viewCache.delete(cacheKey);
   viewCache.set(cacheKey, value);
   return value as T;
-}
-
-/** Checks whether `cacheKey` is currently cached without mutating LRU order. */
-export function hasCachedWindowView(cacheKey: string): boolean {
-  return viewCache.has(cacheKey);
 }
 
 /** Stores a window query view with bounded LRU eviction (`MAX_WINDOW_VIEW_CACHE_ENTRIES`). */
@@ -99,11 +95,21 @@ export function clearInFlightTooltip(
   }
 }
 
-/** Clears cached views and tooltips while preserving pending route subjects/sections. */
-export function clearWindowRevisionCaches(): void {
-  tooltipCache.clear();
-  inFlightTooltips.clear();
-  viewCache.clear();
+/** Reads a cached view without touching LRU order (safe during render). */
+export function peekCachedWindowView<T>(cacheKey: string): T | undefined {
+  return viewCache.get(cacheKey) as T | undefined;
+}
+
+/**
+ * Drops entries a mutation in `scope` made unreachable, preserving pending route subjects/sections.
+ * Settings views and static tooltips outlive simulation bumps; `all` drops everything.
+ */
+export function clearWindowRevisionCaches(scope: RevisionBump = "all"): void {
+  if (scope === "frontend" || scope === "settings") return;
+  const survives = (key: string): boolean => scope === "sim" && /^w\d+\.(?!sim)/.test(key);
+  for (const map of [tooltipCache, inFlightTooltips, viewCache]) {
+    for (const key of [...map.keys()]) if (!survives(key)) map.delete(key);
+  }
 }
 
 /** Clears all cached views, tooltips, and pending navigation subjects/sections. */

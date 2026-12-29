@@ -53,6 +53,7 @@ import {
 } from "./sect_helpers.js";
 import { useSectCatalogData } from "./use_sect_catalog.js";
 import { buildLeaveSectCommand } from "./sect_gates.js";
+import { QueryErrorNotice } from "../../components/QueryErrorNotice.js";
 
 export const route: WindowRouteMeta = {
   kind: "sect",
@@ -139,8 +140,6 @@ function SectPanel({ subject, locked }: WindowRouteProps) {
     setCmdStatus(res);
     if (res.ok) {
       if (onSuccessSfx === undefined || !onSuccessSfx()) playUiCue("button_click");
-      query.refetch();
-      playerQuery.refetch();
     } else {
       playUiCue("refusal");
     }
@@ -242,11 +241,7 @@ function SectPanel({ subject, locked }: WindowRouteProps) {
       {query.loading && data === null && (
         <div style={NOTICE_STYLE}>{trSect(lang, "Loading sect records...", "Đang tải hồ sơ tông môn...", "正在载入宗门档案...")}</div>
       )}
-      {query.error !== null && (
-        <div style={ERROR_NOTICE_STYLE} role="alert">
-          {formatUserCommandError({ ok: false, message: query.error, errorCode: null }, lang)}
-        </div>
-      )}
+      <QueryErrorNotice query={query} lang={lang} />
 
       {data !== null && visualMeta !== null && isRogueOverview && (
         <SectRogueView

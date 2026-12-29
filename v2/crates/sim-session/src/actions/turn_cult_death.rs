@@ -271,6 +271,9 @@ pub(crate) fn settle_player_death_world_effects(args: PlayerDeathSettlement<'_>)
                 &owned_tcfg
             }
         };
+        // `RC-W2C-02`: transition living spouses (including same-season marriages queued in
+        // `w_tie_queue`) before enqueueing `death` and flushing `S8b_ties`.
+        let _ = sim_world::ties::apply_widow_transition(db, pid, year);
         sim_world::ties::enqueue_tie_op(
             db,
             "death",
@@ -304,7 +307,7 @@ pub(crate) fn end_player_life(
     let snap = ctx.db.people.get(pid).cloned();
     let killer_clean = killer.map(str::trim).filter(|s| !s.is_empty());
     let killer_id = killer_clean.and_then(|s| s.parse::<PersonId>().ok());
-    if let Some(p) = ctx.db.people.get_mut(pid) {
+    ctx.db.mutate_person(pid, |p| {
         p.alive = false;
         p.vitality = if ascended { p.vitality } else { 0.0 };
         p.death_cause = Some(cause.clone());
@@ -333,7 +336,7 @@ pub(crate) fn end_player_life(
             ms.insert("player_ascended".to_owned(), Value::Bool(true));
             p.player_milestones = Some(Value::Object(ms));
         }
-    }
+    });
 
     let defer_for_continue_heir = ctx.session.playthrough_mode == "continue";
     settle_player_death_world_effects(PlayerDeathSettlement {

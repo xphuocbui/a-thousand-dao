@@ -126,14 +126,14 @@ export const ABODE_JUMP_TABS: ReadonlyArray<{
   { id: "monument", en: "Monument", vi: "Kỳ Quan", zh: "奇观", icon: "/assets/icons/buildings/warding_wall.png" },
 ];
 
-/** Upkeep fraction of realm budget per season by abode grade (`assets/data/cave_abode.json`). */
+/** Upkeep fraction of grade tier budget per season by abode grade (`assets/data/cave_abode.json`). */
 export const ABODE_UPKEEP_FRAC_BY_GRADE: readonly number[] = [0.0005, 0.001, 0.0025, 0.005, 0.01];
 
 /** Work upkeep LT/level/season from `assets/data/map_works.json`. */
 const ABODE_WORK_UPKEEP_LT: Readonly<Record<string, number>> = {
   focus_array: 3,
-  earth_fire_furnace: 15,
-  talisman_altar: 12,
+  earth_fire_furnace: 3,
+  talisman_altar: 2,
   beast_pen: 4,
 };
 

@@ -12,6 +12,7 @@
 import { useMemo, useState } from "react";
 import type { NewsRowDto } from "@ttd/bridge-types";
 import type { UiLang } from "../../components/index.js";
+import { UncontrolledTextInput } from "../../input/index.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
 import { trChar } from "./character_helpers.js";
 import { CHAR_INSET_STYLE, CHAR_SUBHEAD_STYLE, CHAR_TILE_STYLE } from "./character_styles.js";
@@ -198,25 +199,22 @@ export function CharacterBioChronicleSection({
 
       {/* Search toolbar */}
       <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-        <input
+        <UncontrolledTextInput
           type="search"
           className="ttd-input"
-          value={searchDraft}
+          syncValue={searchDraft}
           data-testid="input-bio-search"
           placeholder={trChar(lang, "Search biography...", "Tìm trong tiểu sử...", "搜索生平纪事...")}
-          onChange={(ev) => {
-            const val = ev.currentTarget.value;
+          onRawInput={(val) => {
             setSearchDraft(val);
             if (val.trim().length === 0) {
               setSearchQuery("");
               setPage(1);
             }
           }}
-          onKeyDown={(ev) => {
-            if (ev.key === "Enter") {
-              setSearchQuery(searchDraft);
-              setPage(1);
-            }
+          onEnterCommit={(val) => {
+            setSearchQuery(val);
+            setPage(1);
           }}
           style={{ flex: 1, fontSize: "var(--ttd-text-xs)", padding: "4px 7px" }}
         />

@@ -15,7 +15,7 @@ import { fold } from "../../../l10n/text_norm.js";
 import { toggleFrontendPin } from "../../shell/app_shell_helpers.js";
 import { WindowHostFooter } from "../../shell/WindowHostFooterContext.js";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
-import { loadPortraitManifest } from "../character/portrait_resolver.js";
+import { usePortraitManifest } from "../character/use_portrait_manifest.js";
 import {
   ERROR_NOTICE_STYLE, LIST_STACK_STYLE, NOTICE_STYLE, dispatchWindowCommand,
   formatUserCommandError, navigateToWindow, uiText, useResolvedSubject,
@@ -31,6 +31,7 @@ import {
   matchesMetSearch, matchesTieSearch, resolveNextEvict, sortTieRows,
   type RelationshipsViewExtras, type TieFilterTabId, type TieSortKey,
 } from "./tie_logic.js";
+import { QueryErrorNotice } from "../../components/QueryErrorNotice.js";
 
 export const route: WindowRouteMeta = {
   kind: "relationships",
@@ -76,11 +77,10 @@ function RelationshipsPanel({ subject, locked }: WindowRouteProps) {
   const [cmdStatus, setCmdStatus] = useState<WindowCommandResult | null>(null);
   const [busyTieId, setBusyTieId] = useState<string | null>(null);
   const [sectionOpenOverrides, setSectionOpenOverrides] = useState<Readonly<Record<string, boolean>>>({});
-  const [, setManifestReady] = useState(0);
+  usePortraitManifest(); // re-renders once portraits can be resolved
   const rootRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    void loadPortraitManifest().then(() => setManifestReady((v) => v + 1));
     void warmImageUrls([
       "/assets/icons/ui/badge_cat_duel.png", "/assets/icons/ui/bubble_people.png",
       "/assets/icons/ui/tie_debt.png", "/assets/icons/ui/tie_feud.png",
@@ -142,8 +142,6 @@ function RelationshipsPanel({ subject, locked }: WindowRouteProps) {
     setCmdStatus(res);
     if (res.ok) {
       if (cmd === undefined || !playTieCommandSuccessSfx(cmd)) playUiCue("button_click");
-      query.refetch();
-      frontendQuery.refetch();
     } else {
       playUiCue("refusal");
     }
@@ -252,7 +250,7 @@ function RelationshipsPanel({ subject, locked }: WindowRouteProps) {
         </div>
       )}
       {query.loading && data === null && <div style={NOTICE_STYLE}>{uiText(lang, "Loading ties...", "Đang tải nhân duyên...", "正在载入羁绊...")}</div>}
-      {query.error !== null && <div style={ERROR_NOTICE_STYLE} role="alert">{formatUserCommandError({ ok: false, message: query.error, errorCode: null }, lang)}</div>}
+      <QueryErrorNotice query={query} lang={lang} />
       {data !== null && allTies.length === 0 && (
         <div style={{ fontSize: "var(--ttd-text-compact)", color: "var(--ttd-ink-muted)", fontStyle: "italic", padding: "0 2px" }}>
           {uiText(lang, "You hold no ties yet.", "Bạn chưa có nhân duyên nào.", "你目前尚未结下任何羁绊。")}

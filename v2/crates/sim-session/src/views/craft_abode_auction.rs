@@ -115,11 +115,7 @@ pub fn build_auction_detail_for_watched(
             selected_sealed_screen = auc.sealed_screen;
             selected_specialties = spec_cats.clone();
             selected_live_log = auc_live_log.clone();
-            if let Some(mx) = auc
-                .extras
-                .get("consign_max_lots")
-                .and_then(Value::as_u64)
-            {
+            if let Some(mx) = auc.extras.get("consign_max_lots").and_then(Value::as_u64) {
                 consign_max_lots = mx.max(1) as u32;
             }
         }
@@ -176,7 +172,10 @@ pub fn build_auction_detail_for_watched(
             let lot_id = json_str(Some(lv), "lot_id")
                 .or_else(|| json_str(Some(lv), "id"))
                 .unwrap_or_else(|| format!("lot_{}", idx + 1));
-            let hammer_val = lv.get("hammer").and_then(Value::as_f64).filter(|h| *h > 0.0);
+            let hammer_val = lv
+                .get("hammer")
+                .and_then(Value::as_f64)
+                .filter(|h| *h > 0.0);
             let hammer = hammer_val.unwrap_or(0.0);
             let status = if is_live_lot {
                 "live".to_owned()
@@ -206,7 +205,9 @@ pub fn build_auction_detail_for_watched(
                     .clone()
                     .or_else(|| json_str(Some(lv), "leader_id"))
             } else {
-                winner_id.clone().or_else(|| json_str(Some(lv), "leader_id"))
+                winner_id
+                    .clone()
+                    .or_else(|| json_str(Some(lv), "leader_id"))
             };
             let leader_name = leader_id
                 .as_deref()
@@ -220,9 +221,9 @@ pub fn build_auction_detail_for_watched(
                 .map(|arr| {
                     arr.iter()
                         .filter_map(|e| {
-                            e.as_str()
-                                .map(str::to_owned)
-                                .or_else(|| e.get("text").and_then(Value::as_str).map(str::to_owned))
+                            e.as_str().map(str::to_owned).or_else(|| {
+                                e.get("text").and_then(Value::as_str).map(str::to_owned)
+                            })
                         })
                         .collect()
                 })

@@ -48,7 +48,6 @@ export interface CharacterOverviewVitalsCardProps {
   readonly lang: UiLang;
   readonly layoutMode: CharLayoutMode;
   readonly locked?: boolean;
-  readonly onRefetch?: () => void;
 }
 
 /** 2×3 Vitals card with cleanse potency floor tooltip, recovery seasons hint, and 1-click Quick Heal pills. */
@@ -57,7 +56,6 @@ export function CharacterOverviewVitalsCard({
   lang,
   layoutMode,
   locked = false,
-  onRefetch,
 }: CharacterOverviewVitalsCardProps) {
   const isCompact = layoutMode === "compact";
   const [healBusyId, setHealBusyId] = useState<string | null>(null);
@@ -125,10 +123,6 @@ export function CharacterOverviewVitalsCard({
     setHealBusyId(null);
     setHealStatus(res);
     playUiCue(res.ok ? "button_click" : "refusal");
-    if (res.ok) {
-      pillQuery.refetch();
-      onRefetch?.();
-    }
   };
 
   const fmtModSub = (pct: number | null): string =>

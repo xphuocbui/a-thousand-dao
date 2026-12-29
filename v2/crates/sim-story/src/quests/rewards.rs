@@ -434,10 +434,7 @@ pub(crate) fn compute_formula_a_rewards_with_share(
         let eff_share = share.clamp(0.0, 1.0);
         let (_, cap_mult) = tier_reward_and_cap_mult(tier);
         let tier_cap = (eff_share * cap_mult * budget.e_r + 1e-6).floor().max(0.0);
-        (eff_share * budget.b + 1e-6)
-            .floor()
-            .min(tier_cap)
-            .max(0.0)
+        (eff_share * budget.b + 1e-6).floor().min(tier_cap).max(0.0)
     } else {
         let cash_scale = (0.85 + jitter_01.clamp(0.0, 1.0) * 0.15).min(1.0);
         (budget.cash_max * cash_scale + 1e-6)

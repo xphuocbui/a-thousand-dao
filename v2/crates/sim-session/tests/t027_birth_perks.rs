@@ -227,7 +227,9 @@ fn t027_custom_birth_drives_start_node_manual_and_sect_pre_spawn() -> TestRes {
         .map(|l| l.iter().filter_map(DataVal::as_str).collect())
         .unwrap_or_default();
     assert!(
-        loi_tpl_els.iter().all(|e| matches!(*e, "loi" | "hoa" | "kim")),
+        loi_tpl_els
+            .iter()
+            .all(|e| matches!(*e, "loi" | "hoa" | "kim")),
         "expected Thunder/Fire/Metal manual, got {loi_main} ({loi_tpl_els:?})"
     );
 
@@ -317,7 +319,10 @@ fn t027_fated_birth_rolls_true_deterministic_random_roots_across_seeds() -> Test
                 custom_variants: None,
             },
         )?;
-        assert!(matches!(rep, Reply::WorldSummary(_)), "seed {seed}: {rep:?}");
+        assert!(
+            matches!(rep, Reply::WorldSummary(_)),
+            "seed {seed}: {rep:?}"
+        );
         let p = host
             .db()
             .people
@@ -491,7 +496,11 @@ fn t027_new_game_seeds_turn1_birth_perk_ceremony_and_skips_observer() -> TestRes
                     offers,
                     resumed,
                 } => {
-                    assert_eq!(resumed, Some(false), "Turn-1 ceremony must set resumed=false");
+                    assert_eq!(
+                        resumed,
+                        Some(false),
+                        "Turn-1 ceremony must set resumed=false"
+                    );
                     assert_eq!(offers.len(), 3, "Fated birth must offer 3 choices");
                     let uniq: BTreeSet<&str> = offers.iter().map(|o| o.perk_id.as_str()).collect();
                     assert_eq!(uniq.len(), 3, "Birth perk offers must be deduped");
@@ -504,10 +513,15 @@ fn t027_new_game_seeds_turn1_birth_perk_ceremony_and_skips_observer() -> TestRes
         other => return Err(format!("expected PendingModal, got {other:?}")),
     };
     if let Reply::PendingModal(v_vi) = modal_vi
-        && let PendingModalPayload::PerkPicker { prompt: vi_prompt, .. } = v_vi.payload
+        && let PendingModalPayload::PerkPicker {
+            prompt: vi_prompt, ..
+        } = v_vi.payload
     {
         assert_ne!(vi_prompt, "birth");
-        assert_ne!(vi_prompt, en_prompt, "EN and VI prompts should be localized");
+        assert_ne!(
+            vi_prompt, en_prompt,
+            "EN and VI prompts should be localized"
+        );
     } else {
         return Err("expected localized VI PerkPicker".to_owned());
     }
@@ -536,7 +550,9 @@ fn t027_new_game_seeds_turn1_birth_perk_ceremony_and_skips_observer() -> TestRes
         .get(player_id(&host)?)
         .ok_or("player missing")?;
     assert!(
-        p.perks.iter().any(|v| v.as_str() == Some(picked_perk_id.as_str())),
+        p.perks
+            .iter()
+            .any(|v| v.as_str() == Some(picked_perk_id.as_str())),
         "committed perk '{picked_perk_id}' must be recorded on player: {:?}",
         p.perks
     );
@@ -572,9 +588,17 @@ fn t027_new_game_seeds_turn1_birth_perk_ceremony_and_skips_observer() -> TestRes
                 offers, resumed, ..
             } => {
                 assert_eq!(resumed, Some(false));
-                assert_eq!(offers.len(), 8, "Custom birth should offer all 8 destiny perks");
+                assert_eq!(
+                    offers.len(),
+                    8,
+                    "Custom birth should offer all 8 destiny perks"
+                );
             }
-            other => return Err(format!("expected PerkPicker for custom birth, got {other:?}")),
+            other => {
+                return Err(format!(
+                    "expected PerkPicker for custom birth, got {other:?}"
+                ));
+            }
         },
         other => return Err(format!("expected PendingModal, got {other:?}")),
     }
@@ -627,7 +651,11 @@ fn t027_new_game_seeds_turn1_birth_perk_ceremony_and_skips_observer() -> TestRes
             assert!(!v.has_pending, "Observer mode must not open PerkPicker");
             assert!(matches!(v.payload, PendingModalPayload::None));
         }
-        other => return Err(format!("expected empty PendingModal in observer, got {other:?}")),
+        other => {
+            return Err(format!(
+                "expected empty PendingModal in observer, got {other:?}"
+            ));
+        }
     }
 
     Ok(())
@@ -771,9 +799,9 @@ fn t027_rc_w1e_02_fated_birth_and_rebirth_ignore_custom_payloads() -> TestRes {
         h.session_mut().pending_perk_context.clear();
         h.session_mut().life_over = true;
         h.session_mut().playthrough_status = "succession".to_owned();
-        if let Some(op) = h.db_mut().people.get_mut(old_pid) {
-            op.alive = false;
-        }
+        h.db_mut()
+            .set_person_alive(old_pid, false)
+            .map_err(|e| format!("set_person_alive: {e}"))?;
         let mut rb_pur = BTreeMap::new();
         rb_pur.insert("hoa".to_owned(), 80.0);
         rb_pur.insert("kim".to_owned(), 80.0);
@@ -794,7 +822,10 @@ fn t027_rc_w1e_02_fated_birth_and_rebirth_ignore_custom_payloads() -> TestRes {
                 rebirth_custom_variants: Some(Box::new(vec!["loi".to_owned()])),
             },
         )?;
-        assert!(matches!(succ, Reply::ActionAck { .. }), "{mode_str}: {succ:?}");
+        assert!(
+            matches!(succ, Reply::ActionAck { .. }),
+            "{mode_str}: {succ:?}"
+        );
         let reborn = h
             .db()
             .people
@@ -852,12 +883,20 @@ fn t027_rc_w1e_03_validates_variants_clamps_purity_and_stamps_rolled_declined() 
     )?;
     let p1 = h1.db().people.get(player_id(&h1)?).ok_or("p1 missing")?;
     let lc1 = p1.linh_can.as_ref().ok_or("lc1 missing")?;
-    assert_eq!(lc1.get("elements").and_then(|m| m.get("hoa")).and_then(Value::as_f64), Some(10.0));
+    assert_eq!(
+        lc1.get("elements")
+            .and_then(|m| m.get("hoa"))
+            .and_then(Value::as_f64),
+        Some(10.0)
+    );
     let vars1 = lc1
         .get("variants")
         .and_then(Value::as_object)
         .ok_or("vars1 missing")?;
-    assert!(vars1.is_empty(), "unqualified/bogus variants must be stripped: {vars1:?}");
+    assert!(
+        vars1.is_empty(),
+        "unqualified/bogus variants must be stripped: {vars1:?}"
+    );
 
     // 2. `hu_khong` enforces `void_max_elements = 2` (stripped for 3 elements, kept at 50.0 for 2).
     let mut three_els = BTreeMap::new();
@@ -919,12 +958,18 @@ fn t027_rc_w1e_03_validates_variants_clamps_purity_and_stamps_rolled_declined() 
             custom_variants: Some(Box::new(vec!["hu_khong".to_owned()])),
         },
     )?;
-    let v2 = h_void2
-        .db()
-        .people
-        .get(player_id(&h_void2)?)
-        .and_then(|p| p.linh_can.as_ref()?.get("variants")?.get("hu_khong")?.as_f64());
-    assert_eq!(v2, Some(50.0), "hu_khong with 2 elements must seed at purity_mean (50.0)");
+    let v2 = h_void2.db().people.get(player_id(&h_void2)?).and_then(|p| {
+        p.linh_can
+            .as_ref()?
+            .get("variants")?
+            .get("hu_khong")?
+            .as_f64()
+    });
+    assert_eq!(
+        v2,
+        Some(50.0),
+        "hu_khong with 2 elements must seed at purity_mean (50.0)"
+    );
 
     // 3. Declined qualified variants are stamped into `rolled` and `declined`, blocking awakening.
     let mut fire_metal = BTreeMap::new();
@@ -952,7 +997,11 @@ fn t027_rc_w1e_03_validates_variants_clamps_purity_and_stamps_rolled_declined() 
             custom_variants: None,
         },
     )?;
-    let p_dec = h_dec.db().people.get(player_id(&h_dec)?).ok_or("p_dec missing")?;
+    let p_dec = h_dec
+        .db()
+        .people
+        .get(player_id(&h_dec)?)
+        .ok_or("p_dec missing")?;
     let mut lc = LinhCan::from_person(p_dec);
     assert!(lc.rolled.iter().any(|s| s == "loi") && lc.rolled.iter().any(|s| s == "quang"));
     assert!(lc.declined.iter().any(|s| s == "loi") && lc.declined.iter().any(|s| s == "quang"));
@@ -978,13 +1027,43 @@ fn t027_rc_w1e_04_custom_variants_prioritize_own_start_and_manual() -> TestRes {
         exp_tier: u32,
     }
     let cases = [
-        VariantStartCase { origin: "tan_tu", var_id: "quang", base_els: &[("hoa", 80.0)], exp_manual_el: "quang", exp_tier: 0 },
-        VariantStartCase { origin: "tan_tu", var_id: "am", base_els: &[("tho", 80.0), ("thuy", 80.0)], exp_manual_el: "am", exp_tier: 0 },
-        VariantStartCase { origin: "tan_tu", var_id: "loi", base_els: &[("hoa", 90.0), ("kim", 60.0)], exp_manual_el: "loi", exp_tier: 0 },
-        VariantStartCase { origin: "tong_mon", var_id: "phong", base_els: &[("kim", 90.0)], exp_manual_el: "phong", exp_tier: 1 },
+        VariantStartCase {
+            origin: "tan_tu",
+            var_id: "quang",
+            base_els: &[("hoa", 80.0)],
+            exp_manual_el: "quang",
+            exp_tier: 0,
+        },
+        VariantStartCase {
+            origin: "tan_tu",
+            var_id: "am",
+            base_els: &[("tho", 80.0), ("thuy", 80.0)],
+            exp_manual_el: "am",
+            exp_tier: 0,
+        },
+        VariantStartCase {
+            origin: "tan_tu",
+            var_id: "loi",
+            base_els: &[("hoa", 90.0), ("kim", 60.0)],
+            exp_manual_el: "loi",
+            exp_tier: 0,
+        },
+        VariantStartCase {
+            origin: "tong_mon",
+            var_id: "phong",
+            base_els: &[("kim", 90.0)],
+            exp_manual_el: "phong",
+            exp_tier: 1,
+        },
     ];
     for (idx, case) in cases.iter().enumerate() {
-        let VariantStartCase { origin, var_id, base_els, exp_manual_el, exp_tier } = *case;
+        let VariantStartCase {
+            origin,
+            var_id,
+            base_els,
+            exp_manual_el,
+            exp_tier,
+        } = *case;
         let mut pur = BTreeMap::new();
         for &(el, val) in base_els {
             pur.insert(el.to_owned(), val);
@@ -1049,7 +1128,11 @@ fn t027_rc_w1e_04_custom_variants_prioritize_own_start_and_manual() -> TestRes {
                 .linh_can
                 .as_ref()
                 .and_then(|lc| lc.get("variants")?.get("phong")?.as_f64());
-            assert_eq!(phong_p, Some(50.0), "innate phong must seed at purity_mean (50.0)");
+            assert_eq!(
+                phong_p,
+                Some(50.0),
+                "innate phong must seed at purity_mean (50.0)"
+            );
         }
     }
     Ok(())
@@ -1133,7 +1216,11 @@ fn t027_rc_w1e_07_reload_sets_resumed_true_hash_purely_and_localizes_heir_slug()
             PendingModalPayload::PerkPicker {
                 offers, resumed, ..
             } => {
-                assert_eq!(resumed, Some(false), "fresh Turn-1 modal must be resumed=false");
+                assert_eq!(
+                    resumed,
+                    Some(false),
+                    "fresh Turn-1 modal must be resumed=false"
+                );
                 offers[0].perk_id.clone()
             }
             other => return Err(format!("expected PerkPicker, got {other:?}")),
@@ -1156,11 +1243,11 @@ fn t027_rc_w1e_07_reload_sets_resumed_true_hash_purely_and_localizes_heir_slug()
 
     let mut reloaded = SimHost::new(1);
     reloaded.attach_game_data(Arc::clone(&gd));
-    let load_rep = post_cmd(
-        &mut reloaded,
-        Command::LoadTtd2 { base64_bytes: b64 },
-    )?;
-    assert!(matches!(load_rep, Reply::WorldSummary(_)), "load: {load_rep:?}");
+    let load_rep = post_cmd(&mut reloaded, Command::LoadTtd2 { base64_bytes: b64 })?;
+    assert!(
+        matches!(load_rep, Reply::WorldSummary(_)),
+        "load: {load_rep:?}"
+    );
     assert_eq!(
         reloaded.sim_hash(),
         hash_before,
@@ -1169,7 +1256,11 @@ fn t027_rc_w1e_07_reload_sets_resumed_true_hash_purely_and_localizes_heir_slug()
     match post_view_loc(&mut reloaded, ViewReq::PendingModal, "en")? {
         Reply::PendingModal(v) => match v.payload {
             PendingModalPayload::PerkPicker { resumed, .. } => {
-                assert_eq!(resumed, Some(true), "reloaded pending perk must report resumed=true");
+                assert_eq!(
+                    resumed,
+                    Some(true),
+                    "reloaded pending perk must report resumed=true"
+                );
             }
             other => return Err(format!("expected PerkPicker after load, got {other:?}")),
         },
@@ -1177,7 +1268,12 @@ fn t027_rc_w1e_07_reload_sets_resumed_true_hash_purely_and_localizes_heir_slug()
     }
 
     // Committing clears modal & transient resumed flag.
-    let ack = post_cmd(&mut reloaded, Command::CommitPerk { perk_id: picked_perk })?;
+    let ack = post_cmd(
+        &mut reloaded,
+        Command::CommitPerk {
+            perk_id: picked_perk,
+        },
+    )?;
     assert!(matches!(ack, Reply::ActionAck { .. }));
     match post_view_loc(&mut reloaded, ViewReq::PendingModal, "en")? {
         Reply::PendingModal(v) => assert!(!v.has_pending),
@@ -1196,7 +1292,10 @@ fn t027_rc_w1e_07_reload_sets_resumed_true_hash_purely_and_localizes_heir_slug()
         match post_view_loc(&mut reloaded, ViewReq::PendingModal, loc)? {
             Reply::PendingModal(v) => match v.payload {
                 PendingModalPayload::PerkPicker { prompt, .. } => {
-                    assert_ne!(prompt, "heir", "legacy v1 'heir' slug must localize for {loc}");
+                    assert_ne!(
+                        prompt, "heir",
+                        "legacy v1 'heir' slug must localize for {loc}"
+                    );
                     prompts.insert(prompt);
                 }
                 other => return Err(format!("expected PerkPicker for {loc}, got {other:?}")),
@@ -1204,6 +1303,10 @@ fn t027_rc_w1e_07_reload_sets_resumed_true_hash_purely_and_localizes_heir_slug()
             other => return Err(format!("expected PendingModal for {loc}, got {other:?}")),
         }
     }
-    assert_eq!(prompts.len(), 3, "EN/VI/ZH prompts for legacy 'heir' must be distinct");
+    assert_eq!(
+        prompts.len(),
+        3,
+        "EN/VI/ZH prompts for legacy 'heir' must be distinct"
+    );
     Ok(())
 }

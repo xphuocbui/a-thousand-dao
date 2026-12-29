@@ -44,7 +44,6 @@ export interface CharacterBreakthroughPanelProps {
   readonly isFull: boolean;
   readonly lang: UiLang;
   readonly locked?: boolean;
-  readonly onRefetch?: () => void;
 }
 
 interface BreakthroughQuoteExt {
@@ -73,7 +72,6 @@ export function CharacterBreakthroughPanel({
   isFull,
   lang,
   locked = false,
-  onRefetch,
 }: CharacterBreakthroughPanelProps) {
   const [selectedPillId, setSelectedPillId] = useState<string>("");
   const [useTalisman, setUseTalisman] = useState(false);
@@ -232,7 +230,6 @@ export function CharacterBreakthroughPanel({
     setBusy(false);
     setStatus(res);
     playUiCue(res.ok ? "button_click" : "refusal");
-    if (res.ok) onRefetch?.();
   };
 
   return (

@@ -8,7 +8,8 @@ import { isObjectRecord, type WireTransportError } from "./port_protocol_helpers
 const decoder = new TextDecoder();
 const PREFIX_PEEK_BYTES = 512;
 const SMALL_JSON_PARSE_LIMIT = 16 * 1024;
-const COMMAND_KIND_PREFIX_RE = /"command"\s*:\s*\{\s*"kind"\s*:\s*"([^"]+)"/;
+const COMMAND_KIND_PREFIX_RE =
+  /^\s*\{\s*(?:"(?:kind|locale)"\s*:\s*(?:"[^"]*"|null)\s*,\s*)*"command"\s*:\s*\{\s*"kind"\s*:\s*"([^"]+)"/;
 const COMMAND_KIND_TAIL_RE =
   /,\s*"kind"\s*:\s*"([^"]+)"\s*\}\s*(?:,\s*"(?:kind|locale)"\s*:\s*(?:"[^"]*"|null)\s*)*\}\s*$/;
 const ENVELOPE_KIND_PREFIX_RE =

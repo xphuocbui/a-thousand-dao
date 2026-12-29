@@ -9,7 +9,7 @@ use sim_rules::cultivation::rules::tu_vi_step_plan;
 use sim_state::{Holder, MoneyCause, SessionState, WorldDb, parse_prefixed_id};
 use sim_story::succession::{DeathKarmaRequest, compute_death_karma};
 use sim_world::economy::EconomyConfig;
-use sim_world::provinces::cave_abode::work_def;
+use sim_world::provinces::share_work_pushes;
 use sim_world::sects::members::{change_standing, disciple_errand_params};
 use sim_world::ties::ties_ops::TiesConfig;
 
@@ -30,38 +30,14 @@ pub(super) fn player_study_mult(
 
 pub(super) fn compute_player_pre_tick_mods(
     db: &WorldDb,
-    gd: Option<&GameData>,
+    _gd: Option<&GameData>,
     player_id: PersonId,
 ) -> (f64, f64, f64) {
     let Some(p) = db.people.get(player_id) else {
         return (0.0, 0.0, 1.0);
     };
-    let at_home = p.home_id.is_some() && p.location_id == p.home_id;
-    let mut bonus = 0.0_f64;
-    let levels = p.extras.get("abode_work_levels").and_then(Value::as_object);
-    // RC5B-P1-06: gate `abode_works` density bonus on `at_home`, and do NOT sum `p.formations`
-    // (`tu_linh`) here because `StatSheet` Phase 3 (`home_array_density`) already applies it once!
-    if let Some(Value::Array(works)) = p.extras.get("abode_works") {
-        for wid in works.iter().filter_map(Value::as_str) {
-            let lv = levels
-                .and_then(|m| m.get(wid))
-                .and_then(Value::as_f64)
-                .unwrap_or(1.0)
-                .max(1.0);
-            if let Some(def) = gd.and_then(|d| work_def(d, wid)) {
-                if at_home && def.get("stat").and_then(DataVal::as_str) == Some("density") {
-                    bonus += def
-                        .get("per_level")
-                        .and_then(DataVal::as_f64)
-                        .unwrap_or(0.02)
-                        * lv;
-                }
-            } else if at_home && matches!(wid, "spirit_grove" | "qi_channel" | "focus_array") {
-                bonus += 0.04 * lv;
-            }
-        }
-    }
     // RC16-5B-12: read tier-scaled `dao_lineages` bonus (falling back to legacy `blessed_bloodline`).
+    // Density comes strictly from canonical `land_density::stacked_density` (`RC-W2D-06` / `F-12`).
     let lin_cult = sim_story::agency::dao_lineages::get_lineage_bonus(db, p).cult_bonus;
     let bl = if lin_cult > 0.0 {
         1.0 + lin_cult
@@ -71,7 +47,7 @@ pub(super) fn compute_player_pre_tick_mods(
             .and_then(|v| v.get("cult_bonus")?.as_f64())
             .map_or(1.0, |b| 1.0 + b)
     };
-    (bonus, 0.0, bl)
+    (0.0, 0.0, bl)
 }
 
 /// Computes Formula A + Layer-3 elemental land affinity multiplier matching `land_qi.gd:80-165` (`RC5B-P1-06`).
@@ -166,6 +142,18 @@ pub(crate) fn compute_land_match_mult(
         }
         if l3 > 0.0 {
             total += l3.min(match_cap_l3);
+        }
+    }
+    // T-045 / RC-034: Layer-2 (`qi_channel`) and active Layer-1 (`private_spring`, `focus_array`)
+    // share pushes feed Formula B land affinity without layer caps (`scale-without-caps.md`).
+    let at_home_pid =
+        (person.home_id.as_deref() == Some(place.id.as_str())).then_some(person.id.as_str());
+    let (l2_pushes, l1_pushes) =
+        share_work_pushes(gd, place, at_home_pid, person.extras.get("dormant_works"));
+    for (e, push) in l2_pushes.iter().chain(l1_pushes.iter()) {
+        let q = elem_q(e);
+        if q > 0.0 && *push > 0.0 {
+            total += k * q * *push / 100.0;
         }
     }
     total.max(stack_min)

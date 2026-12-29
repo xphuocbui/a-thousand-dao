@@ -14,8 +14,7 @@ import { WindowHostFooter, useWindowDynamicTitle } from "../../shell/WindowHostF
 import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
 import {
-  ERROR_NOTICE_STYLE, closeActiveWindowPanel, formatNum, formatUserCommandError,
-  navigateToWindow, useResolvedSection, useResolvedSubject, useWindowLocale,
+  closeActiveWindowPanel, formatNum, navigateToWindow, useResolvedSection, useResolvedSubject, useWindowLocale,
   useWindowQuery, useWindowRuntimeEpoch,
 } from "../../components/index.js";
 import {
@@ -30,6 +29,7 @@ import { WikiSidebar } from "./WikiSidebar.js";
 import { WikiEntryDetail, WikiUnknownEntryDetail, buildSafeTooltipPreview, type ExtendedWikiEntryDto } from "./WikiEntryDetail.js";
 import { useWikiCounts } from "./use_wiki_counts.js";
 import "./wiki.css";
+import { QueryErrorNotice } from "../../components/QueryErrorNotice.js";
 
 export const route: WindowRouteMeta = { kind: "wiki", surface: "panel", hotkey: "F1", titleKey: "ui.wiki.title" };
 
@@ -206,7 +206,7 @@ function WikiPanel({ subject, section }: WindowRouteProps) {
         </div>
       </div>
 
-      {query.error !== null && <div style={ERROR_NOTICE_STYLE} role="alert">{formatUserCommandError({ ok: false, message: query.error, errorCode: null }, lang)}</div>}
+      <QueryErrorNotice query={query} lang={lang} />
 
       <div className="ttd-wiki-split" data-testid="wiki-split-layout">
         <WikiSidebar

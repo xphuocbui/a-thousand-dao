@@ -41,7 +41,6 @@ export interface CharacterCongPhapEditorProps {
   readonly data: CharacterView;
   readonly lang: UiLang;
   readonly locked?: boolean;
-  readonly onRefetch?: () => void;
 }
 
 /** Interactive Cong Phap slot controls (`main`, and unlocked `second`/`aux:*`) for the player sheet. */
@@ -49,7 +48,6 @@ export function CharacterCongPhapEditor({
   data,
   lang,
   locked = false,
-  onRefetch,
 }: CharacterCongPhapEditorProps) {
   const [drafts, setDrafts] = useState<Readonly<Record<string, string>>>({});
   const [busySlot, setBusySlot] = useState<string | null>(null);
@@ -93,7 +91,6 @@ export function CharacterCongPhapEditor({
         delete next[slotKey];
         return next;
       });
-      onRefetch?.();
     }
   };
 

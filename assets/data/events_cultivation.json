@@ -66,6 +66,906 @@
           }
         }
       ]
+    },
+    {
+      "id": "ev_cult_meridian_resonance",
+      "kind": "pulse",
+      "npc_capable": false,
+      "weight": 7,
+      "cooldown_seasons": 12,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Linh Mạch Cộng Hưởng",
+      "text": "Trong buổi tĩnh tọa tại {place}, chu thiên vận chuyển bỗng khớp nhịp với mạch linh khí dưới lòng đất. Từng luồng chân khí xoay tròn nhẹ bẫng, báo hiệu một cơ hội hiếm có để thúc đẩy tu vi.",
+      "log": "{root} tĩnh tọa cộng hưởng linh mạch tại {place}.",
+      "choices": [
+        {
+          "label": "Thừa thế thúc đẩy đại chu thiên (Căn cốt)",
+          "tags": [
+            "bold",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 45
+          },
+          "always": [],
+          "success": {
+            "text": "Kinh mạch vững chãi chịu nổi luồng linh khí cuộn trào, tu vi trong đan điền tăng tiến rõ rệt.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.12,
+                  0.22
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Chân khí va đập mạnh vào thành kinh mạch khiến ngực đau âm ỉ, ngươi phải vội thu công điều tức.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "pct": 10
+              }
+            ]
+          }
+        },
+        {
+          "label": "Giữ nhịp hô hấp điều hòa, chậm rãi thu nạp",
+          "tags": [
+            "cautious",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi dẫn khí nhẹ nhàng theo nhịp thở, vừa tăng thêm chút tu vi vừa làm dịu tạp niệm.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.1
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_cult_heart_demon_whisper",
+      "kind": "pulse",
+      "npc_capable": false,
+      "weight": 8,
+      "cooldown_seasons": 12,
+      "place_kinds": [
+        "any"
+      ],
+      "conditions": {
+        "type": "tam_ma_min",
+        "value": 15
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Tâm Ma Đê Ngữ Trong Tĩnh Thất",
+      "text": "Đêm sâu vắng lặng tại {place}, hơi thở vừa lắng xuống thì những bóng hình cố nhân và nỗi chấp niệm cũ lại trỗi dậy trong thức hải, thì thầm chất vấn con đường tu hành của ngươi.",
+      "log": "{root} đối diện tâm ma đê ngữ trong lúc tĩnh tu tại {place}.",
+      "choices": [
+        {
+          "label": "Trực diện khảo vấn, lấy đạo tâm chém phá huyễn tượng (Đạo tâm)",
+          "tags": [
+            "bold",
+            "devout"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Một tiếng quát trầm trong thức hải đánh tan sương mù; đạo tâm càng thêm kiên định, linh lực thuận theo đó mà tinh thuần hơn.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -8
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Huyễn cảnh kéo dài khiến mồ hôi lạnh ướt đẫm lưng áo, nỗi bất an càng bám riết sâu hơn.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 5
+              }
+            ]
+          }
+        },
+        {
+          "label": "Không tranh không biện, lặng lẽ niệm thanh tâm quyết",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi thả lỏng chấp niệm để bóng tối tự lắng xuống như tro tàn trước gió sớm.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -4
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_cult_bottleneck_clarity",
+      "kind": "pulse",
+      "npc_capable": false,
+      "weight": 9,
+      "cooldown_seasons": 16,
+      "place_kinds": [
+        "any"
+      ],
+      "conditions": {
+        "type": "at_bottleneck"
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Bình Cảnh Khai Ngộ",
+      "text": "Tu vi đã chạm đỉnh cảnh giới, vách ngăn vô hình trong đan điền bỗng rung nhẹ giữa lúc tĩnh tọa tại {place}. Qua khe hở mong manh, ngươi cảm nhận được quy luật vận hành của tầng cảnh giới kế tiếp.",
+      "log": "{root} đạt được khai ngộ trước bình cảnh tại {place}.",
+      "choices": [
+        {
+          "label": "Dồn thần thức suy diễn mạch lý phá cảnh (Ngộ tính)",
+          "tags": [
+            "diligent",
+            "ambitious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 55
+          },
+          "always": [],
+          "success": {
+            "text": "Những nút thắt bấy lâu dần tháo mở; tâm cảnh sáng trong, cặn đan dược tồn đọng cũng theo hơi thở mà tiêu tan.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -6
+              },
+              {
+                "type": "dan_doc",
+                "amount": -6
+              }
+            ]
+          },
+          "failure": {
+            "text": "Cố sức nhìn thấu thiên cơ khiến thần thức mỏi nhừ, lòng sinh chút nôn nóng.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Củng cố căn cơ, chậm rãi điều hòa khí huyết",
+          "tags": [
+            "cautious",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi không cưỡng cầu phá cảnh mà chăm chút nền móng, để đan điền lắng đọng an ổn hơn.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -3
+              },
+              {
+                "type": "dan_doc",
+                "amount": -3
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_cult_dan_doc_purge",
+      "kind": "pulse",
+      "npc_capable": false,
+      "weight": 6,
+      "cooldown_seasons": 12,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Tẩy Tủy Khử Đan Độc",
+      "text": "Khi nội thị kinh mạch trong tĩnh thất tại {place}, ngươi nhận ra lớp cặn dược lực tích tụ từ các lần phục đan trước đây đang làm chậm dòng chảy linh khí quanh đan điền.",
+      "log": "{root} vận công bài trừ đan độc tại {place}.",
+      "choices": [
+        {
+          "label": "Vận chân hỏa mạnh mẽ đốt sạch cặn độc (Căn cốt)",
+          "tags": [
+            "bold",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Hơi đen theo lỗ chân lông thoát ra, cả người nhẹ nhõm như vừa gột rửa bụi trần.",
+            "effects": [
+              {
+                "type": "dan_doc",
+                "amount": -10
+              }
+            ]
+          },
+          "failure": {
+            "text": "Linh hỏa quá gắt làm rát kinh mạch, dù vẫn đẩy bớt một phần cặn độc nhưng khí huyết hao tổn.",
+            "effects": [
+              {
+                "type": "dan_doc",
+                "amount": -3
+              },
+              {
+                "type": "khi_huyet_loss_pct",
+                "pct": 8
+              }
+            ]
+          }
+        },
+        {
+          "label": "Dùng tiểu chu thiên ôn hòa dẫn độc ra ngoài",
+          "tags": [
+            "cautious",
+            "diligent"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Từng vòng hơi thở chậm rãi cuốn trôi phần lớn cặn dược mà không tổn hại kinh mạch.",
+            "effects": [
+              {
+                "type": "dan_doc",
+                "amount": -5
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_cult_spirit_vein_tide",
+      "kind": "pulse",
+      "npc_capable": false,
+      "weight": 7,
+      "cooldown_seasons": 16,
+      "place_kinds": [
+        "abode",
+        "spirit_vein",
+        "blessed_land",
+        "peak",
+        "hot_spring"
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Địa Mạch Linh Triều",
+      "text": "Dưới nền đá tại {place} bỗng vang lên tiếng ù trầm; địa mạch đột ngột dâng trào một đợt linh triều đậm đặc, sương linh khí trắng xóa cuộn quanh chỗ ngươi đang tĩnh tọa.",
+      "log": "{root} gặp đợt địa mạch linh triều tại {place}.",
+      "choices": [
+        {
+          "label": "Mở rộng khiếu huyệt, đón trọn sóng linh triều (Thần hồn)",
+          "tags": [
+            "ambitious",
+            "bold"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Thần thức vững vàng điều khiển dòng linh khí cuồn cuộn đổ vào đan điền, công lực tiến một bước dài.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.16,
+                  0.28
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Sóng linh khí quá mãnh liệt khiến kinh mạch chấn động, ngươi đành đóng huyệt tránh bạo tẩu.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "pct": 12
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chỉ hớt phần linh khí êm ả phía ngoài",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi thu nạp vừa đủ phần tinh hoa dịu nhẹ, an ổn bồi đắp tu vi.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.12
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_cult_five_elements_cycle",
+      "kind": "pulse",
+      "npc_capable": false,
+      "weight": 6,
+      "cooldown_seasons": 12,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Ngũ Hành Tương Sinh",
+      "text": "Giữa buổi sớm tĩnh lặng tại {place}, ngũ hành linh khí quanh thân bất chợt nối vòng tương sinh: thủy nhuận mộc, mộc sinh hỏa, luân chuyển nhịp nhàng trước mắt ngươi.",
+      "log": "{root} chiêm nghiệm vòng ngũ hành tương sinh tại {place}.",
+      "choices": [
+        {
+          "label": "Thuận theo chu kỳ ngũ hành dẫn khí nhập thể (Ngộ tính)",
+          "tags": [
+            "diligent",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Linh khí thuận theo ngũ hành tương sinh mà hóa giải xung khắc, tu vi tăng tiến lại thêm phần thanh tĩnh.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.12,
+                  0.2
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -3
+              }
+            ]
+          },
+          "failure": {
+            "text": "Nhịp chuyển hành hơi lệch khiến công hiệu giảm sút, chỉ gom được chút linh khí vụn.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.06
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lặng yên quán sát để tâm thần hòa cùng tự nhiên",
+          "tags": [
+            "humble",
+            "devout"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Không cưỡng cầu đoạt khí, ngươi cảm thấy tâm trí nhẹ bẫng và tạp chất trong thân lắng dịu.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -4
+              },
+              {
+                "type": "dan_doc",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_cult_starlight_meditation",
+      "kind": "pulse",
+      "npc_capable": false,
+      "weight": 6,
+      "cooldown_seasons": 12,
+      "place_kinds": [
+        "any"
+      ],
+      "conditions": {
+        "type": "any",
+        "conditions": [
+          {
+            "type": "season_of_year",
+            "value": 2
+          },
+          {
+            "type": "season_of_year",
+            "value": 3
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Tinh Quang Nhập Khiếu",
+      "text": "Đêm thu đông trời quang mây tạnh tại {place}, ánh sao lạnh lẽo như sương bạc đổ xuống đỉnh đầu, khiến thần thức trở nên trong suốt lạ thường.",
+      "log": "{root} đón tinh quang tĩnh tọa trong đêm thanh vắng tại {place}.",
+      "choices": [
+        {
+          "label": "Dẫn tinh quang luyện dưỡng thần thức (Thần hồn)",
+          "tags": [
+            "diligent",
+            "bold"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Ánh sao thấm vào mi tâm mát lạnh như suối nguồn, tu vi tăng mạnh mà tạp niệm tan sạch.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.12,
+                  0.22
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -3
+              }
+            ]
+          },
+          "failure": {
+            "text": "Hàn ý từ tinh quang thấm sâu khiến huyết mạch tê buốt, ngươi đành sớm thu công.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "pct": 8
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ngồi yên dưới bầu trời sao gột rửa phiền não",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Gió đêm se lạnh mang đi mọi ưu tư, để lại một khoảng lặng hiếm hoi trong lòng.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -5
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_cult_ancient_stele_dream",
+      "kind": "pulse",
+      "npc_capable": false,
+      "weight": 6,
+      "cooldown_seasons": 16,
+      "place_kinds": [
+        "any"
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "value": 1
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Mộng Kiến Cổ Bi",
+      "text": "Khi nhập định sâu tại {place}, trong thức hải bỗng hiện lên một tấm bia đá cổ phủ đầy rêu xanh; từng nét chữ khắc sâu tỏa sáng mơ hồ như lời truyền thụ của tiền nhân.",
+      "log": "{root} mộng thấy văn bia cổ tu sĩ khi nhập định tại {place}.",
+      "choices": [
+        {
+          "label": "Ghi nhớ và luận giải từng nét cổ văn (Ngộ tính)",
+          "tags": [
+            "ambitious",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 58
+          },
+          "always": [],
+          "success": {
+            "text": "Mấy câu tâm quyết cổ xưa khắc sâu vào tâm trí, giúp chân khí lưu chuyển nhanh nhạy hơn hẳn.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.15,
+                  0.25
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -3
+              }
+            ]
+          },
+          "failure": {
+            "text": "Cổ văn tối nghĩa càng đọc càng rối rắm, tỉnh mộng đầu óc nặng trĩu bứt rứt.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 5
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chỉ chắp tay hành lễ rồi để giấc mộng tự tan",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Một tia dư âm ấm áp vẫn vương lại trong đan điền khi ngươi mở mắt đón bình minh.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.09
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_cult_dew_condensation",
+      "kind": "pulse",
+      "npc_capable": false,
+      "weight": 5,
+      "cooldown_seasons": 16,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Linh Lộ Ngưng Đọng",
+      "text": "Sau suốt đêm thổ nạp tại {place}, hơi linh khí tản ra hòa cùng sương mai ngưng thành những giọt linh lộ óng ánh trên đám cỏ dại quanh chỗ ngồi.",
+      "log": "{root} bắt gặp linh lộ ngưng đọng lúc tảng sáng tại {place}.",
+      "choices": [
+        {
+          "label": "Tìm quanh đám cỏ xem có linh thảo mới nảy mầm (Khí vận)",
+          "tags": [
+            "pragmatic",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "khi_van",
+            "difficulty": 45
+          },
+          "always": [],
+          "success": {
+            "text": "Dưới lớp rêu ẩm quả thật có một gốc linh thảo thấm đẫm tinh hoa sương sớm.",
+            "effects": [
+              {
+                "type": "herb",
+                "age_range": [
+                  10,
+                  35
+                ],
+                "rarity_max": 3
+              }
+            ]
+          },
+          "failure": {
+            "text": "Chỉ là cỏ dại bình thường, nhưng hương sương sớm vẫn giúp ngươi bồi bổ thêm ít chân khí.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.08
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Hấp thu trực tiếp linh khí bình minh vào đan điền",
+          "tags": [
+            "cautious",
+            "devout"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Làn khí thanh tân tràn ngập phế phủ, vừa tăng tu vi vừa làm dịu dược độc tích tụ.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.07,
+                  0.12
+                ]
+              },
+              {
+                "type": "dan_doc",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_cult_dao_heart_mirror",
+      "kind": "pulse",
+      "npc_capable": false,
+      "weight": 6,
+      "cooldown_seasons": 16,
+      "place_kinds": [
+        "any"
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "value": 1
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Đạo Tâm Minh Kính",
+      "text": "Trong khoảnh khắc tĩnh lặng tuyệt đối tại {place}, thức hải phẳng lặng như mặt gương đồng, soi rõ mọi đúng sai được mất kể từ ngày ngươi bước chân vào tiên đồ.",
+      "log": "{root} soi chiếu đạo tâm trong khoảnh khắc tĩnh lặng tại {place}.",
+      "choices": [
+        {
+          "label": "Dũng cảm đối diện tiếc nuối xưa để mài sắc đạo tâm (Đạo tâm)",
+          "tags": [
+            "bold",
+            "honest"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 55
+          },
+          "always": [],
+          "success": {
+            "text": "Bóng cũ hóa thành đá mài cho ý chí; tâm ma lắng xuống sâu thẳm và tu vi theo đó tinh tiến.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -10
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Ký ức nặng nề khuấy động mặt gương khiến lòng ngươi thoáng dao động.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đón nhận quá khứ với tâm thế bình thản",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi khẽ gật đầu trước chính mình; mặt gương vẫn trong vắt không gợn sóng.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -6
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_cult_seclusion_dawn_emergence",
+      "kind": "pulse",
+      "npc_capable": false,
+      "weight": 6,
+      "cooldown_seasons": 12,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Xuất Quan Kiến Nhật",
+      "text": "Sau những ngày dài chuyên tâm khổ tu tại {place}, khi đẩy cửa đón ánh nắng sớm, ngươi chợt nhận ra từng tiếng gió qua kẽ lá và dòng linh khí quanh mình đều rõ ràng hơn trước gấp bội.",
+      "log": "{root} cảm nhận khí cơ đổi mới sau kỳ khổ tu tại {place}.",
+      "choices": [
+        {
+          "label": "Vận quyền luyện khí ngoài sân, kiểm nghiệm thân pháp mới (Căn cốt)",
+          "tags": [
+            "diligent",
+            "bold"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 46
+          },
+          "always": [],
+          "success": {
+            "text": "Khí huyết và chân khí hòa làm một, mồ hôi túa ra kéo theo cặn độc mà công lực thêm vững.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              },
+              {
+                "type": "dan_doc",
+                "amount": -4
+              }
+            ]
+          },
+          "failure": {
+            "text": "Vận lực hơi gấp sau thời gian dài ngồi yên khiến gân cốt đau nhức nhẹ.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "pct": 6
+              }
+            ]
+          }
+        },
+        {
+          "label": "Dạo bước chậm rãi dưới nắng sớm, giữ trọn tâm cảnh thanh minh",
+          "tags": [
+            "humble",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ánh dương ấm áp làm dịu mọi căng thẳng, công phu tĩnh tu lặng lẽ lắng đọng vào căn cơ.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -5
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.09
+                ]
+              }
+            ]
+          }
+        }
+      ]
     }
   ]
 }

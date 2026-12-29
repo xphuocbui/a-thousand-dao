@@ -415,14 +415,37 @@ fn rc18_4b_02_quest_event_stage_metadata_evergreen_bounty_l10n_and_completion_lo
         payload.get("stage_idx").and_then(Value::as_u64),
         Some(ev_stage_idx as u64)
     );
-    assert_eq!(
-        payload
-            .get("choices")
-            .and_then(|c| c.get(0))
-            .and_then(|c| c.get("label"))
-            .and_then(Value::as_str),
-        Some("Proceed"),
-        "WorldDb pending_event choice must be deterministic English (zero w_locale dependence)"
+    let choices = payload
+        .get("choices")
+        .and_then(Value::as_array)
+        .ok_or("missing choices")?;
+    assert!(
+        choices.len() >= 2,
+        "T-062 quest event stage must expose >= 2 archetype choices, got {}",
+        choices.len()
+    );
+    let ch0_label = choices[0]
+        .get("label")
+        .and_then(Value::as_str)
+        .unwrap_or("");
+    assert!(
+        !ch0_label.is_empty() && ch0_label != "Proceed",
+        "WorldDb pending_event choice must be deterministic archetype (zero Proceed stub), got '{ch0_label}'"
+    );
+    let mut en_payload = payload
+        .as_object()
+        .cloned()
+        .ok_or("pending_event must be object")?;
+    sim_story::events::localize_pending_event_json(&mut en_payload, gd(), "en");
+    let ch0_en = en_payload
+        .get("choices")
+        .and_then(|c| c.get(0))
+        .and_then(|c| c.get("label"))
+        .and_then(Value::as_str)
+        .unwrap_or("");
+    assert!(
+        !ch0_en.is_empty() && ch0_en.is_ascii() && ch0_en != "Proceed",
+        "EN-localized archetype choice must be English, got '{ch0_en}'"
     );
     let subs = payload
         .get("subs")

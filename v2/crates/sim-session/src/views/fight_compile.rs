@@ -9,6 +9,8 @@ pub(crate) mod fight_compile_beast;
 pub(crate) mod fight_compile_extra;
 #[path = "fight_compile_gear.rs"]
 pub(crate) mod fight_compile_gear;
+#[path = "fight_compile_life.rs"]
+pub(crate) mod fight_compile_life;
 #[path = "fight_compile_loadout.rs"]
 pub(crate) mod fight_compile_loadout;
 #[path = "fight_compile_phu_bao.rs"]
@@ -662,8 +664,9 @@ fn assemble_build_file_json(b: &BuildBundle<'_>) -> Value {
     }
     apply_sheet_convert_tags(&mut arts, sheet, gd);
 
+    let lx = fight_compile_life::LifeEffectsCtx { db, tech_effects: &tech_effects, held_effects: &held_effects };
     let (counts, tags, mut life, meters) =
-        build_counts_tags_life_meters(person, gd, sheet, owned_items, used_ids, &tech_effects);
+        build_counts_tags_life_meters(person, gd, sheet, owned_items, used_ids, lx);
     let (mut comps, mut comp_effects) = collect_companions_json(person, db, gd, sheet);
     let caps = person_capabilities(person);
     let max_companions = caps.contains(&17).then(|| {

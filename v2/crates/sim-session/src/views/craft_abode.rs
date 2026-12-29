@@ -9,6 +9,8 @@ mod craft_abode_beasts;
 mod craft_char_w13_tests;
 #[path = "craft_abode_extra.rs"]
 mod extra;
+#[path = "craft_abode_upkeep.rs"]
+mod upkeep;
 #[path = "craft_abode_workshop.rs"]
 mod workshop;
 
@@ -18,7 +20,7 @@ pub use craft_abode_beasts::{
 };
 pub use extra::{
     build_barter_detail, build_barter_detail_for, build_economy_detail, build_place_detail,
-    build_place_detail_for,
+    build_place_detail_for, build_place_detail_with_data,
 };
 pub use workshop::{
     build_refining_detail, build_refining_detail_with_graphs, build_talisman_detail,
@@ -47,16 +49,19 @@ fn parse_plot_index(raw: Option<&Value>) -> Option<usize> {
 }
 
 fn dormant_val_contains(val: Option<&Value>, wid: &str) -> bool {
-    let w_key = format!("w:{wid}");
+    let base = sim_world::provinces::abode_land::work_base_id(wid);
+    let matches = |s: &str| {
+        let bare = s
+            .strip_prefix("w:")
+            .or_else(|| s.strip_prefix("f:"))
+            .unwrap_or(s);
+        s == wid || bare == wid || sim_world::provinces::abode_land::work_base_id(bare) == base
+    };
     match val {
-        Some(Value::Array(arr)) => arr
+        Some(Value::Array(arr)) => arr.iter().filter_map(Value::as_str).any(matches),
+        Some(Value::Object(m)) => m
             .iter()
-            .filter_map(Value::as_str)
-            .any(|s| s == wid || s == w_key),
-        Some(Value::Object(m)) => {
-            m.get(wid).and_then(Value::as_bool) == Some(true)
-                || m.get(&w_key).and_then(Value::as_bool) == Some(true)
-        }
+            .any(|(k, v)| v.as_bool() == Some(true) && matches(k)),
         _ => false,
     }
 }
@@ -160,7 +165,9 @@ pub fn build_abode_detail_with_graphs(
         _ => None,
     };
     let qi_density = match (person, gd, sheet_opt.as_ref()) {
-        (Some(p), Some(d), Some(sh)) => crate::actions::land_density::stacked_density(db, d, p, sh),
+        (Some(p), Some(d), Some(sh)) => {
+            crate::actions::land_density::stacked_density_at(db, d, p, sh, place_id.as_deref())
+        }
         _ => place
             .and_then(|pl| {
                 pl.qi
@@ -395,8 +402,8 @@ pub fn build_abode_detail_with_graphs(
             ("tended_abode", "Dưỡng động phủ", "permanent", 300.0),
             ("private_spring", "Linh tuyền", "permanent", 300.0),
             ("focus_array", "Tụ nguyên trận", "upkept", 200.0),
-            ("earth_fire_furnace", "Địa Hỏa Lò", "upkept", 1000.0),
-            ("talisman_altar", "Phù Án", "upkept", 800.0),
+            ("earth_fire_furnace", "Địa Hỏa Lò", "upkept", 200.0),
+            ("talisman_altar", "Phù Án", "upkept", 150.0),
             ("beast_pen", "Linh Thú Viên", "upkept", 250.0),
         ];
         fallbacks
@@ -655,11 +662,9 @@ pub fn build_abode_detail_with_graphs(
                 .and_then(Value::as_f64)
         })
         .unwrap_or_else(|| {
-            works
-                .iter()
-                .filter(|w| w.built && !w.dormant && w.category != "permanent")
-                .map(|w| gmath::round(w.cost_lt * 0.02))
-                .sum()
+            upkeep::compute_real_abode_upkeep_lt(
+                db, gd, person, place, eff_grade, has_abode, is_rented,
+            )
         });
     AbodeDetailView {
         has_abode,

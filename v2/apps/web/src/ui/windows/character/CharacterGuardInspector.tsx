@@ -50,7 +50,6 @@ export interface CharacterGuardInspectorProps {
   readonly lang: UiLang;
   readonly locked: boolean;
   readonly defaultOpen?: boolean;
-  readonly onRefetch?: () => void;
 }
 
 /** Renders Phù Bảo charge pips (`● ● ○ X/Y`) using strictly semantic CSS variables. */
@@ -98,7 +97,6 @@ export function CharacterGuardInspector({
   lang,
   locked,
   defaultOpen = false,
-  onRefetch,
 }: CharacterGuardInspectorProps) {
   const [open, setOpen] = useState(defaultOpen);
   const [selectedKey, setSelectedKey] = useState<string>(slottedPhuBao ? "phu_bao" : (slottedCombat[0]?.item_id ?? ""));
@@ -148,7 +146,6 @@ export function CharacterGuardInspector({
     setLocalRuleOverrides((prev) => ({ ...prev, [activeItem.item_id]: ruleExpr }));
     setStatus(res);
     playUiCue(res.ok ? "button_click" : "refusal");
-    if (res.ok) onRefetch?.();
   };
 
   const toggleBlindAutoArm = async (): Promise<void> => {
@@ -166,7 +163,6 @@ export function CharacterGuardInspector({
     setBusy(false);
     setStatus(res);
     playUiCue(res.ok ? "button_click" : "refusal");
-    if (res.ok) onRefetch?.();
   };
 
   const realmGap = activeItem !== null && activeItem.is_phu_bao ? Math.max(0, activeItem.tier - realmIndex) : 0;

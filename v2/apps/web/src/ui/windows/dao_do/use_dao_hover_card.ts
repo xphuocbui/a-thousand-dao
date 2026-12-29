@@ -4,6 +4,7 @@
  * extracted from `DaoDoScreen.tsx` (`<= 600` LOC hygiene).
  */
 
+import { warnBackgroundFailure } from "../../components/mutation_feedback.js";
 import { useCallback, useMemo, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
 import type {
   DaoDoClusterMasteryView,
@@ -192,7 +193,7 @@ export function useDaoHoverCard(args: UseDaoHoverCardArgs): DaoHoverCardControll
           setHoverNodeDetail(detail);
           if (syncHoverRoute) setHoverRoute(!detail.open && detail.ok ? detail.route : []);
         })
-        .catch(() => undefined);
+        .catch((err: unknown) => warnBackgroundFailure("dao_node_detail", err));
     },
     [bundleRef, daoState?.chaos_gate_open, mainPayloadRef, openSet, subjectPersonId],
   );
@@ -207,7 +208,7 @@ export function useDaoHoverCard(args: UseDaoHoverCardArgs): DaoHoverCardControll
           if (seq !== masteryReqSeqRef.current) return;
           setHoverMasteryDetail(dto.valid ? dto : null);
         })
-        .catch(() => undefined);
+        .catch((err: unknown) => warnBackgroundFailure("dao_cluster_mastery", err));
     },
     [bundleRef, plannedRoute, subjectPersonId],
   );

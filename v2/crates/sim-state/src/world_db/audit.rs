@@ -213,10 +213,7 @@ impl WorldDb {
     /// ledger slots, and strict parity between `ledger.player_id()` and `people[*].is_player`.
     pub fn audit_ledger_parity(&self) -> SimResult<()> {
         self.ledger.check_escrow_invariant()?;
-        for (i, &bal) in self.ledger.npc_balances().iter().enumerate() {
-            if bal == 0.0 {
-                continue;
-            }
+        for (i, bal) in self.ledger.iter_npc_balances() {
             let live = u32::try_from(i)
                 .ok()
                 .and_then(PersonId::from_u32)
@@ -227,10 +224,7 @@ impl WorldDb {
                 });
             }
         }
-        for (i, &bal) in self.ledger.sect_balances().iter().enumerate() {
-            if bal == 0.0 {
-                continue;
-            }
+        for (i, bal) in self.ledger.iter_sect_balances() {
             let live = u32::try_from(i)
                 .ok()
                 .and_then(SectId::from_u32)

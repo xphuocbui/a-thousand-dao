@@ -29,11 +29,6 @@ import { LineageTreeCanvas, type LineageFilterMode } from "../../widgets/Lineage
 import { formatSectRank } from "../sect/sect_helpers.js";
 import { buildLineageGraph } from "./character_lineage.js";
 import {
-  getCachedPortraitManifest,
-  loadPortraitManifest,
-  type PortraitManifest,
-} from "./portrait_resolver.js";
-import {
   findStatTotal,
   formatCharRealm,
   formatCombatRating,
@@ -53,6 +48,7 @@ import {
   mapNewsRowsToBioEvents,
   type BioChronicleEvent,
 } from "./CharacterBioChronicleSection.js";
+import { usePortraitManifest } from "./use_portrait_manifest.js";
 
 export interface CharacterBiographyExtension {
   readonly epitaph?: {
@@ -92,7 +88,7 @@ export function CharacterBiographyTab({
   readonly lang: UiLang;
   readonly observerMode?: boolean;
 }) {
-  const [manifest, setManifest] = useState<PortraitManifest | null>(() => getCachedPortraitManifest());
+  const manifest = usePortraitManifest();
   const [lineageFilter, setLineageFilter] = useState<LineageFilterMode>("all");
   const [lineageExpanded, setLineageExpanded] = useState(true);
   const [tiesPage, setTiesPage] = useState(1);
@@ -106,13 +102,6 @@ export function CharacterBiographyTab({
       setSeenEventCount(null);
     }
   }, [data.person_id]);
-
-  useEffect(() => {
-    if (manifest !== null) return undefined;
-    let cancelled = false;
-    void loadPortraitManifest().then((loaded) => { if (!cancelled && loaded !== null) setManifest(loaded); });
-    return () => { cancelled = true; };
-  }, [manifest]);
 
   const newsQuery = useWindowQuery<NewsView & { readonly kind: "news_feed" }>(
     `char_bio_news:${data.person_id}`,

@@ -1,16 +1,14 @@
 /**
  * Top-anchored rosewood/brass monospace Debug Console drawer (`~` / `` ` ``).
  *
- * Dev/debug gated cleanly (`isDebugConsoleEnabled`): enabled in dev builds or when
- * opted-in via `?debug-console=1` / `localStorage("ttd_debug_console")="1"` /
- * `window.__TTD_DEBUG_CONSOLE__=true`; disabled in production unless enabled, and
- * always disabled by `?debug-console=0`.
+ * Import it only through `DebugConsoleMount.tsx`, which keeps it out of retail builds.
  */
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
 import { createPortal } from "react-dom";
 import { ALL_GAME_SFX_IDS, ALL_UI_CUE_IDS } from "../../audio/index.js";
 import { useSimSession } from "../hud/use_world_session.js";
+import { UncontrolledTextInput } from "../input/index.js";
 import { executeDebugCommand } from "./debug_console_commands.js";
 import {
   loadDebugConsoleBundle,
@@ -21,51 +19,19 @@ import {
 import {
   CommandHistory,
   MAX_LOG_LINES,
-  computeAutocomplete,
+  stepAutocomplete,
   type AutocompleteCatalog,
   type ConsoleLogEntry,
   type ConsoleLogLine,
 } from "./debug_console_types.js";
+import type { AutocompleteCycle } from "./debug_console_parser.js";
+import {
+  NO_WORLD_STATUS,
+  fetchConsoleWorldStatus,
+  formatConsoleStatus,
+  type ConsoleWorldStatus,
+} from "./debug_console_status.js";
 import "./debug_console.css";
-
-/** Evaluates whether the Debug Console should be enabled for the current environment. */
-export function isDebugConsoleEnabled(opts?: {
-  readonly search?: string;
-  readonly isDev?: boolean;
-  readonly storageFlag?: string | null;
-  readonly globalFlag?: boolean;
-}): boolean {
-  const search = opts?.search ?? (typeof window !== "undefined" ? window.location.search : "");
-  const params = new URLSearchParams(search);
-  const urlVal = params.get("debug-console");
-  if (urlVal === "0" || urlVal === "false") return false;
-  if (urlVal === "1" || urlVal === "true") return true;
-
-  if (opts?.globalFlag === true) return true;
-  if (
-    opts?.globalFlag === undefined &&
-    typeof window !== "undefined" &&
-    Reflect.get(window, "__TTD_DEBUG_CONSOLE__") === true
-  ) {
-    return true;
-  }
-
-  const storageVal =
-    opts?.storageFlag !== undefined
-      ? opts.storageFlag
-      : (() => {
-          try {
-            return typeof window !== "undefined" ? window.localStorage.getItem("ttd_debug_console") : null;
-          } catch {
-            return null;
-          }
-        })();
-  if (storageVal === "1" || storageVal === "true") return true;
-
-  if (opts?.isDev !== undefined) return opts.isDev;
-  const metaEnv: unknown = Reflect.get(import.meta, "env");
-  return typeof metaEnv === "object" && metaEnv !== null && Reflect.get(metaEnv, "DEV") === true;
-}
 
 function isEditableOtherElement(target: EventTarget | null, consoleInput: HTMLInputElement | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -82,13 +48,14 @@ function isBackquoteKey(ev: KeyboardEvent): boolean {
 
 /** Global `~` / `` ` `` Debug Console drawer wired into `App.tsx`. */
 export function DebugConsoleDrawer() {
-  const { openOverlay, closeOverlay, activeOverlays } = useSimSession();
-  const [disabled] = useState<boolean>(() => !isDebugConsoleEnabled());
+  const { openOverlay, closeOverlay, activeOverlays, revision } = useSimSession();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [hintsText, setHintsText] = useState("Tip: try `help`, `fight living`, `fight tier3`, `fight tribulation list`, `audio sfx list`");
   const [running, setRunning] = useState(false);
-  const [statusPill, setStatusPill] = useState("READY");
+  const [worldStatus, setWorldStatus] = useState<ConsoleWorldStatus>(NO_WORLD_STATUS);
+  const [fightOpen, setFightOpen] = useState(false);
+  const [compact, setCompact] = useState(false);
   const [lines, setLines] = useState<readonly ConsoleLogLine[]>([
     { id: 1, text: "Ten Thousand Daos v2 Debug Console ready. Type 'help' or press Tab.", kind: "cyan" },
   ]);
@@ -97,6 +64,7 @@ export function DebugConsoleDrawer() {
   const logRef = useRef<HTMLDivElement | null>(null);
   const historyRef = useRef<CommandHistory>(new CommandHistory());
   const nextLineIdRef = useRef(2);
+  const acCycleRef = useRef<AutocompleteCycle | null>(null);
   const catalogRef = useRef<AutocompleteCatalog>({
     sfxCues: ALL_GAME_SFX_IDS,
     uiCues: ALL_UI_CUE_IDS,
@@ -140,18 +108,25 @@ export function DebugConsoleDrawer() {
     return () => { cancelled = true; };
   }, [open]);
 
-  // Refresh header status indicator whenever open or overlays change.
+  // Re-read the live world status on open and after every world revision.
   useEffect(() => {
-    if (!open || typeof document === "undefined") return;
-    const fightOpen = document.querySelector('[data-testid="fight-screen"]') !== null;
-    if (fightOpen) {
-      setStatusPill("FIGHT OPEN");
-    } else if (activeOverlays.length > 0) {
-      setStatusPill(`OVERLAY: ${activeOverlays[activeOverlays.length - 1]?.id ?? ""}`);
-    } else {
-      setStatusPill("SESSION READY");
-    }
-  }, [activeOverlays, open, running]);
+    if (!open) return undefined;
+    let cancelled = false;
+    void fetchConsoleWorldStatus().then((next) => {
+      if (!cancelled) setWorldStatus(next);
+    });
+    return () => { cancelled = true; };
+  }, [open, revision]);
+
+  // The fight screen mounts from its own lazy chunk after the command returns, so watch the DOM for it.
+  useEffect(() => {
+    if (!open) return undefined;
+    const sync = (): void => setFightOpen(document.querySelector('[data-testid="fight-screen"]') !== null);
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [open]);
 
   // Auto-focus input & scroll log to bottom on open or new output (works even over FightScreen).
   useEffect(() => {
@@ -170,7 +145,7 @@ export function DebugConsoleDrawer() {
 
   // Global capture-phase keydown listener for `` ` `` toggle and `Esc` close.
   useEffect(() => {
-    if (disabled || typeof window === "undefined") return undefined;
+    if (typeof window === "undefined") return undefined;
     const onKeyDown = (ev: KeyboardEvent): void => {
       if (isBackquoteKey(ev)) {
         if (!openRef.current && isEditableOtherElement(ev.target, inputRef.current)) {
@@ -197,7 +172,7 @@ export function DebugConsoleDrawer() {
     };
     window.addEventListener("keydown", onKeyDown, { capture: true });
     return () => window.removeEventListener("keydown", onKeyDown, { capture: true });
-  }, [disabled]);
+  }, []);
 
   const handleSubmit = useCallback(async (): Promise<void> => {
     const clean = input.replace(/[`]/g, "").trim();
@@ -233,16 +208,10 @@ export function DebugConsoleDrawer() {
       ev.preventDefault();
       ev.stopPropagation();
       ev.nativeEvent.stopImmediatePropagation?.();
-      const ac = computeAutocomplete(input, catalogRef.current);
-      if (ac.replacement !== null) {
-        setInput(ac.replacement);
-      }
-      if (ac.hints.length > 0) {
-        const suffix = ac.moreCount > 0 ? ` (+${ac.moreCount} more)` : "";
-        setHintsText(`Matches: ${ac.hints.join("  ")}${suffix}`);
-      } else {
-        setHintsText("No completions.");
-      }
+      const step = stepAutocomplete(input, catalogRef.current, acCycleRef.current, ev.shiftKey ? -1 : 1);
+      acCycleRef.current = step.cycle;
+      setInput(step.line);
+      setHintsText(step.hintsText);
       return;
     }
     if (ev.key === "ArrowUp") {
@@ -264,11 +233,11 @@ export function DebugConsoleDrawer() {
     inputRef.current?.focus({ preventScroll: true });
   };
 
-  if (disabled || !open) return null;
+  if (!open) return null;
 
   const drawer = (
     <aside
-      className="ttd-debug-console"
+      className={`ttd-debug-console${compact ? " ttd-debug-console--compact" : ""}`}
       data-testid="debug-console-drawer"
       aria-label="Debug Console"
       onMouseUp={handleDrawerMouseUp}
@@ -276,17 +245,28 @@ export function DebugConsoleDrawer() {
       <div className="ttd-debug-console__header">
         <div className="ttd-debug-console__title-group">
           <span className="ttd-debug-console__badge">DEBUG CONSOLE (~)</span>
-          <span className="ttd-debug-console__status">
-            {running ? "EXECUTING..." : statusPill}
+          <span className="ttd-debug-console__status" data-testid="debug-console-status">
+            {running ? "EXECUTING..." : formatConsoleStatus(worldStatus, fightOpen)}
           </span>
         </div>
-        <button
-          type="button"
-          className="ttd-debug-console__close"
-          onClick={() => setOpen(false)}
-        >
-          Close (Esc)
-        </button>
+        <div className="ttd-debug-console__actions">
+          <button
+            type="button"
+            className="ttd-debug-console__close"
+            data-testid="btn-debug-console-compact"
+            aria-pressed={compact}
+            onClick={() => setCompact((prev) => !prev)}
+          >
+            {compact ? "Expand" : "Compact"}
+          </button>
+          <button
+            type="button"
+            className="ttd-debug-console__close"
+            onClick={() => setOpen(false)}
+          >
+            Close (Esc)
+          </button>
+        </div>
       </div>
 
       <div
@@ -312,24 +292,14 @@ export function DebugConsoleDrawer() {
 
       <div className="ttd-debug-console__prompt">
         <span className="ttd-debug-console__caret">&gt;</span>
-        <input
-          ref={inputRef}
-          type="text"
+        <UncontrolledTextInput
+          inputRef={inputRef}
           className="ttd-debug-console__input"
           data-testid="debug-console-input"
-          value={input}
-          onChange={(e) => {
-            const val = e.target.value;
-            if (val.includes("`")) {
-              setInput(val.replace(/`/g, ""));
-            } else {
-              setInput(val);
-            }
-          }}
+          syncValue={input}
+          onRawInput={(raw) => setInput(raw.replace(/`/g, ""))}
           onKeyDown={handleInputKeyDown}
           placeholder="Type a command (help, fight living, fight tier3, style chibi)..."
-          spellCheck={false}
-          autoComplete="off"
         />
       </div>
     </aside>

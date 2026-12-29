@@ -10,13 +10,11 @@ import type { CharacterView } from "@ttd/bridge-types";
 import { warmImageUrls } from "../../components/index.js";
 import { CHAR_FILIGREE_STYLE, resolveCharPortraitHeight, type CharLayoutMode } from "./character_styles.js";
 import {
-  getCachedPortraitManifest,
-  loadPortraitManifest,
   realmFrameAperture,
   realmFrameOrnamentUrl,
   resolveCharacterPortraitUrl,
-  type PortraitManifest,
 } from "./portrait_resolver.js";
+import { usePortraitManifest } from "./use_portrait_manifest.js";
 
 /** Painted realm-framed character portrait with graceful monogram fallback. */
 export function CharacterPortraitFrame({
@@ -26,23 +24,10 @@ export function CharacterPortraitFrame({
   readonly data: CharacterView;
   readonly layoutMode?: CharLayoutMode;
 }) {
-  const [manifest, setManifest] = useState<PortraitManifest | null>(() =>
-    getCachedPortraitManifest(),
-  );
+  const manifest = usePortraitManifest();
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const [frameFailed, setFrameFailed] = useState(false);
   const [portraitReadyUrl, setPortraitReadyUrl] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (manifest !== null) return undefined;
-    let cancelled = false;
-    void loadPortraitManifest().then((loaded) => {
-      if (!cancelled && loaded !== null) setManifest(loaded);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [manifest]);
 
   const rawPortraitUrl = resolveCharacterPortraitUrl(
     {

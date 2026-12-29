@@ -12,15 +12,10 @@ import type { SupportedUiLocale } from "../../../l10n/ui_text.js";
 import type { FightScene } from "../../../render/fight/fight_scene.js";
 import type { FighterStyleSetting } from "../../../render/fight/living/fighter_registry.js";
 import { loadSfxRecipes, loadVfxRecipes } from "../../../render/fight/vfx_recipes_loader.js";
-import {
-  DEBUG_FIGHT_EVENT,
-  consumeDebugFight,
-  withCustomFlipbookRecipe,
-  type DebugFightPayload,
-} from "../../debug/debug_fight_store.js";
 import { getCachedPersistedSettings, SETTINGS_UPDATED_EVENT } from "../../settings/settings_helpers.js";
 import { borrowSharedClient, waitForSharedClient } from "../../shell/shared_session.js";
 import type { PlaybackSpeed } from "./PlaybackBar.js";
+import { consumeFightInjection, subscribeFightInjection } from "./fight_injection.js";
 import { trFight } from "./fight_l10n.js";
 import { activeFightLocale } from "./fight_playback_helpers.js";
 import { normalizeFightStyleSetting, parsePlaceLocationId } from "./fight_screen_helpers.js";
@@ -127,13 +122,13 @@ export function useFightSession({
     let cancelled = false;
     const initSect = sectionPropRef.current;
     const initSubj = subjectPropRef.current;
-    const initialDebug = initSect === "debug" ? consumeDebugFight(initSubj) : null;
+    const initialDebug = initSect === "debug" ? consumeFightInjection(initSubj) : null;
 
     if (initialDebug !== null) {
       void bootstrapLightweightDebugSession()
         .then((baseHandle) => {
           if (cancelled) { void baseHandle.dispose(); return; }
-          const vfxRecipes = withCustomFlipbookRecipe(baseHandle.vfxRecipes, initialDebug.customVfxRecipe);
+          const vfxRecipes = initialDebug.extendVfxRecipes(baseHandle.vfxRecipes);
           const handle: FightSessionHandle = { ...baseHandle, vfxRecipes };
           sessionRef.current = handle;
           loadedKeyRef.current = `${initSect}:${initSubj}`;
@@ -236,11 +231,11 @@ export function useFightSession({
     loadedKeyRef.current = key;
     if (sect === "formation" && subj.length === 0) return;
     if (sect === "debug") {
-      const dbg = consumeDebugFight(subj);
+      const dbg = consumeFightInjection(subj);
       if (dbg !== null) {
         const nextHandle: FightSessionHandle = {
           ...h,
-          vfxRecipes: withCustomFlipbookRecipe(h.vfxRecipes, dbg.customVfxRecipe),
+          vfxRecipes: dbg.extendVfxRecipes(h.vfxRecipes),
         };
         sessionRef.current = nextHandle;
         setErrorMsg(null);
@@ -266,26 +261,21 @@ export function useFightSession({
   }, [applyPlayback, lang, loadSubjectFight, section, sessionReady, subject]);
 
   useEffect(() => {
-    if (typeof window === "undefined") return undefined;
-    const onDebugFight = (ev: Event): void => {
-      const detail = (ev as CustomEvent<DebugFightPayload>).detail;
-      if (detail === undefined || detail === null || detail.playback === undefined) return;
+    return subscribeFightInjection((injected) => {
       const h = sessionRef.current;
       if (h === null) return;
       const nextHandle: FightSessionHandle = {
         ...h,
-        vfxRecipes: withCustomFlipbookRecipe(h.vfxRecipes, detail.customVfxRecipe),
+        vfxRecipes: injected.extendVfxRecipes(h.vfxRecipes),
       };
       sessionRef.current = nextHandle;
-      loadedKeyRef.current = `debug:${detail.playback.fight_id}`;
+      loadedKeyRef.current = `debug:${injected.playback.fight_id}`;
       setErrorMsg(null);
       setLoadingMsg(null);
       setTab?.("fight");
       setLogOpen?.(false);
-      applyPlayback(detail.playback, nextHandle);
-    };
-    window.addEventListener(DEBUG_FIGHT_EVENT, onDebugFight);
-    return () => window.removeEventListener(DEBUG_FIGHT_EVENT, onDebugFight);
+      applyPlayback(injected.playback, nextHandle);
+    });
   }, [applyPlayback, loadedKeyRef, sessionRef, setErrorMsg, setLoadingMsg, setLogOpen, setTab]);
 
   useEffect(() => {

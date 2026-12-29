@@ -7,12 +7,15 @@
  * - Subpages: `"save"`, `"load"`, `"help"`, `"credits"` with `< Back` footer navigation.
  */
 
+import { warnBackgroundFailure } from "../components/mutation_feedback.js";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useTransientFlag } from "../components/use_transient_flag.js";
 import type { CharacterView, ObserverDashboardView, SaveSlotsView, TitleStateView, WorldSummaryView } from "@ttd/bridge-types";
 import { playUiCue } from "../../audio/index.js";
 import { useSimSession } from "../hud/use_world_session.js";
 import { UncontrolledTextInput } from "../input/UncontrolledTextInput.js";
 import type { OverlayMeta, OverlayProps } from "../shell/overlay_registry.js";
+import { QueryErrorNotice } from "../components/QueryErrorNotice.js";
 import { RosewoodModalFrame } from "../components/RosewoodModalFrame.js";
 import { GameMenuCreditsPage } from "./GameMenuCreditsPage.js";
 import { GameMenuMainPage, executeSaveAndQuitFlow, formatSaveAndQuitAbortedMessage } from "./GameMenuMainPage.js";
@@ -61,7 +64,7 @@ function GameMenuOverlay({ payload, onClose }: OverlayProps) {
   const [confirmRetire, setConfirmRetire] = useState(false);
   const [confirmDetach, setConfirmDetach] = useState(false);
   const [confirmQuit, setConfirmQuit] = useState(false);
-  const [copiedSeed, setCopiedSeed] = useState(false);
+  const [copiedSeed, flashCopiedSeed] = useTransientFlag(1600);
   const [confirmSlotAction, setConfirmSlotAction] = useState<{
     readonly kind: "overwrite" | "delete" | "load";
     readonly slotId: string;
@@ -135,8 +138,7 @@ function GameMenuOverlay({ payload, onClose }: OverlayProps) {
         }
         await refreshLocalList();
         if (!writeRes.ok) {
-          await postCommand({ kind: "delete_save_slot", slot_id: slotId }).catch(() => undefined);
-          query.refetch();
+          await postCommand({ kind: "delete_save_slot", slot_id: slotId }).catch((err: unknown) => warnBackgroundFailure("rollback_save_slot", err));
           playUiCue("refusal");
           setStatus({
             ok: false, errorCode: "persist_failed",
@@ -161,7 +163,6 @@ function GameMenuOverlay({ payload, onClose }: OverlayProps) {
             `已保存 ${slotId}${whereLabel} — ${currentYear}年 ${formatSeason(currentSeason, lang)}（${formatNum(byteLen, 0, lang)} B TTD2）。`,
           ),
         });
-        query.refetch();
         return true;
       } else if (reply.kind === "error") {
         playUiCue("refusal");
@@ -259,7 +260,6 @@ function GameMenuOverlay({ payload, onClose }: OverlayProps) {
       const reply = await postCommand({ kind: "delete_save_slot", slot_id: slotId });
       await refreshLocalList();
       setConfirmSlotAction(null);
-      query.refetch();
       if (reply.kind === "sim_fault") {
         playUiCue("refusal");
         setStatus({ ok: false, message: reply.reason, errorCode: "sim_fault" });
@@ -329,7 +329,7 @@ function GameMenuOverlay({ payload, onClose }: OverlayProps) {
         ? { ok: true, errorCode: null, message: uiText(lang, "Observer Peek: ON (read-only) — Detach to Observer View to advance seasons.", "Quan Sát Tạm: BẬT (chỉ đọc) — Tách sang Quan Sát để qua mùa.", "观想预览：开（只读）——脱离角色后方可推进季节。") }
         : res,
     );
-    if (res.ok) { playUiCue("button_click"); obsQuery.refetch(); }
+    if (res.ok) { playUiCue("button_click"); }
     else playUiCue("refusal");
   };
 
@@ -340,7 +340,7 @@ function GameMenuOverlay({ payload, onClose }: OverlayProps) {
     const res = await dispatchWindowCommand({ kind: "set_observer_mode", enabled: true, detach: true });
     setBusy(false);
     setStatus(res);
-    if (res.ok) { playUiCue("button_click"); obsQuery.refetch(); worldQuery.refetch(); onClose(); }
+    if (res.ok) { playUiCue("button_click"); onClose(); }
     else playUiCue("refusal");
   };
 
@@ -390,8 +390,7 @@ function GameMenuOverlay({ payload, onClose }: OverlayProps) {
       void navigator.clipboard.writeText(activeSeed).catch(() => undefined);
     }
     playUiCue("button_click");
-    setCopiedSeed(true);
-    window.setTimeout(() => setCopiedSeed(false), 1600);
+    flashCopiedSeed();
   };
 
   const localIdSet = new Set(localSlots.map((s) => s.slot_id));
@@ -494,6 +493,7 @@ function GameMenuOverlay({ payload, onClose }: OverlayProps) {
                 <span>{uiText(lang, "TTD2 Save Slots", "Ô Lưu TTD2", "TTD2 存档槽位")}</span>
                 {query.data !== null && <span style={SUBTLE_LABEL_STYLE}>{slotList.length} / {query.data.max_manual_slots}</span>}
               </h3>
+              <QueryErrorNotice query={query} lang={lang} />
               <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
                 {page === "save" && (
                   <>

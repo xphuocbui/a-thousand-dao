@@ -16,8 +16,12 @@ import type {
   WireReply,
   WireRequest,
 } from "@ttd/bridge-types";
-import type { PortGameClient } from "../../client/port_protocol.js";
+import {
+  HEAVY_COMMAND_RPC_TIMEOUT_MS,
+  type PortGameClient,
+} from "../../client/port_protocol.js";
 import { clearViewCache, invalidateViewCache } from "../../client/use_view.js";
+import type { RevisionBump } from "../../client/use_view_revisions.js";
 import { PSEUDO_LOCALE, getDefaultUiL10nStore, trUiText } from "../../l10n/index.js";
 import { fetchTier2L10nOverlaysIntoMap } from "./shared_l10n_overlays.js";
 
@@ -137,90 +141,27 @@ export const Y200_FIXTURE_URL = "/fixtures/y200_prestate.json";
  * `services_llm.json`, `events_prompts.json`, and `combat_rating_workers.json`.
  */
 export const SHARED_CORE_DATA_FILES = [
-  "audio_config.json",
-  "cast_life_events.json",
-  "cast_ratings.json",
-  "cave_abode.json",
-  "character_attributes.json",
-  "character_edges.json",
-  "character_elements.json",
-  "character_stat_labels.json",
-  "combat_effects.json",
-  "combat_engine.json",
-  "combat_library.json",
-  "combat_rankings.json",
-  "combat_reference_fighters.json",
-  "combat_rules.json",
-  "crafting_diagrams.json",
-  "crafting_formations.json",
-  "crafting_refining.json",
-  "crafting_talismans.json",
-  "creatures_linh_thu.json",
-  "creatures_linh_trung.json",
-  "cultivation_realms.json",
-  "dao.json",
-  "dao_do_capabilities.json",
-  "dao_do_edge_styles.json",
-  "dao_do_halos.json",
-  "dao_do_map.json",
-  "dao_do_masteries.json",
-  "dao_do_side_trees.json",
-  "dao_do_tree.json",
-  "dynamic_ages.json",
-  "economy.json",
-  "events_budgets.json",
-  "events_cultivation.json",
-  "events_hooks.json",
-  "events_stories.json",
-  "events_templates.json",
-  "glossary.json",
-  "great_projects.json",
-  "items_artifacts.json",
-  "items_cong_phap.json",
-  "items_herbs.json",
-  "items_materials.json",
-  "items_named.json",
-  "items_rarity.json",
-  "items_recipes.json",
-  "items_sets.json",
-  "items_treasures.json",
-  "l10n_config.json",
-  "map_resources.json",
-  "map_works.json",
-  "meta_achievements.json",
-  "meta_codex.json",
-  "npc_agency.json",
-  "npc_dialogue_lines.json",
-  "npc_emergent_arcs.json",
-  "npc_interactions.json",
-  "npc_relationships.json",
-  "observer_mode.json",
-  "province_buildings.json",
-  "provinces.json",
-  "quest_rules.json",
-  "quest_templates.json",
-  "sects_members.json",
-  "sects_teaching.json",
-  "session_actions.json",
-  "session_advisor.json",
-  "sfx_recipes.json",
-  "tile_biome_art.json",
-  "traits.json",
-  "travel_rules.json",
-  "tribulation_bosses.json",
-  "tribulation_rules.json",
-  "ui_hud.json",
-  "ui_symbols.json",
-  "ui_terms.json",
-  "ui_windows.json",
-  "vfx_recipes.json",
-  "world_continent.json",
-  "world_generation.json",
-  "world_history.json",
-  "world_map.json",
-  "world_names.json",
-  "world_place_lore.json",
-  "world_provinces.json",
+  "audio_config.json", "cast_life_events.json", "cast_ratings.json", "cave_abode.json",
+  "character_attributes.json", "character_edges.json", "character_elements.json", "character_stat_labels.json",
+  "combat_effects.json", "combat_engine.json", "combat_library.json", "combat_rankings.json",
+  "combat_reference_fighters.json", "combat_rules.json", "crafting_diagrams.json", "crafting_formations.json",
+  "crafting_refining.json", "crafting_talismans.json", "creatures_linh_thu.json", "creatures_linh_trung.json",
+  "cultivation_realms.json", "dao.json", "dao_do_capabilities.json", "dao_do_edge_styles.json",
+  "dao_do_halos.json", "dao_do_map.json", "dao_do_masteries.json", "dao_do_side_trees.json",
+  "dao_do_tree.json", "dynamic_ages.json", "economy.json", "events_budgets.json",
+  "events_cultivation.json", "events_hooks.json", "events_stories.json", "events_templates.json",
+  "glossary.json", "great_projects.json", "items_artifacts.json", "items_cong_phap.json",
+  "items_herbs.json", "items_materials.json", "items_named.json", "items_rarity.json",
+  "items_recipes.json", "items_sets.json", "items_treasures.json", "l10n_config.json",
+  "map_resources.json", "map_works.json", "meta_achievements.json", "meta_codex.json",
+  "npc_agency.json", "npc_dialogue_lines.json", "npc_emergent_arcs.json", "npc_interactions.json",
+  "npc_relationships.json", "observer_mode.json", "province_buildings.json", "provinces.json",
+  "quest_rules.json", "quest_templates.json", "sects_members.json", "sects_teaching.json",
+  "session_actions.json", "session_advisor.json", "sfx_recipes.json", "tile_biome_art.json",
+  "traits.json", "travel_rules.json", "tribulation_bosses.json", "tribulation_rules.json",
+  "ui_hud.json", "ui_symbols.json", "ui_terms.json", "ui_windows.json",
+  "vfx_recipes.json", "world_continent.json", "world_generation.json", "world_history.json",
+  "world_map.json", "world_names.json", "world_place_lore.json", "world_provinces.json",
   "world_scripted_events.json",
 ] as const;
 
@@ -236,11 +177,45 @@ interface ShardManifestLike {
 let sharedClient: PortGameClient | null = null;
 let sharedClientEpoch = 0;
 const clientWaiters = new Set<(c: PortGameClient) => void>();
-let sharedRevisionBump: (() => void) | null = null;
+let sharedRevisionBump: ((scope?: RevisionBump) => void) | null = null;
 let sharedDataLoadedEpoch = -1;
 let sharedDataPromise: { readonly epoch: number; readonly promise: Promise<Record<string, string>> } | null = null;
 let sharedWorldPromise: { readonly epoch: number; readonly promise: Promise<void> } | null = null;
 let sharedWorldLoadedEpoch = -1;
+let cachedFetchedDataFiles: Record<string, string> | null = null;
+let sharedDataIndexing = false;
+const dataIndexingListeners = new Set<() => void>();
+
+function setSharedDataIndexing(next: boolean): void {
+  if (sharedDataIndexing === next) return;
+  sharedDataIndexing = next;
+  for (const listener of dataIndexingListeners) {
+    listener();
+  }
+}
+
+/** True while static game definitions are being fetched or indexed into SimHost (`#59`). */
+export function isSharedGameDataIndexing(): boolean {
+  return sharedDataIndexing;
+}
+
+/** Subscribes to `isSharedGameDataIndexing()` transitions for HUD controls (`btn-import-y200`). */
+export function subscribeSharedDataIndexing(listener: () => void): () => void {
+  dataIndexingListeners.add(listener);
+  return () => {
+    dataIndexingListeners.delete(listener);
+  };
+}
+
+/** Releases any retained retry cache of fetched static JSON payloads. */
+export function clearFetchedGameDataRetryCache(): void {
+  if (cachedFetchedDataFiles !== null) {
+    for (const key of Object.keys(cachedFetchedDataFiles)) {
+      delete cachedFetchedDataFiles[key];
+    }
+    cachedFetchedDataFiles = null;
+  }
+}
 
 export function parseWireReply(payloadJson: string): WireReply {
   return JSON.parse(payloadJson) as WireReply;
@@ -265,6 +240,10 @@ export function publishSharedClient(c: PortGameClient | null): void {
     sharedDataPromise = null;
     sharedWorldLoadedEpoch = -1;
     sharedWorldPromise = null;
+    setSharedDataIndexing(false);
+    if (c === null) {
+      clearFetchedGameDataRetryCache();
+    }
   }
   sharedClient = c;
   if (c !== null) {
@@ -280,6 +259,7 @@ export function resetSharedSessionCachesIfOwner(owner: PortGameClient | null): v
   if (sharedClient === owner) {
     publishSharedClient(null);
     clearViewCache();
+    clearFetchedGameDataRetryCache();
     sharedDataLoadedEpoch = -1;
     sharedDataPromise = null;
     sharedWorldPromise = null;
@@ -287,11 +267,11 @@ export function resetSharedSessionCachesIfOwner(owner: PortGameClient | null): v
   }
 }
 
-export function setSharedRevisionBump(fn: (() => void) | null): void {
+export function setSharedRevisionBump(fn: ((scope?: RevisionBump) => void) | null): void {
   sharedRevisionBump = fn;
 }
 
-export function clearSharedRevisionBump(fn: () => void): void {
+export function clearSharedRevisionBump(fn: (scope?: RevisionBump) => void): void {
   if (sharedRevisionBump === fn) {
     sharedRevisionBump = null;
   }
@@ -308,6 +288,7 @@ export function invalidateSharedGameData(): void {
   sharedDataPromise = null;
   sharedWorldLoadedEpoch = -1;
   sharedWorldPromise = null;
+  setSharedDataIndexing(false);
 }
 
 function manifestExpectsMeta(manifest: ShardManifestLike): boolean {
@@ -417,9 +398,9 @@ export function borrowSharedClient(client: PortGameClient): PortGameClient {
 }
 
 /** Triggers a stale-while-revalidate shell refresh after a sub-screen mutates the shared `SimHost`. */
-export function notifySharedRevision(): void {
-  invalidateViewCache();
-  sharedRevisionBump?.();
+export function notifySharedRevision(scope: RevisionBump = "all"): void {
+  if (sharedRevisionBump !== null) sharedRevisionBump(scope);
+  else invalidateViewCache(scope);
 }
 
 /** Fetches and loads all 85 active gameplay `assets/data/*.json` files ONCE per client epoch.
@@ -436,6 +417,7 @@ export async function ensureSharedGameDataLoaded(
     return sharedDataPromise.promise;
   }
   const promise = (async () => {
+    setSharedDataIndexing(true);
     const isDesktop = client.transport === "electron";
     let alreadyLoaded = false;
     if (isDesktop) {
@@ -451,19 +433,34 @@ export async function ensureSharedGameDataLoaded(
       }
     }
     if (alreadyLoaded) {
+      clearFetchedGameDataRetryCache();
       if (sharedClientEpoch === myEpoch && sharedClient === client) {
         sharedDataLoadedEpoch = myEpoch;
       }
       return {};
     }
 
-    onStatus?.(`Fetching ${SHARED_CORE_DATA_FILES.length} static game definitions...`);
-    const files: Record<string, string> = {};
-    for (let i = 0; i < SHARED_CORE_DATA_FILES.length; i += FETCH_BATCH_SIZE) {
-      const batch = SHARED_CORE_DATA_FILES.slice(i, i + FETCH_BATCH_SIZE);
-      await Promise.all(batch.map((name) => fetchStemIntoMap(name, files)));
+    let files = cachedFetchedDataFiles;
+    if (files === null) {
+      onStatus?.(`Fetching ${SHARED_CORE_DATA_FILES.length} static game definitions...`);
+      const fetched: Record<string, string> = {};
+      for (let i = 0; i < SHARED_CORE_DATA_FILES.length; i += FETCH_BATCH_SIZE) {
+        if (sharedClientEpoch !== myEpoch || sharedClient !== client) {
+          return {};
+        }
+        const batch = SHARED_CORE_DATA_FILES.slice(i, i + FETCH_BATCH_SIZE);
+        await Promise.all(batch.map((name) => fetchStemIntoMap(name, fetched)));
+      }
+      if (sharedClientEpoch !== myEpoch || sharedClient !== client) {
+        return {};
+      }
+      await fetchTier2L10nOverlaysIntoMap(fetched, FETCH_BATCH_SIZE);
+      if (sharedClientEpoch !== myEpoch || sharedClient !== client) {
+        return {};
+      }
+      cachedFetchedDataFiles = fetched;
+      files = fetched;
     }
-    await fetchTier2L10nOverlaysIntoMap(files, FETCH_BATCH_SIZE);
     if (sharedClientEpoch !== myEpoch || sharedClient !== client) {
       return {};
     }
@@ -477,11 +474,8 @@ export async function ensureSharedGameDataLoaded(
       },
       "en",
     );
-    for (const key of Object.keys(files)) {
-      delete files[key];
-    }
 
-    const loadReply = await client.post(envelope, { timeoutMs: 90_000 });
+    const loadReply = await client.post(envelope, { timeoutMs: HEAVY_COMMAND_RPC_TIMEOUT_MS });
     if (!loadReply.ok) {
       throw makeCodedError(loadReply.error.message, loadReply.error.code);
     }
@@ -492,6 +486,8 @@ export async function ensureSharedGameDataLoaded(
     if (parsed.kind === "sim_fault") {
       throw new Error(parsed.reason);
     }
+    // Release fetched JSON memory ONLY after SimHost acknowledges indexing succeeded (`#59`).
+    clearFetchedGameDataRetryCache();
     if (sharedClientEpoch === myEpoch && sharedClient === client) {
       sharedDataLoadedEpoch = myEpoch;
       notifySharedRevision();
@@ -505,6 +501,9 @@ export async function ensureSharedGameDataLoaded(
   } finally {
     if (sharedDataPromise?.epoch === myEpoch && sharedDataPromise.promise === promise) {
       sharedDataPromise = null;
+      setSharedDataIndexing(false);
+    } else if (sharedDataPromise === null) {
+      setSharedDataIndexing(false);
     }
   }
 }
@@ -562,7 +561,7 @@ export async function ensureSharedWorldLoaded(onStatus?: (msg: string) => void):
         { kind: "command", command: { kind: "import_godot_json", json: jsonText }, locale: "en" },
         "en",
       ),
-      { timeoutMs: 60_000 },
+      { timeoutMs: HEAVY_COMMAND_RPC_TIMEOUT_MS },
     );
     if (!res.ok) {
       throw makeCodedError(res.error.message, res.error.code);

@@ -252,7 +252,7 @@ export function TurnControls({
                 onClick={onClickReminder}
                 {...reminderTipProps}
               >
-                <img src="/assets/icons/symbols/sym_time.png" alt="" width={15} height={15} style={{ objectFit: "contain", flexShrink: 0 }} />
+                <img src="/assets/icons/ui/status_star.png" alt="" width={15} height={15} style={{ objectFit: "contain", flexShrink: 0 }} />
                 <span>{reminderCount}</span>
               </button>
             )}

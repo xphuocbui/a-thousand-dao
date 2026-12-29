@@ -7,6 +7,7 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { playUiCue } from "../../../audio/ui_cues.js";
 import { humanizeSlug, uiText, type UiLang } from "../../components/index.js";
+import { UncontrolledTextInput } from "../../input/index.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
 import type { NextEvictDto, TieFilterTabId, TieSortKey } from "./tie_logic.js";
 
@@ -153,13 +154,13 @@ export function RelationshipsHeader({
       </div>
 
       <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-        <input
-          ref={searchInputRef}
+        <UncontrolledTextInput
+          inputRef={searchInputRef}
           type="search"
           className="ttd-input"
-          value={searchText}
-          onChange={(ev) => onSearchChange(ev.currentTarget.value)}
-          aria-label={uiText(lang, "Search people", "Tìm người", "搜索人物")}
+          syncValue={searchText}
+          onRawInput={onSearchChange}
+          ariaLabel={uiText(lang, "Search people", "Tìm người", "搜索人物")}
           placeholder={uiText(lang, "Search people... (Ctrl+F)", "Tìm người... (Ctrl+F)", "搜索人物... (Ctrl+F)")}
           data-testid="relationships-search-input"
           style={SEARCH_STYLE}

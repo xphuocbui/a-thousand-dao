@@ -238,6 +238,26 @@ pub fn apply_mercy_action(
                     p.interaction_flags = Some(Value::Object(flags));
                 }
             }
+            if let Some(rp) = root_pid
+                && let Some(p) = db.people.get_mut(rp)
+            {
+                let cur = p
+                    .extras
+                    .get("merit")
+                    .and_then(Value::as_f64)
+                    .filter(|v| v.is_finite() && *v >= 0.0)
+                    .unwrap_or(0.0);
+                p.extras.insert("merit".to_owned(), json!(cur + 15.0));
+                let life = p
+                    .extras
+                    .get("merit_lifetime")
+                    .and_then(Value::as_f64)
+                    .filter(|v| v.is_finite() && *v >= 0.0)
+                    .unwrap_or(0.0)
+                    .max(cur);
+                p.extras
+                    .insert("merit_lifetime".to_owned(), json!(life + 15.0));
+            }
             if out.paid > 0.0 {
                 format!("Spared {npc_name} (+{:.0} Spirit Stones).", out.paid)
             } else {
@@ -284,6 +304,45 @@ pub fn apply_mercy_action(
         }
         _ => {
             if let (Some(rp), Some(np)) = (root_pid, npc_pid) {
+                let victim_unjust = db.people.get(np).is_some_and(|p| {
+                    let has_demon = |s: &str| s.to_ascii_lowercase().contains("demon");
+                    let is_demonic = p.npc_traits.as_ref().is_some_and(|nt| {
+                        nt.personality
+                            .iter()
+                            .chain(nt.fate.iter())
+                            .chain(nt.path.iter())
+                            .chain(nt.health.iter())
+                            .any(|s| has_demon(s))
+                            || [
+                                nt.calling.as_deref(),
+                                nt.upbringing.as_deref(),
+                                nt.lifestyle.as_deref(),
+                            ]
+                            .into_iter()
+                            .flatten()
+                            .any(has_demon)
+                            || nt.gained.iter().any(|g| has_demon(&g.id))
+                            || nt.talent.iter().any(|t| has_demon(&t.id))
+                    });
+                    let mem_kills = p
+                        .memories
+                        .iter()
+                        .filter(|m| {
+                            let kind = m.get("kind").and_then(Value::as_str);
+                            kind == Some("mercy_execute")
+                                || (kind == Some("duel_win")
+                                    && m.get("lethal").and_then(Value::as_bool) == Some(true))
+                        })
+                        .count() as f64;
+                    let kills = p
+                        .extras
+                        .get("kill_count")
+                        .and_then(Value::as_f64)
+                        .filter(|v| v.is_finite() && *v >= 0.0)
+                        .unwrap_or(0.0)
+                        .max(mem_kills);
+                    !is_demonic && kills < 1.0
+                });
                 if db.people.get(np).is_some_and(|p| p.alive && !p.is_player) {
                     let _ = npc_death(
                         db,
@@ -298,6 +357,16 @@ pub fn apply_mercy_action(
                             next_player_id: None,
                         },
                     );
+                }
+                if victim_unjust && let Some(p) = db.people.get_mut(rp) {
+                    let cur = p
+                        .extras
+                        .get("merit")
+                        .and_then(Value::as_f64)
+                        .filter(|v| v.is_finite() && *v >= 0.0)
+                        .unwrap_or(0.0);
+                    p.extras
+                        .insert("merit".to_owned(), json!((cur - 20.0).max(0.0)));
                 }
                 let _ =
                     crate::events::resolver_checks::apply_event_tam_ma(db, None, rp, 8.0, false);

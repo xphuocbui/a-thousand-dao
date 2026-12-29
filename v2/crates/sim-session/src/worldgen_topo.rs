@@ -587,7 +587,7 @@ pub(super) fn seed_places_and_provinces(
             (!l.lore.is_empty()).then(|| Value::String(l.lore.clone()))
         });
         let pl_str = format!("l{}", pl_id.get());
-        db.places.insert_with_id(
+        db.upsert_place(
             pl_id,
             PlaceRecord {
                 id: pl_str.clone(),

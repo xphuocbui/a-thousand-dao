@@ -674,7 +674,7 @@ pub fn run_s2_people_with_gd(
             continue;
         }
         if did_bt {
-            db.mark_hook_dirty(pid);
+            db.mark_hook_dirty_with_pinned(pid);
             let place_s = loc_opt.map(|l| l.to_string()).unwrap_or_default();
             crate::demographics::death_events::log_tick_breakthrough(
                 db, pid, year, season, final_r, &place_s,

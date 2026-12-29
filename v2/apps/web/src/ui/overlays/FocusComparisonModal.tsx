@@ -8,10 +8,12 @@
  * preview + 6 granular wake prefs, and stages the selected focus/travel for End Turn.
  */
 
+import { reportMutationFailure } from "../components/mutation_feedback.js";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { AbodeDetailView, CharacterView } from "@ttd/bridge-types";
 import { playUiCue } from "../../audio/index.js";
 import type { OverlayMeta, OverlayProps } from "../shell/overlay_registry.js";
+import { QueryErrorNotice } from "../components/QueryErrorNotice.js";
 import { RosewoodModalFrame } from "../components/RosewoodModalFrame.js";
 import { useModalFocusTrap } from "./modal_focus.js";
 import {
@@ -147,7 +149,7 @@ function FocusComparisonModal({ payload, onClose }: OverlayProps) {
         wake_heart_demon: wakePrefs.heart_demon,
         wake_open_secret_realm: wakePrefs.open_secret_realm,
         wake_ripe_herb: wakePrefs.ripe_herb,
-      }).catch(() => undefined);
+      }).then((res) => { if (!res.ok) reportMutationFailure("set_retreat_wake_prefs", Object.assign(new Error(res.message), { errorCode: res.errorCode }), lang); });
     }
     playUiCue("button_click");
     cfg.onConfirm?.(plan);
@@ -204,6 +206,7 @@ function FocusComparisonModal({ payload, onClose }: OverlayProps) {
         zIndexVar="--ttd-z-focus-comparison"
       >
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <QueryErrorNotice query={playerQuery} lang={lang} />
           {derivedCheckReason.length > 0 && (
             <div
               data-testid="focus-check-banner"

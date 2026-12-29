@@ -70,28 +70,6 @@ export function normalizeWindowSubject(raw: string): string {
   return /^place:/i.test(clean) ? clean.slice("place:".length) : clean;
 }
 
-/** Builds a world-epoch-scoped cache key for `tooltip_detail` lookups. */
-export function makeTooltipCacheKey(
-  epoch: number,
-  revision: number,
-  rawLocale: string,
-  key: string,
-): string {
-  return `${epoch}::${revision}::${rawLocale}::${key.trim()}`;
-}
-
-/** Builds a world-epoch-scoped cache key for `useWindowQuery`. */
-export function makeQueryCacheKey(
-  epoch: number,
-  revision: number,
-  rawLocale: string,
-  requestKey: string,
-  viewKey: string,
-  nonce: number,
-): string {
-  return `${epoch}::${revision}::${rawLocale}::${requestKey}::${viewKey}::${nonce}`;
-}
-
 /** Inserts a tooltip into an insertion-order LRU map capped at `MAX_WINDOW_TOOLTIP_CACHE_ENTRIES`. */
 export function setBoundedWindowTooltip(
   map: Map<string, TooltipView>,
@@ -156,6 +134,7 @@ export function jumpToProvinceTile(tile: readonly [number, number], zoomPx = 8):
 }
 
 const USER_ERROR_FALLBACKS: Readonly<Record<string, readonly [string, string, string]>> = {
+  timeout: ["The simulation did not answer in time.", "Hệ thống mô phỏng không phản hồi kịp thời.", "模拟未能及时响应。"],
   verb_on_cooldown: ["That action is on cooldown.", "Hành động này đang hồi chiêu.", "该行动正在冷却中。"],
   not_same_place: ["You must be at the same location.", "Cần ở cùng địa điểm.", "需处于同一地点。"],
   not_colocated: ["You must be at that location first.", "Cần đến địa điểm đó trước.", "需先前往该地点。"],
