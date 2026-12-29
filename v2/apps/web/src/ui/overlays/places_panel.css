@@ -1,0 +1,88 @@
+/* Places Atlas body: shared by the `places` WindowHost route and the floating dock.
+   Sized as a container so short panels (1280x720) trade the ledger for the open plate. */
+.ttd-places-body {
+  height: 100%;
+  min-height: 0;
+  container-type: size;
+}
+
+.ttd-places-stack {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ttd-places-browse {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ttd-places-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-shrink: 0;
+  font-size: var(--ttd-text-xs);
+  color: var(--ttd-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Collapsed: route card only (v1). Expanded: tall enough for a wrapped route card
+   and the whole land plate. */
+.ttd-places-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+  overflow-y: auto;
+}
+
+.ttd-places-stack[data-details="true"] > .ttd-places-detail {
+  max-height: min(400px, 50%);
+}
+
+/* Scroll the pane; never squeeze its cards. */
+.ttd-places-detail > * {
+  flex-shrink: 0;
+}
+
+@container (max-height: 640px) {
+  .ttd-places-stack,
+  .ttd-places-browse {
+    gap: 4px;
+  }
+
+  /* A wrapped route card or a notice may still ask for more: scroll, never overlap. */
+  .ttd-places-browse {
+    overflow-y: auto;
+  }
+
+  .ttd-places-stack[data-details="true"] > .ttd-places-browse {
+    display: none;
+  }
+
+  .ttd-places-stack[data-details="true"] > .ttd-places-detail {
+    flex: 1 1 0;
+    min-height: 0;
+    max-height: none;
+  }
+}
+
+@container (max-width: 440px) {
+  .ttd-places-stack .ttd-wood-btn,
+  .ttd-places-stack .ttd-btn-compact {
+    padding: 3px 6px;
+    gap: 4px;
+    font-size: var(--ttd-text-xs);
+  }
+
+  .ttd-places-stack .ttd-v1-tab {
+    padding: 4px 9px;
+  }
+}

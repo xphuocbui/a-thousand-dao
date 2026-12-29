@@ -146,16 +146,49 @@ function hasExternalMarkupLink(nodes: readonly MarkupNode[], currentKey: string)
 }
 
 /**
- * Returns `true` when a tooltip card needs pointer events (`pointerEvents: "auto"`)
- * to preserve locked controls, `Open in wiki` button clicks, or nested `[[link]]` hover-retention (`W22-WEB-P1-05`).
- * Pure informational unlocked tooltips return `false` (`pointerEvents: "none"`) so adjacent clicks pass through.
+ * Rewrites entity-key aliases to the form the backend resolves: `province:v12` and
+ * `province:12` both become `prov:v12`. Other keys are returned trimmed.
+ */
+export function toWireEntityKey(rawKey: string): string {
+  const key = rawKey.trim();
+  const match = /^prov(?:ince)?:\s*(.+)$/i.exec(key);
+  if (match === null) return key;
+  const id = (match[1] ?? "").trim();
+  return `prov:${/^\d+$/.test(id) ? `v${id}` : id}`;
+}
+
+/**
+ * Elements whose left-click does something, so clicking one dismisses an unlocked card instead of
+ * locking it. Disabled controls do nothing, so clicking one locks its card.
+ */
+export const TOOLTIP_CLICKABLE_SELECTOR =
+  "button:not(:disabled), a, [role='button']:not([aria-disabled='true']), [role='tab'], [role='menuitem'], [role='option']";
+
+/** Card features beyond its text that need the pointer to reach the card. */
+export interface TooltipCardAffordances {
+  /** Card content overflows its max height and must accept wheel scrolling. */
+  readonly scrollable?: boolean;
+}
+
+/**
+ * Returns `true` when a tooltip card needs pointer events (`pointerEvents: "auto"`): it is locked,
+ * has a breakdown, a wiki button, a nested `[[link]]`, or scrollable overflow. Only these cards can be
+ * locked by resting on them. Any other card returns `false` (`pointerEvents: "none"`) so clicks pass
+ * through to what lies beneath; it still locks from its trigger (`Q` / `F2`, middle-click, left-click).
  */
 export function hasTooltipInteractiveContent(
   locked: boolean,
   view: TooltipView,
   nodes: readonly MarkupNode[],
+  affordances: TooltipCardAffordances = {},
 ): boolean {
-  return locked || view.wiki_slug !== null || hasExternalMarkupLink(nodes, view.key);
+  return (
+    locked ||
+    affordances.scrollable === true ||
+    view.breakdown !== null ||
+    view.wiki_slug !== null ||
+    hasExternalMarkupLink(nodes, view.key)
+  );
 }
 
 /**
@@ -200,6 +233,33 @@ export function collectTriggerAvoidRects(triggerEl: Element | null): readonly To
     }
   }
   return rects;
+}
+
+/** Laid-out size of one tooltip card. */
+export interface MeasuredCard {
+  readonly height: number;
+  readonly overflows: boolean;
+}
+
+/** Reads laid-out card sizes. `offsetHeight` ignores the pop-in scale animation, unlike `getBoundingClientRect`. */
+export function measureCards(cards: ReadonlyMap<number, HTMLElement>, count: number): Readonly<Record<number, MeasuredCard>> {
+  const out: Record<number, MeasuredCard> = {};
+  for (let i = 0; i < count; i += 1) {
+    const el = cards.get(i);
+    if (el !== undefined && el.offsetHeight > 0) {
+      out[i] = { height: el.offsetHeight, overflows: el.scrollHeight > el.clientHeight + 1 };
+    }
+  }
+  return out;
+}
+
+/** True when both measurement sets would place the cards identically. */
+export function sameMeasurements(a: Readonly<Record<number, MeasuredCard>>, b: Readonly<Record<number, MeasuredCard>>): boolean {
+  const keys = Object.keys(b);
+  return keys.length === Object.keys(a).length && keys.every((key) => {
+    const i = Number(key);
+    return a[i]?.height === b[i]?.height && a[i]?.overflows === b[i]?.overflows;
+  });
 }
 
 /** Computes clamped viewport coordinates for tooltip card `index`, honoring `avoidRects`, `placedRects`, and optional explicit `cardWidth` (`RC15-8A-P1-10`). */
@@ -319,30 +379,31 @@ export function computeCardPosition(
   };
 }
 
-/** Handles ADR-0005 Tab / Shift+Tab focus wrapping inside an active locked tooltip card (`RC16-8A-P1-05`). */
+/** True while keyboard focus is inside a locked tooltip card. */
+export function isFocusInLockedTooltip(): boolean {
+  const active = typeof document !== "undefined" ? document.activeElement : null;
+  return active !== null && active.closest('.ttd-tooltip-popover [role="dialog"]') !== null;
+}
+
+/**
+ * Moves focus for every ADR-0005 Tab / Shift+Tab press inside an active locked tooltip card, wrapping at
+ * both ends (`RC16-8A-P1-05`). The card is portaled outside any modal under it, so no step may be left
+ * to the browser: that modal's focus trap would see focus outside itself and pull it back.
+ */
 export function wrapTooltipCardTabKey(
-  ev: { readonly key: string; readonly shiftKey: boolean; preventDefault: () => void },
+  ev: { readonly key: string; readonly shiftKey: boolean; preventDefault: () => void; stopPropagation: () => void },
   cardEl: HTMLElement | undefined,
 ): void {
   if (ev.key !== "Tab" || cardEl === undefined || typeof document === "undefined") return;
+  ev.preventDefault();
+  ev.stopPropagation();
   const focusables = Array.from(
     cardEl.querySelectorAll<HTMLElement>(
       'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
     ),
   );
-  if (focusables.length === 0) {
-    ev.preventDefault();
-    cardEl.focus();
-    return;
-  }
-  const first = focusables[0];
-  const last = focusables[focusables.length - 1];
-  const active = document.activeElement;
-  if (ev.shiftKey && (active === first || active === cardEl || !cardEl.contains(active))) {
-    ev.preventDefault();
-    last?.focus();
-  } else if (!ev.shiftKey && (active === last || !cardEl.contains(active))) {
-    ev.preventDefault();
-    first?.focus();
-  }
+  // -1 while the card itself holds focus: Tab then enters at the first control, Shift+Tab at the last.
+  const at = focusables.findIndex((el) => el === document.activeElement);
+  const next = ev.shiftKey ? (at <= 0 ? focusables.length - 1 : at - 1) : (at + 1) % focusables.length;
+  (focusables[next] ?? cardEl).focus();
 }

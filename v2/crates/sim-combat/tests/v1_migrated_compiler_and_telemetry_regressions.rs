@@ -313,7 +313,7 @@ fn m09_log_bit_identity_autopsy_telemetry_and_pay_refusal_reasons() -> Result<()
         &e.k,
         &e.lib.event_alias,
         &pj(
-            r#"{"id":"sq","on":"fight_start","do":[{"status":{"id":"sealed_qi","stacks":1,"for":10}}]}"#,
+            r#"{"id":"sq","on":"fight_start","do":[{"status":{"id":"sealed_qi","stacks":1,"dur":10}}]}"#,
         )?,
         None,
     )?;

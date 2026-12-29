@@ -8,6 +8,10 @@
       "description": "`cast_ratings.json` `data_version` hash string.",
       "type": "string"
     },
+    "computed_cast_asset_digest": {
+      "description": "Deterministic 16-hex SHA-256 content digest computed from loaded cast/build stems.",
+      "type": "string"
+    },
     "map_version": {
       "description": "`world_continent.json` `map_version` (expected `\"c0deaf04bb7f894f\"`).",
       "type": "string"
@@ -27,6 +31,10 @@
     "world_history_data_version": {
       "description": "`world_history.json` `data_version` hash string.",
       "type": "string"
+    },
+    "world_place_lore_status": {
+      "description": "`world_place_lore.json` top-level `status` metadata string.",
+      "type": "string"
     }
   },
   "required": [
@@ -34,6 +42,8 @@
     "provinces_version",
     "world_data_version",
     "world_history_data_version",
-    "cast_ratings_data_version"
+    "cast_ratings_data_version",
+    "computed_cast_asset_digest",
+    "world_place_lore_status"
   ]
 }

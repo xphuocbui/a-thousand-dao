@@ -10,5 +10,7 @@ rustflags = ["-C", "target-feature=+crt-static"]
 rustflags = ["-C", "link-arg=-Wl,-rpath,$ORIGIN"]
 
 [env]
-TS_RS_EXPORT_DIR = { value = "packages/bridge-types/src/generated", relative = true }
+# Default ts-rs export to a gitignored scratch dir so `cargo test` / `cargo nextest`
+# never mutates tracked `packages/bridge-types/src/generated/` or strips `.js` imports.
+TS_RS_EXPORT_DIR = { value = ".targets/ts-rs-export", relative = true }
 TS_RS_LARGE_INT = "number"

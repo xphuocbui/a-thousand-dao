@@ -29,7 +29,7 @@ pub const NDK: usize = 8;
 /// Number of [`EventId`] variants.
 pub const EV_COUNT: usize = 38;
 /// Number of [`ModKeyId`] variants.
-pub const MK_COUNT: usize = 113;
+pub const MK_COUNT: usize = 114;
 
 /// Deterministic 32-bit FNV-1a hash cast to `i32` for extensible `Profile::life` keys.
 #[must_use]
@@ -422,7 +422,8 @@ pub enum ModKeyId {
     ProtectCounter = 110,
     DamageStaggerPct = 111,
     TriggerCanCrit = 112,
-    // Last variant index matches MK_COUNT = 113.
+    ShieldDecayRate = 113,
+    // Last variant index matches MK_COUNT = 114.
 }
 
 /// Readable expression key identifiers (56 variants matching `fc::ReadKeyId`).
@@ -530,7 +531,7 @@ pub enum CondOp {
     Ne = 5,
 }
 
-/// Effect action verb identifiers (40 variants matching `fc::VerbId`).
+/// Effect action verb identifiers (41 variants matching `fc::VerbId` + `PayHp`).
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 #[repr(u8)]
 pub enum VerbId {
@@ -575,6 +576,7 @@ pub enum VerbId {
     SwapLoadout = 37,
     RemoveArt = 38,
     CopyFoeArt = 39,
+    PayHp = 40,
 }
 
 /// Target selector for [`VerbId::Timer`].

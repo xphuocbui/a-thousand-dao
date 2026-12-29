@@ -6,7 +6,8 @@
  * - Active Phù Bảo sealing / multi-season progress strip (`Stop (Esc)`, `Advance Season`,
  *   `Inspect`, `Cancel Sealing`)
  * - One-Life ended `"Keep Watching World"` CTA directly in Z5
- * - Preserves `select-turn-focus`, `btn-next-season`, `btn-observer-play`, `btn-speed-*`, `turn-reminder-pip`.
+ * - Mortal turns are strictly discrete seasons: no play/pause or speed controls here (`RC24-005`);
+ *   auto-advance belongs to Observer Mode's `ObserverClockBar`.
  */
 
 import type { CSSProperties } from "react";
@@ -14,9 +15,6 @@ import { PSEUDO_LOCALE, pseudoTransform, type L10nStore } from "../../l10n/index
 import { seasonIconUrl, TURN_FOCUS_OPTIONS, turnFocusLabel } from "../hud/hud_format.js";
 import { MapHoverTooltipCard } from "../hud/MapHoverTooltipCard.js";
 import { buildInlineTooltip, useTooltipTrigger } from "../tooltip/use_tooltip_trigger.js";
-
-export type ObserverSpeed = "1x" | "4x" | "10x";
-export const OBSERVER_SPEEDS: readonly ObserverSpeed[] = ["1x", "4x", "10x"];
 
 export interface MultiSeasonJobProgress {
   readonly kind: "sealing" | "retreat" | "travel";
@@ -27,8 +25,6 @@ export interface MultiSeasonJobProgress {
 }
 
 export interface TurnControlsProps {
-  readonly running: boolean;
-  readonly speed: ObserverSpeed;
   readonly focus: string;
   readonly stagedTargetName?: string | null;
   readonly stagedSeasons?: number;
@@ -43,8 +39,6 @@ export interface TurnControlsProps {
   readonly onChangeFocus: (focusId: string) => void;
   readonly onOpenFocusComparison?: () => void;
   readonly onNextSeason: () => void;
-  readonly onToggleRunning: () => void;
-  readonly onSelectSpeed: (speed: ObserverSpeed) => void;
   readonly onClickReminder?: () => void;
   readonly onCancelActiveJob?: () => void;
   readonly onInspectActiveJob?: (windowKind: string) => void;
@@ -67,8 +61,7 @@ const CHEVRON_STYLE: CSSProperties = {
   color: "var(--ttd-brass-bright)", fontSize: "var(--ttd-text-xs)", pointerEvents: "none",
 };
 const OPTION_STYLE: CSSProperties = { backgroundColor: "var(--ttd-lacquer-deep)", color: "var(--ttd-gold-text)" };
-const DIVIDER_STYLE: CSSProperties = { width: 1, height: 18, backgroundColor: "var(--ttd-rail-divider)", flexShrink: 0, margin: "0 1px" };
-const MICRO_SPEED_BTN_STYLE: CSSProperties = {
+const MICRO_BTN_STYLE: CSSProperties = {
   display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 2,
   height: 24, padding: "0 5px", borderRadius: 3, backgroundColor: "var(--ttd-recess)",
   border: "1px solid var(--ttd-rail-full-border)", color: "var(--ttd-outliner-collapse-fg)",
@@ -99,8 +92,6 @@ function resolveEndTurnLabel(
 
 /** Stacked Rosewood Focus selector, multi-season/sealing progress strip & End-turn CTA deck. */
 export function TurnControls({
-  running,
-  speed,
   focus,
   stagedTargetName = null,
   stagedSeasons = 1,
@@ -115,8 +106,6 @@ export function TurnControls({
   onChangeFocus,
   onOpenFocusComparison,
   onNextSeason,
-  onToggleRunning,
-  onSelectSpeed,
   onClickReminder,
   onCancelActiveJob,
   onInspectActiveJob,
@@ -139,7 +128,6 @@ export function TurnControls({
     isPseudo,
   );
   const seasonSrc = seasonIconUrl(season);
-  const speedGlyph = speed.replace("x", "×");
 
   const compareTipProps = useTooltipTrigger<HTMLButtonElement>({
     entityKey: "ui:turn:focus_compare",
@@ -160,29 +148,6 @@ export function TurnControls({
     disabled: reminderCount <= 0,
     placement: "top-left",
   });
-  const speedTipProps = useTooltipTrigger<HTMLButtonElement>({
-    entityKey: "ui:turn:speed",
-    inlineFallback: buildInlineTooltip(
-      "ui:turn:speed",
-      txTurn(`Auto-Turn Speed: ${speedGlyph}`, `Tốc độ tự động: ${speedGlyph}`, `自动推进速度：${speedGlyph}`),
-      txTurn("Click to cycle speed; right-click to toggle auto-advance.", "Nhấp để đổi tốc độ; nhấp phải để bật/tắt tự động qua mùa.", "左键切换速度；右键开启/暂停自动推进。"),
-    ),
-    placement: "top-left",
-  });
-  const playTipProps = useTooltipTrigger<HTMLButtonElement>({
-    entityKey: "ui:turn:play",
-    inlineFallback: buildInlineTooltip(
-      "ui:turn:play",
-      running ? txTurn("Pause Auto-Turn", "Tạm dừng tự động", "暂停自动推进") : txTurn("Start Auto-Turn", "Bắt đầu tự động", "开始自动推进"),
-      running ? txTurn("Pause continuous seasonal advancement.", "Tạm dừng tự động qua mùa.", "暂停连续自动推进季节。") : txTurn("Advance seasons automatically until paused or interrupted.", "Tự động qua mùa cho đến khi tạm dừng hoặc có sự kiện.", "自动推进季节，直至暂停或触发事件。"),
-    ),
-    placement: "top-left",
-  });
-
-  const cycleSpeed = (): void => {
-    const idx = OBSERVER_SPEEDS.indexOf(speed);
-    onSelectSpeed(OBSERVER_SPEEDS[(idx + 1) % OBSERVER_SPEEDS.length] ?? "1x");
-  };
 
   return (
     <div
@@ -267,7 +232,7 @@ export function TurnControls({
             {onOpenFocusComparison !== undefined && (
               <button
                 type="button"
-                style={{ ...MICRO_SPEED_BTN_STYLE, opacity: 1, color: "var(--ttd-gold-tab)", borderColor: "var(--ttd-brass-line)" }}
+                style={{ ...MICRO_BTN_STYLE, opacity: 1, color: "var(--ttd-gold-tab)", borderColor: "var(--ttd-brass-line)" }}
                 aria-label={txTurn("Compare Seasonal Focus", "So sánh Trọng tâm Mùa", "对比本季重心")}
                 data-testid="btn-open-focus-comparison"
                 onClick={onOpenFocusComparison}
@@ -291,51 +256,6 @@ export function TurnControls({
                 <span>{reminderCount}</span>
               </button>
             )}
-
-            <span style={DIVIDER_STYLE} aria-hidden="true" data-testid="turn-controls-divider" />
-
-            <button
-              type="button"
-              style={{
-                ...MICRO_SPEED_BTN_STYLE,
-                borderColor: running ? "var(--ttd-brass-bright)" : "var(--ttd-rail-full-border)",
-                color: running ? "var(--ttd-gold-tab)" : "var(--ttd-outliner-collapse-fg)",
-                opacity: running ? 1 : 0.78,
-              }}
-              onClick={cycleSpeed}
-              onContextMenu={(ev) => { ev.preventDefault(); onToggleRunning(); }}
-              data-testid={`btn-speed-${speed}`}
-              {...speedTipProps}
-            >
-              <span>{speedGlyph}</span>
-            </button>
-
-            <button
-              type="button"
-              style={{
-                ...MICRO_SPEED_BTN_STYLE,
-                padding: "0 5px",
-                borderColor: running ? "var(--ttd-brass-bright)" : "var(--ttd-rail-full-border)",
-                backgroundColor: running ? "var(--ttd-lacquer-hover)" : "var(--ttd-recess)",
-                opacity: running ? 1 : 0.78,
-              }}
-              onClick={onToggleRunning}
-              aria-pressed={running}
-              aria-label={running ? txTurn("Pause auto-turn", "Tạm dừng tự động", "暂停自动推进") : txTurn("Start auto-turn", "Bắt đầu tự động", "开始自动推进")}
-              data-testid="btn-observer-play"
-              {...playTipProps}
-            >
-              {running ? (
-                <svg width={10} height={10} viewBox="0 0 12 12" aria-hidden="true">
-                  <rect x={2} y={2} width={3} height={8} rx={0.5} fill="currentColor" />
-                  <rect x={7} y={2} width={3} height={8} rx={0.5} fill="currentColor" />
-                </svg>
-              ) : (
-                <svg width={10} height={10} viewBox="0 0 12 12" aria-hidden="true">
-                  <polygon points="3,1.8 10.2,6 3,10.2" fill="currentColor" />
-                </svg>
-              )}
-            </button>
           </div>
 
           <button

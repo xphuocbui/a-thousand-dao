@@ -77,12 +77,13 @@ export const L6_ALL_ROUTES: readonly L6RouteSpec[] = [
   { kind: "character_finder", surface: "panel", openMethod: "launcher", readyTestId: "character-finder-virtual-list" },
   { kind: "codex", surface: "panel", openMethod: "hotkey", hotkey: "x", readyTestId: "codex-progress" },
   { kind: "economy", surface: "panel", openMethod: "hotkey", hotkey: "e", readyTestId: "economy-conservation-svg" },
+  { kind: "places", surface: "panel", openMethod: "hotkey", hotkey: "p", readyTestId: "places-atlas-body" },
   { kind: "world_legends", surface: "panel", openMethod: "hotkey", hotkey: "l", readyTestId: "legends-eras-svg" },
   { kind: "tribulation", surface: "full_screen", openMethod: "host", readyTestId: "tribulation-boss-name", title: "Heavenly Tribulation" },
   { kind: "succession", surface: "full_screen", openMethod: "host", readyTestId: "btn-succession-succeed", title: "Succession" },
 ];
 
-/** All 9 auto-registered overlays. */
+/** Auto-registered overlays that render on their own; `places_panel` only forwards to the `places` route above. */
 export const L6_ALL_OVERLAYS: readonly L6OverlaySpec[] = [
   { id: "game_menu", zLayer: "modal" },
   { id: "title_new_game", zLayer: "modal" },
@@ -101,6 +102,5 @@ export const L6_ALL_OVERLAYS: readonly L6OverlaySpec[] = [
   { id: "god_mode", zLayer: "modal" },
   { id: "observer_journal", zLayer: "modal" },
   { id: "perk_picker", zLayer: "z7" },
-  { id: "places_panel", zLayer: "modal" },
   { id: "map_context", zLayer: "modal" },
 ];

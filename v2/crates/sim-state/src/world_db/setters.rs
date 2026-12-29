@@ -73,6 +73,36 @@ impl WorldDb {
         self.try_alloc_id(table).unwrap_or(0)
     }
 
+    /// Read-only preflight verifying whether [`Self::try_switch_player`] to `to` would succeed.
+    ///
+    /// Rejects `Some(missing)`, out-of-range person IDs, and any ledger player-migration
+    /// arithmetic/escrow violation without mutating `self`.
+    pub fn can_switch_player(&self, to: Option<PersonId>) -> SimResult<()> {
+        if let Some(id) = to {
+            if id.get() > MAX_TABLE_ID {
+                return Err(SimError::Invariant {
+                    reason: format!("cannot switch player to id '{id}' exceeding {MAX_TABLE_ID}"),
+                });
+            }
+            if self.people.get(id).is_none() {
+                return Err(SimError::NotFound {
+                    kind: "person",
+                    id: id.to_string(),
+                });
+            }
+        }
+        let old = self.ledger.player_id();
+        if let Some(oid) = old
+            && oid.get() > MAX_TABLE_ID
+        {
+            return Err(SimError::Invariant {
+                reason: format!("cannot switch player from id '{oid}' exceeding {MAX_TABLE_ID}"),
+            });
+        }
+        let mut ledger_probe = self.ledger.clone();
+        ledger_probe.try_migrate_player(old, to)
+    }
+
     /// Fallible variant of [`Self::switch_player`]: rejects `Some(missing)` or out-of-range IDs
     /// without mutating state.
     ///

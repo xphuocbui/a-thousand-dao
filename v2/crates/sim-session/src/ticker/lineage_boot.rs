@@ -409,14 +409,46 @@ pub(crate) fn seed_historical_grudges(
     }
 }
 
+/// Resolves a localized player-facing Destiny Perk prompt from `pending_perk_context`.
+pub(crate) fn localized_perk_prompt(ctx: &str, locale: &str) -> String {
+    let lang = crate::views::Lang::of(locale);
+    match ctx {
+        "" => lang.pick(
+            "Choose a destiny perk.",
+            "Chọn một mệnh cách.",
+            "选择一项命格。",
+        ),
+        "birth" => lang.pick(
+            "Choose a destiny perk for this new life.",
+            "Chọn một thiên mệnh cho kiếp tu hành mới.",
+            "为这一世修行选择一项天命。",
+        ),
+        "heir" | "heir_succession" => lang.pick(
+            "Choose a destiny perk for your heir.",
+            "Chọn một thiên mệnh cho người kế thừa.",
+            "为继承人选择一项天命。",
+        ),
+        "rebirth" => lang.pick(
+            "Choose a destiny perk for your reborn life.",
+            "Chọn một thiên mệnh cho kiếp chuyển thế.",
+            "为转世新生选择一项天命。",
+        ),
+        other => other,
+    }
+    .to_owned()
+}
+
 /// Resolves player starting spiritual root element map from `root_id`.
+///
+/// `"balanced"` (and empty fallback) matches the Title-screen Three-Element Root
+/// (`Wood / Fire / Earth` — `moc / hoa / tho`, `views/lifecycle_title.rs:212`).
 pub(crate) fn resolve_root_elements(root_id: &str) -> SimResult<Map<String, Value>> {
     let key = root_id.trim();
     let mut m = Map::new();
     match key {
         "" | "balanced" => {
-            for el in ELEMENTS {
-                m.insert(el.to_owned(), json!(38.0));
+            for el in ["moc", "hoa", "tho"] {
+                m.insert(el.to_owned(), json!(50.0));
             }
         }
         "dual_earth_wood" => {

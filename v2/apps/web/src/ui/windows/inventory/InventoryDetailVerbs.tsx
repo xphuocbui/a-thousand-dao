@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import type { ItemCardDto } from "@ttd/bridge-types";
 import { InlineSymbol, PILL_BADGE_STYLE, humanizeSlug, uiText, type UiLang } from "../../components/index.js";
 import { formatNatalTenure, type ExtendedItemCardDto, type ItemNatalInfo } from "../../components/item_card_model.js";
+import { useModalEscLayer } from "../../overlays/modal_focus.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
 import {
   canDiscardBoundArtifact, canPawnInventoryItem, classifySpecialInventoryItemHint,
@@ -77,17 +78,10 @@ export function InventoryDetailVerbs({
     setUseTargetId(spec.effectiveTarget ?? "");
   }, [item.id, ownedElements, spec.useTargetKind]);
 
-  useEffect(() => {
-    if (armed === null && chooser === "none") return undefined;
-    const onEsc = (ev: KeyboardEvent): void => {
-      if (ev.key !== "Escape") return;
-      ev.stopPropagation();
-      if (armed !== null) setArmed(null);
-      else setChooser("none");
-    };
-    window.addEventListener("keydown", onEsc, true);
-    return () => window.removeEventListener("keydown", onEsc, true);
-  }, [armed, chooser]);
+  useModalEscLayer(() => {
+    if (armed !== null) setArmed(null);
+    else setChooser("none");
+  }, armed !== null || chooser !== "none");
 
   const isConsigned = item.consigned === true;
   const isReservedLock = reservedSealing || ext.reserved_sealing === true || item.reserved === true;

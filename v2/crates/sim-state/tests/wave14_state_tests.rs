@@ -325,12 +325,14 @@ fn empty_market_key_rejected_in_batch_fast_path_and_check_finite() {
     l.seed_balance(&Holder::Npc(p1), 100.0);
     l.begin_season(&[p1], &[]);
 
-    let (baskets, stones, deltas) = l.settle_npc_baskets_and_stones_batch(
-        std::slice::from_ref(&empty_mk),
-        1,
-        |_| (p1, 0, 20.0, 0.0, 0.0, 0.0),
-        |_, _, _| {},
-    );
+    let (baskets, stones, deltas) = l
+        .try_settle_npc_baskets_and_stones_batch(
+            std::slice::from_ref(&empty_mk),
+            1,
+            |_| (p1, 0, 20.0, 0.0, 0.0, 0.0),
+            |_, _, _| {},
+        )
+        .expect("empty market key skips cleanly");
     assert_eq!((baskets, stones), (0.0, 0.0));
     assert_eq!(deltas, vec![0.0]);
     assert_eq!(l.person_balance(p1), 100.0);
@@ -446,28 +448,29 @@ fn settle_batch_dedups_pool_keys_flushes_before_player_clamps_floor_and_uses_exc
     let p3 = PersonId::from_u32(3).expect("p3");
     let s1 = MarketKey("s1".to_owned());
 
-    // (a) Duplicate pool_keys near f64::MAX must never drop credits after debiting NPCs,
-    //     and when `can_credit` rejects `want_paid`, NPC stone burn uses `(excess - paid)`.
+    // (a) Duplicate pool_keys near f64::MAX must fail atomically with zero partial mutation.
     let mut l = MoneyLedger::new();
     l.seed_balance(&Holder::Pool(s1.clone()), 1.0e308);
     l.seed_balance(&Holder::Npc(p2), 0.6e308);
     l.seed_balance(&Holder::Npc(p3), 0.6e308);
     let keys = [s1.clone(), s1.clone()];
-    let (baskets, stones, deltas) = l.settle_npc_baskets_and_stones_batch(
-        &keys,
-        2,
-        |i| match i {
-            0 => (p2, 0, 0.6e308, 0.0, 0.0, 0.0),
-            _ => (p3, 1, 0.6e308, 0.0, 0.5, 0.3e308),
-        },
-        |_, _, _| {},
+    let mut cb_a = Vec::new();
+    assert!(
+        l.try_settle_npc_baskets_and_stones_batch(
+            &keys,
+            2,
+            |i| match i {
+                0 => (p2, 0, 0.6e308, 0.0, 0.0, 0.0),
+                _ => (p3, 1, 0.6e308, 0.0, 0.5, 0.3e308),
+            },
+            |i, p, b| cb_a.push((i, p, b)),
+        )
+        .is_err()
     );
-    assert_eq!(baskets, 0.6e308);
-    assert_eq!(stones, 0.3e308);
-    assert_eq!(deltas, vec![0.6e308, 0.0]);
-    assert_eq!(l.person_balance(p2), 0.0);
-    assert_eq!(l.person_balance(p3), 0.3e308);
-    assert_eq!(l.balance(&Holder::Pool(s1.clone())), 1.6e308);
+    assert!(cb_a.is_empty());
+    assert_eq!(l.person_balance(p2), 0.6e308);
+    assert_eq!(l.person_balance(p3), 0.6e308);
+    assert_eq!(l.balance(&Holder::Pool(s1.clone())), 1.0e308);
 
     // (a2) Same duplicate-key overflow check with finite M (via existing `moved["basket"]`).
     let mut l_fin = MoneyLedger::new();
@@ -483,18 +486,20 @@ fn settle_batch_dedups_pool_keys_flushes_before_player_clamps_floor_and_uses_exc
         OrdMap::new(),
         pre_moved,
     );
-    let (bf, sf, df) = l_fin.settle_npc_baskets_and_stones_batch(
-        &keys,
-        2,
-        |i| match i {
-            0 => (p2, 0, 0.5e308, 0.0, 0.0, 0.0),
-            _ => (p3, 1, 0.5e308, 0.0, 0.0, 0.0),
-        },
-        |_, _, _| {},
+    assert!(
+        l_fin
+            .try_settle_npc_baskets_and_stones_batch(
+                &keys,
+                2,
+                |i| match i {
+                    0 => (p2, 0, 0.5e308, 0.0, 0.0, 0.0),
+                    _ => (p3, 1, 0.5e308, 0.0, 0.0, 0.0),
+                },
+                |_, _, _| {},
+            )
+            .is_err()
     );
-    assert_eq!((bf, sf), (0.5e308, 0.0));
-    assert_eq!(df, vec![0.5e308, 0.0]);
-    assert_eq!(l_fin.person_balance(p2), 0.0);
+    assert_eq!(l_fin.person_balance(p2), 0.5e308);
     assert_eq!(l_fin.person_balance(p3), 0.5e308);
     assert!(l_fin.ledger_gap(&[p2, p3], &[]).abs() < 1e-5);
 
@@ -502,12 +507,14 @@ fn settle_batch_dedups_pool_keys_flushes_before_player_clamps_floor_and_uses_exc
     let mut l_floor = MoneyLedger::new();
     l_floor.seed_balance(&Holder::Npc(p2), 1.0e308);
     l_floor.begin_season(&[p2], &[]);
-    let (b2, st2, _) = l_floor.settle_npc_baskets_and_stones_batch(
-        std::slice::from_ref(&s1),
-        1,
-        |_| (p2, 0, 0.0, -1.0e308, 0.0, 50.0),
-        |_, _, _| {},
-    );
+    let (b2, st2, _) = l_floor
+        .try_settle_npc_baskets_and_stones_batch(
+            std::slice::from_ref(&s1),
+            1,
+            |_| (p2, 0, 0.0, -1.0e308, 0.0, 50.0),
+            |_, _, _| {},
+        )
+        .expect("negative floor clamped");
     assert_eq!((b2, st2), (0.0, 0.0));
     assert_eq!(l_floor.person_balance(p2), 1.0e308);
 
@@ -518,15 +525,17 @@ fn settle_batch_dedups_pool_keys_flushes_before_player_clamps_floor_and_uses_exc
     l_int.seed_balance(&Holder::Npc(p2), 100.0);
     l_int.seed_balance(&Holder::Pool(s1.clone()), 50.0);
     l_int.begin_season(&[p1, p2], &[]);
-    let (bi, sti, di) = l_int.settle_npc_baskets_and_stones_batch(
-        std::slice::from_ref(&s1),
-        2,
-        |i| match i {
-            0 => (p2, 0, 25.0, 0.0, 0.5, 10.0),
-            _ => (p1, 0, 30.0, 0.0, 0.5, 10.0),
-        },
-        |_, _, _| {},
-    );
+    let (bi, sti, di) = l_int
+        .try_settle_npc_baskets_and_stones_batch(
+            std::slice::from_ref(&s1),
+            2,
+            |i| match i {
+                0 => (p2, 0, 25.0, 0.0, 0.5, 10.0),
+                _ => (p1, 0, 30.0, 0.0, 0.5, 10.0),
+            },
+            |_, _, _| {},
+        )
+        .expect("interleaved player");
     assert_eq!((bi, sti), (55.0, 20.0));
     assert_eq!(di, vec![55.0]);
     assert_eq!(l_int.balance(&Holder::Pool(s1)), 105.0);

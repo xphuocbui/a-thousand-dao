@@ -105,6 +105,25 @@ impl Fight {
                 self.sides[side_idx & 1].soul_ready = until_sr;
             }
         }
+        let mut ev = if self.fx {
+            let mut c = art.base.ctx;
+            c.slot = i as i32;
+            c.cost = self.side(side_idx).last_cost;
+            let s = self.side(side_idx);
+            c.hp_paid_share = if s.hp_max > 0.0 {
+                s.hp_paid / s.hp_max
+            } else {
+                0.0
+            };
+            c
+        } else {
+            Context::default()
+        };
+        {
+            let s = &mut self.sides[side_idx & 1];
+            s.has_cur_ev = self.fx;
+            s.cur_ev = ev;
+        }
         if art.base.buff_n != 0.0 {
             self.add_stacks(super::statuses::AddStacksArgs {
                 src_idx: side_idx,
@@ -153,7 +172,7 @@ impl Fight {
             let got0 = self.side(side_idx).healed;
             let amt = self.side(side_idx).u_att * art.base.heal * self.k.health_mult;
             self.heal(side_idx, amt, "", false);
-            if self.side(side_idx).healed > got0 {
+            if art.base.c == 0.0 && art.base.soul_pct == 0.0 && self.side(side_idx).healed > got0 {
                 let q_use = self.qi_use(side_idx);
                 let s = &mut self.sides[side_idx & 1];
                 s.qi = (s.qi + s.last_cost).min(q_use);
@@ -182,20 +201,6 @@ impl Fight {
                 None,
             );
         }
-        let mut ev = if self.fx {
-            let mut c = art.base.ctx;
-            c.slot = i as i32;
-            c.cost = self.side(side_idx).last_cost;
-            let s = self.side(side_idx);
-            c.hp_paid_share = if s.hp_max > 0.0 {
-                s.hp_paid / s.hp_max
-            } else {
-                0.0
-            };
-            c
-        } else {
-            Context::default()
-        };
         {
             let s = &mut self.sides[side_idx & 1];
             s.has_cur_ev = self.fx;

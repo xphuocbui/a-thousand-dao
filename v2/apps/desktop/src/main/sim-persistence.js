@@ -6,71 +6,57 @@
  * shutdown drain, and temp cleanup), `TTD2` validation, and crash-recovery helpers.
  */
 
-const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const { encoder, safeParseJson } = require("./sim-protocol.js");
+const {
+  TTD2_HEADER_LEN,
+  MAX_TTD2_FILE_BYTES,
+  isPoisonedFault,
+  validateTtd2MetaJson,
+  isValidTtd2Buffer,
+  normalizeTargetKey,
+  createCancelableSleep,
+  writeTempFile,
+  writeTempFileAsync,
+  readValidExistingTargetForBackup,
+  readValidExistingTargetForBackupAsync,
+} = require("./sim-ttd2-meta.js");
 
 const RETRY_DELAYS_MS = [15, 45, 100];
 const AUTOSAVE_RING_SLOTS = 3;
 const AUTOSAVE_RING_FILE = ".autosave-ring";
-const TTD2_HEADER_LEN = 46;
-const MAX_TTD2_META_BYTES = 4 * 1024 * 1024;
-const MAX_TTD2_RAW_BYTES = 256 * 1024 * 1024;
-const MAX_TTD2_FILE_BYTES = 64 * 1024 * 1024;
-const LZ4_FRAME_MAGIC = Buffer.from([0x04, 0x22, 0x4d, 0x18]);
+const LEGACY_BAK_TMP_RE = /\.tmp\.\d+\.\d+$/;
 let tmpSeq = 0;
 
 /** @type {Map<string, number>} */
 const latestGenByTarget = new Map();
 /** @type {Map<string, { gen: number, tmp: string, timer: ReturnType<typeof setTimeout> | null, promise: Promise<{ ok: boolean, superseded?: boolean, timedOut?: boolean, error?: unknown }>, resolve: (res: { ok: boolean, superseded?: boolean, timedOut?: boolean, error?: unknown }) => void }>} */
 const pendingByTarget = new Map();
+/** @type {Map<string, Promise<void>>} */
+const asyncQueueByTarget = new Map();
+/** @type {Map<string, { gen: number, cancelSleep: () => void }>} */
+const activeAsyncByTarget = new Map();
+/** @type {Set<Promise<unknown>>} */
+const inFlightAsyncWrites = new Set();
 /** @type {Map<string, number>} */
 const autosaveRingIndexByDir = new Map();
-
-function writeTempFileSynced(tmp, raw) {
-  const buf = Buffer.isBuffer(raw) ? raw : Buffer.from(raw);
-  const fd = fs.openSync(tmp, "w");
-  try {
-    let offset = 0;
-    while (offset < buf.length) {
-      offset += fs.writeSync(fd, buf, offset, buf.length - offset);
-    }
-    fs.fsyncSync(fd);
-  } finally {
-    fs.closeSync(fd);
-  }
-}
 
 function isRetryableRenameError(err) {
   const code = err && typeof err === "object" && "code" in err ? String(err.code || "") : "";
   return code === "EPERM" || code === "EBUSY" || code === "EACCES";
 }
 
-function isExistingTargetValidForBackup(targetPath) {
-  try {
-    const stat = fs.lstatSync(targetPath);
-    if (!stat.isFile() || stat.size <= TTD2_HEADER_LEN || stat.size > MAX_TTD2_FILE_BYTES) {
-      return false;
-    }
-    return isValidTtd2Buffer(fs.readFileSync(targetPath));
-  } catch (err) {
-    const code = err && typeof err === "object" && "code" in err ? String(err.code || "") : "";
-    if (code === "ENOENT") {
-      return false;
-    }
-    throw err;
-  }
-}
-
 function backupAndRename(tmp, targetPath) {
-  if (isExistingTargetValidForBackup(targetPath)) {
-    // RC15-6-25: refresh `.bak` atomically (temp + fsync + rename) so power loss never leaves a torn backup.
+  const existing = readValidExistingTargetForBackup(targetPath);
+  if (existing !== null) {
+    // RC15-6-25 + RC-W1A-04: write the already-validated `existing` buffer to a fresh independent inode
+    // (`sync: false`) and atomically rename to `.bak` (zero extra fsyncSync, zero shared-inode aliasing).
     tmpSeq += 1;
     const bakPath = `${targetPath}.bak`;
     const bakTmp = `${bakPath}.${process.pid}.${tmpSeq}.tmp`;
     try {
-      writeTempFileSynced(bakTmp, fs.readFileSync(targetPath));
+      writeTempFile(bakTmp, existing, false);
       fs.renameSync(bakTmp, bakPath);
     } catch (bakErr) {
       cleanupTempQuietly(bakTmp);
@@ -82,6 +68,27 @@ function backupAndRename(tmp, targetPath) {
     }
   }
   fs.renameSync(tmp, targetPath);
+}
+
+async function backupAndRenameAsync(tmp, targetPath) {
+  const existing = await readValidExistingTargetForBackupAsync(targetPath);
+  if (existing !== null) {
+    tmpSeq += 1;
+    const bakPath = `${targetPath}.bak`;
+    const bakTmp = `${bakPath}.${process.pid}.${tmpSeq}.tmp`;
+    try {
+      await writeTempFileAsync(bakTmp, existing, false);
+      await fs.promises.rename(bakTmp, bakPath);
+    } catch (bakErr) {
+      await fs.promises.rm(bakTmp, { force: true }).catch(() => undefined);
+      const code =
+        bakErr && typeof bakErr === "object" && "code" in bakErr ? String(bakErr.code || "") : "";
+      if (code !== "ENOENT") {
+        throw bakErr;
+      }
+    }
+  }
+  await fs.promises.rename(tmp, targetPath);
 }
 
 function cleanupTempQuietly(tmp) {
@@ -107,12 +114,16 @@ function normalizeCallbacks(callbacksOrOnSaved) {
   return { onSaved: null, onFailed: null };
 }
 
-function supersedePendingTarget(targetPath) {
-  const prev = pendingByTarget.get(targetPath);
+function supersedePendingTarget(targetKey) {
+  const activeAsync = activeAsyncByTarget.get(targetKey);
+  if (activeAsync !== undefined) {
+    activeAsync.cancelSleep();
+  }
+  const prev = pendingByTarget.get(targetKey);
   if (prev === undefined) {
     return;
   }
-  pendingByTarget.delete(targetPath);
+  pendingByTarget.delete(targetKey);
   if (prev.timer !== null) {
     clearTimeout(prev.timer);
     prev.timer = null;
@@ -121,12 +132,12 @@ function supersedePendingTarget(targetPath) {
   prev.resolve({ ok: false, superseded: true });
 }
 
-function scheduleRenameRetry(entry, targetPath, attempt, callbacks) {
+function scheduleRenameRetry(entry, targetKey, targetPath, attempt, callbacks) {
   entry.timer = setTimeout(() => {
     entry.timer = null;
-    if (latestGenByTarget.get(targetPath) !== entry.gen) {
-      if (pendingByTarget.get(targetPath) === entry) {
-        pendingByTarget.delete(targetPath);
+    if (latestGenByTarget.get(targetKey) !== entry.gen) {
+      if (pendingByTarget.get(targetKey) === entry) {
+        pendingByTarget.delete(targetKey);
       }
       cleanupTempQuietly(entry.tmp);
       entry.resolve({ ok: false, superseded: true });
@@ -134,8 +145,8 @@ function scheduleRenameRetry(entry, targetPath, attempt, callbacks) {
     }
     try {
       backupAndRename(entry.tmp, targetPath);
-      if (pendingByTarget.get(targetPath) === entry) {
-        pendingByTarget.delete(targetPath);
+      if (pendingByTarget.get(targetKey) === entry) {
+        pendingByTarget.delete(targetKey);
       }
       if (callbacks.onSaved !== null) {
         callbacks.onSaved(targetPath);
@@ -143,11 +154,11 @@ function scheduleRenameRetry(entry, targetPath, attempt, callbacks) {
       entry.resolve({ ok: true });
     } catch (err) {
       if (attempt + 1 < RETRY_DELAYS_MS.length && isRetryableRenameError(err)) {
-        scheduleRenameRetry(entry, targetPath, attempt + 1, callbacks);
+        scheduleRenameRetry(entry, targetKey, targetPath, attempt + 1, callbacks);
         return;
       }
-      if (pendingByTarget.get(targetPath) === entry) {
-        pendingByTarget.delete(targetPath);
+      if (pendingByTarget.get(targetKey) === entry) {
+        pendingByTarget.delete(targetKey);
       }
       cleanupTempQuietly(entry.tmp);
       if (callbacks.onFailed !== null) {
@@ -162,16 +173,18 @@ function scheduleRenameRetry(entry, targetPath, attempt, callbacks) {
   }, RETRY_DELAYS_MS[attempt]);
 }
 
-function writeAtomicFile(targetPath, raw, callbacksOrOnSaved) {
+function writeAtomicFile(targetPath, raw, callbacksOrOnSaved, options) {
   const callbacks = normalizeCallbacks(callbacksOrOnSaved);
+  const sync = !(options && options.sync === false);
+  const targetKey = normalizeTargetKey(targetPath);
   fs.mkdirSync(path.dirname(targetPath), { recursive: true });
-  const gen = (latestGenByTarget.get(targetPath) ?? 0) + 1;
-  latestGenByTarget.set(targetPath, gen);
-  supersedePendingTarget(targetPath);
+  const gen = (latestGenByTarget.get(targetKey) ?? 0) + 1;
+  latestGenByTarget.set(targetKey, gen);
+  supersedePendingTarget(targetKey);
   tmpSeq += 1;
   const tmp = `${targetPath}.${process.pid}.${Date.now()}.${tmpSeq}.tmp`;
   try {
-    writeTempFileSynced(tmp, raw);
+    writeTempFile(tmp, raw, sync);
   } catch (err) {
     cleanupTempQuietly(tmp);
     if (callbacks.onFailed !== null) {
@@ -191,8 +204,8 @@ function writeAtomicFile(targetPath, raw, callbacksOrOnSaved) {
         resolveEntry = resolve;
       });
       const entry = { gen, tmp, timer: null, promise, resolve: resolveEntry };
-      pendingByTarget.set(targetPath, entry);
-      scheduleRenameRetry(entry, targetPath, 0, callbacks);
+      pendingByTarget.set(targetKey, entry);
+      scheduleRenameRetry(entry, targetKey, targetPath, 0, callbacks);
       return;
     }
     cleanupTempQuietly(tmp);
@@ -203,26 +216,110 @@ function writeAtomicFile(targetPath, raw, callbacksOrOnSaved) {
   }
 }
 
+/**
+ * Serialized, key-normalized non-blocking async atomic write (`fs.promises`) tracked in
+ * `inFlightAsyncWrites` so `flushPendingAtomicWrites()` drains every writer cleanly (`RC-W1A-04`).
+ */
+function writeAtomicFileAsync(targetPath, raw, callbacksOrOnSaved, options) {
+  const callbacks = normalizeCallbacks(callbacksOrOnSaved);
+  const sync = !(options && options.sync === false);
+  const buf = Buffer.from(raw);
+  const targetKey = normalizeTargetKey(targetPath);
+  const gen = (latestGenByTarget.get(targetKey) ?? 0) + 1;
+  latestGenByTarget.set(targetKey, gen);
+  supersedePendingTarget(targetKey);
+
+  const prevChain = asyncQueueByTarget.get(targetKey) ?? Promise.resolve();
+  const run = prevChain
+    .catch(() => undefined)
+    .then(async () => {
+      if (latestGenByTarget.get(targetKey) !== gen) return { ok: false, superseded: true };
+      tmpSeq += 1;
+      const tmp = `${targetPath}.${process.pid}.${Date.now()}.${tmpSeq}.tmp`;
+      let activeSleep = null;
+      const tracker = { gen, cancelSleep: () => { if (activeSleep !== null) activeSleep.cancel(); } };
+      activeAsyncByTarget.set(targetKey, tracker);
+      try {
+        await fs.promises.mkdir(path.dirname(targetPath), { recursive: true });
+        if (latestGenByTarget.get(targetKey) !== gen) return { ok: false, superseded: true };
+        await writeTempFileAsync(tmp, buf, sync);
+        let lastErr = null;
+        for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt += 1) {
+          if (latestGenByTarget.get(targetKey) !== gen) {
+            await fs.promises.rm(tmp, { force: true }).catch(() => undefined);
+            return { ok: false, superseded: true };
+          }
+          try {
+            await backupAndRenameAsync(tmp, targetPath);
+            if (callbacks.onSaved !== null) callbacks.onSaved(targetPath);
+            return { ok: true };
+          } catch (err) {
+            lastErr = err;
+            if (latestGenByTarget.get(targetKey) !== gen) {
+              await fs.promises.rm(tmp, { force: true }).catch(() => undefined);
+              return { ok: false, superseded: true };
+            }
+            if (attempt < RETRY_DELAYS_MS.length && isRetryableRenameError(err)) {
+              activeSleep = createCancelableSleep(RETRY_DELAYS_MS[attempt]);
+              await activeSleep.promise;
+              activeSleep = null;
+              continue;
+            }
+            throw err;
+          }
+        }
+        throw lastErr;
+      } catch (err) {
+        await fs.promises.rm(tmp, { force: true }).catch(() => undefined);
+        if (latestGenByTarget.get(targetKey) !== gen) return { ok: false, superseded: true };
+        if (callbacks.onFailed !== null) callbacks.onFailed(targetPath, err);
+        return { ok: false, error: err };
+      } finally {
+        if (activeSleep !== null) {
+          activeSleep.cancel();
+          activeSleep = null;
+        }
+        if (activeAsyncByTarget.get(targetKey) === tracker) {
+          activeAsyncByTarget.delete(targetKey);
+        }
+      }
+    });
+
+  const tail = run.then(() => undefined, () => undefined);
+  asyncQueueByTarget.set(targetKey, tail);
+  inFlightAsyncWrites.add(tail);
+  void tail.finally(() => {
+    inFlightAsyncWrites.delete(tail);
+    if (asyncQueueByTarget.get(targetKey) === tail) {
+      asyncQueueByTarget.delete(targetKey);
+    }
+  });
+  return run;
+}
+
 async function flushPendingAtomicWrites(maxWaitMs = 1000) {
   const deadline = Date.now() + Math.max(0, maxWaitMs);
-  while (pendingByTarget.size > 0) {
+  while (pendingByTarget.size > 0 || inFlightAsyncWrites.size > 0) {
     const remaining = deadline - Date.now();
     if (remaining <= 0) {
       break;
     }
-    const batch = Array.from(pendingByTarget.values()).map((entry) => entry.promise);
+    const batch = [
+      ...Array.from(pendingByTarget.values(), (entry) => entry.promise),
+      ...Array.from(inFlightAsyncWrites),
+    ];
     let timeoutId = null;
     const timeoutPromise = new Promise((resolve) => {
       timeoutId = setTimeout(resolve, remaining);
     });
-    await Promise.race([Promise.all(batch), timeoutPromise]);
+    await Promise.race([Promise.allSettled(batch), timeoutPromise]);
     if (timeoutId !== null) {
       clearTimeout(timeoutId);
     }
   }
-  if (pendingByTarget.size > 0) {
-    for (const [targetPath, entry] of Array.from(pendingByTarget.entries())) {
-      pendingByTarget.delete(targetPath);
+  if (pendingByTarget.size > 0 || inFlightAsyncWrites.size > 0) {
+    for (const [targetKey, entry] of Array.from(pendingByTarget.entries())) {
+      pendingByTarget.delete(targetKey);
       if (entry.timer !== null) {
         clearTimeout(entry.timer);
         entry.timer = null;
@@ -230,17 +327,21 @@ async function flushPendingAtomicWrites(maxWaitMs = 1000) {
       cleanupTempQuietly(entry.tmp);
       entry.resolve({ ok: false, timedOut: true });
     }
+    for (const tracker of Array.from(activeAsyncByTarget.values())) {
+      tracker.cancelSleep();
+    }
     return false;
   }
   return true;
 }
 
-/** Removes any orphan `.tmp` files left behind in `dir` after an unclean exit or drain timeout. */
+/** Removes any orphan `.tmp` (and legacy `.tmp.<pid>.<seq>`) files left behind in `dir`. */
 function cleanupStaleTempFiles(dir) {
   try {
     if (!dir || !fs.existsSync(dir)) return;
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (entry.isFile() && entry.name.toLowerCase().endsWith(".tmp")) {
+      const lower = entry.name.toLowerCase();
+      if (entry.isFile() && (lower.endsWith(".tmp") || LEGACY_BAK_TMP_RE.test(lower))) {
         cleanupTempQuietly(path.join(dir, entry.name));
       }
     }
@@ -290,12 +391,13 @@ function pickNextAutosavePath(savesDir) {
   autosaveRingIndexByDir.set(key, next);
   try {
     fs.mkdirSync(savesDir, { recursive: true });
-    // RC15-6-25: atomic ring-pointer update (temp + fsync + rename).
+    // T-134: `.autosave-ring` is an advisory hint (cold launch falls back to mtime inference);
+    // atomic rename without fsyncSync avoids a blocking disk flush on every periodic autosave.
     const ringPath = path.join(savesDir, AUTOSAVE_RING_FILE);
     tmpSeq += 1;
     const ringTmp = `${ringPath}.${process.pid}.${tmpSeq}.tmp`;
     try {
-      writeTempFileSynced(ringTmp, `${next}\n`);
+      writeTempFile(ringTmp, `${next}\n`, false);
       fs.renameSync(ringTmp, ringPath);
     } catch (ringErr) {
       cleanupTempQuietly(ringTmp);
@@ -305,46 +407,6 @@ function pickNextAutosavePath(savesDir) {
     // Best-effort persistence of ring pointer; in-memory pointer remains valid.
   }
   return path.join(savesDir, `autosave_${next}.ttd2`);
-}
-
-function isPoisonedFault(value) {
-  return (
-    value !== null &&
-    typeof value === "object" &&
-    value.kind === "sim_fault" &&
-    (value.poisoned === true ||
-      (typeof value.reason === "string" && value.reason.includes("poisoned")))
-  );
-}
-
-function isValidTtd2Buffer(raw) {
-  if (
-    !Buffer.isBuffer(raw) ||
-    raw.length <= TTD2_HEADER_LEN ||
-    raw.length > MAX_TTD2_FILE_BYTES ||
-    raw.subarray(0, 4).toString("ascii") !== "TTD2"
-  ) {
-    return false;
-  }
-  const format = raw.readUInt16LE(4);
-  const metaLen = raw.readUInt32LE(6);
-  const rawLen = raw.readUInt32LE(10);
-  if (
-    format !== 1 ||
-    metaLen < 2 ||
-    metaLen > MAX_TTD2_META_BYTES ||
-    rawLen === 0 ||
-    rawLen > MAX_TTD2_RAW_BYTES ||
-    TTD2_HEADER_LEN + metaLen + LZ4_FRAME_MAGIC.length > raw.length
-  ) {
-    return false;
-  }
-  const bodyStart = TTD2_HEADER_LEN + metaLen;
-  if (!raw.subarray(bodyStart, bodyStart + LZ4_FRAME_MAGIC.length).equals(LZ4_FRAME_MAGIC)) {
-    return false;
-  }
-  const digest = crypto.createHash("sha256").update(raw.subarray(bodyStart)).digest();
-  return digest.equals(raw.subarray(14, 46));
 }
 
 function saveRecoverySnapshot({
@@ -391,7 +453,9 @@ function saveRecoverySnapshot({
   let wroteAny = false;
   if (wantRecovery) {
     try {
-      writeAtomicFile(recoveryTtd2Path, raw, { onSaved, onFailed });
+      // T-134: when a durable autosave is written in the same tick, skip redundant fsyncSync
+      // on the ephemeral crash-recovery mirror (1x fsyncSync instead of 5x per 4 seasons).
+      writeAtomicFile(recoveryTtd2Path, raw, { onSaved, onFailed }, { sync: !wantAutosave });
       wroteAny = true;
     } catch (err) {
       console.warn(
@@ -483,10 +547,12 @@ function inspectAndPromoteCrashRecovery(recoveryPath, savesDir) {
 module.exports = {
   AUTOSAVE_RING_SLOTS,
   writeAtomicFile,
+  writeAtomicFileAsync,
   flushPendingAtomicWrites,
   cleanupStaleTempFiles,
   pickNextAutosavePath,
   isPoisonedFault,
+  validateTtd2MetaJson,
   isValidTtd2Buffer,
   saveRecoverySnapshot,
   inspectAndPromoteCrashRecovery,

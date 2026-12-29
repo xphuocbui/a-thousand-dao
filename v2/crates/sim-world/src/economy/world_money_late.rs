@@ -1,7 +1,7 @@
 //! Late `S7a_money` stages (Stage 5 market income / upkeep / heads draw / compact dues).
 
 use serde_json::{Value, json};
-use sim_core::{OrdMap, PersonId, SectId};
+use sim_core::{OrdMap, PersonId, SectId, SimResult};
 use sim_state::{Holder, MarketKey, MoneyCause, WorldDb};
 
 use crate::provinces::{ProvEconCache, great_projects_sim};
@@ -21,7 +21,7 @@ pub(super) fn run_market_income(
     reserve_floors: &OrdMap<String, f64>,
     prov_cache: Option<&ProvEconCache>,
     money_idx: &MoneyRegionIdx<'_>,
-) -> f64 {
+) -> SimResult<f64> {
     let mut total = 0.0;
     let tax_cause = MoneyCause::Moved("market_tax".to_owned());
     let goods_cause = MoneyCause::Moved("goods_sold".to_owned());
@@ -77,19 +77,18 @@ pub(super) fn run_market_income(
                 if want <= 0.0 {
                     continue;
                 }
-                if let Ok(got) = db.ledger.transfer_above_floor(
+                let got = db.ledger.transfer_above_floor(
                     &pool_holder,
                     &Holder::Sect(share_sid),
                     want,
                     floor,
                     &tax_cause,
-                ) {
-                    total += got;
-                    if got > 0.0
-                        && let Some(s) = db.sects.get_mut(share_sid)
-                    {
-                        s.gross_income = Some(s.gross_income.unwrap_or(0.0) + got);
-                    }
+                )?;
+                total += got;
+                if got > 0.0
+                    && let Some(s) = db.sects.get_mut(share_sid)
+                {
+                    s.gross_income = Some(s.gross_income.unwrap_or(0.0) + got);
                 }
             }
         }
@@ -144,18 +143,14 @@ pub(super) fn run_market_income(
                 goods_income += (coll - own).max(0.0) * price * cfg.money.sell_bulk;
             }
         }
-        if let Some(s) = db.sects.get_mut(sid) {
-            s.kind_due = Some(kind_left.max(0.0));
-        }
-        if goods_income > 0.0
-            && let Ok(sold) = db.ledger.transfer_above_floor(
+        if goods_income > 0.0 {
+            let sold = db.ledger.transfer_above_floor(
                 &pool_holder,
                 &Holder::Sect(sid),
                 goods_income,
                 floor,
                 &goods_cause,
-            )
-        {
+            )?;
             total += sold;
             if sold > 0.0
                 && let Some(s) = db.sects.get_mut(sid)
@@ -163,15 +158,17 @@ pub(super) fn run_market_income(
                 s.gross_income = Some(s.gross_income.unwrap_or(0.0) + sold);
             }
         }
+        if let Some(s) = db.sects.get_mut(sid) {
+            s.kind_due = Some(kind_left.max(0.0));
+        }
     }
-    total
+    Ok(total)
 }
 
 /// Track upkeep and vassal tribute (v1 `SectEconomy.season`), after the season's income is in.
-pub(super) fn run_sect_season(db: &mut WorldDb, cfg: &EconomyConfig) -> (f64, f64) {
+pub(super) fn run_sect_season(db: &mut WorldDb, cfg: &EconomyConfig) -> SimResult<(f64, f64)> {
     let eco = crate::sects::economy::sect_economy_config_current();
     crate::sects::economy::season_upkeep_and_tribute(&eco, db, cfg.demand.goods_frac)
-        .unwrap_or((0.0, 0.0))
 }
 
 /// Upkeep of province buildings and Great Projects (`IC-W14-M2-02`, `RC3A-P0-01`).
@@ -180,14 +177,13 @@ pub(super) fn run_sect_season(db: &mut WorldDb, cfg: &EconomyConfig) -> (f64, f6
 /// pro-rata settlement, `s.works_due`) and Priority-4 sect Great Projects (`pb_full` gated) to the
 /// SSOT `sects::works::upkeep_works_with_goods_frac`, then bills non-sect / player own-ground
 /// monuments via `great_projects_sim::pay_player_own_ground_upkeep`.
-pub(super) fn run_works_upkeep(db: &mut WorldDb, cfg: &EconomyConfig) -> f64 {
-    let sect_paid =
-        crate::sects::works::upkeep_works_with_goods_frac(db, cfg.demand.goods_frac).unwrap_or(0.0);
+pub(super) fn run_works_upkeep(db: &mut WorldDb, cfg: &EconomyConfig) -> SimResult<f64> {
+    let sect_paid = crate::sects::works::upkeep_works_with_goods_frac(db, cfg.demand.goods_frac)?;
     let own_ground_paid = great_projects_sim::pay_player_own_ground_upkeep(db);
-    sect_paid + own_ground_paid
+    Ok(sect_paid + own_ground_paid)
 }
 
-pub(super) fn run_heads_draw(db: &mut WorldDb, cfg: &EconomyConfig) -> f64 {
+pub(super) fn run_heads_draw(db: &mut WorldDb, cfg: &EconomyConfig) -> SimResult<f64> {
     let stip_max = cfg.money.stipend.len().saturating_sub(1);
     let cause = MoneyCause::Moved("heads_draw".to_owned());
     let mut total = 0.0;
@@ -214,11 +210,10 @@ pub(super) fn run_heads_draw(db: &mut WorldDb, cfg: &EconomyConfig) -> f64 {
         };
         let due = cfg.money.stipend[rl.min(stip_max)] * draw_mult;
         let actual = due.min(db.ledger.balance(&Holder::Sect(sid)));
-        if actual > 0.0
-            && let Ok(moved) =
+        if actual > 0.0 {
+            let moved =
                 db.ledger
-                    .transfer(&Holder::Sect(sid), &Holder::Npc(lid), actual, &cause)
-        {
+                    .transfer(&Holder::Sect(sid), &Holder::Npc(lid), actual, &cause)?;
             total += moved;
             if let Some(s) = db.sects.get_mut(sid) {
                 let prev = s.cash_costs.as_ref().and_then(Value::as_f64).unwrap_or(0.0);
@@ -226,10 +221,13 @@ pub(super) fn run_heads_draw(db: &mut WorldDb, cfg: &EconomyConfig) -> f64 {
             }
         }
     }
-    total
+    Ok(total)
 }
 
-pub(super) fn run_compact_dues(db: &mut WorldDb, stip_by_sect: &OrdMap<String, f64>) -> f64 {
+pub(super) fn run_compact_dues(
+    db: &mut WorldDb,
+    stip_by_sect: &OrdMap<String, f64>,
+) -> SimResult<f64> {
     let mut keepers = Vec::new();
     let mut payers = Vec::new();
     for (sid, s) in db.sects.iter() {
@@ -244,7 +242,7 @@ pub(super) fn run_compact_dues(db: &mut WorldDb, stip_by_sect: &OrdMap<String, f
         }
     }
     if keepers.is_empty() || payers.is_empty() {
-        return 0.0;
+        return Ok(0.0);
     }
     keepers.sort_by(|a, b| a.cmp_lex(*b));
     payers.sort_by(|a, b| a.cmp_lex(*b));
@@ -295,24 +293,22 @@ pub(super) fn run_compact_dues(db: &mut WorldDb, stip_by_sect: &OrdMap<String, f
         }
         let per_k = due_total / (elig_keepers.len() as f64);
         for kid in elig_keepers {
-            if let Ok(moved) =
+            let moved =
                 db.ledger
-                    .transfer(&Holder::Sect(oid), &Holder::Sect(kid), per_k, &cause)
-            {
-                total += moved;
-                if let Some(os) = db.sects.get_mut(oid) {
-                    let prev = os
-                        .cash_costs
-                        .as_ref()
-                        .and_then(Value::as_f64)
-                        .unwrap_or(0.0);
-                    os.cash_costs = Some(json!(prev + moved));
-                }
-                if let Some(ks) = db.sects.get_mut(kid) {
-                    ks.gross_income = Some(ks.gross_income.unwrap_or(0.0) + moved);
-                }
+                    .transfer(&Holder::Sect(oid), &Holder::Sect(kid), per_k, &cause)?;
+            total += moved;
+            if let Some(os) = db.sects.get_mut(oid) {
+                let prev = os
+                    .cash_costs
+                    .as_ref()
+                    .and_then(Value::as_f64)
+                    .unwrap_or(0.0);
+                os.cash_costs = Some(json!(prev + moved));
+            }
+            if let Some(ks) = db.sects.get_mut(kid) {
+                ks.gross_income = Some(ks.gross_income.unwrap_or(0.0) + moved);
             }
         }
     }
-    total
+    Ok(total)
 }

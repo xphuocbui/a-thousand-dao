@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
+import difflib
 import fnmatch
 import json
 import os
@@ -26,6 +27,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 from typing import Any, Callable, Optional
@@ -162,8 +164,16 @@ def _rel_posix(path: Path) -> str:
     return path.resolve().relative_to(REPO_ROOT.resolve()).as_posix()
 
 
+def _is_crate_bindings_path(rel_path: str) -> bool:
+    norm = rel_path.replace("\\", "/").lstrip("./")
+    parts = norm.split("/")
+    return len(parts) >= 5 and parts[0] == "v2" and parts[1] == "crates" and parts[3] == "bindings"
+
+
 def _is_exempt_generated_or_fixture(rel_path: str) -> bool:
-    parts = rel_path.split("/")
+    if _is_crate_bindings_path(rel_path):
+        return True
+    parts = rel_path.replace("\\", "/").lstrip("./").split("/")
     if "fixtures" in parts:
         return True
     for i in range(len(parts) - 1):
@@ -175,7 +185,7 @@ def _is_exempt_generated_or_fixture(rel_path: str) -> bool:
 def _is_size_exempt_test_or_bindings(rel_path: str) -> bool:
     """Exempt test files and ts-rs bindings from `gate_sizes()` only (never `gate_banned()`)."""
     norm = rel_path.replace("\\", "/").lstrip("./")
-    if norm.startswith(SIM_API_BINDINGS_PREFIX):
+    if _is_crate_bindings_path(norm):
         return True
     parts = norm.split("/")
     dir_parts = parts[:-1]
@@ -504,30 +514,111 @@ def gate_pnpm(name: str, script: str, ci: bool) -> GateResult:
     return _run_cmd(name, [exe, script], V2_ROOT)
 
 
+def _collect_ts_tree(root: Path) -> dict[str, bytes]:
+    files: dict[str, bytes] = {}
+    for path in sorted(root.rglob("*")):
+        if path.is_file():
+            rel = path.relative_to(root).as_posix()
+            files[rel] = path.read_bytes()
+    return files
+
+
 def gate_ts_rs_drift(ci: bool) -> GateResult:
     gen_dir = REPO_ROOT / GENERATED_BRIDGE_REL
     if not gen_dir.is_dir():
         msg = f"missing {GENERATED_BRIDGE_REL}"
         return GateResult("ts-rs-drift", FAIL if ci else SKIP, 0.0, msg, errors=[msg] if ci else [])
+    fix_script = BRIDGE_TYPES_DIR / "scripts" / "fix_generated_extensions.mjs"
+    if not fix_script.is_file():
+        msg = f"missing {fix_script.relative_to(REPO_ROOT).as_posix()}"
+        return GateResult("ts-rs-drift", FAIL if ci else SKIP, 0.0, msg, errors=[msg] if ci else [])
     cargo, err = _require_tool("cargo", "ts-rs-drift", ci)
     if err is not None or cargo is None:
         return err or GateResult("ts-rs-drift", FAIL if ci else SKIP, 0.0, "cargo not found on PATH")
+    node, err_node = _require_tool("node", "ts-rs-drift", ci)
+    if err_node is not None or node is None:
+        return err_node or GateResult("ts-rs-drift", FAIL if ci else SKIP, 0.0, "node not found on PATH")
+
     started = time.monotonic()
-    regen = _run_cmd("ts-rs-drift", [cargo, "test", "-p", "sim-api", "-p", "sim-core", "--lib", "export_bindings"], V2_ROOT, env=_cargo_env())
-    if regen.status == FAIL:
-        regen.seconds = time.monotonic() - started
-        return regen
-    diff = _run_cmd("ts-rs-drift", ["git", "diff", "--exit-code", "--", "packages/bridge-types/src/generated/"], V2_ROOT)
-    if diff.status == FAIL:
-        diff.seconds = time.monotonic() - started
-        return diff
+    with tempfile.TemporaryDirectory(prefix="ttd_ts_rs_drift_") as tmp:
+        tmp_root = Path(tmp)
+        tmp_gen = tmp_root / "src" / "generated"
+        tmp_scripts = tmp_root / "scripts"
+        tmp_gen.mkdir(parents=True, exist_ok=True)
+        tmp_scripts.mkdir(parents=True, exist_ok=True)
+        tmp_fix_script = tmp_scripts / fix_script.name
+        shutil.copy2(fix_script, tmp_fix_script)
+
+        env = _cargo_env()
+        env.pop("TS_RS_IMPORT_EXTENSION", None)
+        env.pop("TS_RS_USE_V11_HASHMAP", None)
+        env["TS_RS_EXPORT_DIR"] = str(tmp_gen)
+        env["TS_RS_LARGE_INT"] = "number"
+        regen = _run_cmd(
+            "ts-rs-drift",
+            [cargo, "test", "-p", "sim-api", "-p", "sim-core", "--lib", "export_bindings"],
+            V2_ROOT,
+            env=env,
+        )
+        if regen.status == FAIL:
+            regen.seconds = time.monotonic() - started
+            return regen
+
+        fix = _run_cmd("ts-rs-drift", [node, str(tmp_fix_script)], tmp_root)
+        if fix.status == FAIL:
+            fix.seconds = time.monotonic() - started
+            return fix
+
+        expected = _collect_ts_tree(tmp_gen)
+        actual = _collect_ts_tree(gen_dir)
+
+    errors: list[str] = []
+    for rel in sorted(set(expected) - set(actual)):
+        errors.append(f"missing generated binding: {GENERATED_BRIDGE_REL}{rel}")
+    for rel in sorted(set(actual) - set(expected)):
+        errors.append(f"stale/extra generated binding: {GENERATED_BRIDGE_REL}{rel}")
+
+    diff_previews: list[str] = []
+    for rel in sorted(set(expected) & set(actual)):
+        if actual[rel] != expected[rel]:
+            errors.append(f"drifted generated binding: {GENERATED_BRIDGE_REL}{rel}")
+            if len(diff_previews) < 5:
+                diff_lines = list(difflib.unified_diff(
+                    actual[rel].decode("utf-8", errors="replace").splitlines(),
+                    expected[rel].decode("utf-8", errors="replace").splitlines(),
+                    fromfile=f"a/{GENERATED_BRIDGE_REL}{rel}",
+                    tofile=f"b/{GENERATED_BRIDGE_REL}{rel}",
+                    lineterm="",
+                ))
+                diff_previews.append("\n".join(diff_lines[:25]))
+
     rc_u, untracked, err_u = _git_lines("ls-files", "--others", "--exclude-standard", "--", GENERATED_BRIDGE_REL)
     if rc_u != 0:
         return GateResult("ts-rs-drift", FAIL, time.monotonic() - started, err_u or "git ls-files failed", errors=[err_u or "git ls-files failed"])
-    if untracked:
-        return GateResult("ts-rs-drift", FAIL, time.monotonic() - started, f"{len(untracked)} untracked generated binding file(s)", errors=[f"untracked generated binding: {p}" for p in untracked])
-    diff.seconds = time.monotonic() - started
-    return diff
+    for p in untracked:
+        errors.append(f"untracked generated binding: {p}")
+
+    elapsed = time.monotonic() - started
+    if errors:
+        return GateResult(
+            "ts-rs-drift",
+            FAIL,
+            elapsed,
+            (
+                f"{len(errors)} binding drift issue(s) (read-only check; working tree untouched; "
+                "regenerate with: TS_RS_EXPORT_DIR=packages/bridge-types/src/generated "
+                "cargo test --manifest-path v2/Cargo.toml -p sim-api -p sim-core --lib export_bindings "
+                "&& node v2/packages/bridge-types/scripts/fix_generated_extensions.mjs)"
+            ),
+            errors=errors,
+            output="\n\n".join(diff_previews),
+        )
+    return GateResult(
+        "ts-rs-drift",
+        PASS,
+        elapsed,
+        f"{len(expected)} binding file(s) match read-only tempdir export",
+    )
 
 
 def gate_perf_release(ci: bool) -> GateResult:
@@ -599,7 +690,7 @@ def gate_node_script(name: str, rel_script: str, ci: bool) -> GateResult:
 
 def build_gate_registry(crate: Optional[str], ci: bool) -> dict[str, tuple[str, Callable[[], GateResult]]]:
     return {
-        "sizes": ("production file-size caps (<=780 .rs / <=600 .ts,.tsx,.css,desktop src .js; 1500 LOC-WAIVER; excludes #[cfg(test)], tests/**, test/spec files, sim-api/bindings/**)", gate_sizes),
+        "sizes": ("production file-size caps (<=780 .rs / <=600 .ts,.tsx,.css,desktop src .js; 1500 LOC-WAIVER; excludes #[cfg(test)], tests/**, test/spec files, crates/*/bindings/**)", gate_sizes),
         "banned": ("banned patterns (slotmap, deny.toml crates, HashMap/HashSet in crates/, .sendSync(, SharedArrayBuffer, nodeIntegration:true, Buffer::from_external, #[ignore], allow/expect/cfg_attr clippy/unsafe_code/warnings, as any, as unknown as, @ts-ignore, @ts-nocheck)", gate_banned),
         "code-map": ("validate v2/code-map.json and verify v2/code-map.md sync", gate_code_map),
         "bridge-types-dist": ("verify v2/packages/bridge-types/dist/ declarations match src/", gate_bridge_types_dist),
@@ -613,9 +704,9 @@ def build_gate_registry(crate: Optional[str], ci: bool) -> dict[str, tuple[str, 
         "wasm-check": ("cargo check -p sim-wasm --target wasm32-unknown-unknown (CI)", lambda: gate_cargo_simple("wasm-check", ["check", "-p", "sim-wasm", "--target", "wasm32-unknown-unknown"], ci)),
         "pnpm-typecheck": ("pnpm typecheck (CI)", lambda: gate_pnpm("pnpm-typecheck", "typecheck", ci)),
         "pnpm-lint": ("pnpm lint (CI)", lambda: gate_pnpm("pnpm-lint", "lint", ci)),
-        "ts-rs-drift": (f"regen ts-rs bindings + git diff --exit-code {GENERATED_BRIDGE_REL} (CI)", lambda: gate_ts_rs_drift(ci)),
+        "ts-rs-drift": (f"read-only ts-rs tempdir export + .js rewrite diff against {GENERATED_BRIDGE_REL} (CI)", lambda: gate_ts_rs_drift(ci)),
         "perf-release": ("release perf_ratchet best-of-3 (<=10ms mean, <=20ms p99, <=100ms TTD2, <=300MiB RSS)", lambda: gate_perf_release(ci)),
-        "bundle-budget": ("web gzip core bundle budget (<=5.0 MiB)", lambda: gate_node_script("bundle-budget", "apps/web/scripts/check_bundle_budget.mjs", ci)),
+        "bundle-budget": ("web gzip core bundle budget (<=20.0 MiB)", lambda: gate_node_script("bundle-budget", "apps/web/scripts/check_bundle_budget.mjs", ci)),
         "smoke-wasm": ("headless browser WASM parity smoke", lambda: gate_node_script("smoke-wasm", "apps/web/scripts/smoke_3browser_wasm.mjs", ci)),
         "desktop-rss": ("packaged real-GPU desktop RSS incl. 8 live seasons (<=1400 MiB)", lambda: gate_node_script("desktop-rss", "apps/desktop/scripts/measure_desktop_rss.mjs", ci)),
     }

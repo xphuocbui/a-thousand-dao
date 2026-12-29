@@ -28,8 +28,7 @@ use sim_world::auctions::{
 use sim_world::economy::goods::GoodsCatalogue;
 use sim_world::economy::{
     appraise_barter, curate_showcase_yearly, economy_config, economy_config_from_gd,
-    init_economy_from_gd, market_access_check, s1_begin_season, s7_economy, s7a_money,
-    try_s7a_money,
+    init_economy_from_gd, market_access_check, s1_begin_season, s7_economy, try_s7a_money,
 };
 use sim_world::provinces::great_projects::{
     STANDING_DAMAGED, STANDING_INTACT, a_cap, init_great_project_config_from_gd,
@@ -1013,16 +1012,36 @@ fn rc16_3a_p1_10_world_money_uses_atomic_batch_and_abode_single_bill() {
     assert!(db.ledger_gap().abs() < 1e-6);
 
     // Force pool balance near 2^53 (and disable commons payout) so checked_non_player_credit
-    // overflows atomically during run_baskets_and_stones & propagates Err.
+    // overflows atomically during run_baskets_and_stones & propagates Err with full rollback of
+    // Stages 1-3 (`war_cost_season`, mines, stipends, markets, and ledger).
     let huge = ((1_u64 << 53) - 1) as f64;
     db.ledger
         .seed_balance(&Holder::Pool(MarketKey("s1".to_owned())), huge);
+    if let Some(s1) = db.sects.get_mut(must_parse("s1")) {
+        s1.extras.insert("war_cost_season".to_owned(), json!(123.0));
+    }
+    let before_ledger = db.ledger.clone();
+    let before_sects = db.sects.clone();
+    let before_markets = db.markets.clone();
     let mut cfg_ovf = economy_config().clone();
     cfg_ovf.money.mission_base = 0.0;
     let err_res = try_s7a_money(&mut db, &cfg_ovf, 1200, 1, None);
     assert!(
         err_res.is_err(),
         "try_s7a_money must propagate Err when pool balance nears 2^53"
+    );
+    assert_eq!(
+        db.ledger, before_ledger,
+        "failed try_s7a_money must roll back all Stage 1-4 ledger mutations"
+    );
+    assert_eq!(
+        format!("{:?}", db.sects),
+        format!("{before_sects:?}"),
+        "failed try_s7a_money must roll back Stage 1-2 sect mutations (incl. war_cost_season)"
+    );
+    assert_eq!(
+        db.markets, before_markets,
+        "failed try_s7a_money must roll back all market mutations"
     );
 
     // IC-W16-M2-02: cave_abode::npc_season single-bills player upkeep, honors claim_season grace,
@@ -1703,7 +1722,7 @@ fn rc16_3a_p2_07_war_cost_carried_through_s7a_and_barter_clock_parity() {
         .must()
         .extras
         .insert("war_cost_season".to_owned(), json!(500.0));
-    let _ = s7a_money(&mut db, economy_config(), 1200, 1, None);
+    let _ = try_s7a_money(&mut db, economy_config(), 1200, 1, None).expect("try_s7a_money");
     let s1 = db.sects.get(must_parse("s1")).must();
     assert!(
         s1.cash_costs
@@ -1806,5 +1825,93 @@ fn rc16_3a_p3_01_to_05_embargo_gp_completed_price_snap_claim_dedup_and_scope() {
     assert!(
         (pval - 100.0).abs() < 1e-6,
         "partial prefix 'he' must NOT match 'herb': got {pval}"
+    );
+}
+
+#[test]
+fn rc3a_03_try_s7a_money_stage6_rollback_rewinds_events_next_id() {
+    let _gd = load_gd();
+    let mut db = sandbox();
+    let s1: SectId = must_parse("s1");
+    let l1: PlaceId = must_parse("l1");
+    if let Some(pl) = db.places.get_mut(l1) {
+        pl.holder = Some(json!("s1"));
+        pl.kind = Some("great_seat".to_owned());
+        pl.continent_id = Some(0);
+        pl.province_id = Some("v1".to_owned());
+    }
+    if let Some(sect) = db.sects.get_mut(s1) {
+        sect.status = Some("active".to_owned());
+        sect.state = Some("stable".to_owned());
+        sect.specialty = Some("dan_su".to_owned());
+        sect.cash_costs = Some(json!(0.0));
+    }
+    db.great_projects.clear();
+    db.ledger.seed_balance(&Holder::Sect(s1), 500_000.0);
+    // Insert one baseline event so `events.next_id()` exceeds `make_sandbox_db`'s initial
+    // `next_ids["events"]` floor and rollback must preserve existing events while rewinding strictly.
+    let base_ev_num = db.alloc_id("events");
+    let base_ev_id = sim_core::EventId::from_u32(base_ev_num).must();
+    db.upsert_event(
+        base_ev_id,
+        sim_data::EventRecord {
+            id: format!("e{base_ev_num}"),
+            year: 1200,
+            season: 0,
+            ..sim_data::EventRecord::default()
+        },
+    );
+    s1_begin_season(&mut db, 1200, 0, 4800);
+
+    // Positive control: without the Stage 6 burn overflow, `try_s7a_money` opens a great project
+    // and allocates a `great_project_founded` event, advancing `db.events.next_id()`.
+    let mut db_ok = db.clone();
+    let prev_ev_next = db.events.next_id();
+    let prev_ev_len = db.events.len();
+    let prev_next_ids_ev = db.next_ids.get("events").copied();
+    let ok = try_s7a_money(&mut db_ok, economy_config(), 1200, 0, None);
+    assert!(ok.is_ok(), "positive control must succeed: {ok:?}");
+    assert!(
+        db_ok.events.next_id() > prev_ev_next && db_ok.events.len() > prev_ev_len,
+        "positive control must prove Stage 6 allocated at least one event before burning GP cash"
+    );
+
+    // Now poison `burned["burn_great_project"]` at `1e300` so Stage 6 allocates the founded event
+    // inside `open_sect_project` and then fails immediately on `db.ledger.burn(BurnGreatProject)`
+    // via precision absorption regardless of whether `gp_cash` is even or odd.
+    let mut burned = sim_core::OrdMap::new();
+    burned.insert("burn_great_project".to_owned(), 1e300);
+    db.ledger.seed_books(
+        db.ledger.season_start_m(),
+        db.ledger.player_net(),
+        sim_core::OrdMap::new(),
+        burned,
+        sim_core::OrdMap::new(),
+    );
+    let before_ledger = db.ledger.clone();
+    let before_gp = db.great_projects.clone();
+
+    let err = try_s7a_money(&mut db, economy_config(), 1200, 0, None);
+    assert!(
+        err.is_err(),
+        "Stage 6 BurnGreatProject overflow must fail and roll back try_s7a_money"
+    );
+    assert_eq!(db.ledger, before_ledger);
+    assert_eq!(db.great_projects, before_gp);
+    assert_eq!(
+        db.events.len(),
+        prev_ev_len,
+        "phantom Stage 6 event must be removed on rollback"
+    );
+    assert_eq!(
+        db.events.next_id(),
+        prev_ev_next,
+        "RC3A-03: db.events.next_id() must rewind to pre-call watermark on rollback"
+    );
+    assert_eq!(db.next_ids.get("events").copied(), prev_next_ids_ev);
+    assert_eq!(
+        db.alloc_id("events"),
+        prev_ev_next,
+        "next allocated event ID must reuse the rolled-back watermark with zero drift"
     );
 }

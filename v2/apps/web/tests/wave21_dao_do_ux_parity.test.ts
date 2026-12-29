@@ -319,7 +319,8 @@ describe("W21-05-04..08 & Part 2 WayGlimpse: Minimap, Toolbar, Camera Glide, Toa
 
     const modalSrc = readWeb("ui/windows/dao_do/WayGlimpseModal.tsx");
     const cardSrc = readWeb("ui/windows/dao_do/WayGlimpseCard.tsx");
-    assert.match(modalSrc, /useModalFocusTrap\(/);
+    assert.match(modalSrc, /<RosewoodModalFrame[^>]*?\n\s+trapFocus\n/);
+    assert.equal(modalSrc.includes('display: "contents"'), false, "the trap must sit on the real dialog box");
     assert.match(cardSrc, /<InlineSymbol id="check_done"/);
     assert.equal(cardSrc.includes("✓"), false, "zero raw Unicode checkmarks in WayGlimpseCard");
   });

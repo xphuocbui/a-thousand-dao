@@ -260,17 +260,29 @@ export function runQuickSaveFlow(opts: {
     .catch(() => emitShellToast(opts.failLabel, "warning"));
 }
 
-/** Executes F9 quickload from OPFS/Desktop storage without dead `load_from_slot` fallback (`RC16-8A-P2-03`). */
+/**
+ * Executes F9 quickload from OPFS/Desktop storage without dead `load_from_slot` fallback (`RC16-8A-P2-03`).
+ * Refuses with a toast while the live playthrough is One Life (v1 `ui.menu.one_life_save_rules`, `RC-069`);
+ * the mode is read from the host per press, and a failed read refuses too so Ironman never fails open.
+ * Resolves once the load has finished or been refused; never rejects.
+ */
 export function runQuickLoadFlow(opts: {
+  readonly readPlaythroughMode: () => Promise<string>;
   readonly readSlot: () => Promise<string | null>;
   readonly loadBytes: (b64: string) => Promise<boolean>;
   readonly okLabel: string;
+  readonly oneLifeLabel: string;
   readonly emptyLabel: string;
   readonly failLabel: string;
-}): void {
-  void opts
-    .readSlot()
-    .then(async (b64) => {
+}): Promise<void> {
+  return opts
+    .readPlaythroughMode()
+    .then(async (mode) => {
+      if (mode === "one_life") {
+        emitShellToast(opts.oneLifeLabel, "warning");
+        return;
+      }
+      const b64 = await opts.readSlot();
       if (b64 === null) {
         emitShellToast(opts.emptyLabel, "warning");
         return;
@@ -279,4 +291,11 @@ export function runQuickLoadFlow(opts: {
       emitShellToast(ok ? opts.okLabel : opts.failLabel, ok ? "notice" : "warning");
     })
     .catch(() => emitShellToast(opts.failLabel, "warning"));
+}
+
+/** Runs `task` unless a previous run through the same `inFlight` ref has not settled yet. */
+export function runExclusive(inFlight: { current: boolean }, task: () => Promise<void>): void {
+  if (inFlight.current) return;
+  inFlight.current = true;
+  void task().finally(() => { inFlight.current = false; });
 }

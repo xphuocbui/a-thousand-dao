@@ -194,6 +194,7 @@ fn parse_mod_key_ext(s: &str) -> Option<ModKeyId> {
         "body_stops_soul" => Some(ModKeyId::BodyStopsSoul),
         "shield_floor" => Some(ModKeyId::ShieldFloor),
         "shield_no_wear" => Some(ModKeyId::ShieldNoWear),
+        "shield_decay_rate" => Some(ModKeyId::ShieldDecayRate),
         "sweep_wards" => Some(ModKeyId::SweepWards),
         "max_hit_hp_share" => Some(ModKeyId::MaxHitHpShare),
         "ignore_dampen" => Some(ModKeyId::IgnoreDampen),
@@ -309,6 +310,7 @@ pub fn parse_verb_id(s: &str) -> Option<VerbId> {
         "swap_loadout" => Some(VerbId::SwapLoadout),
         "remove_art" => Some(VerbId::RemoveArt),
         "copy_foe_art" => Some(VerbId::CopyFoeArt),
+        "pay_hp" => Some(VerbId::PayHp),
         _ => None,
     }
 }

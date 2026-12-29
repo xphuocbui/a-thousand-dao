@@ -18,7 +18,15 @@ use crate::events::stories::{
 };
 
 /// Result of read-only stage-0 validation before calling `engine.start_story`.
-pub(super) struct PreflightStage0 {
+pub(super) enum PreflightStage0 {
+    /// Stage 0 has `wait_seasons == 0` and passed dry-run materialization for immediate delivery.
+    Immediate(Box<PreflightStage0Ready>),
+    /// Stage 0 has `wait_seasons > 0`: start the story now and let `on_season_start` schedule it.
+    Deferred,
+}
+
+/// Materialized stage-0 state ready for immediate finalization once `start_story` succeeds.
+pub(super) struct PreflightStage0Ready {
     pub(super) stage_id: String,
     pub(super) stage_npc: String,
     pub(super) bound: Option<BindResult>,
@@ -45,13 +53,39 @@ pub(super) fn preflight_stage0(
     {
         return None;
     }
-    let first_stg = st_def.stages.first()?;
-    if first_stg.wait_seasons > 0 {
+    if db
+        .event_store
+        .active_stories()
+        .into_iter()
+        .any(|s| s.root_id == root_id && s.story_id == st_def.id && !s.is_quest)
+    {
         return None;
     }
+    let first_stg = st_def.stages.first()?;
     let tpl = engine.templates.get_event(&first_stg.event_id)?.clone();
     let resolved_scopes =
         crate::events::story_helpers::resolve_story_scopes(db, Some(st_def), scopes, root_id);
+    if first_stg.wait_seasons > 0 {
+        let blocking_scope_dead = st_def.required_living_scopes.iter().any(|req_sc| {
+            let sc_pid = resolved_scopes
+                .get(req_sc)
+                .and_then(Value::as_str)
+                .unwrap_or("");
+            if sc_pid.is_empty() || crate::events::validator::pid_is_alive(db, sc_pid) {
+                return false;
+            }
+            let has_recovery_stage = st_def.on_scope_death.get(req_sc).is_some_and(|ds| {
+                !ds.is_empty()
+                    && !matches!(ds.as_str(), "fail" | "failed")
+                    && crate::events::stories::find_stage(st_def, ds).is_some()
+            });
+            !has_recovery_stage
+        });
+        if blocking_scope_dead {
+            return None;
+        }
+        return Some(PreflightStage0::Deferred);
+    }
     let anchor_other = resolved_scopes
         .get("other")
         .and_then(Value::as_str)
@@ -136,19 +170,19 @@ pub(super) fn preflight_stage0(
         }
         return None;
     }
-    Some(PreflightStage0 {
+    Some(PreflightStage0::Immediate(Box::new(PreflightStage0Ready {
         stage_id: first_stg.id.clone(),
         stage_npc,
         bound: bound_rec,
         tpl,
-    })
+    })))
 }
 
 /// Finalizes a preflighted story stage 0 event after `start_story` succeeds.
 pub(super) fn finalize_stage0(
     db: &mut WorldDb,
     instance_id: &str,
-    pf: &PreflightStage0,
+    pf: &PreflightStage0Ready,
     root_id: &str,
     abs_season: i64,
 ) -> LiveEvent {
@@ -590,5 +624,65 @@ pub(super) fn next_hook_rng_key(
         format!("hook:{hook_id}:{root_id}:{npc_id}:{abs_season}")
     } else {
         format!("hook:{hook_id}:{root_id}:{npc_id}:{abs_season}:{attempt}")
+    }
+}
+
+/// Runs `on_season_start_inner` once per root with pending follow-ups or active non-quest stories,
+/// skipping `player_s` when `player_already_started == true`. Returns `(dead_cancelled, closed, player_seen)`.
+pub(super) fn run_season_start_roots(
+    db: &mut WorldDb,
+    engine: &mut EventEngine,
+    player_s: &str,
+    player_already_started: bool,
+    ctx: &TickCtx,
+) -> (usize, usize, bool) {
+    let mut seen = OrdMap::<String, ()>::new();
+    for fu in db.event_store.followups.values() {
+        if !fu.root_id.is_empty() {
+            seen.insert(fu.root_id.clone(), ());
+        }
+    }
+    for st in db.event_store.active_stories() {
+        if !st.root_id.is_empty() && !st.is_quest {
+            seen.insert(st.root_id.clone(), ());
+        }
+    }
+    let mut root_ids: Vec<String> = seen.keys().cloned().collect();
+    root_ids.sort();
+    let (mut dead_total, mut closed_total) = (0usize, 0usize);
+    for root_id in root_ids {
+        if player_already_started && !player_s.is_empty() && root_id == player_s {
+            continue;
+        }
+        let (_, dead_c, closed_c) = crate::events::housekeeping::on_season_start_inner(
+            engine,
+            db,
+            &root_id,
+            ctx.year,
+            ctx.season,
+            ctx.abs_season,
+            false,
+        );
+        dead_total += dead_c;
+        closed_total += closed_c;
+    }
+    (
+        dead_total,
+        closed_total,
+        !player_s.is_empty() && seen.contains_key(player_s),
+    )
+}
+
+/// Drops non-player entries from the shared event queue after off-screen NPC draining.
+pub(super) fn retain_player_queue_entries(db: &mut WorldDb, player_s: &str) {
+    let mut q = crate::events::validator::load_queue(db);
+    if !q.is_empty() {
+        let prev_len = q.len();
+        q.retain(|item| {
+            item.root_id.is_empty() || (!player_s.is_empty() && item.root_id == player_s)
+        });
+        if q.len() != prev_len {
+            crate::events::validator::save_queue(db, &q);
+        }
     }
 }

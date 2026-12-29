@@ -10,7 +10,7 @@ import * as THREE from "three";
 import type { FightPlaybackView } from "@ttd/bridge-types";
 import { ResourceScope } from "../resource_scope.js";
 import type { ManagedScene, RenderStats, WebGLHost } from "../webgl_host.js";
-import { isStrobeFlipbookUrl } from "./archetypes.js";
+import { SUBDUED_WARD_RIPPLE_MAX } from "./fight_constants.js";
 import { createFightMeshBank, setF, setV3, type FightMeshBank } from "./fight_mesh_bank.js";
 import {
   applyBoltSprites,
@@ -33,8 +33,10 @@ import { perspectiveScale } from "./living/living_stage_helpers.js";
 import { applyStageAndForegroundShaders } from "./fight_scene_stage.js";
 import { PORTRAIT_CARD_Z, computeFightStageLayout } from "./fight_stage_layout.js";
 import { WallBeatFlashGate } from "./flash_safety.js";
+import type { WardVisualState } from "./persistent_layer.js";
 import { resolveArenaBackdropSpec } from "./portrait_resolver.js";
 import { FIGHT_SHADER_NAMES } from "./shaders/index.js";
+import { subdueDeniedFlipbook } from "./vfx_flipbook_eval.js";
 import {
   isImageInRetryDelay,
   loadImageCached,
@@ -117,6 +119,8 @@ export class FightScene implements ManagedScene {
   private cardFramePx = new THREE.Vector2(200, 250);
   private cardScale = 1.0;
   private lastFrame: FightFrameState | null = null;
+  /** Side modes the shader state was last built for. */
+  private appliedModes: LivingSideModes | null = null;
   private disposed = false;
   private imageCacheRetained = false;
   private mountToken = 0;
@@ -184,6 +188,9 @@ export class FightScene implements ManagedScene {
     this.livingStage.setRenderCallback(() => {
       if (!this.disposed) {
         this.syncSideVisualRefs();
+        // A side may have swapped look while the fight is paused: card wards, auras and anchors follow it.
+        const modes = this.livingStage.getSideModes();
+        if (modes.A !== this.appliedModes?.A || modes.B !== this.appliedModes.B) this.applyFrameState();
         this.hostRef?.requestRender();
       }
     });
@@ -420,6 +427,7 @@ export class FightScene implements ManagedScene {
     if (bank === null) return;
     this.syncSideVisualRefs();
     const modes = this.livingStage.getSideModes();
+    this.appliedModes = modes;
     const sideAPos = modes.A !== "fallback" && this.sideA !== null
       ? this.sideA.anchor("chest")
       : { x: -this.flankOffsetX, y: this.sideBaseY };
@@ -447,7 +455,9 @@ export class FightScene implements ManagedScene {
     });
     const totalSuppressed = rawFrame.suppressedFlashes + gate.wallSuppressed;
     const effFlashesInWindow = this.reducedMotion ? 0 : Math.max(rawFrame.flashesInWindow, gate.wallFlashesInWindow);
-    const suppressFlip = rawFrame.flipbook.additive || isStrobeFlipbookUrl(rawFrame.flipbook.url);
+    const rawKo = rawFrame.poseA.kind === "ko" || rawFrame.poseB.kind === "ko";
+    const subdueWard = (w: WardVisualState): WardVisualState =>
+      ({ ...w, absorbPulse: 0, rippleStrength: Math.min(w.rippleStrength, SUBDUED_WARD_RIPPLE_MAX) });
     const deniedSealOpacity = rawFrame.tribulation.phase === 2 ? Math.min(rawFrame.tribulation.sealOpacity, 0.12) : 0;
     const f: FightFrameState = gate.flashAdmitted
       ? (gate.wallSuppressed > 0 || effFlashesInWindow !== rawFrame.flashesInWindow
@@ -461,9 +471,9 @@ export class FightScene implements ManagedScene {
           suppressedFlashes: totalSuppressed,
           poseA: { ...rawFrame.poseA, flashAmount: 0 },
           poseB: { ...rawFrame.poseB, flashAmount: 0 },
-          sideAWard: { ...rawFrame.sideAWard, absorbPulse: 0, rippleStrength: 0 },
-          sideBWard: { ...rawFrame.sideBWard, absorbPulse: 0, rippleStrength: 0 },
-          flipbook: suppressFlip ? { ...rawFrame.flipbook, active: false, opacity: 0 } : rawFrame.flipbook,
+          sideAWard: subdueWard(rawFrame.sideAWard),
+          sideBWard: subdueWard(rawFrame.sideBWard),
+          flipbook: subdueDeniedFlipbook(rawFrame.flipbook, rawKo),
           tribulation: { ...rawFrame.tribulation, pillarOpacity: 0, sealOpacity: deniedSealOpacity },
         };
     this.lastFrame = f;
@@ -533,8 +543,8 @@ export class FightScene implements ManagedScene {
       colorblind: this.colorblind, koActive, ensureTex, aspectOf, sizeOf,
       suppressWardA: modes.A !== "fallback",
       suppressWardB: modes.B !== "fallback",
-      suppressAuraA: modes.A === "living",
-      suppressAuraB: modes.B === "living",
+      suppressAuraA: modes.A !== "fallback",
+      suppressAuraB: modes.B !== "fallback",
     });
     applyBoltSprites(bank, f, ensureTex, this.elapsedSeconds, rm, aspectOf);
     applyStatusAurasAndCompanion(bank, f, ensureSrgbTex, sideAPos, sideBPos, this.cardScale, this.elapsedSeconds, this.reducedMotion, this.colorblind, {

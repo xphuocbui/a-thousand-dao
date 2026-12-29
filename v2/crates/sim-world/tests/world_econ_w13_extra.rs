@@ -14,7 +14,7 @@ use sim_state::{Holder, MarketKey, WorldDb};
 use sim_world::auctions::{Finalist, LotSettleCtx, consign_auction_item, settle_lot};
 use sim_world::economy::{
     ManualLeakSpec, arm_manual_leak, barter_commit, bulk_sell, economy_config, s1_begin_season,
-    s7_economy, s7a_money, tick_manual_leaks,
+    s7_economy, tick_manual_leaks, try_s7a_money,
 };
 use sim_world::provinces::{great_projects, great_projects_sim};
 
@@ -316,7 +316,7 @@ fn p1_11_non_live_province_buildings_never_billed_or_ruined() {
     let cfg = economy_config();
     for s in 0..6 {
         s1_begin_season(&mut db, 100, s, 400 + i64::from(s));
-        let rep = s7a_money(&mut db, cfg, 100, s, None);
+        let rep = try_s7a_money(&mut db, cfg, 100, s, None).expect("try_s7a_money");
         assert!(
             rep.works_upkeep.abs() < 1e-9,
             "non-live buildings must incur 0 upkeep, got {}",

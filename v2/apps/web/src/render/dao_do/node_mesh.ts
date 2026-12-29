@@ -46,6 +46,24 @@ varying vec4 vIconMeta;
 varying vec3 vIconTint;
 
 void main() {
+  // Screen-space AABB reject BEFORE uStateTex fetch.
+  float minPx = (aNodeKind >= 3.5) ? 7.0 : (aNodeKind >= 2.5 ? 5.4 : (aNodeKind >= 1.5 ? 3.8 : 1.9));
+  float quadScale = 1.48;
+  float maxQuadPad = max(aNodeRadius * uScale, minPx) * 1.34 * quadScale;
+  vec2 centerPx = (aNodePos - uCenter) * uScale + uViewSize * 0.5;
+  if (centerPx.x + maxQuadPad < 0.0 || centerPx.x - maxQuadPad > uViewSize.x ||
+      centerPx.y + maxQuadPad < 0.0 || centerPx.y - maxQuadPad > uViewSize.y) {
+    vLocal = vec2(2.0);
+    vKind = aNodeKind;
+    vState = vec4(0.0);
+    vRadiusPx = 0.0;
+    vIconUvRect = vec4(0.0);
+    vIconMeta = vec4(-1.0, 0.0, 0.0, 0.0);
+    vIconTint = vec3(0.0);
+    gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+    return;
+  }
+
   float idx = floor(aNodeIndex + 0.5);
   vec2 suv = (vec2(mod(idx, uStateTexSize.x), floor(idx / uStateTexSize.x)) + 0.5) / uStateTexSize;
   vec4 st = texture2D(uStateTex, suv);
@@ -55,11 +73,8 @@ void main() {
   float isSel = mod(floor(hiMask / 8.0), 2.0);
   float isMatch = mod(hiMask, 2.0);
 
-  float minPx = (aNodeKind >= 3.5) ? 7.0 : (aNodeKind >= 2.5 ? 5.4 : (aNodeKind >= 1.5 ? 3.8 : 1.9));
   float boost = 1.0 + isHover * 0.16 + isSel * 0.10 + isMatch * 0.08;
   float radPx = max(aNodeRadius * uScale, minPx) * boost;
-  float quadScale = 1.48;
-  vec2 centerPx = (aNodePos - uCenter) * uScale + uViewSize * 0.5;
   vec2 cornerPx = centerPx + position.xy * (radPx * quadScale);
   vec2 ndc = (cornerPx / uViewSize) * 2.0 - 1.0;
   ndc.y = -ndc.y;
@@ -373,7 +388,11 @@ export function createNodeMesh(
   stateTex.needsUpdate = true;
 
   const geom = scope.createBufferGeometry();
-  geom.setAttribute("position", new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
+  geom.setAttribute(
+    "position",
+    new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3),
+  );
+  geom.setIndex(new THREE.BufferAttribute(new Uint16Array([0, 1, 2, 0, 2, 3]), 1));
 
   const sprites: Array<MedallionSpriteEntry | null> = new Array(payload.nodeCount);
   const order = new Int32Array(payload.nodeCount);

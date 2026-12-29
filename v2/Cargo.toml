@@ -77,5 +77,8 @@ strip = "symbols"
 
 [profile.release-wasm]
 inherits = "release"
-opt-level = "s"
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
 panic = "abort"
+strip = "symbols"

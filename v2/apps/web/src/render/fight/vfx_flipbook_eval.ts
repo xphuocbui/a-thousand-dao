@@ -18,6 +18,35 @@ import type { VfxArtRecipe } from "./vfx_recipes_loader.js";
 export const REDUCED_MOTION_HEAL_PROGRESS = 0.48;
 export const REDUCED_MOTION_HEAL_MAX_OPACITY = 0.35;
 
+/**
+ * Opacity cap for a painted ink impact whose strobe was denied by the flash cap. The sheet covers bright robes
+ * and wards as well as the dimmed arena; at `0.04` even black ink on white changes relative luminance by `0.087`,
+ * under the WCAG 2.3.1 general-flash step (`0.1`), so it may repeat above 3/s (`RC-100`).
+ */
+export const SUBDUED_INK_IMPACT_MAX_OPACITY = 0.04;
+
+/** Sheets with saturated red: WCAG 2.3.1 limits red flashes separately, so a denied one switches off instead of dimming. */
+const RED_FLASH_IMPACT_SHEETS: ReadonlySet<string> = new Set(["imp_cinnabar_seal.webp", "imp_blood_moon.webp"]);
+
+/** True for painted `imp_*` ink impacts: normal-blended, not saturated red, and not the KO climax sheet. */
+export function isSubduableInkImpact(url: string | null, additive: boolean, koActive: boolean): boolean {
+  if (url === null || additive || koActive) return false;
+  const file = url.slice(url.lastIndexOf("/") + 1).toLowerCase();
+  return file.startsWith("imp_") && !RED_FLASH_IMPACT_SHEETS.has(file);
+}
+
+/** Flash-denied form of a flipbook: ink impacts dim to the cap, every other strobe sheet switches off. */
+export function subdueDeniedFlipbook(flip: FightFlipbookState, koActive: boolean): FightFlipbookState {
+  if (!flip.active) return flip;
+  if (isSubduableInkImpact(flip.url, flip.additive, koActive)) {
+    return { ...flip, opacity: Math.min(flip.opacity, SUBDUED_INK_IMPACT_MAX_OPACITY) };
+  }
+  if (koActive || flip.additive || isStrobeFlipbookUrl(flip.url)) {
+    return { ...flip, active: false, progress: 0, opacity: 0 };
+  }
+  return flip;
+}
+
 export interface FightFlipbookState {
   readonly active: boolean;
   readonly additive: boolean;
@@ -143,24 +172,8 @@ export function evaluateFightFlipbook(params: EvalFlipbookParams): FightFlipbook
     };
   }
 
-  if (!flashAdmitted && (koActive || additive || isStrobeFlipbookUrl(url))) {
-    return {
-      active: false,
-      additive,
-      x,
-      y,
-      scale,
-      progress: 0,
-      opacity: 0,
-      url,
-      cols,
-      rows,
-      palette,
-    };
-  }
-
   const opacity = koActive ? (additive ? 0.36 : 0.42) : additive ? 0.85 : 0.90;
-  return {
+  const full: FightFlipbookState = {
     active: true,
     additive,
     x,
@@ -177,4 +190,5 @@ export function evaluateFightFlipbook(params: EvalFlipbookParams): FightFlipbook
     rows,
     palette,
   };
+  return flashAdmitted ? full : subdueDeniedFlipbook(full, koActive);
 }

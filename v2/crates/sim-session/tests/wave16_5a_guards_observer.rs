@@ -224,7 +224,7 @@ fn rc16_5a_01_modal_precedence_and_mutual_event_mercy_drain() -> Res {
             travel_talismans: None,
             manual_material_ids: None,
             catalyst_id: None,
-},
+        },
     );
     assert_err(&tv_blocked, "perk_pick_waiting");
     // Draining Perk unblocks Event!
@@ -349,7 +349,7 @@ fn rc16_5a_05_event_guard_prep_ops_and_talisman_context() -> Res {
             aux_id: None,
             flag: None,
             use_treasury_copay: false,
-},
+        },
     ));
     assert_ack(&cmd(
         &mut host,
@@ -359,7 +359,7 @@ fn rc16_5a_05_event_guard_prep_ops_and_talisman_context() -> Res {
             aux_id: Some("balanced".to_owned()),
             flag: None,
             use_treasury_copay: false,
-},
+        },
     ));
     assert_ack(&cmd(
         &mut host,
@@ -369,7 +369,7 @@ fn rc16_5a_05_event_guard_prep_ops_and_talisman_context() -> Res {
             aux_id: None,
             flag: None,
             use_treasury_copay: false,
-},
+        },
     ));
     assert_ack(&cmd(
         &mut host,
@@ -379,7 +379,7 @@ fn rc16_5a_05_event_guard_prep_ops_and_talisman_context() -> Res {
             aux_id: None,
             flag: None,
             use_treasury_copay: false,
-},
+        },
     ));
     assert_ack(&cmd(
         &mut host,
@@ -498,7 +498,7 @@ fn rc16_5a_15_observer_sim_hash_purity_and_v1_watchlist_unwatch_pruning() -> Res
             aux_id: Some("2".to_owned()),
             flag: None,
             use_treasury_copay: false,
-},
+        },
     ));
     assert_eq!(
         host_a.sim_hash(),
@@ -697,9 +697,9 @@ fn rc16_5a_26_bounty_injury_persists_and_auto_pause_story_default() -> Res {
                 target_id: None,
                 route_posture: None,
                 travel_talismans: None,
-            manual_material_ids: None,
-            catalyst_id: None,
-},
+                manual_material_ids: None,
+                catalyst_id: None,
+            },
         );
         assert!(matches!(rep, Reply::SeasonReport { .. }), "got {rep:?}");
         if let Some(p) = host.db().people.get(pid(1))
@@ -899,7 +899,7 @@ fn rc16_5a_35_watch_star_haggle_trade_clock_sync_and_audio_cue_parity() -> Res {
             aux_id: Some("2".to_owned()),
             flag: None,
             use_treasury_copay: false,
-},
+        },
     );
     match &ack_rep {
         Reply::ActionAck { audio_cues, .. } => {
@@ -923,18 +923,20 @@ fn rc16_5a_35_watch_star_haggle_trade_clock_sync_and_audio_cue_parity() -> Res {
                 target_id: Some("p2".to_owned()),
                 aux_id: Some("9".to_owned()),
                 flag: None,
-            use_treasury_copay: false,
-},
+                use_treasury_copay: false,
+            },
         ),
         "invalid_star_level",
     );
 
-    // 2. Tier-1 NPC direct trade reflects `haggled_season` discount.
+    // 2. Tier-1 NPC direct trade reflects `haggled_season` discount on finished Tier-1 goods
+    // (Wave 25-27F v1 parity `market.gd:1701-1715`: raw materials are haggle-exempt, finished goods
+    // like pills take `haggle_quote`, and `barter_tier1` takes partner in `auction_id`, item in `lot_id`).
     let (mut host_plain, _) = host_with_player(136, 1)?;
     let (mut host_hag, _) = host_with_player(136, 1)?;
     for h in [&mut host_plain, &mut host_hag] {
         let item: ItemRecord = serde_json::from_value(json!({
-            "id": "i30", "kind": "material", "template_id": "tinh_thiet", "owner_id": "p2",
+            "id": "i30", "kind": "pill", "template_id": "tu_khi_dan", "owner_id": "p2",
             "qty": 1.0, "tier": 1, "rarity": 1, "value": 200.0
         }))
         .map_err(|e| e.to_string())?;
@@ -953,7 +955,7 @@ fn rc16_5a_35_watch_star_haggle_trade_clock_sync_and_audio_cue_parity() -> Res {
             Command::AuctionExtraOp {
                 op: "barter_tier1".to_owned(),
                 auction_id: "p2".to_owned(),
-                lot_id: Some("p2".to_owned()),
+                lot_id: Some("i30".to_owned()),
                 bid_lt: Some(1.0),
                 watch: None,
             },

@@ -1,0 +1,63 @@
+/*
+ * Tooltip chrome. The hover-lock ring runs entirely in CSS: it restarts whenever the pointer
+ * enters the card and stops when it leaves, matching `TooltipLevel.rest`. The arc rests empty, so
+ * with animations off (reduced motion) only the hollow track shows until the brass pin replaces it.
+ * Imported by `rosewood.css` so no card ever paints before these rules load.
+ */
+.ttd-tooltip-lock-ring {
+  display: block;
+  visibility: hidden;
+}
+
+.ttd-tooltip-lock-ring-arc {
+  stroke-dashoffset: 37.7;
+}
+
+.ttd-kit-tooltip-card:hover .ttd-tooltip-lock-ring {
+  visibility: visible;
+}
+
+.ttd-kit-tooltip-card:hover .ttd-tooltip-lock-ring-arc {
+  animation: ttd-tooltip-lock-fill var(--ttd-tooltip-lock-duration, 1s) linear both;
+}
+
+@keyframes ttd-tooltip-lock-fill {
+  from { stroke-dashoffset: 37.7; }
+  to { stroke-dashoffset: 0; }
+}
+
+.ttd-tooltip-crumb {
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--ttd-ink-link);
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ttd-tooltip-crumb:hover {
+  text-decoration: underline;
+}
+
+.ttd-tooltip-crumb:focus-visible {
+  outline: 2px solid var(--ttd-focus-outer);
+  outline-offset: -1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ttd-kit-tooltip-card:hover .ttd-tooltip-lock-ring-arc {
+    animation: none;
+  }
+}
+
+html[data-reduced-motion="true"] .ttd-kit-tooltip-card:hover .ttd-tooltip-lock-ring-arc,
+[data-reduced-motion="true"] .ttd-kit-tooltip-card:hover .ttd-tooltip-lock-ring-arc {
+  animation: none;
+}

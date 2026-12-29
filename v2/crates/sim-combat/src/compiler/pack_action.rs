@@ -456,7 +456,14 @@ pub fn unpack_action(
             out.share = j_f64(arg, "share", 0.0);
             out.n = j_f64(arg, "years", 0.0);
         }
-        VerbId::MoveOwnDebuffs => out.share = j_f64(arg, "pay_per_stack", 0.0),
+        VerbId::MoveOwnDebuffs => {
+            out.share = j_f64(arg, "pay_per_stack", 0.0);
+            out.n = match arg.get("n") {
+                Some(v) if v.as_str() == Some("all") || v.is_null() => 0.0,
+                Some(v) => v.as_f64().unwrap_or(0.0).max(0.0),
+                None => 0.0,
+            };
+        }
         VerbId::Meter => {
             let mid = j_str(arg, "id");
             out.cid_hash = fnv1a_64_nz(mid);
@@ -525,6 +532,15 @@ pub fn unpack_action(
             out.half_first_cd = j_bool(arg, "half_first_cd", false);
             out.free_cost_cap = j_f64(arg, "free_cost_cap", 0.0);
             out.lock_one = j_bool(arg, "lock_one", false);
+        }
+        VerbId::PayHp => {
+            out.share = j_f64(arg, "share", 0.0);
+            let of_s = arg.get("of").and_then(Value::as_str).unwrap_or("cur");
+            out.of_amount = match of_s {
+                "cur" => false,
+                "max" => true,
+                other => return Err(format!("pay_hp unknown of: {other}")),
+            };
         }
     }
     Ok(out)

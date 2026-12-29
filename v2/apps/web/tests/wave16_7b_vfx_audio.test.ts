@@ -67,6 +67,7 @@ const {
   isImageInRetryDelay,
   loadImageCached,
 } = await import("../src/render/fight/vfx_recipes_loader.js");
+const { SUBDUED_INK_IMPACT_MAX_OPACITY } = await import("../src/render/fight/vfx_flipbook_eval.js");
 const { evalFightFrame } = await import("../src/render/fight/vfx_timeline.js");
 const { computeRowFlashOnsets, resolveRowVfxRecipeKey } = await import(
   "../src/render/fight/vfx_timeline_scan.js"
@@ -257,39 +258,46 @@ describe("Wave 16 7B P0-01: Fight VFX Photosensitive Safety Hardening", () => {
     }
     assert.equal(nonAdditiveStrobeCount, 50, "expected all 50 non-additive imp_* recipes covered");
 
-    const rows = [0, 200, 400, 600].map((t, i) =>
-      makeRow({ index: i, t_ms: t, kind: "art", side: "A", name: "crucible-guard", vfx_recipe_key: "crucible-guard", values: [0, 0, 200, 100, 200, 100] }),
-    );
-    const pb = makePlayback(rows);
-    const onsets3 = computeRowFlashOnsets(vfxRecipes, rows[3]!, false);
-    assert.ok(onsets3.flipbookT !== null);
-    const evalT = onsets3.flipbookT + 40;
-    const f4 = evalFightFrame(pb, vfxRecipes, evalT, { reducedMotion: false, playbackSpeed: 4 });
-    assert.equal(f4.flipbook.additive, false);
-    assert.equal(f4.flashAdmitted, false);
-    assert.equal(f4.flipbook.active, false);
+    for (const [art, dims] of [["crucible-guard", false], ["brush-the-sleeve", true]] as const) {
+      const rows = [0, 200, 400, 600].map((t, i) =>
+        makeRow({ index: i, t_ms: t, kind: "art", side: "A", name: art, vfx_recipe_key: art, values: [0, 0, 200, 100, 200, 100] }),
+      );
+      const pb = makePlayback(rows);
+      const onsets3 = computeRowFlashOnsets(vfxRecipes, rows[3]!, false);
+      assert.ok(onsets3.flipbookT !== null);
+      const evalT = onsets3.flipbookT + 40;
+      const f4 = evalFightFrame(pb, vfxRecipes, evalT, { reducedMotion: false, playbackSpeed: 4 });
+      assert.equal(f4.flipbook.additive, false);
+      assert.equal(f4.flashAdmitted, false);
+      // RC-100: a denied ink impact dims below the WCAG general-flash step; a saturated red sheet switches off.
+      assert.equal(f4.flipbook.active, dims);
+      assert.ok(f4.flipbook.opacity <= SUBDUED_INK_IMPACT_MAX_OPACITY && f4.flipbook.opacity > 0 === dims);
 
-    // FightScene wall-clock gate also suppresses non-additive imp_* on Hit 4.
-    const scope = new ResourceScope();
-    const scene = new FightScene();
-    try {
-      scene.mount(scope, new Scene(), new PerspectiveCamera());
-      scene.setPlayback(pb, vfxRecipes);
-      scene.setPlaybackSpeed(4);
-      scene.setTimeMs(evalT);
-      assert.equal(scene.latestFrame()?.flashAdmitted, false);
-      assert.equal(scene.latestFrame()?.flipbook.active, false);
+      // FightScene wall-clock gate also subdues non-additive imp_* on Hit 4.
+      const scope = new ResourceScope();
+      const scene = new FightScene();
+      try {
+        scene.mount(scope, new Scene(), new PerspectiveCamera());
+        scene.setPlayback(pb, vfxRecipes);
+        scene.setPlaybackSpeed(4);
+        scene.setTimeMs(evalT);
+        assert.equal(scene.latestFrame()?.flashAdmitted, false);
+        assert.ok((scene.latestFrame()?.flipbook.opacity ?? 1) <= SUBDUED_INK_IMPACT_MAX_OPACITY);
 
-      // Defensive applyFlipbookMeshes guard hides fbNormMesh for strobe non-additive flipbooks when flashAdmitted === false.
-      const bank = createFightMeshBank(scope, new Scene());
-      const px = scope.own(new DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, RGBAFormat, UnsignedByteType));
-      const f1 = evalFightFrame(makePlayback([rows[0]!]), vfxRecipes, (computeRowFlashOnsets(vfxRecipes, rows[0]!, false).flipbookT ?? 390) + 40, { reducedMotion: false, playbackSpeed: 1 });
-      assert.equal(f1.flipbook.active, true);
-      applyFlipbookMeshes(bank, { ...f1, flashAdmitted: false }, () => px, false, false);
-      assert.equal(bank.meshes.get("flipbook")?.visible, false);
-    } finally {
-      scene.dispose();
-      scope.dispose();
+        // Defensive applyFlipbookMeshes guard caps fbNormMesh for strobe non-additive flipbooks when flashAdmitted === false.
+        const bank = createFightMeshBank(scope, new Scene());
+        const px = scope.own(new DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, RGBAFormat, UnsignedByteType));
+        const f1 = evalFightFrame(makePlayback([rows[0]!]), vfxRecipes, (computeRowFlashOnsets(vfxRecipes, rows[0]!, false).flipbookT ?? 390) + 40, { reducedMotion: false, playbackSpeed: 1 });
+        assert.equal(f1.flipbook.active, true);
+        applyFlipbookMeshes(bank, { ...f1, flashAdmitted: false }, () => px, false, false);
+        assert.equal(bank.meshes.get("flipbook")?.visible, dims);
+        if (dims) assert.ok(Number(bank.mats.get("flipbook")?.uniforms["uOpacity"]?.value) <= SUBDUED_INK_IMPACT_MAX_OPACITY);
+        applyFlipbookMeshes(bank, { ...f1, flashAdmitted: false }, () => px, false, true);
+        assert.equal(bank.meshes.get("flipbook")?.visible, false);
+      } finally {
+        scene.dispose();
+        scope.dispose();
+      }
     }
   }));
 
@@ -433,7 +441,7 @@ describe("Wave 16 7B P0-01: Fight VFX Photosensitive Safety Hardening", () => {
 });
 
 describe("Wave 16 7B P0-02: Ward Mandala Ripple/Absorb Flash Ledger & Initial Uniform Schema", () => {
-  it("caps 6 rapid 0-damage ward-soaked hits to <= 3 and zeroes uRippleStrength/uAbsorbPulse on denial and Calm", () => {
+  it("caps 6 rapid 0-damage ward-soaked hits to <= 3 capping uRippleStrength <= 0.30 & zeroing uAbsorbPulse on denial, both 0 in Calm", () => {
     const rows: LogRowDto[] = [
       makeRow({ index: 0, t_ms: 0, kind: "effect", side: "B", other: null, name: "ward_raise:standing:0", values: [200, -1, 0, 200, 1] }),
       ...[100, 200, 300, 400, 500, 600].map((t, i) =>
@@ -447,7 +455,7 @@ describe("Wave 16 7B P0-02: Ward Mandala Ripple/Absorb Flash Ledger & Initial Un
     for (const hitT of [420, 520, 620]) {
       const f = evalFightFrame(pb, vfxRecipes, hitT, { reducedMotion: false });
       assert.equal(f.flashAdmitted, false, `hit at ${hitT} must be flash-denied`);
-      assert.equal(f.sideBWard.rippleStrength, 0);
+      assert.ok(f.sideBWard.rippleStrength > 0 && f.sideBWard.rippleStrength <= 0.30);
       assert.equal(f.sideBWard.absorbPulse, 0);
       applyStageAndForegroundShaders({
         bank, f, sideAPos: { x: -3.55, y: 0 }, sideBPos: { x: 3.55, y: 0 },
@@ -455,7 +463,7 @@ describe("Wave 16 7B P0-02: Ward Mandala Ripple/Absorb Flash Ledger & Initial Un
         reducedMotion: false, colorblind: false, koActive: false,
         ensureTex: () => px, aspectOf: () => 1, sizeOf: () => [64, 64],
       });
-      assert.equal(bank.mats.get("wardB")?.uniforms["uRippleStrength"]?.value, 0);
+      assert.ok(Number(bank.mats.get("wardB")?.uniforms["uRippleStrength"]?.value) <= 0.30);
       assert.equal(bank.mats.get("wardB")?.uniforms["uAbsorbPulse"]?.value, 0);
       assert.equal(bank.mats.get("wardB")?.uniforms["uFlashAllowed"]?.value, 0);
     }

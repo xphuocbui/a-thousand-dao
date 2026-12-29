@@ -625,6 +625,9 @@ impl SimHost {
             claims: Some(&mut self.ticker_rt.claims),
         };
         let mut reply = handle_wave3_command(command, &mut ctx);
+        if self.session.pending_perk_offer.is_empty() || is_succeed_life {
+            self.perk_offer_resumed_from_load = false;
+        }
         let pending_fight_end = self
             .session
             .player_id

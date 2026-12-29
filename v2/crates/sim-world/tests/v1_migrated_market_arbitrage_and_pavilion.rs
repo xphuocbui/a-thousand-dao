@@ -341,7 +341,7 @@ fn m11_02_pavilion_cap_showcase_50_seeds_vault_and_stock_bans() {
     assert!(w.mf("mk:s1", "player")["pawn_paid_season"].as_f64() == Some(10_000.0));
     let cfg = economy_config().clone();
     let _ = s7_economy(&mut w.db, &cfg, None);
-    let _ = s7a_money(&mut w.db, &cfg, 1200, 1, None);
+    let _ = try_s7a_money(&mut w.db, &cfg, 1200, 1, None).expect("try_s7a_money");
     let pbal = |x: &W| x.db.ledger.balance(&Holder::Pool(MarketKey("s1".into())));
     let ps = fv(w.mf("mk:s1", "pool_start_of_season"));
     assert!(w.mf("mk:s1", "player").get("pawn_paid_season").is_none() && near(ps, pbal(&w), 1e-6));
@@ -481,7 +481,13 @@ fn m11_03_economy_formulas_a_to_l2_trade_goods_and_craft_economy() {
     record_region_player_trade(&mut w.db, "r1", "herb1", 5000.0, 0.0, 0.0);
     let _ = s7_economy(&mut w.db, &cfg, None);
     assert!(local_price(&w.db, "r1", "herb1") > 0.0);
-    assert!(s7a_money(&mut w.db, &cfg, 1200, 1, None).stage_trace.len() == 7);
+    assert!(
+        try_s7a_money(&mut w.db, &cfg, 1200, 1, None)
+            .expect("try_s7a_money")
+            .stage_trace
+            .len()
+            == 7
+    );
     let p2r = w.db.people.get(w.p2).unwrap();
     assert!(p2r.prov.unwrap_or(0.0) <= cfg.provision.prov_max + 1e-9);
     assert!(p2r.stone_boost.unwrap_or(0.0) <= cfg.money.absorb_cap + 1e-9);

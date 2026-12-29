@@ -9,10 +9,11 @@ use sim_core::{IdKey, ItemId, OrdMap, PersonId, PlaceId};
 use sim_data::{DataVal, GameData, PersonRecord};
 use sim_state::{Holder, MoneyCause, WorldDb, parse_prefixed_id};
 use sim_story::events::stories::{EventCheck, LiveEvent};
-use sim_world::auctions::cleanup_for_detach;
 use sim_world::provinces::great_projects::{check_gp_access, paying_sect};
 
-use crate::actions::{ActionCtx, ack, err, item_template_id, parse_item_id, parse_person_id, push_story_event};
+use crate::actions::{
+    ActionCtx, ack, err, item_template_id, parse_item_id, parse_person_id, push_story_event,
+};
 use crate::lifecycle::apply_custom_birth_to_person;
 use crate::worldgen::normalize_birth_mode;
 
@@ -92,7 +93,10 @@ pub(super) fn apply_event_check_talisman(
             || it.reserved.unwrap_or(false)
             || it.consigned.unwrap_or(false)
             || it.lost == Some(true)
-            || it.extras.get("destroyed_year").is_some_and(|v| !v.is_null())
+            || it
+                .extras
+                .get("destroyed_year")
+                .is_some_and(|v| !v.is_null())
         {
             return false;
         }
@@ -142,7 +146,10 @@ pub(super) fn apply_event_check_talisman(
                     } else {
                         "than_hanh_event_bonus"
                     };
-                    d.crafting_talismans.config.get(key).and_then(DataVal::as_f64)
+                    d.crafting_talismans
+                        .config
+                        .get(key)
+                        .and_then(DataVal::as_f64)
                 })
         })
         .unwrap_or(if tpl == "an_than" || tpl == "an_khi" {
@@ -215,29 +222,29 @@ pub(super) fn handle_gp_access_action(
         p_rank.as_str(),
         "tong_chu" | "pho_tong_chu" | "thai_thuong" | "truong_lao"
     );
-    let Some((is_owner_auth, cur_public)) = ctx
-        .db
-        .great_projects
-        .get(&project_id.to_owned())
-        .map(|rec| {
-            let founder = rec.owner_player_id.as_deref() == Some(p_str.as_str())
-                || rec.extras.get("founder_person_id").and_then(Value::as_str)
-                    == Some(p_str.as_str());
-            let holder_sid = paying_sect(ctx.db, rec);
-            let founder_sect_match = rec
-                .founder_sect_id
-                .as_deref()
-                .filter(|s| !s.is_empty())
-                .is_some_and(|fs| p_sect.as_deref().filter(|s| !s.is_empty()) == Some(fs));
-            let sect_auth = is_sect_leader
-                && (founder_sect_match || (holder_sid.is_some() && holder_sid == p_sid));
-            let pub_open = rec
-                .extras
-                .get("public_access")
-                .and_then(Value::as_bool)
-                .unwrap_or(true);
-            (founder || sect_auth, pub_open)
-        })
+    let Some((is_owner_auth, cur_public)) =
+        ctx.db
+            .great_projects
+            .get(&project_id.to_owned())
+            .map(|rec| {
+                let founder = rec.owner_player_id.as_deref() == Some(p_str.as_str())
+                    || rec.extras.get("founder_person_id").and_then(Value::as_str)
+                        == Some(p_str.as_str());
+                let holder_sid = paying_sect(ctx.db, rec);
+                let founder_sect_match = rec
+                    .founder_sect_id
+                    .as_deref()
+                    .filter(|s| !s.is_empty())
+                    .is_some_and(|fs| p_sect.as_deref().filter(|s| !s.is_empty()) == Some(fs));
+                let sect_auth = is_sect_leader
+                    && (founder_sect_match || (holder_sid.is_some() && holder_sid == p_sid));
+                let pub_open = rec
+                    .extras
+                    .get("public_access")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(true);
+                (founder || sect_auth, pub_open)
+            })
     else {
         return err("missing_place", "missing_place");
     };
@@ -248,9 +255,7 @@ pub(super) fn handle_gp_access_action(
         _ => None,
     });
     let is_owner_mode = matches!(verb, "toggle_public_access" | "public_access")
-        || (verb == "toggle_great_project_access"
-            && arg != Some("pass")
-            && is_owner_auth);
+        || (verb == "toggle_great_project_access" && arg != Some("pass") && is_owner_auth);
 
     if is_owner_mode {
         if !is_owner_auth {
@@ -392,10 +397,16 @@ pub(super) fn apply_reattune_full_grade(
     };
     if fee > 0.0 {
         if db.ledger.balance(&heir_holder) + 1e-9 < fee {
-            return Err(format!("Need {fee:.0} LT to re-attune the cave abode at full grade."));
+            return Err(format!(
+                "Need {fee:.0} LT to re-attune the cave abode at full grade."
+            ));
         }
         db.ledger
-            .burn(&heir_holder, fee, &MoneyCause::Custom("abode_reattune".to_owned()))
+            .burn(
+                &heir_holder,
+                fee,
+                &MoneyCause::Custom("abode_reattune".to_owned()),
+            )
             .map_err(|e| e.to_string())?;
     }
     let home_s = db.people.get(next_pid).and_then(|p| p.home_id.clone());
@@ -404,7 +415,8 @@ pub(super) fn apply_reattune_full_grade(
         np.abode_unpaid = Some(0);
         np.extras.shift_remove("abode_reattune_needed");
         np.extras.shift_remove("abode_reattune_seasons");
-        np.extras.insert("abode_reattuned".to_owned(), Value::Bool(true));
+        np.extras
+            .insert("abode_reattuned".to_owned(), Value::Bool(true));
     }
     if let Some(hs) = home_s.as_deref()
         && let Some(pl_id) = parse_prefixed_id::<PlaceId>("l", hs)
@@ -434,18 +446,17 @@ pub(super) fn execute_rebirth_succession(
     if !crate::actions::can_alloc_table_ids(ctx.db, "people", 1) {
         return err("alloc_failed", "Could not allocate reborn character ID.");
     }
-    let Some(new_pid) = PersonId::from_u32(ctx.db.alloc_id("people")) else {
-        return err("alloc_failed", "Could not allocate reborn character ID.");
-    };
-    ctx.session.karma -= karma_cost;
-
-    let _ = crate::actions::refining::cancel_sealing_job_inner(ctx.db, old_pid);
-    let _ = cleanup_for_detach(ctx.db, old_pid);
-    release_declined_abode(ctx.db, old_pid);
-
-    let (prev_realm, prev_name, prev_age, prev_cause, prev_origin) =
+    let snap = (ctx.db.clone(), ctx.session.clone(), *ctx.observer_mode);
+    let (prev_realm, prev_name, prev_age, prev_cause, prev_origin, prev_killer) =
         ctx.db.people.get(old_pid).map_or(
-            (0, String::new(), 0.0, String::new(), "wanderer".to_owned()),
+            (
+                0,
+                String::new(),
+                0.0,
+                String::new(),
+                "wanderer".to_owned(),
+                None,
+            ),
             |p| {
                 (
                     p.realm_index,
@@ -457,13 +468,80 @@ pub(super) fn execute_rebirth_succession(
                         .or_else(|| p.extras.get("origin").and_then(Value::as_str))
                         .unwrap_or("wanderer")
                         .to_owned(),
+                    p.extras
+                        .get("last_death_killer")
+                        .and_then(Value::as_str)
+                        .and_then(parse_person_id),
                 )
             },
         );
-    if let Some(old) = ctx.db.people.get_mut(old_pid) {
-        old.is_player = false;
-        old.extras.insert("prior_player".to_owned(), Value::Bool(true));
+    ctx.session.karma -= karma_cost;
+
+    // RC3A-02: Finalize deferred death world effects BEFORE `release_declined_abode` (so Step 4 GP
+    // unpaid & Step 5 abode `layer1` cleanup still see `old.home_id` & non-ruin abode) and BEFORE
+    // `try_switch_player(Some(new_pid))` so dead `old_pid` never retains non-zero stones.
+    let settle_cause = if prev_cause.is_empty() {
+        "rebirth"
+    } else {
+        prev_cause.as_str()
+    };
+    crate::actions::turn_cult::settle_player_death_world_effects(
+        crate::actions::turn_cult::PlayerDeathSettlement {
+            db: ctx.db,
+            gd: ctx.game_data,
+            pid: old_pid,
+            year: ctx.year,
+            season: ctx.season,
+            cause: settle_cause,
+            killer_id: prev_killer,
+            defer_for_continue_heir: false,
+            ties_cfg: None,
+            econ_cfg: None,
+        },
+    );
+    let rem_p = if ctx.db.ledger.player_id() == Some(old_pid) {
+        ctx.db.ledger.balance(&Holder::Player)
+    } else {
+        0.0
+    };
+    let rem_npc = ctx.db.ledger.balance(&Holder::Npc(old_pid));
+    if rem_p > 0.0 || rem_npc > 0.0 {
+        (*ctx.db, *ctx.session, *ctx.observer_mode) = snap;
+        return err(
+            "ledger_invariant",
+            format!(
+                "Failed to settle predecessor purse before rebirth (rem={:.2})",
+                rem_p + rem_npc
+            ),
+        );
     }
+
+    release_declined_abode(ctx.db, old_pid);
+    if let Some(old) = ctx.db.people.get_mut(old_pid) {
+        old.insect_colonies = None;
+        old.equipped = None;
+        old.equip_slots = None;
+        old.extras
+            .insert("prior_player".to_owned(), Value::Bool(true));
+    }
+    ctx.db.world.extras.shift_remove("ascension_ids");
+    let remove_escrow = ctx
+        .db
+        .world
+        .extras
+        .get_mut("w_succession_escrow")
+        .is_some_and(|esc| {
+            esc.shift_remove("ascension_heirlooms");
+            esc.is_empty() || (esc.len() == 1 && esc.contains_key("id"))
+        });
+    if remove_escrow {
+        ctx.db.world.extras.shift_remove("w_succession_escrow");
+    }
+
+    let Some(new_pid) = PersonId::from_u32(ctx.db.alloc_id("people")) else {
+        (*ctx.db, *ctx.session, *ctx.observer_mode) = snap;
+        return err("alloc_failed", "Could not allocate reborn character ID.");
+    };
 
     let origin_id = opts
         .rebirth_origin_id
@@ -497,7 +575,7 @@ pub(super) fn execute_rebirth_succession(
         id: new_pid.to_string(),
         name: name.clone(),
         alive: true,
-        is_player: true,
+        is_player: false,
         age: 16.0,
         realm_index: 0,
         stage: 0,
@@ -518,31 +596,44 @@ pub(super) fn execute_rebirth_succession(
         extras: OrdMap::new(),
         ..PersonRecord::default()
     };
-    apply_custom_birth_to_person(
-        &mut person,
-        opts.rebirth_custom_talents,
-        opts.rebirth_custom_purities,
-        opts.rebirth_custom_variants.map(Vec::as_slice),
-    );
+    if birth_mode == "tu_dinh" {
+        apply_custom_birth_to_person(
+            &mut person,
+            ctx.game_data,
+            opts.rebirth_custom_talents,
+            opts.rebirth_custom_purities,
+            opts.rebirth_custom_variants.map(Vec::as_slice),
+        );
+    }
     if extra_perk_cnt > 0 {
         person
             .extras
             .insert("extra_perk_picks".to_owned(), json!(extra_perk_cnt));
     }
     ctx.db.upsert_person(new_pid, person);
-    if ctx.db.try_switch_player(Some(new_pid)).is_err() {
-        ctx.db.switch_player(Some(new_pid));
+    if let Err(e) = ctx.db.try_switch_player(Some(new_pid)) {
+        (*ctx.db, *ctx.session, *ctx.observer_mode) = snap;
+        return err(
+            "ledger_invariant",
+            format!("Failed to switch player ledger state on rebirth: {e}"),
+        );
     }
     let start_lt = match origin_id.as_str() {
         "gia_toc" => 120.0,
         "tong_mon" => 65.0,
         _ => 30.0,
     };
-    let _ = ctx.db.ledger.mint(
+    if let Err(e) = ctx.db.ledger.mint(
         &Holder::Player,
         start_lt,
         &MoneyCause::Custom("rebirth_origin".to_owned()),
-    );
+    ) {
+        (*ctx.db, *ctx.session, *ctx.observer_mode) = snap;
+        return err(
+            "ledger_invariant",
+            format!("Failed to mint rebirth origin stones: {e}"),
+        );
+    }
 
     ctx.session.past_ties.push(json!({
         "kind": "rebirth", "from_id": old_pid.to_string(), "from_name": prev_name,
@@ -642,47 +733,4 @@ pub(super) fn execute_rebirth_succession(
         "succeed_life",
         format!("reborn as {new_pid} (name={name}, origin={origin_id}, karma_spent={karma_cost})"),
     )
-}
-
-/// Clears exhausted fight-prep talisman slots after 1v1 combat deductions (`RC17-5A-03`).
-pub(crate) fn clear_exhausted_duel_prep(db: &mut WorldDb, pid: PersonId) {
-    use crate::actions::combat_settle::is_free_stock;
-    let p_str = pid.to_string();
-    let has_stock = |db: &WorldDb, tok: &str| -> bool {
-        if let Some(iid) = parse_item_id(tok) {
-            return db.items.get(iid).is_some_and(|it| is_free_stock(it, &p_str));
-        }
-        db.items_by_owner(&p_str).iter().any(|&iid| {
-            db.items.get(iid).is_some_and(|it| {
-                is_free_stock(it, &p_str)
-                    && it.kind.as_deref() == Some("talisman")
-                    && it.is_phu_bao != Some(true)
-                    && item_template_id(it) == tok
-            })
-        })
-    };
-    let Some(ps) = db.people.get(pid).cloned() else { return };
-    let miss = |o: Option<&str>| o.map(str::trim).is_some_and(|s| !s.is_empty() && !has_stock(db, s));
-    let miss_v = |v: Option<&Value>| v.is_some_and(|x| super::story_ops::prep_token_str(x).is_none_or(|s| !has_stock(db, s)));
-    let df = |d: Option<&sim_data::records_entities::PersonDiagramRecord>| {
-        (miss(d.and_then(|x| x.offense_talisman.as_deref())), miss(d.and_then(|x| x.defense_talisman.as_deref())))
-    };
-    let flags = [df(ps.diagram.as_ref()), df(ps.diagram_preset_foreseen.as_ref()), df(ps.diagram_preset_ambush.as_ref())];
-    let leg = (miss_v(ps.extras.get("offense_prep")), miss_v(ps.extras.get("defense_prep")));
-    let fp = ps.extras.get("fight_prep");
-    let fp_leg = (miss_v(fp.and_then(|m| m.get("offense_prep"))), miss_v(fp.and_then(|m| m.get("defense_prep"))));
-    if let Some(p) = db.people.get_mut(pid) {
-        for (slot, (co, cd)) in [(&mut p.diagram, flags[0]), (&mut p.diagram_preset_foreseen, flags[1]), (&mut p.diagram_preset_ambush, flags[2])] {
-            if let Some(d) = slot.as_mut() {
-                if co { d.offense_talisman = None; }
-                if cd { d.defense_talisman = None; }
-            }
-        }
-        if leg.0 { p.extras.shift_remove("offense_prep"); }
-        if leg.1 { p.extras.shift_remove("defense_prep"); }
-        if let Some(fp_m) = p.extras.get_mut("fight_prep").and_then(Value::as_object_mut) {
-            if fp_leg.0 { fp_m.remove("offense_prep"); }
-            if fp_leg.1 { fp_m.remove("defense_prep"); }
-        }
-    }
 }

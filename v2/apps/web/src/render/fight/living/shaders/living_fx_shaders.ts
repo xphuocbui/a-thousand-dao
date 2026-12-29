@@ -5,9 +5,22 @@
  * 6. `living_bagua` (`LIVING_BAGUA_FRAG`)
  * 7. `living_piece` (`LIVING_PIECE_FRAG`)
  * 8. `living_realm_presence` (`LIVING_REALM_PRESENCE_FRAG`, refined alpha cap `<= 0.52`)
+ *
+ * 4, 5 and 8 keep premultiplied `rgb <= alpha`; 6 and the procedural blade of 7 are additive by design (`alpha = 0`).
  */
 
 import { LIVING_NOISE_GLSL } from "./living_fighter_shaders.js";
+
+/**
+ * Hue-preserving premultiplied clamp (`max(rgb) <= a`). Brightness beyond alpha would add light on top
+ * of the scene and white it out, so callers derive alpha from brightness and then cap with this.
+ */
+const PREMUL_CAP_GLSL = /* glsl */ `
+vec3 capPremul(vec3 c, float a) {
+  float peak = max(c.r, max(c.g, c.b));
+  return max(c, vec3(0.0)) * min(1.0, a / max(peak, 1e-4));
+}
+`;
 
 /** Shader 4: `living_ward_shell` 10-profile body-fitting barrier with raise, ripples, cracks & CB rim. */
 export const LIVING_WARD_SHELL_FRAG = /* glsl */ `
@@ -28,7 +41,9 @@ uniform float uColourblindPattern;
 uniform vec3 uTint;
 uniform vec3 uAccent;
 uniform vec2 uPx;
-${LIVING_NOISE_GLSL}
+uniform float uRippleGain;
+uniform vec4 uFace;
+${LIVING_NOISE_GLSL}${PREMUL_CAP_GLSL}
 vec2 cell(vec2 p) {
   vec2 g = floor(p);
   vec2 f = fract(p);
@@ -93,7 +108,7 @@ float hexEdge(vec2 p) {
 
 void main() {
   vec2 q = vec2((vUv.x - 0.5) * 2.0 * 1.25, vUv.y * 1.22 - 0.14);
-  float shake = (uSince >= 0.0 ? exp(-uSince * 5.0) : 0.0) * uMotionScale;
+  float shake = (uSince >= 0.0 ? exp(-uSince * 5.0) : 0.0) * uMotionScale * uRippleGain;
   q.x += shake * 0.024 * sin(uSince * 68.0) * (1.0 - q.y);
 
   float w = max(shellProfile(q.y, uStyleId), 1e-4);
@@ -181,15 +196,19 @@ void main() {
         ring += exp(-e * e) * exp(-sHit * 3.2) * (1.0 - 0.28 * float(i));
       }
     }
-    ring += exp(-d * d * 30.0) * exp(-uSince * 9.0) * 1.8;
+    // The hit hot-spot is the strobe part: squared gain removes it from the subdued ripple.
+    ring += exp(-d * d * 30.0) * exp(-uSince * 9.0) * 1.8 * uRippleGain;
     ring *= uMotionScale;
+    ring *= uRippleGain;
   }
 
   vec2 wob = vec2(vnoise(hd * 9.0), vnoise(hd * 9.0 + 7.0)) * 0.25;
   float reach = clamp(uLow, 0.0, 1.2) * 0.95;
   float cr = drawLine(cell(hd * 5.0 + wob + 11.0).x, 0.030) * (1.0 - smoothstep(reach - 0.20, reach, d));
   cr += drawLine(cell(hd * 11.0 + wob + 2.0).x, 0.030) * (1.0 - smoothstep(reach * 0.5 - 0.12, reach * 0.5, d)) * 0.7;
-  cr *= step(0.01, uLow) * (uSide > 0.0 ? 1.0 : 0.35);
+  // Cracks never cross the fighter's face (uFace = centre.xy, radii.zw in shell space).
+  float faceMask = smoothstep(0.75, 1.15, length((q - uFace.xy) / max(uFace.zw, vec2(1e-3))));
+  cr *= step(0.01, uLow) * (uSide > 0.0 ? faceMask : 0.35);
 
   float topY = 1.04 - uRaise * 1.22;
   float shown = smoothstep(topY, topY + 0.05, q.y + (vnoise(vec2(lon * 5.0, uTime * 4.0 * uMotionScale)) - 0.5) * 0.05 * (1.0 - uRaise));
@@ -204,14 +223,15 @@ void main() {
   o += uTint * (0.06 + 0.09 * fbm(vec2(lon * 2.0, v * 4.0 - uTime * 0.45 * uMotionScale))) * (uSide > 0.0 ? 0.65 : 1.15);
   o += uAccent * ring * (0.55 + motif * 0.85);
   o *= inside;
-  o += vec3(1.0, 0.95, 0.82) * cr * inside * (0.75 + 0.25 * sin(uTime * 16.0 * uMotionScale + d * 20.0));
+  o += vec3(1.0, 0.95, 0.82) * cr * inside * (0.88 + 0.12 * sin(uTime * 5.0 * uMotionScale + d * 20.0));
   o += uAccent * topOrnament * 0.65;
   o += uAccent * frontLine * inside * 1.25;
 
   float vanish = (1.0 - smoothstep(0.0, 0.07, uShatter)) * smoothstep(0.0, 0.05, uRaise);
   o *= shown * vanish;
-  float a = clamp(max(o.r, max(o.g, o.b)) * 0.36 + inside * shown * 0.05, 0.0, 0.88) * vanish * step(0.001, uRaise);
-  fragColor = vec4(o, a);
+  float peak = max(o.r, max(o.g, o.b));
+  float a = clamp(1.0 - exp(-peak * 1.05) + inside * shown * vanish * 0.05, 0.0, 0.88) * step(0.001, uRaise);
+  fragColor = vec4(capPremul(o, a), a);
 }
 `;
 
@@ -265,7 +285,7 @@ in vec2 vQ;
 in float vAge;
 in float vFace;
 out vec4 fragColor;
-
+${PREMUL_CAP_GLSL}
 void main() {
   float top = (vRand.y - 0.5) * 1.4;
   float d = max(
@@ -281,7 +301,8 @@ void main() {
   float glint = pow(abs(vFace), 8.0);
   vec3 c = mix(uDark, uLight, 0.25 + 0.45 * vRand.w + 0.3 * vQ.x) + uLight * (edge * 0.7 + glint * 0.65);
   float f = 1.0 - smoothstep(0.55, 1.0, vAge);
-  fragColor = vec4(c * body * f, body * f * 0.78);
+  float a = body * f * 0.92;
+  fragColor = vec4(capPremul(c * body * f, a), a);
 }
 `;
 
@@ -306,6 +327,8 @@ void main() {
   vec2 p = vUv * 2.0 - 1.0;
   float r = length(p);
   float aa = max(fwidth(r) * 1.3, 0.004);
+  // Angular pixel footprint, so the trigram bars stay crisp but unaliased on the foreshortened plate at any DPR.
+  float aaT = clamp(aa / max(r, 0.05), 0.002, 0.25);
   float spin = uTime * (0.20 + 0.22 * uPower) * uSpinScale;
   float an = atan(p.y, p.x) + spin;
 
@@ -316,14 +339,15 @@ void main() {
   int bits = int(id);
   for (int i = 0; i < 3; i++) {
     float at = 0.61 + 0.082 * float(i);
-    float bar = band(r, at, aa + 0.016) * step(abs(x), 0.28);
+    float bar = band(r, at, aa + 0.016) * (1.0 - smoothstep(0.28 - aaT, 0.28 + aaT, abs(x)));
     if (((bits >> i) & 1) == 0) {
-      bar *= step(0.05, abs(x));
+      bar *= smoothstep(0.05 - min(aaT, 0.05), 0.05 + aaT, abs(x));
     }
     l += bar * 0.85;
   }
   float a2 = atan(p.y, p.x) - spin * 1.6;
-  l += band(r, 0.975, aa) * step(0.35, fract(a2 / 6.28318 * 12.0));
+  float dash = abs(fract(a2 / 6.28318 * 12.0) - 0.675);
+  l += band(r, 0.975, aa) * (1.0 - smoothstep(0.325 - aaT * 1.9, 0.325, dash));
 
   float sweep = 0.58 + 0.42 * pow(max(0.5 + 0.5 * cos(an - uTime * 2.2 * uSpinScale), 0.0), 3.0);
   float fog = (1.0 - smoothstep(0.22, 1.0, r)) * (0.35 + 0.65 * fbm(p * 3.0 + uTime * 0.28 * uSpinScale)) * 0.30;
@@ -333,7 +357,10 @@ void main() {
 }
 `;
 
-/** Shader 7: `living_piece` extracted weapon sprite with qi aura OR procedural spirit blade. */
+/**
+ * Shader 7: `living_piece` extracted weapon sprite with qi aura OR, when the fighter still holds the painted
+ * weapon, a translucent additive qi projection of a blade (`alpha = 0`: it never hides what is behind it).
+ */
 export const LIVING_PIECE_FRAG = /* glsl */ `
 precision highp float;
 in vec2 vUv;
@@ -362,11 +389,10 @@ void main() {
     float halo = exp(-y * 12.0) * smoothstep(0.08, 0.30, p.x) * (1.0 - smoothstep(0.85, 1.0, p.x));
     float n = fbm(p * vec2(8.0, 12.0) - vec2(uTime * 4.0, 0.0));
     float solid = clamp(max(blade, max(guard, hilt)), 0.0, 1.0);
-    vec3 col = mix(uTint, uBright, clamp(core * 0.85 + 0.25 * n, 0.0, 1.0)) * solid;
-    col += uTint * halo * (0.40 + 0.75 * uPower) * (0.7 + 0.3 * n);
-    col += vec3(1.0, 0.94, 0.82) * solid * clamp(uFlash, 0.0, 0.5);
-    float a = clamp(solid + halo * 0.45 * (0.4 + 0.6 * uPower), 0.0, 1.0);
-    fragColor = vec4(col, a);
+    vec3 col = mix(uTint, uBright, clamp(core * 0.60 + 0.30 * n, 0.0, 1.0)) * solid * (0.34 + 0.26 * n);
+    col += uTint * halo * (0.28 + 0.42 * uPower) * (0.7 + 0.3 * n);
+    col += vec3(1.0, 0.94, 0.82) * solid * clamp(uFlash, 0.0, 0.5) * 0.5;
+    fragColor = vec4(min(col, vec3(0.72)), 0.0);
   } else {
     vec4 c = sampleTopDown(uTexture, vUv);
     float nearA = sampleTopDownLod(uTexture, vUv, 3.0).a;
@@ -400,7 +426,7 @@ uniform vec2 uCoreUv;
 uniform vec2 uAboveUv;
 uniform float uSeed;
 uniform float uOpacity;
-${LIVING_NOISE_GLSL}
+${LIVING_NOISE_GLSL}${PREMUL_CAP_GLSL}
 float starMotes(vec2 uv, float tm, float s, float scaleX, float scaleY, float density) {
   vec2 gp = vec2(uv.x * scaleX + sin(uv.y * 5.0 + tm * 0.9 + s) * 0.32, uv.y * scaleY + tm * 0.48);
   vec2 c = floor(gp);
@@ -511,6 +537,8 @@ void main() {
 
   float calmMult = mix(0.76, 1.0, uMotionScale);
   float vis = clamp(uBrightness, 0.0, 1.2) * breath * calmMult * edgeGuard * uOpacity;
-  fragColor = vec4(rgb * vis, clamp(alpha * vis, 0.0, 0.52));
+  alpha = max(alpha, 1.0 - exp(-max(rgb.r, max(rgb.g, rgb.b))));
+  float a = clamp(alpha * vis, 0.0, 0.52);
+  fragColor = vec4(capPremul(rgb * vis, a), a);
 }
 `;

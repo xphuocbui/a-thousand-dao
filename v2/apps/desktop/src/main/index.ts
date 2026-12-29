@@ -24,7 +24,11 @@ import {
   type DesktopDisplayWindowMode,
 } from "./settings-store.js";
 import { createSimBroker } from "./sim-broker.js";
-import { inspectAndPromoteCrashRecovery } from "./sim-persistence.js";
+import {
+  cleanupStaleTempFiles,
+  flushPendingAtomicWrites,
+  inspectAndPromoteCrashRecovery,
+} from "./sim-persistence.js";
 import { runSmokeExitCheck } from "./smoke-runner.js";
 import {
   app,
@@ -132,20 +136,7 @@ function resolveSettingsPath(): string {
 }
 
 function sweepStaleTempFiles(dir: string): void {
-  try {
-    if (!fs.existsSync(dir)) return;
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (entry.isFile() && entry.name.toLowerCase().endsWith(".tmp")) {
-        try {
-          fs.rmSync(path.join(dir, entry.name), { force: true });
-        } catch {
-          // Best-effort cleanup of orphan temp files.
-        }
-      }
-    }
-  } catch {
-    // Best-effort sweep.
-  }
+  cleanupStaleTempFiles(dir);
 }
 
 function applyWindowMode(win: BrowserWindow, mode: DesktopDisplayWindowMode): boolean {
@@ -400,9 +391,9 @@ if (!gotSingleInstanceLock) {
       if (shutdownComplete) {
         return;
       }
-      // RC15-6-03: drain in-flight atomic save-slot / settings writes before verifying Steam Cloud
-      // saves and quitting, so no manual save is mid-rename/backoff when the process exits.
-      await Promise.allSettled([drainAllSaveSlotOps(), drainAllSettingsWrites()]);
+      // RC15-6-03 + T-134: drain in-flight atomic save-slot, settings, and recovery-promotion writes
+      // before verifying Steam Cloud saves and quitting, so no write is mid-rename/backoff at exit.
+      await Promise.allSettled([drainAllSaveSlotOps(), drainAllSettingsWrites(), flushPendingAtomicWrites(2000)]);
       if (shutdownComplete) {
         return;
       }
@@ -465,7 +456,7 @@ if (!gotSingleInstanceLock) {
           clearTimeout(postKillTimer);
           postKillTimer = null;
         }
-        void finishQuit(cleanSimExit && !forceKilled).then(() => {
+        void finishQuit(cleanSimExit && !forceKilled && !simBroker.hasLastRestoreFailed()).then(() => {
           app.quit();
         });
       };
@@ -489,7 +480,7 @@ if (!gotSingleInstanceLock) {
       return;
     }
 
-    void finishQuit(!simBroker.hasPendingCrashRecovery()).then(() => {
+    void finishQuit(!simBroker.hasPendingCrashRecovery() && !simBroker.hasLastRestoreFailed()).then(() => {
       app.quit();
     });
   });
@@ -504,6 +495,10 @@ if (!gotSingleInstanceLock) {
     if (app.isPackaged) {
       Menu.setApplicationMenu(null);
     }
+    // T-134 / RC-083: sweep stale `.tmp` orphans BEFORE crash-recovery promotion so an in-flight
+    // deferred `.tmp` from promotion is never deleted by the startup sweeper.
+    sweepStaleTempFiles(app.getPath("userData"));
+    sweepStaleTempFiles(resolveSavesDir());
     // RC16-6-02: inspect & promote any valid crash-recovery snapshot instead of deleting it blindly.
     const recovery = inspectAndPromoteCrashRecovery(resolveCrashRecoveryPath(), resolveSavesDir());
     if (recovery.hasRecovery) {
@@ -511,8 +506,6 @@ if (!gotSingleInstanceLock) {
     } else if (recovery.sawCorruptFiles) {
       cleanupCrashRecoveryFiles();
     }
-    sweepStaleTempFiles(app.getPath("userData"));
-    sweepStaleTempFiles(resolveSavesDir());
     const devOrigin = resolveDevOrigin();
     session.defaultSession.setPermissionCheckHandler(
       (_wc, permission, requestingOrigin, details) =>

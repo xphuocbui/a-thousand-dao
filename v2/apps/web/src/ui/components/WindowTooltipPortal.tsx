@@ -18,8 +18,9 @@ import {
   notifyTooltipChainActivated,
   registerTooltipChain,
   type TooltipConfig,
+  type TooltipPoint,
 } from "../tooltip/tooltip_chain.js";
-import { collectTriggerAvoidRects } from "../tooltip/tooltip_layout.js";
+import { TOOLTIP_CLICKABLE_SELECTOR, collectTriggerAvoidRects, toWireEntityKey } from "../tooltip/tooltip_layout.js";
 
 export { closeAllRegisteredTooltipChains, getMostRecentActiveChainId, notifyTooltipChainActivated, registerTooltipChain };
 import { PSEUDO_LOCALE, trUiText } from "../../l10n/index.js";
@@ -44,6 +45,8 @@ let pointerHit: { level: number; word: string; source: string; content: TooltipV
   content: null,
   inSafeTriangle: false,
 };
+/** Where the pointer left the open root card's trigger (`point` unknown when the host passed no event). */
+let triggerExit: { readonly source: string; readonly point: TooltipPoint | undefined } | null = null;
 let clockTimer: number | null = null;
 let lastClockMs = 0;
 const listeners = new Set<() => void>();
@@ -89,7 +92,7 @@ function makeLoadingTooltip(key: string): TooltipView & { readonly loading: true
     subtitle: trUiText(lang, "Loading...", "Đang tải...", "加载中...", loc),
     body_markup: "",
     breakdown: null,
-    wiki_slug: key,
+    wiki_slug: null,
     loading: true,
   };
 }
@@ -103,13 +106,14 @@ function makeUnavailableTooltip(key: string): TooltipView & { readonly loading: 
     subtitle: trUiText(lang, "Details unavailable", "Chưa có chi tiết", "暂无详情", loc),
     body_markup: "",
     breakdown: null,
-    wiki_slug: key,
+    wiki_slug: null,
     loading: false,
   };
 }
 
 function resetPointerHit(): void {
   activeTriggerEl = null;
+  triggerExit = null;
   portalAvoidRects = [];
   pointerHit = { level: -1, word: "", source: "", content: null, inSafeTriangle: false };
 }
@@ -150,6 +154,27 @@ export function getWindowTooltipAnchor(): TooltipAnchor {
   return { ...portalAnchor };
 }
 
+/**
+ * Exit point of the open root card's trigger for the safe corridor: `null` while the pointer is
+ * still on that trigger, `undefined` when the exit position is not known.
+ */
+export function getWindowTooltipTriggerExit(): TooltipPoint | null | undefined {
+  const root = chain.levels[0]?.source;
+  if (root === undefined || (pointerHit.level < 0 && pointerHit.source === root)) return null;
+  return triggerExit?.source === root ? triggerExit.point : undefined;
+}
+
+/** Records whether the pointer is inside the safe corridor (called by `TooltipLayer` and unit tests). */
+export function setWindowTooltipSafeCorridor(inCorridor: boolean): void {
+  pointerHit = { ...pointerHit, inSafeTriangle: inCorridor };
+}
+
+function readPointerPoint(ev: object | undefined): TooltipPoint | undefined {
+  if (ev === undefined || !("clientX" in ev) || !("clientY" in ev)) return undefined;
+  const { clientX, clientY } = ev;
+  return typeof clientX === "number" && typeof clientY === "number" ? { x: clientX, y: clientY } : undefined;
+}
+
 /** Updates pointerHit level directly (shared with TooltipLayer hover handlers & tests). */
 export function setWindowTooltipPointerLevel(level: number, word = ""): void {
   pointerHit = { level, word, source: "", content: null, inSafeTriangle: false };
@@ -157,7 +182,7 @@ export function setWindowTooltipPointerLevel(level: number, word = ""): void {
 
 function loadAndUpdate(key: string): void {
   const startEpoch = getWindowRuntimeEpoch().worldResetEpoch;
-  void fetchWindowTooltip(key).then((tip) => {
+  void fetchWindowTooltip(toWireEntityKey(key)).then((tip) => {
     if (getWindowRuntimeEpoch().worldResetEpoch !== startEpoch) return;
     const resolved = tip ?? makeUnavailableTooltip(key);
     chain.updateLevelContent(key, resolved);
@@ -169,7 +194,7 @@ function loadAndUpdate(key: string): void {
 }
 
 chain.resolve = (key: string): TooltipView | null => {
-  const cached = getCachedWindowTooltip(key);
+  const cached = getCachedWindowTooltip(toWireEntityKey(key));
   if (cached !== null) {
     return cached;
   }
@@ -234,18 +259,29 @@ export function hoverWindowTooltip(
   portalAnchor = { x, y };
   activeTriggerEl = triggerEl ?? null;
   portalAvoidRects = collectTriggerAvoidRects(activeTriggerEl);
-  const initial = inlineFallback ?? getCachedWindowTooltip(cleanKey) ?? makeLoadingTooltip(cleanKey);
-  pointerHit = { level: -1, word: "", source: cleanKey, content: initial };
-  if (inlineFallback === undefined && getCachedWindowTooltip(cleanKey) === null) {
+  const initial = inlineFallback ?? getCachedWindowTooltip(toWireEntityKey(cleanKey)) ?? makeLoadingTooltip(cleanKey);
+  const rootSource = chain.levels[0]?.source;
+  if (rootSource === undefined || rootSource === cleanKey) triggerExit = null;
+  // A sibling crossed inside the corridor keeps the flag, so the clock cannot treat it as a fresh hover.
+  const inSafeTriangle =
+    rootSource !== undefined && rootSource !== cleanKey && pointerHit.inSafeTriangle === true;
+  pointerHit = { level: -1, word: "", source: cleanKey, content: initial, inSafeTriangle };
+  if (inlineFallback === undefined && getCachedWindowTooltip(toWireEntityKey(cleanKey)) === null) {
     loadAndUpdate(cleanKey);
   }
 }
 
-/** Signals pointer leaving an entity/item tooltip trigger. */
-export function leaveWindowTooltip(): void {
+/**
+ * Signals pointer (or focus) leaving an entity/item tooltip trigger. Pass the `mouseleave` event so
+ * the safe corridor starts at the exact exit point.
+ */
+export function leaveWindowTooltip(ev?: object): void {
   if (pointerHit.level < 0) {
+    if (pointerHit.source.length > 0 && pointerHit.source === chain.levels[0]?.source) {
+      triggerExit = { source: pointerHit.source, point: readPointerPoint(ev) };
+    }
     activeTriggerEl = null;
-    pointerHit = { level: -1, word: "", source: "", content: null };
+    pointerHit = { level: -1, word: "", source: "", content: null, inSafeTriangle: pointerHit.inSafeTriangle === true };
   }
 }
 
@@ -264,11 +300,11 @@ export function openWindowTooltipImmediate(
   portalAnchor = { x, y };
   activeTriggerEl = triggerEl ?? null;
   portalAvoidRects = collectTriggerAvoidRects(activeTriggerEl);
-  const initial = inlineFallback ?? getCachedWindowTooltip(cleanKey) ?? makeLoadingTooltip(cleanKey);
+  const initial = inlineFallback ?? getCachedWindowTooltip(toWireEntityKey(cleanKey)) ?? makeLoadingTooltip(cleanKey);
   notifyTooltipChainActivated(WINDOW_TOOLTIP_CHAIN_ID);
   chain.openKeyboard(cleanKey, initial);
   notify();
-  if (inlineFallback === undefined && getCachedWindowTooltip(cleanKey) === null) {
+  if (inlineFallback === undefined && getCachedWindowTooltip(toWireEntityKey(cleanKey)) === null) {
     loadAndUpdate(cleanKey);
   }
 }
@@ -390,12 +426,9 @@ export function WindowTooltipPortal(): ReactNode {
       const btn = ev.button === 1 ? MOUSE_BUTTON_MIDDLE : MOUSE_BUTTON_LEFT;
       const sourceClickable =
         target instanceof Element &&
-        target.closest("button, a, [role='button'], [role='tab'], [role='menuitem'], [role='option']") !== null;
-      const wasLocked = chain.isLocked();
+        target.closest(TOOLTIP_CLICKABLE_SELECTOR) !== null;
+      // `chain.click` decides: clickable triggers dismiss and act, other triggers lock their card.
       const consumed = chain.click(btn, pointerHit, sourceClickable);
-      if (!wasLocked && btn === MOUSE_BUTTON_LEFT && chain.isOpen()) {
-        chain.closeAll();
-      }
       if (!chain.isOpen()) {
         resetPointerHit();
       }
@@ -448,9 +481,8 @@ export function WindowTooltipPortal(): ReactNode {
       onPointerLevelChange={(level, word) => {
         setWindowTooltipPointerLevel(level, word);
       }}
-      onSafeTriangleChange={(inCorridor) => {
-        pointerHit = { ...pointerHit, inSafeTriangle: inCorridor };
-      }}
+      onSafeTriangleChange={setWindowTooltipSafeCorridor}
+      getTriggerExit={getWindowTooltipTriggerExit}
       onPressWord={(level, key, keyboard) => {
         const res = chain.pressWord(level, key, keyboard);
         if (res === "opened") {

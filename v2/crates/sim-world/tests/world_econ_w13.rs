@@ -16,7 +16,7 @@ use sim_state::{Holder, MarketKey, WorldDb};
 use sim_world::auctions::{consign_auction_item, select_lot_finalists};
 use sim_world::economy::{
     bulk_buy, bulk_sell, buy_showcase, economy_config, pawn_item_desk, s1_begin_season, s7_economy,
-    s7a_money, showcase_owner,
+    showcase_owner, try_s7a_money,
 };
 use sim_world::provinces::{claim_abode, raise_abode, s6_abode, s6_provinces};
 
@@ -168,7 +168,7 @@ fn p0_01_prov_cache_single_access_scale() {
     {
         h.insert("p".to_owned(), json!(1.0));
     }
-    let mrep = s7a_money(&mut db, ecfg, 10, 1, Some(&exact_cache));
+    let mrep = try_s7a_money(&mut db, ecfg, 10, 1, Some(&exact_cache)).expect("try_s7a_money");
     let expected_goods = collect * 250.0 * ecfg.money.sell_bulk;
     assert!(
         (mrep.market_income - expected_goods).abs() < 1e-3,

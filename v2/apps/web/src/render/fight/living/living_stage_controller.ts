@@ -1,7 +1,7 @@
 /**
  * `LivingStageController` — orchestrates Side A & Side B Living Fighters (`boss` / `living` / `fallback`),
  * uniform 1080p/720p world coordinate mapping, live `style_c` <-> `chibi` swaps without losing `tMs`,
- * D1 body-attached living FX (`WardShellFx`, `FormationRingFx`, `FlyingWeaponFx`, `RealmPresenceFx`),
+ * whole-duel single-style policy (`duel_style.ts`), D1 body-attached living FX (`WardShellFx`, `FormationRingFx`, `FlyingWeaponFx`, `RealmPresenceFx`),
  * smooth KO defeat settle (`0.65 s`), decoupled wall-clock `_realT`, and `ResourceScope` lifecycle.
  */
 
@@ -15,10 +15,12 @@ import {
   type Vec2,
 } from "../fighter_visual.js";
 import type { WardVisualState } from "../persistent_layer.js";
-import { lookupVfxRecipe, lookupWardRecipeExact, type VfxRecipesBundle } from "../vfx_recipes_loader.js";
+import { lookupVfxRecipe, type VfxRecipesBundle } from "../vfx_recipes_loader.js";
 import { isTribulationPlayback, type FightFrameState } from "../vfx_timeline.js";
 import { BossFighterVisual } from "./boss_fighter_visual.js";
+import { resolveDuelStyle, type DuelFigure, type DuelStyle } from "./duel_style.js";
 import {
+  DEFAULT_DESIGN_HEIGHTS,
   FighterRegistry,
   getSharedFighterRegistry,
   normalizeFighterStyleName,
@@ -47,16 +49,14 @@ import {
   computeStageWorldMetrics,
   extractBodyStatusStrengths,
   isBladeArchetype,
-  resolveBossKeyForLook,
-  resolveLivingEntryForLook,
-  scanWardTimelineForSide,
   stepDefeatSettle,
   type ExtendedFighterLookDto,
   type StageViewportInput,
 } from "./living_stage_helpers.js";
 import { RealmPresenceFx } from "./realm_presence_fx.js";
 import { FighterSocketProvider, type LivingSocketName } from "./socket_provider.js";
-import { WARD_SHATTER_LIFETIME, WardShellFx, matchWardStyleHint, resolveWardStyle } from "./ward_shell_fx.js";
+import { WardShellFx } from "./ward_shell_fx.js";
+import { buildWardShellConfigs, wardRippleGain } from "./ward_shell_sync.js";
 
 export {
   DEFEAT_SETTLE_SEC,
@@ -82,6 +82,7 @@ export class LivingStageController {
   private registry: FighterRegistry | null = null;
   private registryRequested = false;
   private styleSetting: FighterStyleSetting = "style_c";
+  private duelStyle: DuelStyle = "portrait";
   private reducedMotion = false;
   private colorblind = false;
   private playbackSpeed = 1;
@@ -110,6 +111,7 @@ export class LivingStageController {
   private defeatSettle: Record<"A" | "B", number> = { A: 0, B: 0 };
   private lastTMs = 0;
   private lastWardSig: Record<"A" | "B", string> = { A: "", B: "" };
+  private lastWardInput: Record<"A" | "B", string> = { A: "", B: "" };
   private viewport: StageViewportInput = { stageW: 1920, stageH: 443, visibleHalfX: 6.6, visibleHalfY: 3.7, cameraDist: 9.0, flankOffsetX: 4.65, sideBaseY: 0.02, cardScale: 1.0 };
   private loadToken = 0;
   private disposed = false;
@@ -123,6 +125,8 @@ export class LivingStageController {
   }
 
   getStyle(): FighterStyleSetting { return this.styleSetting; }
+  /** Style both sides are drawn in right now; differs from `getStyle()` when a fighter lacks the requested art. */
+  getDuelStyle(): DuelStyle { return this.duelStyle; }
 
   /** Live-swaps `"style_c"` <-> `"chibi"`, cleanly rebuilding `fighterScope` without resetting `tMs`. */
   setStyle(style: string): void {
@@ -134,7 +138,9 @@ export class LivingStageController {
 
   setFormationDiagram(side: "A" | "B", diagram: FormationDiagramData): void {
     this.diagrams[side] = diagram;
-    this.ringFx[side]?.setDiagram(diagram);
+    const ring = this.ringFx[side];
+    if (ring !== null) ring.setDiagram(diagram);
+    else if (this.bossViews[side] !== null && this.fighterScope !== null) this.mountRing(side, this.fighterScope);
   }
 
   setReducedMotion(flag: boolean): void {
@@ -211,6 +217,7 @@ export class LivingStageController {
     this.recipes = recipes;
     this.defeatSettle = { A: 0, B: 0 };
     this.lastWardSig = { A: "", B: "" };
+    this.lastWardInput = { A: "", B: "" };
     this.ensureRegistryAsync();
     void this.rebuild();
   }
@@ -297,7 +304,6 @@ export class LivingStageController {
 
     const scope = new ResourceScope();
     this.fighterScope = scope;
-    const styleName = normalizeFighterStyleName(this.styleSetting);
     const isTrib = isTribulationPlayback(this.playback);
     const phaseB: 1 | 2 = (this.lastFrame?.sideBHp ?? 1) <= 0.5 ? 2 : 1;
     const lookA = buildFighterLookFromDto(this.playback?.side_a as ExtendedFighterLookDto | undefined, "A", false, 1);
@@ -305,9 +311,11 @@ export class LivingStageController {
     this.sideLooks = { A: lookA, B: lookB };
 
     const prevModes: LivingSideModes = { A: this.modes.A, B: this.modes.B };
+    const duel = resolveDuelStyle(this.registry, lookA, lookB, normalizeFighterStyleName(this.styleSetting));
+    this.duelStyle = duel.style;
     const loadTasks: Promise<void>[] = [];
     for (const [side, look] of [["A", lookA], ["B", lookB]] as const) {
-      loadTasks.push(this.mountSide(side, look, styleName, scope, token));
+      loadTasks.push(this.mountSide(side, look, duel.figures[side], scope, token));
     }
     this.applyStageMetrics();
     if (prevModes.A !== this.modes.A || prevModes.B !== this.modes.B) {
@@ -349,63 +357,59 @@ export class LivingStageController {
   private async mountSide(
     side: "A" | "B",
     look: FighterLook,
-    styleName: "painted" | "chibi",
+    figure: DuelFigure | null,
     scope: ResourceScope,
     token: number,
   ): Promise<void> {
-    const reg = this.registry;
-    const elem: CanonicalElement = normalizeLivingElement(look.element);
-
-    if (reg !== null && reg.isLoaded()) {
-      const bossKey = resolveBossKeyForLook(reg, look);
-      if (bossKey !== null) {
-        const entry = reg.getBossEntry(bossKey);
-        if (entry !== null) {
-          const bv = new BossFighterVisual({ entry, side, colorblind: this.colorblind, reducedMotion: this.reducedMotion, onTextureReady: () => this.onRenderNeeded?.() });
-          this.bossViews[side] = bv; this.visuals[side] = bv; this.modes[side] = "boss";
-          this.providers[side].bindBoss(bv); this.group.add(bv.group);
-          this.mountLivingD1Fx(side, look, elem, scope, false);
-          await bv.load(look, scope);
-          if (this.disposed || this.loadToken !== token) return;
-          if (bv.didLoadFail()) await this.demoteSideToFallback(side, look, styleName, scope, token);
-          return;
-        }
-      }
-      const fEntry = resolveLivingEntryForLook(reg, look, styleName, side);
-      if (fEntry !== null) {
-        const lv = new LivingFighterVisual({ entry: fEntry, side, style: styleName, designHeight: reg.getDesignHeight(styleName), colorblind: this.colorblind, reducedMotion: this.reducedMotion, onTextureReady: () => this.onRenderNeeded?.() });
-        this.livingViews[side] = lv; this.visuals[side] = lv; this.modes[side] = "living";
-        this.providers[side].bindLiving(lv); this.group.add(lv.group);
-        this.mountLivingD1Fx(side, look, elem, scope, true);
-        await lv.load(look, scope);
-        if (this.disposed || this.loadToken !== token) return;
-        if (lv.didLoadFail()) await this.demoteSideToFallback(side, look, styleName, scope, token);
-        return;
-      }
+    if (figure === null) {
+      await this.mountFallbackSide(side, look, scope);
+      return;
     }
-
-    await this.mountFallbackSide(side, look, styleName, scope);
+    const elem: CanonicalElement = normalizeLivingElement(look.element);
+    const common = { side, colorblind: this.colorblind, reducedMotion: this.reducedMotion, onTextureReady: () => this.onRenderNeeded?.() };
+    let view: BossFighterVisual | LivingFighterVisual;
+    if (figure.kind === "boss") {
+      const bv = new BossFighterVisual({ ...common, entry: figure.entry });
+      this.bossViews[side] = bv; this.providers[side].bindBoss(bv);
+      view = bv;
+    } else {
+      const style = this.duelStyle === "chibi" ? "chibi" : "painted";
+      const lv = new LivingFighterVisual({ ...common, entry: figure.entry, style, designHeight: this.registry?.getDesignHeight(style) ?? DEFAULT_DESIGN_HEIGHTS[style] });
+      this.livingViews[side] = lv; this.providers[side].bindLiving(lv);
+      view = lv;
+    }
+    this.visuals[side] = view; this.modes[side] = figure.kind;
+    this.group.add(view.group);
+    this.mountLivingD1Fx(side, look, elem, scope, figure.kind === "living");
+    await view.load(look, scope);
+    // The other side may already have demoted the duel while this picture was loading.
+    if (this.disposed || this.loadToken !== token || this.visuals[side] !== view) return;
+    if (view.didLoadFail()) await this.demoteDuelToPortraits(token);
   }
 
-  private async demoteSideToFallback(
-    side: "A" | "B",
-    look: FighterLook,
-    styleName: "painted" | "chibi",
-    scope: ResourceScope,
-    token: number,
-  ): Promise<void> {
-    this.teardownSide(side);
-    const loadTask = this.mountFallbackSide(side, look, styleName, scope);
+  /** One missing picture moves BOTH sides to portrait cards: a cutout never faces a framed card (`RC-098`). */
+  private async demoteDuelToPortraits(token: number): Promise<void> {
+    this.duelStyle = "portrait";
+    this.teardownFighterScope();
+    const scope = new ResourceScope();
+    this.fighterScope = scope;
+    const tasks: Promise<void>[] = [];
+    for (const side of ["A", "B"] as const) {
+      const look = this.sideLooks[side];
+      if (look === null) continue;
+      tasks.push(this.mountFallbackSide(side, look, scope));
+    }
+    this.applyStageMetrics();
+    if (this.lastFrame !== null) this.syncFrame(this.lastFrame);
     this.onSideModesChangedCb?.(this.getSideModes());
     this.onRenderNeeded?.();
-    await loadTask;
+    await Promise.all(tasks);
     if (!this.disposed && this.loadToken === token) this.onRenderNeeded?.();
   }
 
   private async mountFallbackSide(
     side: "A" | "B",
     look: FighterLook,
-    styleName: "painted" | "chibi",
     scope: ResourceScope,
   ): Promise<void> {
     const sideIdx: 0 | 1 = side === "A" ? 0 : 1;
@@ -416,7 +420,7 @@ export class LivingStageController {
     this.visuals[side] = card;
     this.modes[side] = "fallback";
     if (side === "B" && look.kind === "tribulation") this.fallbackBossLook = look;
-    this.providers[side].bindFallback(card, sideIdx, styleName === "chibi", computeStageWorldMetrics(this.viewport).worldPerPx);
+    this.providers[side].bindFallback(card, sideIdx, false, computeStageWorldMetrics(this.viewport).worldPerPx);
     this.group.add(card.group);
     await card.load(look, scope);
   }
@@ -438,16 +442,7 @@ export class LivingStageController {
       this.realmFx[side] = rfx;
       this.group.add(rfx.group);
     }
-    const diag: FormationDiagramData = {
-      nodes: look.formationNodes ?? this.diagrams[side].nodes,
-      links: look.formationLinks ?? this.diagrams[side].links,
-      figure: look.formationFigures ?? this.diagrams[side].figure,
-    };
-    const ring = new FormationRingFx(scope, diag, DEFAULT_FORMATION_RING_RADIUS, elem, this.colorblind);
-    ring.bindSocket(prov, DEFAULT_FORMATION_RING_RADIUS * computeStageWorldMetrics(this.viewport).stageScale);
-    ring.setReducedMotion(this.reducedMotion);
-    this.ringFx[side] = ring;
-    this.group.add(ring.group);
+    this.mountRing(side, scope);
 
     const wfx = new WardShellFx(scope, prov, this.colorblind);
     wfx.setReducedMotion(this.reducedMotion);
@@ -462,6 +457,25 @@ export class LivingStageController {
     }
   }
 
+  /** Mounts the floor ring; a boss without a diagram gets none (an empty ring reads as a stray plate, `RC-099`). */
+  private mountRing(side: "A" | "B", scope: ResourceScope): void {
+    const look = this.sideLooks[side];
+    const diag: FormationDiagramData = {
+      nodes: look?.formationNodes ?? this.diagrams[side].nodes,
+      links: look?.formationLinks ?? this.diagrams[side].links,
+      figure: look?.formationFigures ?? this.diagrams[side].figure,
+    };
+    if (this.modes[side] === "boss" && (diag.nodes?.length ?? 0) === 0 && (diag.figure?.length ?? 0) === 0) return;
+    const prov = this.providers[side];
+    const m = computeStageWorldMetrics(this.viewport);
+    const ring = new FormationRingFx(scope, diag, DEFAULT_FORMATION_RING_RADIUS, normalizeLivingElement(look?.element ?? ""), this.colorblind);
+    ring.setCameraDist(this.viewport.cameraDist);
+    ring.bindSocket(prov, DEFAULT_FORMATION_RING_RADIUS * m.stageScale);
+    ring.setReducedMotion(this.reducedMotion);
+    this.ringFx[side] = ring;
+    this.group.add(ring.group);
+  }
+
   private applyStageMetrics(): void {
     const m = computeStageWorldMetrics(this.viewport);
     const cameraDist = this.viewport.cameraDist;
@@ -469,6 +483,7 @@ export class LivingStageController {
       const metrics: LivingStageMetrics = {
         footX: side === "A" ? m.footXA : m.footXB,
         groundY: m.groundY,
+        topY: m.topY,
         stageScale: m.stageScale,
         worldPerPx: m.worldPerPx,
         cameraDist,
@@ -494,41 +509,26 @@ export class LivingStageController {
   private syncWardForSide(side: "A" | "B", ward: WardVisualState, combatT: number, flashAllowed: boolean): void {
     const wfx = this.wardFx[side];
     if (wfx === null) return;
-    const tl = scanWardTimelineForSide(this.playback, side, Math.round(combatT * 1000));
-    const brokenAt = tl.brokenAt >= 0
-      ? tl.brokenAt
-      : ward.shatterProgress > 0.001
-        ? combatT - ward.shatterProgress * 0.56
-        : -1;
-    const shardsActive = brokenAt >= 0 && combatT >= brokenAt && combatT - brokenAt < WARD_SHATTER_LIFETIME;
-    if (!ward.active && ward.shatterProgress <= 0 && !shardsActive) {
-      if (this.lastWardSig[side] !== "") {
-        this.lastWardSig[side] = "";
-        wfx.setWards([]);
+    // Playback, recipes and looks only change through `setPlayback` / `rebuild`, which clear this key.
+    const input = `${combatT}|${ward.active}|${ward.ratio}|${ward.style}|${ward.absorbPulse}|${ward.rippleProgress}|${ward.shatterProgress}`;
+    if (input !== this.lastWardInput[side]) {
+      this.lastWardInput[side] = input;
+      const look = this.sideLooks[side];
+      const configs = buildWardShellConfigs({
+        playback: this.playback, recipes: this.recipes, side, combatT, ward,
+        isTribulation: isTribulationPlayback(this.playback),
+        element: look?.element ?? (side === "A" ? "metal" : "fire"),
+        styleHint: look?.wardStyleHint ?? null,
+      });
+      const sig = configs.map((c) => (c === null ? "-" :
+        `${c.look}|${c.hpRatio.toFixed(2)}|${c.raisedAt}|${c.struckAt}|${c.brokenAt}`)).join("/");
+      if (sig !== this.lastWardSig[side]) {
+        this.lastWardSig[side] = sig;
+        wfx.setWards(configs);
       }
-      return;
     }
-    const sideLook = this.sideLooks[side];
-    const elem = sideLook?.element ?? (side === "A" ? (this.playback?.side_a.element ?? "metal") : (this.playback?.side_b.element ?? "fire"));
-    const raisedToken = tl.wardKey !== null && tl.wardKey.trim().length > 0 ? tl.wardKey.trim() : null;
-    const raisedRecStyle = raisedToken !== null ? (lookupWardRecipeExact(this.recipes, raisedToken)?.style ?? null) : null;
-    const raisedLook =
-      matchWardStyleHint(raisedRecStyle ?? raisedToken) ??
-      (raisedToken !== null && raisedToken.toLowerCase().startsWith("tal_") ? "talisman" : null);
-    const styleHint = sideLook?.wardStyleHint ?? null;
-    const look = raisedLook ?? resolveWardStyle(styleHint !== null && styleHint.trim().length > 0 ? styleHint : ward.style, elem);
-    const raisedAt = tl.raisedAt >= 0 ? tl.raisedAt : 0;
-    const struckAt = flashAllowed
-      ? (ward.absorbPulse > 0.01 ? combatT - (1 - ward.absorbPulse) * 0.48 : tl.struckAt)
-      : -1;
     wfx.setFlashAllowed(flashAllowed);
-    const sig = `${look}|${ward.ratio.toFixed(2)}|${raisedAt.toFixed(3)}|${brokenAt.toFixed(3)}|${flashAllowed ? 1 : 0}`;
-    if (sig !== this.lastWardSig[side]) {
-      this.lastWardSig[side] = sig;
-      wfx.setWards([{ look, hpRatio: ward.ratio, raisedAt, struckAt, brokenAt, element: elem }]);
-    } else if (struckAt >= 0) {
-      wfx.triggerHit(struckAt);
-    }
+    wfx.setRippleGain(wardRippleGain(flashAllowed, ward.absorbPulse));
     wfx.setTime(combatT, this.realT);
   }
 
@@ -558,7 +558,7 @@ export class LivingStageController {
           playbackSpeed: this.playbackSpeed, flashAllowed: frame.flashAdmitted !== false,
           poiseDuration: 0.14, flyDuration: 0.42, lingerDuration: 0.10, returnDuration: 0.52,
         });
-      } else if (fwx.isProceduralBlade() && this.providers[side].weaponTexture() !== null) {
+      } else if (fwx.isProceduralBlade() && this.providers[side].hasOpenHandTexture()) {
         fwx.refreshWeaponTexture();
       }
       fwx.setElement(elem, this.colorblind);
@@ -580,6 +580,7 @@ export class LivingStageController {
     this.visuals[s] = null; this.livingViews[s] = null; this.bossViews[s] = null; this.fallbackCards[s] = null;
     this.wardFx[s] = null; this.ringFx[s] = null; this.weaponFx[s] = null; this.realmFx[s] = null;
     this.lastWardSig[s] = "";
+    this.lastWardInput[s] = "";
     this.providers[s].clear();
   }
 

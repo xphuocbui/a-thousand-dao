@@ -368,10 +368,10 @@ describe("Wave 24: v1 campaign map click & hover-tooltip parity", () => {
     assert.ok(provRouteSrc.includes('if (section === "works") setWingOpen(true);'));
 
     const navSrc = readSrc("ui/shell/shell_nav_effects.ts");
-    const placesIdx = navSrc.indexOf('sessionContext.openOverlay("places_panel", placeSub);');
-    assert.ok(placesIdx > 0);
-    const beforePlaces = navSrc.slice(Math.max(0, placesIdx - 160), placesIdx);
-    assert.ok(beforePlaces.includes('dispatchWindow({ type: "close" });'));
+    const aliasIdx = navSrc.indexOf("resolvePlacesRoute(kind.trim(), plainSubject)");
+    assert.ok(aliasIdx > 0, "map place clicks (`places_panel`) must resolve to the `places` window");
+    assert.ok(navSrc.indexOf("canRouteNavWindow(cleanKind, fs, gDrawer", aliasIdx) > aliasIdx, "and pass the shared blocking-surface gate");
+    assert.equal(navSrc.includes("openOverlay("), false);
 
     const interactSrc = readSrc("render/map/map_scene_interact.ts");
     assert.ok(interactSrc.includes("abodeTile: state.snapshot?.abode_tile ?? null"));

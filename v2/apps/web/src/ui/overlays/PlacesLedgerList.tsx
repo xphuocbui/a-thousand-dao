@@ -6,103 +6,12 @@
  * badges, holder/people/market metadata, and full keyboard navigation.
  */
 
-import { useState, type CSSProperties, type KeyboardEvent } from "react";
+import type { CSSProperties, KeyboardEvent, RefObject } from "react";
 import { InlineSymbol, PILL_BADGE_STYLE, humanizeSlug, uiText, type UiLang } from "../components/index.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../tooltip/use_tooltip_trigger.js";
+import type { PlacesLedgerRow } from "./places_ledger_model.js";
 
-export type PlacesCategoryFilter = "all" | "seats" | "towns" | "markets" | "natural";
-export type PlacesSortMode = "default" | "distance" | "qi" | "development" | "danger";
-
-export interface PlacesLedgerRow {
-  readonly placeId: string;
-  readonly provinceId: string;
-  readonly provinceName: string;
-  readonly regionId: string;
-  readonly regionName: string;
-  readonly name: string;
-  readonly kind: string;
-  readonly artUrl: string;
-  readonly tile: readonly [number, number] | null;
-  readonly qiDensity: number | null;
-  readonly danger: number | null;
-  readonly hasMarket: boolean;
-  readonly isHere: boolean;
-  readonly holderName: string | null;
-  readonly residentCount: number | null;
-  readonly development: number | null;
-}
-
-/** Classifies a place kind into v1's 4 filter buckets (`seats`, `towns`, `markets`, `natural`). */
-export function classifyPlaceCategory(kind: string, hasMarket: boolean): Exclude<PlacesCategoryFilter, "all"> {
-  const k = kind.toLowerCase();
-  if (k.includes("seat") || k.includes("sect") || k.includes("hall") || k.includes("capital")) {
-    return "seats";
-  }
-  if (hasMarket || k.includes("market")) {
-    return "markets";
-  }
-  if (k.includes("city") || k.includes("town") || k.includes("village") || k.includes("port") || k.includes("fort")) {
-    return "towns";
-  }
-  return "natural";
-}
-
-/** Returns true when a row matches the selected category tab. */
-export function matchesPlaceCategory(row: PlacesLedgerRow, filter: PlacesCategoryFilter): boolean {
-  if (filter === "all") return true;
-  if (filter === "markets") return row.hasMarket || row.kind.toLowerCase().includes("market");
-  return classifyPlaceCategory(row.kind, row.hasMarket) === filter;
-}
-
-function tileDistanceSq(
-  a: readonly [number, number] | null,
-  b: readonly [number, number] | null,
-): number {
-  if (a === null || b === null) return Number.POSITIVE_INFINITY;
-  const dx = a[0] - b[0];
-  const dy = a[1] - b[1];
-  return dx * dx + dy * dy;
-}
-
-/** Sorts ledger rows matching v1 `PlacesSortOption` (`default|distance|qi|development|danger`). */
-export function sortLedgerRows(
-  rows: readonly PlacesLedgerRow[],
-  sortMode: PlacesSortMode,
-  playerTile: readonly [number, number] | null,
-): PlacesLedgerRow[] {
-  const copy = [...rows];
-  copy.sort((a, b) => {
-    if (sortMode === "default") {
-      if (a.isHere !== b.isHere) return a.isHere ? -1 : 1;
-      const regCmp = a.regionName.localeCompare(b.regionName);
-      if (regCmp !== 0) return regCmp;
-      return a.name.localeCompare(b.name);
-    }
-    if (sortMode === "distance") {
-      const da = tileDistanceSq(a.tile, playerTile);
-      const db = tileDistanceSq(b.tile, playerTile);
-      if (da !== db) return da - db;
-      return a.name.localeCompare(b.name);
-    }
-    if (sortMode === "qi") {
-      const qa = a.qiDensity ?? -1;
-      const qb = b.qiDensity ?? -1;
-      if (qa !== qb) return qb - qa;
-      return a.name.localeCompare(b.name);
-    }
-    if (sortMode === "development") {
-      const da = a.development ?? -1;
-      const db = b.development ?? -1;
-      if (da !== db) return db - da;
-      return a.name.localeCompare(b.name);
-    }
-    const na = a.danger ?? -1;
-    const nb = b.danger ?? -1;
-    if (na !== nb) return nb - na;
-    return a.name.localeCompare(b.name);
-  });
-  return copy;
-}
+export * from "./places_ledger_model.js";
 
 const WELL_STYLE: CSSProperties = {
   flex: 1,
@@ -166,6 +75,12 @@ export interface PlacesLedgerListProps {
   readonly lang: UiLang;
   readonly onSelect: (row: PlacesLedgerRow) => void;
   readonly onActivateDetails: () => void;
+  /** Region bands belong to the default order only; grouping any other sort would undo it (v1). */
+  readonly groupByRegion?: boolean;
+  readonly collapsedRegions: Readonly<Record<string, boolean>>;
+  readonly onToggleRegion: (regionKey: string) => void;
+  readonly wellRef?: RefObject<HTMLDivElement | null>;
+  readonly onScroll?: () => void;
 }
 
 /** Region-grouped v1 Places ledger inside a scrollable recessed ListWell. */
@@ -175,13 +90,16 @@ export function PlacesLedgerList({
   lang,
   onSelect,
   onActivateDetails,
+  groupByRegion = true,
+  collapsedRegions,
+  onToggleRegion,
+  wellRef,
+  onScroll,
 }: PlacesLedgerListProps) {
-  const [collapsedRegions, setCollapsedRegions] = useState<Readonly<Record<string, boolean>>>({});
-
   const groups: Array<{ readonly regionKey: string; readonly regionName: string; readonly items: PlacesLedgerRow[] }> = [];
   const groupIdx = new Map<string, number>();
   for (const row of rows) {
-    const key = row.regionName || row.regionId;
+    const key = groupByRegion ? row.regionName || row.regionId : "";
     const existing = groupIdx.get(key);
     if (existing !== undefined) {
       groups[existing]?.items.push(row);
@@ -228,6 +146,8 @@ export function PlacesLedgerList({
 
   return (
     <div
+      ref={wellRef}
+      onScroll={onScroll}
       style={WELL_STYLE}
       role="listbox"
       tabIndex={0}
@@ -236,30 +156,27 @@ export function PlacesLedgerList({
       onKeyDown={handleKeyDown}
     >
       {groups.map((grp) => {
-        const collapsed = collapsedRegions[grp.regionKey] === true;
+        const collapsed = groupByRegion && collapsedRegions[grp.regionKey] === true;
         return (
           <div key={grp.regionKey} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            <button
-              type="button"
-              style={REGION_BAND_STYLE}
-              aria-expanded={!collapsed}
-              onClick={() =>
-                setCollapsedRegions((prev) => ({
-                  ...prev,
-                  [grp.regionKey]: !collapsed,
-                }))
-              }
-            >
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 6, minWidth: 0 }}>
-                <img src="/assets/icons/ui/win_provinces.png" alt="" aria-hidden="true" width={14} height={14} style={{ objectFit: "contain" }} />
-                <strong style={{ fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-small)", color: "var(--ttd-ink-gilt)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  {grp.regionName}
-                </strong>
-              </span>
-              <span style={{ ...PILL_BADGE_STYLE, backgroundColor: "var(--ttd-lacquer-header)", color: "var(--ttd-gold-text)", borderColor: "var(--ttd-brass-line)" }}>
-                {grp.items.length}
-              </span>
-            </button>
+            {groupByRegion && (
+              <button
+                type="button"
+                style={REGION_BAND_STYLE}
+                aria-expanded={!collapsed}
+                onClick={() => onToggleRegion(grp.regionKey)}
+              >
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+                  <img src="/assets/icons/ui/win_provinces.png" alt="" aria-hidden="true" width={14} height={14} style={{ objectFit: "contain" }} />
+                  <strong style={{ fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-small)", color: "var(--ttd-ink-gilt)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {grp.regionName}
+                  </strong>
+                </span>
+                <span style={{ ...PILL_BADGE_STYLE, backgroundColor: "var(--ttd-lacquer-header)", color: "var(--ttd-gold-text)", borderColor: "var(--ttd-brass-line)" }}>
+                  {grp.items.length}
+                </span>
+              </button>
+            )}
 
             {!collapsed &&
               grp.items.map((row) => {

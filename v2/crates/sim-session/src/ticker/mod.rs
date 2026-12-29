@@ -47,7 +47,7 @@ use sim_world::demographics::apply_s2_build_growth_cached;
 use sim_world::demographics::beasts::{run_s4b_beasts_with_data, run_s6_beasts};
 use sim_world::demographics::duels::run_s5_duels;
 use sim_world::demographics::s2_people::run_s2_people_with_gd;
-use sim_world::economy::{economy_config, s1_begin_season, s7_economy, s7a_money};
+use sim_world::economy::{economy_config, s1_begin_season, s7_economy, try_s7a_money};
 use sim_world::provinces::{
     cave_abode, map_change::s6_map_change, map_production::s6_map_prod,
     provinces_season::s6_provinces, s2_spring,
@@ -87,6 +87,8 @@ pub struct SeasonOutcome {
     pub died: bool,
     /// ADR-0007 observer auto-pause triggers fired during this season (`IC-W16-M1-05`).
     pub observer_pause_events: Vec<ObserverPauseEventDto>,
+    /// Populated when `try_s7a_money` failed and rolled back cleanly during `#16 S7a_money`.
+    pub s7a_money_error: Option<String>,
 }
 
 fn resolve_observer_rating_anchor(db: &mut WorldDb, cur_abs: i64) -> i64 {
@@ -239,10 +241,7 @@ pub fn execute_season(mut req: SeasonAdvance<'_, '_, '_, '_>) -> SeasonOutcome {
     if !req.observer_only
         && let Some(pid) = player_id
     {
-        let p_str = pid.to_string();
-        if let Some(ee) = req.runtime.event_engine.as_mut() {
-            let _ = ee.on_season_start(req.db, &p_str, cur_year, cur_season, cur_abs);
-        }
+        // Player `on_season_start` runs once during `S8_event_engine` (`tick_s8_event_engine`, `T-061`).
         if cur_season == 0 {
             helpers::pay_player_sect_stipend(req.db, req.game_data, pid);
         }
@@ -279,7 +278,7 @@ pub fn execute_season(mut req: SeasonAdvance<'_, '_, '_, '_>) -> SeasonOutcome {
 
     // 5. Execute WorldTicker::tick (S1 .. S11_prune in exact StepName::ALL order).
     let pre_season_event_max = req.db.events.next_id();
-    let (s8_events, _births) = run_world_ticker_steps(
+    let (s8_events, _births, s7a_money_error) = run_world_ticker_steps(
         req.db,
         req.game_data,
         req.rng,
@@ -469,6 +468,7 @@ pub fn execute_season(mut req: SeasonAdvance<'_, '_, '_, '_>) -> SeasonOutcome {
         audio_cues,
         died,
         observer_pause_events,
+        s7a_money_error,
     }
 }
 
@@ -480,7 +480,7 @@ fn run_world_ticker_steps(
     ctx: &mut TickCtx,
     seed_str: &str,
     mut observer: Option<&mut dyn StepObserver>,
-) -> (Vec<EventId>, u64) {
+) -> (Vec<EventId>, u64, Option<String>) {
     let year = ctx.year;
     let season = ctx.season;
     let cur_abs = ctx.abs_season;
@@ -623,7 +623,27 @@ fn run_world_ticker_steps(
     notify!(StepName::S7Economy);
 
     // #16 S7a_money (6-stage including Stage 4b burn_craft after baskets)
-    let _ = s7a_money(db, econ_cfg, year, season, Some(&prov_rep.econ_cache));
+    let s7a_money_error =
+        match try_s7a_money(db, econ_cfg, year, season, Some(&prov_rep.econ_cache)) {
+            Ok(_) => {
+                db.world.extras.shift_remove("w_s7a_money_error");
+                None
+            }
+            Err(err) => {
+                let msg = err.to_string();
+                let mut rec = sim_core::OrdMap::new();
+                rec.insert(
+                    "id".to_owned(),
+                    Value::String("w_s7a_money_error".to_owned()),
+                );
+                rec.insert("error".to_owned(), Value::String(msg.clone()));
+                rec.insert("year".to_owned(), json!(i64::from(year)));
+                rec.insert("season".to_owned(), json!(i64::from(season)));
+                rec.insert("rolled_back".to_owned(), Value::Bool(true));
+                db.world.extras.insert("w_s7a_money_error".to_owned(), rec);
+                Some(msg)
+            }
+        };
     notify!(StepName::S7aMoney);
 
     // Refresh auction cadence multiplier independently of `crisis_freq_mult` (`RC505-P1-20`).
@@ -752,5 +772,5 @@ fn run_world_ticker_steps(
     let _ = s11_prune(db, year, season, cur_abs, player_id, &rt.prune_cfg);
     notify!(StepName::S11Prune);
 
-    (s8_event_ids, s2_out.births as u64)
+    (s8_event_ids, s2_out.births as u64, s7a_money_error)
 }

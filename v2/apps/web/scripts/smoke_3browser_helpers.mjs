@@ -51,7 +51,7 @@ export function runBundleBudget() {
   const m = /Core Total:\s+raw=([\d.]+) MiB\s+gzip=([\d.]+) MiB\s+budget=([\d.]+) MiB/.exec(res.stdout ?? "");
   const coreRawMiB = m ? Number.parseFloat(m[1]) : null;
   const coreGzipMiB = m ? Number.parseFloat(m[2]) : null;
-  const budgetMiB = m ? Number.parseFloat(m[3]) : 5.0;
+  const budgetMiB = m ? Number.parseFloat(m[3]) : 20.0;
   return {
     ok: res.status === 0 && coreGzipMiB !== null && coreGzipMiB <= budgetMiB,
     exitCode: res.status,

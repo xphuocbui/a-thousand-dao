@@ -7,11 +7,13 @@
  * crisp `>= 14px` painted inline symbols with `white-space: nowrap` icon-word binding.
  */
 
-import type { CSSProperties, KeyboardEvent, MouseEvent, ReactNode } from "react";
+import type { CSSProperties, FocusEvent, KeyboardEvent, MouseEvent, ReactNode } from "react";
 import type { TooltipView } from "@ttd/bridge-types";
 import { parseMarkup, type MarkupNode } from "../../l10n/index.js";
 import { isImeComposingEvent } from "../input/index.js";
 import { getCachedPersistedSettings } from "../settings/settings_helpers.js";
+import { isTooltipFocusRestoring } from "../tooltip/tooltip_chain.js";
+import { toWireEntityKey } from "../tooltip/tooltip_layout.js";
 import { InlineSymbol, resolveEntityInlineIcon } from "./InlineSymbol.js";
 import { useDocumentColorblind } from "./asset_resolvers.js";
 import {
@@ -46,6 +48,21 @@ function splitFirstWord(text: string): readonly [string, string] {
   return [match[1] ?? text, match[2] ?? ""];
 }
 
+/**
+ * Resolves the window and subject an entity key opens. `province:v12`, `province:12` and `prov:v12`
+ * all open the `provinces` window on `v12`.
+ */
+export function resolveEntityLinkTarget(
+  entityKey: string,
+  targetKind?: string,
+): { readonly kind: string; readonly subject: string } {
+  const key = toWireEntityKey(entityKey);
+  return {
+    kind: targetKind ?? inferWindowKindForEntity(key),
+    subject: key.replace(/^(person|sect|prov|place|market|mk):/i, "").trim(),
+  };
+}
+
 /** Clickable Rosewood entity reference with `WindowHost` push and `TooltipChain` hover. */
 export function EntityLink({
   entityKey,
@@ -65,18 +82,15 @@ export function EntityLink({
   const iconUrl = showIcon ? resolveEntityInlineIcon(entityKey, colorblind) : null;
   const px = Math.max(14, Math.round(iconSize));
 
-  const handleMouseEnter = (ev: MouseEvent<HTMLButtonElement>): void => {
+  const previewTooltip = (ev: MouseEvent<HTMLButtonElement> | FocusEvent<HTMLButtonElement>): void => {
     const rect = ev.currentTarget.getBoundingClientRect();
-    hoverWindowTooltip(entityKey, rect.left, rect.bottom, tooltipPreview);
+    hoverWindowTooltip(entityKey, rect.left, rect.bottom, tooltipPreview, ev.currentTarget);
   };
 
   const handleClick = (ev: MouseEvent<HTMLButtonElement>): void => {
     ev.stopPropagation();
-    const resolvedKind = targetKind ?? inferWindowKindForEntity(entityKey);
-    const cleanedSubject = entityKey
-      .replace(/^(person|sect|prov|place|market|mk):/i, "")
-      .trim();
-    navigateToWindow(resolvedKind, cleanedSubject);
+    const target = resolveEntityLinkTarget(entityKey, targetKind);
+    navigateToWindow(target.kind, target.subject);
     onAfterNavigate?.();
   };
 
@@ -88,7 +102,7 @@ export function EntityLink({
     ev.preventDefault();
     ev.stopPropagation();
     const rect = ev.currentTarget.getBoundingClientRect();
-    openWindowTooltipImmediate(entityKey, rect.left, rect.bottom, tooltipPreview);
+    openWindowTooltipImmediate(entityKey, rect.left, rect.bottom, tooltipPreview, ev.currentTarget);
   };
 
   const [firstWord, restLabel] = iconUrl !== null ? splitFirstWord(label) : [label, ""];
@@ -101,8 +115,12 @@ export function EntityLink({
       data-entity-key={entityKey}
       data-testid={testId}
       aria-describedby={describedBy}
-      onMouseEnter={handleMouseEnter}
+      onMouseEnter={previewTooltip}
       onMouseLeave={leaveWindowTooltip}
+      onFocus={(ev) => {
+        if (!isTooltipFocusRestoring()) previewTooltip(ev);
+      }}
+      onBlur={() => leaveWindowTooltip()}
       onKeyDown={handleKeyDown}
       onClick={handleClick}
     >

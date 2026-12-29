@@ -583,7 +583,10 @@ pub(super) fn apply_custom_effect(
             let val = payload.get("value").cloned().unwrap_or(Value::Bool(true));
             let ttl = resolve_expiry(
                 abs_season,
-                payload.get("expires_seasons").and_then(Value::as_i64),
+                payload
+                    .get("expires_seasons")
+                    .or_else(|| payload.get("ttl_seasons"))
+                    .and_then(Value::as_i64),
             );
             let scope = payload
                 .get("scope")
@@ -600,20 +603,10 @@ pub(super) fn apply_custom_effect(
                     kind: "flag".to_owned(),
                     scope_id: tpid.to_string(),
                     name: flag.to_owned(),
-                    value: val.clone(),
+                    value: val,
                     expires_season: Some(ttl),
                     ..EventFlagRecord::default()
                 });
-                if let Some(p) = db.people.get_mut(tpid) {
-                    let mut map = p
-                        .interaction_flags
-                        .as_ref()
-                        .and_then(Value::as_object)
-                        .cloned()
-                        .unwrap_or_default();
-                    map.insert(flag.to_owned(), val);
-                    p.interaction_flags = Some(Value::Object(map));
-                }
                 out.lines.push(format!("npc_flag:{flag}"));
             }
         }

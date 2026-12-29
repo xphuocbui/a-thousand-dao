@@ -102,22 +102,25 @@ export function MarketSellTab({
       const gKey = p.good_id.trim().toLowerCase();
       map.set(gKey, p.price_index);
       const cKey = resolveMarketClassId(gKey).toLowerCase();
-      if (!map.has(cKey)) map.set(cKey, p.price_index);
+      if (cKey.length > 0 && !map.has(cKey)) map.set(cKey, p.price_index);
     }
     return map;
   }, [prices]);
 
   const lookupLivePriceIndex = (it: ExtendedMarketItemDto): number => {
     const tpl = (it.template_id ?? "").trim().toLowerCase();
+    if (tpl === "linh_thach_khoang") return 1.0;
     if (tpl.length > 0) {
       const exact = priceIndexMap.get(tpl);
       if (exact !== undefined) return exact;
       const cls = resolveMarketClassId(tpl, it.kind, it.grade).toLowerCase();
-      const byCls = priceIndexMap.get(cls);
-      if (byCls !== undefined) return byCls;
+      if (cls.length > 0) {
+        const byCls = priceIndexMap.get(cls);
+        if (byCls !== undefined) return byCls;
+      }
     }
     const kindCls = resolveMarketClassId(it.kind, it.kind, it.grade).toLowerCase();
-    return priceIndexMap.get(kindCls) ?? 1.0;
+    return kindCls.length > 0 ? (priceIndexMap.get(kindCls) ?? 1.0) : 1.0;
   };
 
   const filtered = useMemo(() => {

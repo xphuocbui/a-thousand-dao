@@ -271,7 +271,7 @@ fn rc1b_p1_04_non_player_debits_above_2_53_fail_closed_across_all_paths() {
     ));
     assert_eq!(l.ledger_gap(&[p1, p2, p3], &[]), 0.0);
 
-    // Strict settle batch fails closed on 2^54 - 1.0 basket or stone burn; legacy skips cleanly.
+    // Strict settle batch fails closed on 2^54 - 1.0 basket or stone burn with zero mutation.
     assert!(matches!(
         l.try_settle_npc_baskets_and_stones_batch(
             std::slice::from_ref(&pool),
@@ -284,13 +284,16 @@ fn rc1b_p1_04_non_player_debits_above_2_53_fail_closed_across_all_paths() {
     assert_eq!(l.balance(&Holder::Pool(pool.clone())), 0.0);
     assert_eq!(l.ledger_gap(&[p1, p2, p3], &[]), 0.0);
 
-    let (baskets, stones, _) = l.settle_npc_baskets_and_stones_batch(
-        std::slice::from_ref(&pool),
-        1,
-        |_| (p1, 0, 1.0, 0.0, 0.5, 1.0),
-        |_, _, _| {},
-    );
-    assert_eq!((baskets, stones), (0.0, 0.0));
+    assert!(matches!(
+        l.try_settle_npc_baskets_and_stones_batch(
+            std::slice::from_ref(&pool),
+            1,
+            |_| (p1, 0, 0.0, 0.0, 0.5, 1.0),
+            |_, _, _| {},
+        ),
+        Err(SimError::Invariant { .. })
+    ));
+    assert_eq!(l.balance(&Holder::Pool(pool)), 0.0);
     assert_eq!(l.ledger_gap(&[p1, p2, p3], &[]), 0.0);
 }
 

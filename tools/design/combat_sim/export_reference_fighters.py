@@ -39,6 +39,50 @@ POST_DAO_DO_TYPICAL = (
 )
 
 
+# Post-Dao-Do top_end defensive rebalance by realm (0..4) (RC-093):
+# (n_body, n_qi, ward_pts, drain, block, regen_bonus, art_speed_pct, body_shield, shield_size)
+# Replaces pre-Dao-Do ward_pts=23328.92 / n_body=1.6 wall with balanced body, shield, and ward pools.
+POST_DAO_DO_TOP_END = (
+    ( 6.0,  4.0, 2100.0, 0.08,  60.0, 0.004,  8.0, 0.5, 0.4),  # R0 Luyen Khi
+    ( 7.5,  6.0, 2000.0, 0.06, 100.0, 0.007, 14.0, 0.5, 0.4),  # R1 Truc Co
+    (10.0,  9.0, 1800.0, 0.05, 170.0, 0.01,  20.0, 0.5, 0.4),  # R2 Ket Dan
+    (14.0, 13.0, 1300.0, 0.04, 280.0, 0.014, 26.0, 0.5, 0.4),  # R3 Nguyen Anh
+    (13.0, 12.0, 1450.0, 0.04, 240.0, 0.015, 30.0, 0.5, 0.4),  # R4 Hoa Than
+)
+
+# Post-Dao-Do top_end_the_tu defensive rebalance (RC-093):
+# Removes vestigial default drain ward (ward_pts=60, drain=2.0) in favor of body shield & phys resist.
+POST_DAO_DO_TOP_END_THE_TU = {
+    "n_body": 2.4,
+    "n_qi": 1.5,
+    "ward_pts": 0.0,
+    "drain": 0.0,
+    "block": 0,
+    "hregen": 0.0009,
+    "body_shield": 1.2,
+    "resist": {"phys": 120.0},
+}
+
+
+def apply_post_dao_do_top_end(rec, kind, r):
+    """Overlay post-Dao-Do RC-093 survival rebalance onto compiled top_end / top_end_the_tu records."""
+    if kind == "top_end":
+        nb, nq, wp, dr, blk, reg, aspd, bsh, wsh = POST_DAO_DO_TOP_END[r]
+        rec["n_body"] = nb
+        rec["n_qi"] = nq
+        rec["ward_pts"] = wp
+        rec["drain"] = dr
+        rec["block"] = blk
+        rec["regen_bonus"] = reg
+        rec["art_speed_pct"] = aspd
+        rec["body_shield"] = bsh
+        rec["shields"] = [{"size": wsh, "standing": True, "pieces": 1}]
+    elif kind == "top_end_the_tu":
+        for k, v in POST_DAO_DO_TOP_END_THE_TU.items():
+            rec[k] = copy.deepcopy(v)
+    return rec
+
+
 def post_dao_do_typical_file(r):
     """Build file for the post-Dao-Do typical reference fighter at realm r (0..4)."""
     L1a, L2, L3, L4, L5, pm, wsa, wl, cch, cm, aspd, reg = POST_DAO_DO_TYPICAL[r]
@@ -70,6 +114,8 @@ def build_all():
             b = F.to_build(src, r, notes, kind)
             rec = P.as_doc(b)
             rec["name"] = "%s-r%d" % (kind, r)
+            if kind in ("top_end", "top_end_the_tu"):
+                apply_post_dao_do_top_end(rec, kind, r)
             rows.append(rec)
         out["fighters"][kind] = rows
     return out

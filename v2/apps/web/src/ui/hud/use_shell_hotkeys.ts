@@ -23,6 +23,7 @@ import {
   shouldSuppressHotkey,
 } from "../input/index.js";
 import { PSEUDO_LOCALE } from "../../l10n/index.js";
+import { hasOpenModalEscLayer, unwindTopModalEscLayer } from "../overlays/modal_focus.js";
 import { routeEsc } from "../shell/esc_router.js";
 import {
   isFullScreenF1Locked,
@@ -116,13 +117,16 @@ export function useShellHotkeys(args: UseShellHotkeysArgs): void {
     };
     const onKeyDown = (ev: KeyboardEvent): void => {
       if (typeof document !== "undefined" && document.querySelector('[data-testid="debug-console-drawer"]') !== null) return;
+      // A capture-phase popover, menu, or focused control already consumed this key (`RC-067`).
+      if (ev.defaultPrevented) return;
       const s = stateRef.current;
       const overlayIds = s.activeOverlays.map((o) => o.id);
       const blockingModalIds = filterBlockingOverlayIds(overlayIds);
       const hasModalOverlay = overlayRegistry.hasOpenLayer(blockingModalIds, "modal");
       const hasGodModeOverlay = overlayIds.includes("god_mode");
       const hasZ7Overlay = overlayRegistry.hasOpenLayer(overlayIds, "z7");
-      const navBlocked = s.settingsOpen || s.lensMenuOpen || hasModalOverlay || hasZ7Overlay || s.fullScreenState.visible;
+      const subModalOpen = hasOpenModalEscLayer();
+      const navBlocked = subModalOpen || s.settingsOpen || s.lensMenuOpen || hasModalOverlay || hasZ7Overlay || s.fullScreenState.visible;
       const navDir = s.windowState.visible && !navBlocked ? resolveWindowNavShortcut(ev) : null;
       if (navDir !== null && !shouldSuppressHotkey(ev)) {
         ev.preventDefault();
@@ -137,6 +141,14 @@ export function useShellHotkeys(args: UseShellHotkeysArgs): void {
         }
         // Blur any focused raw `<input>`/`<textarea>` (even inside modals) on first Escape before closing (`RC15-8A-P1-08`).
         if (handleEscapeBlurFirst(ev)) {
+          return;
+        }
+        // Unwind sub-modals and the map context menu before the window under them, unless a shell overlay covers both.
+        const mapMenuOpen = overlayIds.includes("map_context");
+        if ((subModalOpen || mapMenuOpen) && !s.settingsOpen && !hasModalOverlay && !hasZ7Overlay) {
+          ev.preventDefault();
+          if (unwindTopTooltip(tooltipChainRef.current, isWindowTooltipOpen(), s.bumpTooltip)) return;
+          if (!unwindTopModalEscLayer()) closeOverlay("map_context");
           return;
         }
         const activeEl = document.activeElement;
@@ -188,7 +200,6 @@ export function useShellHotkeys(args: UseShellHotkeysArgs): void {
           text_input_active: isTextInputActive(ev),
           tooltip_open: tooltipChainRef.current.isOpen() || winTipOpen,
           confirm_armed: s.fullScreenState.visible && s.fullScreenState.confirmArmed,
-          result_card_open: tooltipFirst && document.querySelector('[data-testid="refining-result-card"]') !== null,
           banner: bannerOpen,
           running: s.observerRunning,
           panel_open: s.windowState.visible,
@@ -235,9 +246,6 @@ export function useShellHotkeys(args: UseShellHotkeysArgs): void {
         } else if (outcome === "places") {
           ev.preventDefault();
           closeOverlay("places_panel");
-        } else if (outcome === "result_card") {
-          ev.preventDefault();
-          tryUnwindRefiningEsc();
         } else if (outcome === "card" || outcome === "confirm") {
           ev.preventDefault();
           if (outcome === "confirm") {
@@ -270,6 +278,11 @@ export function useShellHotkeys(args: UseShellHotkeysArgs): void {
           if (hasGodModeOverlay) closeOverlay("god_mode");
           else openOverlay("game_menu");
         }
+        return;
+      }
+      if (subModalOpen) {
+        // Shell hotkeys stand down under a sub-modal; also stop the browser's own help/reload keys.
+        if (ev.key === "F1" || ev.key === "F5") ev.preventDefault();
         return;
       }
       if (ev.key === "F1" && !ev.repeat && !ev.isComposing && ev.keyCode !== 229) {

@@ -21,7 +21,7 @@ use sim_world::auctions::{
 use sim_world::economy::{
     appraise_barter, attach_region_to_market, barter_partner_attitude, bulk_buy, bulk_sell,
     compute_npc_wtp, economy_config, init_economy_from_gd, invalidate_market_links_cache,
-    market_of_region, s1_begin_season, s7_economy, s7a_money, settle_death,
+    market_of_region, s1_begin_season, s7_economy, settle_death, try_s7a_money,
 };
 use sim_world::provinces::{
     check_gp_access, claim_abode, compute_gp_use_fee, great_projects, great_projects_sim,
@@ -104,7 +104,7 @@ fn rc3a_p0_01_works_upkeep_preserves_building_and_gates_gp() {
     );
 
     s1_begin_season(&mut db, 100, 0, 400);
-    let _ = s7a_money(&mut db, &cfg, 100, 0, None);
+    let _ = try_s7a_money(&mut db, &cfg, 100, 0, None).expect("try_s7a_money");
     assert_eq!(
         db.great_projects
             .get("gp_dan_lo_l1")
@@ -137,7 +137,7 @@ fn rc3a_p0_01_works_upkeep_preserves_building_and_gates_gp() {
     assert_clean_world(&db, "rc3a_p0_01_s1");
 
     s1_begin_season(&mut db, 100, 1, 401);
-    let _ = s7a_money(&mut db, &cfg, 100, 1, None);
+    let _ = try_s7a_money(&mut db, &cfg, 100, 1, None).expect("try_s7a_money");
     let _ = s6_provinces(&mut db, 1, 100, "w14_p001");
     let mw = &db.provinces.get(v1).unwrap().buildings.as_ref().unwrap()["mine_works"];
     assert_eq!(mw["state"].as_str(), Some("active"));

@@ -4,7 +4,8 @@
  * Phases: `idle` -> `poise` (0.14s) -> `outbound` (0.42s) -> `impact` (0.10s) -> `returning` (0.52s) -> `done`.
  * Automatically detaches `open_tex` on attacker when airborne and re-attaches on `idle`/`done`,
  * renders a cubic Bezier arc with a 16-segment glowing ribbon trail, applies Side-B upright Y-flip,
- * and falls back cleanly to `living_piece`'s procedural spirit blade (`uProceduralBlade = 1.0`).
+ * and, when the attacker has no empty-handed picture, sends out a translucent additive qi projection
+ * (`uProceduralBlade = 1.0`): the painted weapon stays in hand, so an opaque copy would show two swords.
  */
 
 import * as THREE from "three";
@@ -251,7 +252,8 @@ export class FlyingWeaponFx {
   }
 
   refreshWeaponTexture(): void {
-    const tex = this.attacker?.weaponTexture() ?? null;
+    // Only a fighter whose `open_tex` hides the held weapon may throw the real one (`RC24-091`).
+    const tex = this.attacker?.hasOpenHandTexture() === true ? this.attacker.weaponTexture() : null;
     const meta = this.attacker?.weaponMeta() ?? null;
     this.procedural = tex === null;
     const uTex = this.pieceMat.uniforms["uTexture"];
@@ -457,6 +459,7 @@ export class FlyingWeaponFx {
   getTipPosition(): Vec2 { return this.tipPos; }
   getTotalDuration(): number { return this.flyDur + this.lingerDur + this.returnDur; }
   isWeaponAirborne(): boolean { return this.airborne; }
+  /** True while the flight is a translucent qi projection rather than the detached painted weapon. */
   isProceduralBlade(): boolean { return this.procedural; }
   isFlippedY(): boolean { return this.flippedY; }
   getTrailPointCount(): number { return this.trailPts.length; }

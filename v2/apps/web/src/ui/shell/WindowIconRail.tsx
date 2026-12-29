@@ -17,7 +17,12 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { PSEUDO_LOCALE, pseudoTransform } from "../../l10n/index.js";
-import { useWindowLocale } from "../components/window_runtime.js";
+import {
+  closeActiveWindowPanel,
+  hasWindowNavigationHandler,
+  navigateToWindow,
+  useWindowLocale,
+} from "../components/window_runtime.js";
 import { useSimSession } from "../hud/use_world_session.js";
 import {
   buildInlineTooltip,
@@ -272,7 +277,7 @@ export function WindowIconRail({
   onToggleOutliner,
   onOpen,
 }: WindowIconRailProps) {
-  const { openOverlay, closeOverlay, activeOverlays } = useSimSession();
+  const { closeOverlay, activeOverlays } = useSimSession();
   const locale = useWindowLocale();
   const [moreOpen, setMoreOpen] = useState(false);
   const navRef = useRef<HTMLElement | null>(null);
@@ -360,12 +365,16 @@ export function WindowIconRail({
     };
   }, [moreOpen]);
 
-  const placesActive = activeOverlays.some((o) => o.id === "places_panel");
+  const placesDocked = activeOverlays.some((o) => o.id === "places_panel");
+  const placesActive = activePanelKind === "places" || placesDocked;
 
   const handleClick = (item: RailLauncherItem): void => {
     if (item.kind === "places") {
-      if (placesActive) closeOverlay("places_panel");
-      else openOverlay("places_panel", selectedProvId > 0 ? `v${selectedProvId}` : "");
+      if (placesDocked) closeOverlay("places_panel");
+      if (activePanelKind === "places") closeActiveWindowPanel();
+      else if (!placesDocked && hasWindowNavigationHandler()) {
+        navigateToWindow("places", selectedProvId > 0 ? `v${selectedProvId}` : "");
+      } else if (!placesDocked) onOpen("places", localizedRailLabel(item, locale), "panel");
       return;
     }
     if (item.kind === "outliner") {

@@ -154,10 +154,10 @@ function makeFrontend(overrides: Partial<FrontendBlock> = {}): FrontendBlock {
   };
 }
 
-const EXPECTED_24_WINDOW_KINDS = [
+const EXPECTED_25_WINDOW_KINDS = [
   "abode", "auction", "barter", "beasts", "character", "character_finder",
   "codex", "dao_do", "economy", "fight", "inventory", "market",
-  "news", "provinces", "quests", "rankings", "refining", "relationships",
+  "news", "places", "provinces", "quests", "rankings", "refining", "relationships",
   "sect", "succession", "talismans", "tribulation", "wiki", "world_legends",
 ] as const;
 
@@ -173,14 +173,14 @@ const EXPECTED_9_OVERLAY_SPECS: ReadonlyArray<readonly [string, string, "modal" 
   ["MapContextMenu.tsx", "map_context", "modal"],
 ];
 
-describe("U01 — Window & Overlay Registries (24 Routes + 9 Overlays)", () => {
-  it("resolves all 24 disk window routes cleanly with zero duplicate kinds or hotkeys", async () => {
+describe("U01 — Window & Overlay Registries (25 Routes + 9 Overlays)", () => {
+  it("resolves all 25 disk window routes cleanly with zero duplicate kinds or hotkeys", async () => {
     const diskFolders = fs
       .readdirSync(WINDOWS_DIR, { withFileTypes: true })
       .filter((d) => d.isDirectory() && fs.existsSync(path.join(WINDOWS_DIR, d.name, "route.tsx")))
       .map((d) => d.name)
       .sort();
-    assert.deepEqual(diskFolders, [...EXPECTED_24_WINDOW_KINDS], "exact 24 window route folders on disk");
+    assert.deepEqual(diskFolders, [...EXPECTED_25_WINDOW_KINDS], "exact 25 window route folders on disk");
 
     const dummyComponent = () => null;
     const loaders: Record<string, () => Promise<{ readonly route: { readonly kind: string; readonly surface: "panel" | "full_screen"; readonly hotkey?: string }; readonly default: typeof dummyComponent }>> = {};
@@ -202,10 +202,10 @@ describe("U01 — Window & Overlay Registries (24 Routes + 9 Overlays)", () => {
     }
 
     const reg = createWindowRegistry(loaders);
-    assert.equal(reg.listFolderKinds().length, 24);
+    assert.equal(reg.listFolderKinds().length, 25);
     const loadedMap = await reg.loadAll();
-    assert.equal(loadedMap.size, 24);
-    for (const kind of EXPECTED_24_WINDOW_KINDS) {
+    assert.equal(loadedMap.size, 25);
+    for (const kind of EXPECTED_25_WINDOW_KINDS) {
       const entry = await reg.loadByKind(kind);
       assert.ok(entry !== null && entry.kind === kind, `registry resolves ${kind}`);
       assert.ok(FULL_SCREEN_TITLES[kind] !== undefined, `FULL_SCREEN_TITLES covers ${kind}`);
@@ -342,7 +342,7 @@ describe("U01 — Canonical Domain Command Wire Routing & Error Localization", (
     }
 
     // Verify WORLD_REPLACE_COMMANDS & WORLD_REPLACE_MISC_OPS invariants.
-    assert.equal(WORLD_REPLACE_COMMANDS.size, 9);
+    assert.equal(WORLD_REPLACE_COMMANDS.size, 10);
     assert.equal(WORLD_REPLACE_MISC_OPS.has("retire_peacefully"), true);
     assert.equal(WORLD_REPLACE_MISC_OPS.has("end_playthrough"), true);
     assert.equal(isWorldReplaceCommand({ kind: "world_misc_op", op: "retire_peacefully" }), true);

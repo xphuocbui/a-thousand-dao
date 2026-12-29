@@ -8,7 +8,7 @@
  * Strictly zero raw color literals, zero unsafe casts, LF only.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import type { DaoWayGraphView, DaoWayOfferDto } from "@ttd/bridge-types";
 import { trUiText } from "../../../l10n/ui_text.js";
@@ -16,7 +16,6 @@ import { WATERMARK_BAGUA_URL } from "../../components/asset_resolvers.js";
 import { InlineSymbol } from "../../components/InlineSymbol.js";
 import { RosewoodModalFrame } from "../../components/RosewoodModalFrame.js";
 import { getWindowL10n, useWindowLocale } from "../../components/window_runtime.js";
-import { useModalFocusTrap } from "../../overlays/modal_focus.js";
 import { useFullScreenEscUnwind } from "../fight/escape_guard.js";
 import type { WayExtraMeta } from "./dao_catalog_extras.js";
 import type { WayCatalogEntry } from "./dao_data_client.js";
@@ -92,13 +91,10 @@ export function WayGlimpseModal({
 }: WayGlimpseModalProps) {
   const locale = useWindowLocale();
   const l10n = getWindowL10n();
-  const dialogRef = useRef<HTMLDivElement | null>(null);
   const defaultSlot = initialSlot ?? offers[0]?.slot_index ?? 0;
   const [selectedSlot, setSelectedSlot] = useState<number>(defaultSlot);
   const [armedAction, setArmedAction] = useState<string | null>(null);
   const [selectedFocus, setSelectedFocus] = useState<string>(focusCategory);
-
-  useModalFocusTrap(dialogRef);
 
   useEffect(() => {
     setSelectedSlot(initialSlot ?? offers[0]?.slot_index ?? 0);
@@ -237,131 +233,130 @@ export function WayGlimpseModal({
     : trUiText(locale, "Glimpse of The Way (Đạo)", "Cảm Ngộ Đại Đạo", "大道灵光", l10n);
 
   const modalNode = (
-    <div ref={dialogRef} style={{ display: "contents" }}>
-      <RosewoodModalFrame
-        width={1140}
-        maxWidth="calc(100vw - 28px)"
-        maxHeight="calc(100vh - 36px)"
-        title={modalTitle}
-        emblemUrl={WAY_SEAL_ICON}
-        badges={unspentBadge}
-        footer={footerNode}
-        scrimClose
-        onClose={onClose}
-        closeTestId="btn-close-way-glimpse-modal"
-        testId="way-glimpse-modal"
-        backdropTestId="way-glimpse-modal-backdrop"
-        zIndexVar="--ttd-z-event-modal"
-        showCorners
-      >
-        <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 9 }}>
-          <img
-            src={WATERMARK_BAGUA_URL}
-            alt=""
-            aria-hidden="true"
-            style={{ position: "absolute", right: -28, bottom: -28, width: 240, height: 240, objectFit: "contain", opacity: 0.08, pointerEvents: "none" }}
-          />
+    <RosewoodModalFrame
+      width={1140}
+      maxWidth="calc(100vw - 28px)"
+      maxHeight="calc(100vh - 36px)"
+      title={modalTitle}
+      emblemUrl={WAY_SEAL_ICON}
+      badges={unspentBadge}
+      footer={footerNode}
+      scrimClose
+      onClose={onClose}
+      closeTestId="btn-close-way-glimpse-modal"
+      testId="way-glimpse-modal"
+      backdropTestId="way-glimpse-modal-backdrop"
+      zIndexVar="--ttd-z-event-modal"
+      trapFocus
+      showCorners
+    >
+      <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 9 }}>
+        <img
+          src={WATERMARK_BAGUA_URL}
+          alt=""
+          aria-hidden="true"
+          style={{ position: "absolute", right: -28, bottom: -28, width: 240, height: 240, objectFit: "contain", opacity: 0.08, pointerEvents: "none" }}
+        />
 
-          {/* GlimpseContext dark context strip */}
-          <div data-testid="way-glimpse-context-bar" className="dao-glimpse-context-bar">
-            {trUiText(
-              locale,
-              "Preview each Way's crest, facets, requirements, and capstones before committing your Glimpse.",
-              "Xem trước biểu ấn, ngũ diện, yêu cầu và đỉnh cao của từng Đại Đạo trước khi cảm ngộ.",
-              "消耗顿悟前可预览每条大道的道印、五相、要求与核心顶点。",
-              l10n,
-            )}
-          </div>
-
-          {hasPendingGlimpse && (
-            <div className="dao-glimpse-resume-banner" role="status" data-testid="glimpse-resume-banner">
-              <InlineSymbol id="status_warn" size={14} gapRight={6} />
-              <span>
-                {trUiText(
-                  locale,
-                  "Resumed pending Glimpse — choose one Way below, reroll with Focus, or decline to continue.",
-                  "Tiếp tục cơ duyên đang chờ — chọn một Đại Đạo bên dưới, đổi với Tập Trung, hoặc từ chối.",
-                  "已恢复待决灵光——请选择一条大道、切换聚焦重随或放弃。",
-                  l10n,
-                )}
-              </span>
-            </div>
-          )}
-
-          {isAvatarSlot && (
-            <div className="dao-glimpse-avatar-banner" role="status" data-testid="glimpse-avatar-banner">
-              <InlineSymbol id="badge_star_dao" size={14} gapRight={6} />
-              <span>
-                {trUiText(
-                  locale,
-                  "Fifth Way (Avatar Dao): grants a bonus Dao slot beyond the standard 4-Way limit.",
-                  "Đại Đạo thứ 5 (Hóa Thần): mở thêm một ô Đại Đạo vượt giới hạn 4 Đại Đạo thường.",
-                  "第五大道（化神）：在常规四条大道上限外额外开启一个大道槽位。",
-                  l10n,
-                )}
-              </span>
-            </div>
-          )}
-
-          {/* FocusCategoryBar (Sect-Stele Attunement) */}
-          <div className="dao-glimpse-focus-bar" data-testid="glimpse-focus-category-bar">
-            <label htmlFor="dao-glimpse-focus-select" style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-gold-text)", fontWeight: 600 }}>
-              {trUiText(locale, "Sect-Stele Attunement (Focus):", "Cảm Ứng Đạo Bia (Tập trung):", "道碑感应（聚焦类别）：", l10n)}
-            </label>
-            <select
-              id="dao-glimpse-focus-select"
-              className="dao-select"
-              value={selectedFocus}
-              disabled={busy || readOnly}
-              data-testid="select-glimpse-focus-category"
-              onChange={(ev) => {
-                const next = ev.currentTarget.value;
-                setSelectedFocus(next);
-                onSetFocusCategory?.(next);
-              }}
-            >
-              {FOCUS_CATEGORIES.map((cat) => (
-                <option key={cat || "all"} value={cat}>
-                  {cat ? cat : trUiText(locale, "Balanced (All)", "Cân bằng (Tất cả)", "均衡（全部）", l10n)}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {offers.length === 0 ? (
-            <div style={{ padding: 20, textAlign: "center", fontStyle: "italic", color: "var(--ttd-ink-muted)" }}>
-              {trUiText(locale, "No Dao Way glimpse offers are currently waiting.", "Hiện không có cơ duyên Đại Đạo nào đang chờ.", "当前暂无待决大道感悟。", l10n)}
-            </div>
-          ) : (
-            <div
-              style={{
-                position: "relative",
-                zIndex: 1,
-                display: "grid",
-                gridTemplateColumns: `repeat(${Math.min(3, offers.length)}, minmax(0, 1fr))`,
-                gap: 12,
-              }}
-            >
-              {offers.map((offer) => (
-                <WayGlimpseCard
-                  key={`${offer.slot_index}-${offer.way_id}`}
-                  offer={offer}
-                  catalogMeta={waysCatalog.find((w) => w.id === offer.way_id)}
-                  wayExtra={wayExtrasById?.get(offer.way_id)}
-                  activeWay={activeWay}
-                  isSelected={selectedOffer?.slot_index === offer.slot_index}
-                  busy={busy}
-                  locale={locale}
-                  l10n={l10n}
-                  onSelect={() => { setSelectedSlot(offer.slot_index); setArmedAction(null); }}
-                  onInspect={() => { onInspectWay(offer.way_id); onClose(); }}
-                />
-              ))}
-            </div>
+        {/* GlimpseContext dark context strip */}
+        <div data-testid="way-glimpse-context-bar" className="dao-glimpse-context-bar">
+          {trUiText(
+            locale,
+            "Preview each Way's crest, facets, requirements, and capstones before committing your Glimpse.",
+            "Xem trước biểu ấn, ngũ diện, yêu cầu và đỉnh cao của từng Đại Đạo trước khi cảm ngộ.",
+            "消耗顿悟前可预览每条大道的道印、五相、要求与核心顶点。",
+            l10n,
           )}
         </div>
-      </RosewoodModalFrame>
-    </div>
+
+        {hasPendingGlimpse && (
+          <div className="dao-glimpse-resume-banner" role="status" data-testid="glimpse-resume-banner">
+            <InlineSymbol id="status_warn" size={14} gapRight={6} />
+            <span>
+              {trUiText(
+                locale,
+                "Resumed pending Glimpse — choose one Way below, reroll with Focus, or decline to continue.",
+                "Tiếp tục cơ duyên đang chờ — chọn một Đại Đạo bên dưới, đổi với Tập Trung, hoặc từ chối.",
+                "已恢复待决灵光——请选择一条大道、切换聚焦重随或放弃。",
+                l10n,
+              )}
+            </span>
+          </div>
+        )}
+
+        {isAvatarSlot && (
+          <div className="dao-glimpse-avatar-banner" role="status" data-testid="glimpse-avatar-banner">
+            <InlineSymbol id="badge_star_dao" size={14} gapRight={6} />
+            <span>
+              {trUiText(
+                locale,
+                "Fifth Way (Avatar Dao): grants a bonus Dao slot beyond the standard 4-Way limit.",
+                "Đại Đạo thứ 5 (Hóa Thần): mở thêm một ô Đại Đạo vượt giới hạn 4 Đại Đạo thường.",
+                "第五大道（化神）：在常规四条大道上限外额外开启一个大道槽位。",
+                l10n,
+              )}
+            </span>
+          </div>
+        )}
+
+        {/* FocusCategoryBar (Sect-Stele Attunement) */}
+        <div className="dao-glimpse-focus-bar" data-testid="glimpse-focus-category-bar">
+          <label htmlFor="dao-glimpse-focus-select" style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-gold-text)", fontWeight: 600 }}>
+            {trUiText(locale, "Sect-Stele Attunement (Focus):", "Cảm Ứng Đạo Bia (Tập trung):", "道碑感应（聚焦类别）：", l10n)}
+          </label>
+          <select
+            id="dao-glimpse-focus-select"
+            className="dao-select"
+            value={selectedFocus}
+            disabled={busy || readOnly}
+            data-testid="select-glimpse-focus-category"
+            onChange={(ev) => {
+              const next = ev.currentTarget.value;
+              setSelectedFocus(next);
+              onSetFocusCategory?.(next);
+            }}
+          >
+            {FOCUS_CATEGORIES.map((cat) => (
+              <option key={cat || "all"} value={cat}>
+                {cat ? cat : trUiText(locale, "Balanced (All)", "Cân bằng (Tất cả)", "均衡（全部）", l10n)}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {offers.length === 0 ? (
+          <div style={{ padding: 20, textAlign: "center", fontStyle: "italic", color: "var(--ttd-ink-muted)" }}>
+            {trUiText(locale, "No Dao Way glimpse offers are currently waiting.", "Hiện không có cơ duyên Đại Đạo nào đang chờ.", "当前暂无待决大道感悟。", l10n)}
+          </div>
+        ) : (
+          <div
+            style={{
+              position: "relative",
+              zIndex: 1,
+              display: "grid",
+              gridTemplateColumns: `repeat(${Math.min(3, offers.length)}, minmax(0, 1fr))`,
+              gap: 12,
+            }}
+          >
+            {offers.map((offer) => (
+              <WayGlimpseCard
+                key={`${offer.slot_index}-${offer.way_id}`}
+                offer={offer}
+                catalogMeta={waysCatalog.find((w) => w.id === offer.way_id)}
+                wayExtra={wayExtrasById?.get(offer.way_id)}
+                activeWay={activeWay}
+                isSelected={selectedOffer?.slot_index === offer.slot_index}
+                busy={busy}
+                locale={locale}
+                l10n={l10n}
+                onSelect={() => { setSelectedSlot(offer.slot_index); setArmedAction(null); }}
+                onInspect={() => { onInspectWay(offer.way_id); onClose(); }}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    </RosewoodModalFrame>
   );
 
   return typeof document !== "undefined" ? createPortal(modalNode, document.body) : modalNode;

@@ -72,6 +72,7 @@ export {
   getCachedWindowTooltip,
   getWindowL10n,
   getWindowRuntimeEpoch,
+  hasWindowNavigationHandler,
   inferWindowKindForEntity,
   isActiveFullScreenLocked,
   jumpToProvinceTile,

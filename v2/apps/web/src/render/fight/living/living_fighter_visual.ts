@@ -17,6 +17,7 @@ import {
   createLivingQuadGeometry,
   createSolidDataTex,
   loadLivingOwnedTexture,
+  stageHeadroomPx,
   setUniformNum,
   setUniformVec3,
   type BodyStatusStrengths,
@@ -452,6 +453,8 @@ export class LivingFighterVisual implements FighterVisual, LivingSocketHost {
   outlineTexture(): THREE.Texture | null { return this.weaponDetached && this.texOpenOutside !== null ? this.texOpenOutside : this.texOutside; }
   looseTexture(): THREE.Texture | null { return this.weaponDetached && this.texOpenLoose !== null ? this.texOpenLoose : this.texLoose; }
   weaponTexture(): THREE.Texture | null { return this.texWeapon; }
+  getHeadroomPx(): number | undefined { return stageHeadroomPx(this.metrics); }
+  hasOpenHandTexture(): boolean { return this.texOpen !== null; }
   getWeaponMeta(): WeaponPieceEntry | null { return this.entry.weapon_piece; }
   isBodyLoaded(): boolean { return this.bodyLoaded; }
   didLoadFail(): boolean { return this.bodyLoadFailed; }

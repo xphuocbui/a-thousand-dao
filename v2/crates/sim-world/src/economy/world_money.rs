@@ -14,8 +14,9 @@
 //!    `R = (1 + reserve_mult) * (stipends + cash_costs)`.
 
 use serde_json::{Value, json};
-use sim_core::{OrdMap, PersonId, SimResult};
-use sim_state::{Holder, MarketKey, MoneyCause, WorldDb};
+use sim_core::{EventId, IdKey, OrdMap, PersonId, ProvinceId, SectId, SimResult, Table};
+use sim_data::{GreatProjectRecord, MarketRecord, ProvinceRecord, SectRecord};
+use sim_state::{Holder, MarketKey, MoneyCause, MoneyLedger, WorldDb};
 
 use crate::auctions::s_spend_paused_regions;
 use crate::demographics::s2_people::fast_parse_place_id;
@@ -41,7 +42,7 @@ pub struct WorkshopFuelReport {
     pub total: f64,
 }
 
-/// Complete season money report returned by [`s7a_money`].
+/// Complete season money report returned by [`try_s7a_money`].
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct SeasonMoneyReport {
     pub mines: f64,
@@ -63,8 +64,8 @@ pub struct SeasonMoneyReport {
     pub stage_trace: Vec<&'static str>,
 }
 
-/// Executes the exact 6-stage `S7a_money` flow through `db.ledger` (infallible wrapper around
-/// [`try_s7a_money`] preserving backwards compatibility for callers that ignore errors).
+/// Test-only infallible wrapper around [`try_s7a_money`].
+#[cfg(test)]
 pub fn s7a_money(
     db: &mut WorldDb,
     cfg: &EconomyConfig,
@@ -75,8 +76,74 @@ pub fn s7a_money(
     try_s7a_money(db, cfg, year, season, prov_cache).unwrap_or_default()
 }
 
+/// Sparse prior fields recorded for NPCs who desert in Stage 2 so `try_s7a_money` can roll back.
+pub(super) type DesertionPrior = (PersonId, Option<SectId>, Option<String>, Option<bool>);
+
+/// Lightweight transactional rollback snapshot covering every `WorldDb` slice mutated by
+/// [`try_s7a_money`] (avoids cloning `people`/`items`/`ties`/`places`).
+struct S7aMoneySnapshot {
+    ledger: MoneyLedger,
+    sects: Table<SectId, SectRecord>,
+    markets: OrdMap<String, MarketRecord>,
+    provinces: Table<ProvinceId, ProvinceRecord>,
+    great_projects: OrdMap<String, GreatProjectRecord>,
+    next_ids: OrdMap<String, u32>,
+    prev_events_next_id: u32,
+    desertion_priors: Vec<DesertionPrior>,
+    basket_priors: Vec<(PersonId, Option<f64>, Option<f64>)>,
+}
+
+impl S7aMoneySnapshot {
+    fn capture(db: &WorldDb) -> Self {
+        Self {
+            ledger: db.ledger.clone(),
+            sects: db.sects.clone(),
+            markets: db.markets.clone(),
+            provinces: db.provinces.clone(),
+            great_projects: db.great_projects.clone(),
+            next_ids: db.next_ids.clone(),
+            prev_events_next_id: db.events.next_id(),
+            desertion_priors: Vec::new(),
+            basket_priors: Vec::new(),
+        }
+    }
+
+    fn restore(self, db: &mut WorldDb) {
+        db.ledger = self.ledger;
+        db.sects = self.sects;
+        db.markets = self.markets;
+        db.provinces = self.provinces;
+        db.great_projects = self.great_projects;
+        db.next_ids = self.next_ids;
+        if db.events.next_id() > self.prev_events_next_id {
+            let added: Vec<EventId> = db
+                .events
+                .iter()
+                .filter_map(|(eid, _)| (eid.get() >= self.prev_events_next_id).then_some(eid))
+                .collect();
+            for eid in added {
+                db.events.remove(eid);
+            }
+            db.events.rewind_next_id(self.prev_events_next_id);
+        }
+        for (pid, prev_sect, prev_rank, prev_deserted) in self.desertion_priors {
+            let _ = db.set_person_sect(pid, prev_sect);
+            if let Some(p) = db.people.get_mut(pid) {
+                p.sect_rank = prev_rank;
+                p.deserted = prev_deserted;
+            }
+        }
+        for (pid, prev_prov, prev_stone_boost) in self.basket_priors {
+            if let Some(p) = db.people.get_mut(pid) {
+                p.prov = prev_prov;
+                p.stone_boost = prev_stone_boost;
+            }
+        }
+    }
+}
+
 /// Executes the exact 6-stage `S7a_money` flow through `db.ledger`, propagating atomic batch
-/// ledger errors (`IC-W16-M1-08`).
+/// ledger errors (`IC-W16-M1-08`) and rolling back all partial S7a mutations on `Err`.
 pub fn try_s7a_money(
     db: &mut WorldDb,
     cfg: &EconomyConfig,
@@ -84,11 +151,30 @@ pub fn try_s7a_money(
     season: u32,
     prov_cache: Option<&ProvEconCache>,
 ) -> SimResult<SeasonMoneyReport> {
-    let mut report = SeasonMoneyReport::default();
     let market_keys = sorted_market_keys(db);
     if market_keys.is_empty() {
-        return Ok(report);
+        return Ok(SeasonMoneyReport::default());
     }
+    let mut snap = S7aMoneySnapshot::capture(db);
+    match try_s7a_money_inner(db, cfg, year, season, prov_cache, &market_keys, &mut snap) {
+        Ok(report) => Ok(report),
+        Err(err) => {
+            snap.restore(db);
+            Err(err)
+        }
+    }
+}
+
+fn try_s7a_money_inner(
+    db: &mut WorldDb,
+    cfg: &EconomyConfig,
+    year: i32,
+    season: u32,
+    prov_cache: Option<&ProvEconCache>,
+    market_keys: &[String],
+    snap: &mut S7aMoneySnapshot,
+) -> SimResult<SeasonMoneyReport> {
+    let mut report = SeasonMoneyReport::default();
 
     // Build dense place -> region_idx -> market_sect_idx lookups once per season.
     let mut reg_id_to_idx: OrdMap<String, u16> = OrdMap::new();
@@ -105,7 +191,7 @@ pub fn try_s7a_money(
 
     let mut market_sects: Vec<(String, String, Vec<String>)> =
         Vec::with_capacity(market_keys.len());
-    for mk in &market_keys {
+    for mk in market_keys {
         let Some(m) = db.markets.get(mk) else {
             continue;
         };
@@ -156,11 +242,11 @@ pub fn try_s7a_money(
     };
 
     // Stage 1: Mines (sole faucet).
-    report.mines = run_mines(db, cfg, &market_sects, &money_idx);
+    report.mines = run_mines(db, cfg, &market_sects, &money_idx)?;
     report.stage_trace.push("mines");
 
     // Stage 2: Stipends.
-    let stip_by_sect = run_stipends(db, cfg);
+    let stip_by_sect = run_stipends(db, cfg, &mut snap.desertion_priors)?;
     report.stipends = stip_by_sect.values().copied().sum();
     report.stage_trace.push("stipends");
 
@@ -197,9 +283,15 @@ pub fn try_s7a_money(
 
     // Stage 3: Commons missions.
     let (comm_total, comm_by_sect, comm_pre_by_sect) =
-        run_commons_missions(db, cfg, &market_sects, &living_routes);
+        run_commons_missions(db, cfg, &market_sects, &living_routes)?;
     report.commons_missions = comm_total;
     report.stage_trace.push("commons_missions");
+
+    // Snapshot sparse Stage 4 person fields before basket/stone mutations.
+    snap.basket_priors = living_routes
+        .iter()
+        .filter_map(|&(pid, ..)| db.people.get(pid).map(|p| (pid, p.prov, p.stone_boost)))
+        .collect();
 
     // Stage 4: Baskets & stones (strictly BEFORE Stage 4b burn_craft!).
     let (baskets, stones) =
@@ -219,7 +311,7 @@ pub fn try_s7a_money(
 
     // Stage 4b: Unified craft workshop fuel (alchemy -> artifact -> talisman, burn_craft).
     report.workshop_fuel =
-        run_workshop_fuel(db, cfg, craft_fuel_rates(), &market_sects, &reserve_floors);
+        run_workshop_fuel(db, cfg, craft_fuel_rates(), &market_sects, &reserve_floors)?;
     report.stage_trace.push("workshop_fuel_burn_craft");
 
     // Stage 5: Market income (tax + goods sold) + upkeep + heads draw + compact dues.
@@ -230,15 +322,15 @@ pub fn try_s7a_money(
         &reserve_floors,
         prov_cache,
         &money_idx,
-    );
-    (report.sect_upkeep, report.tribute) = run_sect_season(db, cfg);
-    report.works_upkeep = run_works_upkeep(db, cfg);
-    report.heads_draw = run_heads_draw(db, cfg);
-    report.compact_dues = run_compact_dues(db, &stip_by_sect);
+    )?;
+    (report.sect_upkeep, report.tribute) = run_sect_season(db, cfg)?;
+    report.works_upkeep = run_works_upkeep(db, cfg)?;
+    report.heads_draw = run_heads_draw(db, cfg)?;
+    report.compact_dues = run_compact_dues(db, &stip_by_sect)?;
     report.stage_trace.push("market_income");
 
     // Stage 6: Treasury invest rule: max(0, Tr - R) * inv_frac, R = (1 + reserve_mult) * (stipends + cash_costs).
-    report.invest = run_treasury_rule(db, cfg, &stip_by_sect, (year, season));
+    report.invest = run_treasury_rule(db, cfg, &stip_by_sect, (year, season))?;
     report.stage_trace.push("treasury_invest");
 
     snapshot_pool_starts(db);
@@ -257,7 +349,7 @@ fn run_commons_missions(
     cfg: &EconomyConfig,
     market_sects: &[(String, String, Vec<String>)],
     living_routes: &[(PersonId, usize, usize, usize)],
-) -> (f64, Vec<f64>, Vec<f64>) {
+) -> SimResult<(f64, Vec<f64>, Vec<f64>)> {
     let mid_band = if cfg.money.pool_band.len() >= 2 {
         (cfg.money.pool_band[0] + cfg.money.pool_band[1]) * 0.5
     } else {
@@ -309,16 +401,13 @@ fn run_commons_missions(
         }
         scaled_buf.clear();
         scaled_buf.extend(takers.iter().map(|&(pid, amt)| (pid, amt * factor)));
-        let paid = db
-            .ledger
-            .pay_out_npcs(&pool_holder, &scaled_buf, &cause)
-            .unwrap_or(0.0);
+        let paid = db.ledger.pay_out_npcs(&pool_holder, &scaled_buf, &cause)?;
         total += paid;
         if paid > 0.0 {
             comm_by_sect[ms_idx] += paid;
         }
     }
-    (total, comm_by_sect, comm_pre_by_sect)
+    Ok((total, comm_by_sect, comm_pre_by_sect))
 }
 
 fn run_baskets_and_stones(
@@ -495,13 +584,13 @@ pub fn run_workshop_fuel(
     rates: CraftFuelRates,
     market_sects: &[(String, String, Vec<String>)],
     reserve_floors: &OrdMap<String, f64>,
-) -> WorkshopFuelReport {
+) -> SimResult<WorkshopFuelReport> {
     let wf = &cfg.money.workshop_fuel;
     let alch_rate = rates.alchemy_fuel_frac.max(0.0) * wf.alchemy_mult.max(0.0);
     let art_rate = rates.artifact_base_fuel_rate.max(0.0) * wf.artifact_mult.max(0.0);
     let tal_rate = rates.talisman_ink_frac.max(0.0) * wf.talisman_mult.max(0.0);
     if alch_rate <= 0.0 && art_rate <= 0.0 && tal_rate <= 0.0 {
-        return WorkshopFuelReport::default();
+        return Ok(WorkshopFuelReport::default());
     }
 
     let alch_floor = wf.alchemy_ps_floor.max(1e-6);
@@ -566,20 +655,19 @@ pub fn run_workshop_fuel(
             }
             let spendable = (db.ledger.balance(&pool_holder).max(0.0) - floor).max(0.0);
             let clamped = want.min(spendable);
-            if clamped > 0.0
-                && let Ok(burned) = db
+            if clamped > 0.0 {
+                let burned = db
                     .ledger
-                    .burn(&pool_holder, clamped, &MoneyCause::BurnCraft)
-            {
+                    .burn(&pool_holder, clamped, &MoneyCause::BurnCraft)?;
                 *acc += burned;
             }
         }
     }
 
-    WorkshopFuelReport {
+    Ok(WorkshopFuelReport {
         alchemy: tot_a,
         artifact: tot_r,
         talisman: tot_t,
         total: tot_a + tot_r + tot_t,
-    }
+    })
 }

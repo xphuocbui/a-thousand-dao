@@ -218,3 +218,6 @@ design/map/continent-11/art/paper/
 
 # Cloudflare Wrangler local state/cache
 .wrangler/
+
+# Stray ts-rs fallback output if cargo test runs outside v2/
+v2/crates/*/bindings/

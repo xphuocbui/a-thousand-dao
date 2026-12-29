@@ -199,6 +199,7 @@ export interface LivingSocketHost {
   weaponTexture(): THREE.Texture | null;
   getWeaponMeta(): WeaponPieceEntry | null;
   setWeaponDetached?(detached: boolean): void;
+  hasOpenHandTexture?(): boolean;
   isChibi(): boolean;
   isBoss(): boolean;
   getSideIndex(): 0 | 1;
@@ -208,6 +209,7 @@ export interface LivingSocketHost {
   getWorldPerPx(): number;
   getPictureScaleWorld(): number;
   getCameraDist?(): number | undefined;
+  getHeadroomPx?(): number | undefined;
 }
 
 /** Unified socket provider consumed by all D1 living FX modules. */
@@ -310,6 +312,11 @@ export class FighterSocketProvider {
     return this.living?.weaponTexture() ?? null;
   }
 
+  /** True when the bound figure has an empty-handed picture to show while its weapon flies. */
+  hasOpenHandTexture(): boolean {
+    return this.living?.hasOpenHandTexture?.() === true;
+  }
+
   weaponMeta(): WeaponPieceEntry | null {
     return this.living?.getWeaponMeta() ?? null;
   }
@@ -359,6 +366,11 @@ export class FighterSocketProvider {
     if (host !== null) return host.getTallPx();
     const r = this.bodyWorldRect();
     return Math.max(r.height / Math.max(this.fallbackWorldPerPx, 1e-4), 64);
+  }
+
+  /** Stage px from the ground line to the stage top, or `undefined` when unknown. */
+  headroomPx(): number | undefined {
+    return (this.living ?? this.boss)?.getHeadroomPx?.();
   }
 
   tallWorld(): number {

@@ -73,6 +73,7 @@ const {
   sanitizePersistedSettings,
   savePersistedSettings,
 } = await import("../src/ui/settings/settings_helpers.js");
+const { chibiOptionLabel } = await import("../src/ui/settings/SettingsRetreatSection.js");
 const {
   normalizeDesktopFighterStyle,
   sanitizeDesktopSettings,
@@ -271,6 +272,23 @@ describe("Lane W2: Settings Normalization, Live Event & Tooltip Wiring", () => {
     assert.ok(modalSrc.includes("emitSettingsUpdated(patch)"));
   });
 
+  it("badges Chibi as a preview with its roster count, and explains the whole-duel fallback", () => {
+    const en = (s: string): string => s;
+    const vi = (_e: string, s: string): string => s;
+    const reg = new FighterRegistry();
+    reg.loadFromObject(manifestJson);
+    const cov = reg.getStyleCoverage("chibi");
+    assert.equal(chibiOptionLabel(en, cov), `Chibi (Preview · ${cov.covered}/${cov.total})`);
+    assert.equal(chibiOptionLabel(vi, cov), `Chibi (Thử nghiệm · ${cov.covered}/${cov.total})`);
+    assert.equal(chibiOptionLabel(en, null), "Chibi (Preview)", "still badged before the manifest loads");
+    assert.equal(chibiOptionLabel(en, { covered: 51, total: 51, isPreview: false }), "Chibi");
+
+    const src = fs.readFileSync(path.join(webSrc, "ui/settings/SettingsRetreatSection.tsx"), "utf8");
+    assert.match(src, /label: chibiOptionLabel\(tx, chibiCoverage\), testId: "btn-fighter-chibi"/);
+    assert.match(src, /reg\.isLoaded\(\)\) setCoverage\(reg\.getStyleCoverage\("chibi"\)\)/);
+    assert.match(src, /if either fighter has no Chibi art, both are Painted; if either has no fighter art at all, both use portrait cards/);
+  });
+
   it("emits only the changed delta from patchPersistedSettings (never full stale snapshot)", async () => {
     const prevWin = (globalThis as { window?: unknown }).window;
     const events: Array<Record<string, unknown>> = [];
@@ -440,6 +458,9 @@ describe("Lane W2: FightVitalsHeader Small Portraits, Enriched FighterLook & Liv
       assert.ok(visA instanceof LivingFighterVisual);
       const loadedTex = scope.createTexture();
       visA.weaponTexture = () => loadedTex;
+      ctrl.syncFrame(evalFightFrame(pb, bladeRecipes, 1100, { reducedMotion: false }));
+      assert.equal(fwx.isProceduralBlade(), true, "RC24-091: without open_tex the painted weapon stays in hand, so only a qi projection flies");
+      visA.hasOpenHandTexture = () => true;
       ctrl.syncFrame(evalFightFrame(pb, bladeRecipes, 1120, { reducedMotion: false }));
       assert.equal(fwx.isWeaponAirborne(), true);
       assert.equal(fwx.isProceduralBlade(), false, "R2 P2: airborne weapon must refresh to loaded texture mid-flight");

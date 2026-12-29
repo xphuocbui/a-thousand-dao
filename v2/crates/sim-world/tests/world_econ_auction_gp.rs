@@ -20,7 +20,7 @@ use sim_world::auctions::{
 };
 use sim_world::economy::{
     appraise_barter, barter_commit, bulk_buy, bulk_sell, buy_showcase, economy_config,
-    pawn_item_desk, s1_begin_season, s7_economy, s7a_money, showcase_owner,
+    pawn_item_desk, s1_begin_season, s7_economy, showcase_owner, try_s7a_money,
 };
 use sim_world::provinces::{
     claim_abode, grade_cost, h_red, home_array_density, leave_abode, s6_abode, s6_map_change,
@@ -374,7 +374,8 @@ proptest! {
                     let _ = s6_abode(&GameData::empty(), &mut db, "pt", abs_s);
                     let _ = s6_map_change(&mut db, year, season, "pt");
                     let _ = s7_economy(&mut db, cfg, Some(&prov_rep.econ_cache));
-                    let _ = s7a_money(&mut db, cfg, year, season, Some(&prov_rep.econ_cache));
+                    let _ = try_s7a_money(&mut db, cfg, year, season, Some(&prov_rep.econ_cache))
+                        .expect("try_s7a_money");
                 }
                 1 => {
                     let _ = bulk_buy(&mut db, p1, "l1", "herb1", 2, 10.0);

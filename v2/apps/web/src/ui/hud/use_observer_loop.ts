@@ -4,8 +4,7 @@
  */
 
 import { useEffect, useRef, type MutableRefObject } from "react";
-import { SPEED_INTERVAL_MS } from "../shell/shell_host_helpers.js";
-import type { ObserverSpeed } from "../turn/TurnControls.js";
+import { SPEED_INTERVAL_MS, type ObserverSpeed } from "../shell/shell_host_helpers.js";
 
 export interface UseObserverAutoAdvanceOptions {
   readonly observerRunning: boolean;

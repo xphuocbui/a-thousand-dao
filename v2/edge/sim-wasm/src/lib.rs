@@ -3,14 +3,14 @@
 use sim_session::SimHost;
 use wasm_bindgen::prelude::wasm_bindgen;
 
-#[cfg(target_arch = "wasm32")]
+#[cfg(all(target_arch = "wasm32", debug_assertions))]
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(js_namespace = console, js_name = error)]
     fn console_error(msg: &str);
 }
 
-#[cfg(target_arch = "wasm32")]
+#[cfg(all(target_arch = "wasm32", debug_assertions))]
 fn install_panic_hook() {
     use std::sync::Once;
     static PANIC_HOOK_ONCE: Once = Once::new();
@@ -26,7 +26,7 @@ fn install_panic_hook() {
     });
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(all(target_arch = "wasm32", debug_assertions)))]
 fn install_panic_hook() {}
 
 /// Browser/Worker simulation handle matching the desktop `napi-sim` contract.

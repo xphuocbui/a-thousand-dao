@@ -630,7 +630,8 @@
     "ground_tag",
     "swap_loadout",
     "remove_art",
-    "copy_foe_art"
+    "copy_foe_art",
+    "pay_hp"
   ],
   "CHARACTER_MODS": {
     "passive": {

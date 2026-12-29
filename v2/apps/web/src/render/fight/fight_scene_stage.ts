@@ -4,6 +4,7 @@
  */
 
 import * as THREE from "three";
+import { SUBDUED_WARD_RIPPLE_MAX } from "./fight_constants.js";
 import { setF, setV3, type FightMeshBank } from "./fight_mesh_bank.js";
 import { PORTRAIT_CARD_W, type Vec2 } from "./fighter_visual.js";
 import { SIDE_A_BASE, SIDE_B_BASE, type FightFrameState } from "./vfx_timeline.js";
@@ -114,7 +115,7 @@ export function applyStageAndForegroundShaders(s: StageShaderInputs): void {
     setF(wMat, "uAbsorbPulse", flashAllowed ? ward.absorbPulse : 0);
     setF(wMat, "uShatterProgress", ward.shatterProgress);
     setF(wMat, "uRippleProgress", ward.rippleProgress);
-    setF(wMat, "uRippleStrength", flashAllowed ? ward.rippleStrength : 0);
+    setF(wMat, "uRippleStrength", flashAllowed ? ward.rippleStrength : reducedMotion ? 0 : Math.min(ward.rippleStrength, SUBDUED_WARD_RIPPLE_MAX));
     if (wMat?.uniforms["uFrameSize"] !== undefined) {
       (wMat.uniforms["uFrameSize"].value as THREE.Vector2).copy(cardFramePx);
     }

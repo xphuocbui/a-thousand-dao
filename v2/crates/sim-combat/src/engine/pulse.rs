@@ -6,7 +6,9 @@ use std::sync::Arc;
 use sim_core::gmath;
 
 use super::{DotBatchRef, DotGroupScratch, Fight};
-use crate::types::{BKey, Context, CtxKind, EventId, LogKind, LossLogEntry, ModKeyId, StackBatch};
+use crate::types::{
+    BKey, Context, CtxKind, EventId, LogKind, LossLogEntry, ModKeyId, StackBatch, fnv1a_64_nz,
+};
 
 impl Fight {
     /// Executes one pulse on `side_idx` matching `fc::Fight::pulse` verbatim.
@@ -48,14 +50,9 @@ impl Fight {
             let tick_amt = {
                 let s = &mut self.sides[side_idx & 1];
                 let t_amt = s.stagger_buckets[0];
-                s.stagger_buckets[0] = s.stagger_buckets[1];
-                s.stagger_buckets[1] = s.stagger_buckets[2];
-                s.stagger_buckets[2] = s.stagger_buckets[3];
+                s.stagger_buckets.rotate_left(1);
                 s.stagger_buckets[3] = 0.0;
-                s.stagger_pool = s.stagger_buckets[0]
-                    + s.stagger_buckets[1]
-                    + s.stagger_buckets[2]
-                    + s.stagger_buckets[3];
+                s.stagger_pool = s.stagger_buckets.iter().sum();
                 if s.stagger_pool <= 1e-12 {
                     s.stagger_pool = 0.0;
                 }
@@ -65,11 +62,8 @@ impl Fight {
                 self.sides[side_idx & 1].hp -= tick_amt;
                 self.sides[1 - side_idx].dealt += tick_amt;
                 self.note_dmg(side_idx, 0);
-                let (crossed, hp, hp_max) = {
-                    let s = self.side(side_idx);
-                    (s.crossed, s.hp, s.hp_max)
-                };
-                if !crossed && hp <= self.k.broken_threshold * hp_max {
+                let s = self.side(side_idx);
+                if !s.crossed && s.hp <= self.k.broken_threshold * s.hp_max {
                     self.check_cross(side_idx, &Context::default());
                 }
             }
@@ -98,10 +92,7 @@ impl Fight {
         // 8. Fatigue.
         if self.t >= self.k.fatigue_start_ms {
             let nf = gmath::round((self.t - self.k.fatigue_start_ms) as f64 / 1000.0) as i64;
-            let (u, g) = {
-                let s = self.side(side_idx);
-                (s.u, s.g)
-            };
+            let (u, g) = (self.side(side_idx).u, self.side(side_idx).g);
             let fat_amt = u
                 * self.k.fatigue_units
                 * gmath::pow((1 + nf) as f64, self.k.fatigue_pow)
@@ -154,11 +145,8 @@ impl Fight {
         }
 
         // 12. Broken threshold check & loss log.
-        let (crossed, hp, hp_max) = {
-            let s = self.side(side_idx);
-            (s.crossed, s.hp, s.hp_max)
-        };
-        if !crossed && hp <= self.k.broken_threshold * hp_max {
+        let s = self.side(side_idx);
+        if !s.crossed && s.hp <= self.k.broken_threshold * s.hp_max {
             let cev = Context {
                 kind: CtxKind::Pulse,
                 ..Context::default()
@@ -285,41 +273,38 @@ impl Fight {
             });
         }
         for (gi, g) in groups.iter().enumerate() {
-            let mut nsum = 0.0;
-            for br in &refs {
-                if br.group_idx != gi {
-                    continue;
-                }
-                if let Some(y) = self.side(side_idx).debuffs.iter().find(|y| y.id == br.id)
-                    && y.n > 0.0
-                {
-                    nsum += y.n;
-                }
-            }
+            let nsum: f64 = refs
+                .iter()
+                .filter(|br| br.group_idx == gi)
+                .filter_map(|br| self.side(side_idx).debuffs.iter().find(|y| y.id == br.id))
+                .filter(|y| y.n > 0.0)
+                .map(|y| y.n)
+                .sum();
             if nsum <= 0.0 {
                 continue;
             }
-            let pierce = self.m(g.src_idx, ModKeyId::Pierce, None);
-            let gap = (self.side(side_idx).profile.realm as i32
-                - self.side(g.src_idx).profile.realm as i32)
-                .clamp(0, self.k.max_supp_gap() as i32) as usize;
-            let (u_att, src_m) = {
-                let src = self.side(g.src_idx);
-                (src.u_att, src.profile.m)
+            let pierce = self.m(g.src_idx, ModKeyId::Pierce, None) / 100.0;
+            let dt = self.k.tick_dt[g.el];
+            let k = Arc::clone(&self.k);
+            let mut tctx = Context {
+                dtype: dt,
+                element: g.el as i32,
+                has_element: true,
+                status_hash: fnv1a_64_nz(&k.el_names[g.el]),
+                kind: CtxKind::Tick,
+                ..Context::default()
             };
+            tctx.add_tag(k.tag_tick);
+            let src_m = self.layers_m(g.src_idx, None, Some(&tctx));
+            let u_att = self.side(g.src_idx).u_att;
             let dmg_buff = self.bsum(g.src_idx, BKey::Dmg);
             let amount = u_att
                 * g.c
                 * nsum
                 * src_m
                 * (1.0 + dmg_buff)
-                * (1.0
-                    - self.k.supp_at(gap)
-                        * (1.0
-                            - gmath::clamp_f64(pierce / 100.0, 0.0, self.k.pierce_cap.max(0.0))))
+                * self.supp(g.src_idx, side_idx, pierce)
                 * g.power;
-            let dt = self.k.tick_dt[g.el];
-            let k = Arc::clone(&self.k);
             self.tick(
                 g.src_idx,
                 side_idx,
@@ -368,10 +353,19 @@ impl Fight {
                 self.qi_max(side_idx) * qi_pct * stacks
             } else {
                 let pierce = self.m(src2, ModKeyId::Pierce, None) / 100.0;
-                let (u_att, src_m) = {
-                    let s2 = self.side(src2);
-                    (s2.u_att, s2.profile.m)
+                let mut tctx = Context {
+                    dtype,
+                    status_hash: k.status[su].name_hash,
+                    kind: CtxKind::Tick,
+                    ..Context::default()
                 };
+                tctx.add_tag(k.tag_tick);
+                tctx.add_tag(k.status[su].tag_id);
+                for &et in &k.status[su].extra_tags {
+                    tctx.add_tag(et);
+                }
+                let src_m = self.layers_m(src2, None, Some(&tctx));
+                let u_att = self.side(src2).u_att;
                 u_att * c_tick * stacks * src_m * self.supp(src2, side_idx, pierce)
             };
             if on_qi {

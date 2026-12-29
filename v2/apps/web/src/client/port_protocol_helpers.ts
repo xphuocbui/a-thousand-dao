@@ -12,12 +12,13 @@ export const DEFAULT_RPC_TIMEOUT_MS = 30_000;
 /** Grace window while waiting for the transport to acknowledge `dispose`. */
 export const DEFAULT_DISPOSE_TIMEOUT_MS = 1_000;
 
-/** Canonical 9-command set that replaces the active world/player lifecycle and cancels active step runs (matches `sim-protocol.js`). */
+/** Canonical 10-command set that replaces the active world/player lifecycle and cancels active step runs (matches `sim-protocol.js`). */
 export const WORLD_REPLACE_COMMANDS: ReadonlySet<Command["kind"]> = new Set([
   "new_game",
   "import_godot_json",
   "load_ttd2",
   "rollback_divine_checkpoint",
+  "rollback_divine_checkpoint_slot",
   "succeed_life",
   "set_observer_mode",
   "end_playthrough",

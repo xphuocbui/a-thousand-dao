@@ -24,51 +24,71 @@ export interface TooltipRect {
 
 const SAFE_TRIANGLE_PAD_PX = 8;
 
+/** Seconds a sibling source must be held before it replaces an open root tooltip. */
+export const SIBLING_SWITCH_GRACE_S = 0.08;
+
 function cross2d(o: TooltipPoint, a: TooltipPoint, b: TooltipPoint): number {
   return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
 }
 
+function isPointInTriangle(pt: TooltipPoint, a: TooltipPoint, b: TooltipPoint, c: TooltipPoint): boolean {
+  const d1 = cross2d(pt, a, b);
+  const d2 = cross2d(pt, b, c);
+  const d3 = cross2d(pt, c, a);
+  const hasNeg = d1 < 0 || d2 < 0 || d3 < 0;
+  const hasPos = d1 > 0 || d2 > 0 || d3 > 0;
+  return !(hasNeg && hasPos);
+}
+
 /**
  * Returns `true` when pointer `pt` lies inside `targetRect` or within the diagonal
- * safe-triangle corridor connecting `apex` to the facing edge of `targetRect`.
+ * safe corridor from `apex` (where the pointer left the trigger) to `targetRect`.
+ *
+ * The corridor is the convex hull of the apex and the padded card, so a sweep toward
+ * any part of the card counts, not only toward its single facing edge.
  */
 export function isPointInSafeTriangle(
   pt: TooltipPoint,
   apex: TooltipPoint,
   targetRect: TooltipRect,
 ): boolean {
-  if (
-    pt.x >= targetRect.left &&
-    pt.x <= targetRect.right &&
-    pt.y >= targetRect.top &&
-    pt.y <= targetRect.bottom
-  ) {
+  const left = targetRect.left - SAFE_TRIANGLE_PAD_PX;
+  const top = targetRect.top - SAFE_TRIANGLE_PAD_PX;
+  const right = targetRect.right + SAFE_TRIANGLE_PAD_PX;
+  const bottom = targetRect.bottom + SAFE_TRIANGLE_PAD_PX;
+  if (pt.x >= left && pt.x <= right && pt.y >= top && pt.y <= bottom) {
     return true;
   }
-  const pad = SAFE_TRIANGLE_PAD_PX;
-  let c1: TooltipPoint;
-  let c2: TooltipPoint;
-  if (apex.x < targetRect.left) {
-    c1 = { x: targetRect.left, y: targetRect.top - pad };
-    c2 = { x: targetRect.left, y: targetRect.bottom + pad };
-  } else if (apex.x > targetRect.right) {
-    c1 = { x: targetRect.right, y: targetRect.top - pad };
-    c2 = { x: targetRect.right, y: targetRect.bottom + pad };
-  } else if (apex.y < targetRect.top) {
-    c1 = { x: targetRect.left - pad, y: targetRect.top };
-    c2 = { x: targetRect.right + pad, y: targetRect.top };
-  } else if (apex.y > targetRect.bottom) {
-    c1 = { x: targetRect.left - pad, y: targetRect.bottom };
-    c2 = { x: targetRect.right + pad, y: targetRect.bottom };
-  } else {
-    return false;
+  const tl = { x: left, y: top };
+  const tr = { x: right, y: top };
+  const br = { x: right, y: bottom };
+  const bl = { x: left, y: bottom };
+  return (
+    isPointInTriangle(pt, apex, tl, tr) ||
+    isPointInTriangle(pt, apex, tr, br) ||
+    isPointInTriangle(pt, apex, br, bl) ||
+    isPointInTriangle(pt, apex, bl, tl)
+  );
+}
+
+let focusRestoreDepth = 0;
+
+/**
+ * Runs `restore` (which returns focus to a tooltip's trigger) flagged, so the trigger's
+ * `onFocus` does not re-open the tooltip the player just dismissed with the keyboard.
+ */
+export function runTooltipFocusRestore(restore: () => void): void {
+  focusRestoreDepth += 1;
+  try {
+    restore();
+  } finally {
+    focusRestoreDepth -= 1;
   }
-  const d1 = cross2d(pt, apex, c1);
-  const d2 = cross2d(pt, c1, c2);
-  const d3 = cross2d(pt, c2, apex);
-  const hasNeg = d1 < 0 || d2 < 0 || d3 < 0;
-  const hasPos = d1 > 0 || d2 > 0 || d3 > 0;
-  return !(hasNeg && hasPos);
+}
+
+/** True while `runTooltipFocusRestore` is moving focus back to a trigger. */
+export function isTooltipFocusRestoring(): boolean {
+  return focusRestoreDepth > 0;
 }
 
 interface RegisteredTooltipChain {
@@ -353,10 +373,13 @@ export class TooltipChain<TContent = Record<string, unknown>> {
 
     if (cid !== this.candId) {
       this.candId = cid;
-      this.candT = 0;
+      // The first tick's `dt` is mostly time before the pointer arrived; do not count it toward
+      // a sibling switch, so the grace is a real minimum at any host tick rate.
+      this.candT = this.isSiblingSwitch(cid) ? 0 : dt;
+    } else {
+      this.candT += dt;
     }
-    this.candT += dt;
-    if (this.candT < this.delayFor(cid) - TOOLTIP_EPS) {
+    if (this.candT < this.delayFor(cid, inSafeCorridor) - TOOLTIP_EPS) {
       return;
     }
     this.candId = "";
@@ -503,9 +526,18 @@ export class TooltipChain<TContent = Record<string, unknown>> {
     }
   }
 
-  private delayFor(cid: string): number {
+  /** True when `cid` is another root source that would replace the open root tooltip. */
+  private isSiblingSwitch(cid: string): boolean {
+    return cid.startsWith("s:") && this.levels.length > 0;
+  }
+
+  private delayFor(cid: string, inSafeCorridor: boolean): number {
     if (cid.startsWith("s:") && this.isWarm()) {
-      return 0;
+      if (!this.isSiblingSwitch(cid)) {
+        return 0;
+      }
+      // Crossing a sibling on the way to the card must not hijack it; resting on one still switches.
+      return inSafeCorridor ? Math.max(this.delay, SIBLING_SWITCH_GRACE_S) : SIBLING_SWITCH_GRACE_S;
     }
     return this.delay;
   }

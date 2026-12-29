@@ -7,7 +7,7 @@
 
 import type { CSSProperties } from "react";
 import type { SaveSlotDto } from "@ttd/bridge-types";
-import { isAutosaveSlotId } from "./game_menu_storage.js";
+import { isAutosaveSlotId, type SaveSlotCardMeta } from "./game_menu_storage.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../tooltip/use_tooltip_trigger.js";
 import {
   FILTER_ROW_STYLE,
@@ -19,6 +19,11 @@ import {
   type UiLang,
 } from "../components/index.js";
 
+/** Dedicated Save & Quit exit autosave slot (never clobbers manual F5 `quicksave`, `T-134`). */
+export const EXIT_AUTOSAVE_SLOT_ID = "autosave_exit";
+
+export type { SaveSlotCardMeta };
+
 export type SaveSlotConfirmAction = {
   readonly kind: "overwrite" | "delete" | "load";
   readonly slotId: string;
@@ -26,7 +31,7 @@ export type SaveSlotConfirmAction = {
 
 export interface GameMenuSaveListProps {
   readonly mode?: "save" | "load";
-  readonly slotList: readonly SaveSlotDto[];
+  readonly slotList: readonly SaveSlotCardMeta[];
   readonly localIdSet: ReadonlySet<string>;
   readonly memoryKeys: ReadonlySet<string>;
   readonly busy: boolean;
@@ -60,6 +65,96 @@ const REALM_ICON_URLS: readonly string[] = [
   "/assets/icons/symbols/realm_nguyen_anh.png",
   "/assets/icons/symbols/realm_hoa_than.png",
 ];
+
+const REALM_LABELS: ReadonlyArray<readonly [string, string, string]> = [
+  ["Qi Condensation", "Luyện Khí", "炼气"],
+  ["Foundation", "Trúc Cơ", "筑基"],
+  ["Golden Core", "Kết Đan", "结丹"],
+  ["Nascent Soul", "Nguyên Anh", "元婴"],
+  ["Deity Transformation", "Hóa Thần", "化神"],
+];
+
+function validTimestamp(ms: number | null | undefined): number {
+  return typeof ms === "number" && Number.isFinite(ms) && ms > 0 ? ms : 0;
+}
+
+/** Merges host/remote and disk/local slot metadata, preferring authoritative host mode/realm on matching snapshots. */
+export function mergeSaveSlotMeta(
+  remote: SaveSlotCardMeta | undefined,
+  local: SaveSlotCardMeta,
+): SaveSlotCardMeta {
+  if (remote === undefined) return local;
+  const preferRemote = remote.byte_len > 0 && local.byte_len === 0;
+  const sameSnapshot =
+    remote.year === local.year &&
+    remote.season === local.season &&
+    (remote.byte_len === local.byte_len || local.byte_len === 0);
+  const base = preferRemote ? remote : local;
+  const fallback = preferRemote ? local : remote;
+  const authModeSrc = sameSnapshot ? remote : base;
+  const authModeFallback = sameSnapshot ? local : fallback;
+  const updatedMs = Math.max(validTimestamp(local.updated_at_ms), validTimestamp(remote.updated_at_ms));
+  const charName =
+    (typeof base.character_name === "string" && base.character_name.trim().length > 0
+      ? base.character_name.trim()
+      : null) ??
+    (typeof fallback.character_name === "string" && fallback.character_name.trim().length > 0
+      ? fallback.character_name.trim()
+      : null);
+  const realmName =
+    (typeof base.realm_name === "string" && base.realm_name.trim().length > 0
+      ? base.realm_name.trim()
+      : null) ??
+    (typeof fallback.realm_name === "string" && fallback.realm_name.trim().length > 0
+      ? fallback.realm_name.trim()
+      : null);
+  return {
+    ...base,
+    playthrough_mode: authModeSrc.playthrough_mode ?? authModeFallback.playthrough_mode ?? null,
+    sandbox_mode: authModeSrc.sandbox_mode ?? authModeFallback.sandbox_mode ?? null,
+    realm_index: authModeSrc.realm_index ?? authModeFallback.realm_index ?? null,
+    stage: authModeSrc.stage ?? authModeFallback.stage ?? null,
+    ...(charName !== null ? { character_name: charName } : {}),
+    ...(realmName !== null ? { realm_name: realmName } : {}),
+    ...(updatedMs > 0 ? { updated_at_ms: updatedMs } : {}),
+  };
+}
+
+/** Sorts save slots chronologically newest-first (`updated_at_ms`, then `year`/`season`, then `slot_id`). */
+export function sortSaveSlotsNewestFirst(slots: readonly SaveSlotCardMeta[]): SaveSlotCardMeta[] {
+  return [...slots].sort((a, b) => {
+    const timeDiff = validTimestamp(b.updated_at_ms) - validTimestamp(a.updated_at_ms);
+    if (timeDiff !== 0) return timeDiff;
+    if (b.year !== a.year) return b.year - a.year;
+    if (b.season !== a.season) return b.season - a.season;
+    return a.slot_id.localeCompare(b.slot_id, undefined, { numeric: true });
+  });
+}
+
+/** Formats a save timestamp (`updated_at_ms`) concisely as `YYYY-MM-DD HH:mm`, or `null` when absent. */
+export function formatSlotTimestamp(updatedAtMs: number | null | undefined): string | null {
+  const ts = validTimestamp(updatedAtMs);
+  if (ts <= 0) return null;
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return null;
+  const pad = (n: number): string => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/** Formats localized realm + stage metadata for an embodied save slot card. */
+export function formatSlotRealmLabel(slot: SaveSlotCardMeta, lang: UiLang): string | null {
+  if (inferSlotMode(slot) === "observer") return null;
+  const explicitName = typeof slot.realm_name === "string" && slot.realm_name.trim().length > 0 ? slot.realm_name.trim() : null;
+  const hasRealmIdx = typeof slot.realm_index === "number" && Number.isFinite(slot.realm_index);
+  const hasStage = typeof slot.stage === "number" && Number.isFinite(slot.stage);
+  if (explicitName === null && !hasRealmIdx) return null;
+  const idx = hasRealmIdx ? Math.max(0, Math.min(REALM_LABELS.length - 1, Math.trunc(slot.realm_index!))) : 0;
+  const tuple = REALM_LABELS[idx] ?? REALM_LABELS[0]!;
+  const realmText = explicitName ?? uiText(lang, tuple[0], tuple[1], tuple[2]);
+  if (!hasStage) return realmText;
+  const stageNum = Math.max(1, Math.trunc(slot.stage!) + 1);
+  return `${realmText} · ${uiText(lang, `S${stageNum}`, `T${stageNum}`, `${stageNum}层`)}`;
+}
 
 function inferSlotMode(slot: SaveSlotDto): "observer" | "sandbox" | "one_life" | "continue" {
   if (slot.sandbox_mode === true || slot.playthrough_mode === "sandbox") return "sandbox";
@@ -158,10 +253,13 @@ export function GameMenuSaveList({
       {slotList.map((slot) => {
         const hasLocalBytes = localIdSet.has(slot.slot_id) || memoryKeys.has(slot.slot_id);
         const isAutosave = slot.is_autosave || isAutosaveSlotId(slot.slot_id);
+        const isExitAutosave = slot.slot_id === EXIT_AUTOSAVE_SLOT_ID;
         const isCheckpoint = /checkpoint|divine/i.test(`${slot.slot_id} ${slot.label}`);
         const slotMode = inferSlotMode(slot);
         const realmIdx = typeof slot.realm_index === "number" ? Math.max(0, Math.min(REALM_ICON_URLS.length - 1, Math.trunc(slot.realm_index))) : 0;
-        const realmStageTag = typeof slot.realm_index === "number" && typeof slot.stage === "number" ? `R${slot.realm_index + 1}·S${slot.stage + 1}` : null;
+        const realmLabel = formatSlotRealmLabel(slot, lang);
+        const charName = typeof slot.character_name === "string" && slot.character_name.trim().length > 0 ? slot.character_name.trim() : null;
+        const updatedLabel = formatSlotTimestamp(slot.updated_at_ms);
         const emblemSrc =
           slotMode === "observer"
             ? "/assets/icons/ui/badge_observer_eye.png"
@@ -187,7 +285,9 @@ export function GameMenuSaveList({
                   <span style={modeBadgeStyle(slotMode)}>{modeLabel(slotMode, lang)}</span>
                   {isAutosave && (
                     <span style={modeBadgeStyle("continue")}>
-                      {uiText(lang, "Auto", "Tự động", "自动")}
+                      {isExitAutosave
+                        ? uiText(lang, "Exit Auto", "Lưu Thoát", "退出自动")
+                        : uiText(lang, "Auto", "Tự động", "自动")}
                     </span>
                   )}
                   {isCheckpoint && (
@@ -206,15 +306,25 @@ export function GameMenuSaveList({
                     color: "var(--ttd-ink-muted)",
                   }}
                 >
+                  {charName !== null && (
+                    <span data-testid={`save-slot-char-${slot.slot_id}`} style={{ color: "var(--ttd-ink-dark)", fontWeight: 600 }}>
+                      {charName}
+                    </span>
+                  )}
+                  {realmLabel !== null && (
+                    <span data-testid={`save-slot-realm-${slot.slot_id}`}>{realmLabel}</span>
+                  )}
                   <span style={META_ITEM_STYLE}>
                     <img src={resolveSeasonIcon(slot.season)} alt="" width={13} height={13} />
                     <span>Y{slot.year} {formatSeason(slot.season, lang)}</span>
                   </span>
-                  {realmStageTag !== null && slotMode !== "observer" && <span>{realmStageTag}</span>}
-                  <span style={META_ITEM_STYLE}>
-                    <img src="/assets/icons/symbols/sym_time.png" alt="" width={12} height={12} />
-                    <span>{slot.slot_id}</span>
-                  </span>
+                  {updatedLabel !== null && (
+                    <span style={META_ITEM_STYLE} data-testid={`save-slot-time-${slot.slot_id}`}>
+                      <img src="/assets/icons/symbols/sym_time.png" alt="" width={12} height={12} />
+                      <span>{updatedLabel}</span>
+                    </span>
+                  )}
+                  <span>{slot.slot_id}</span>
                   <span>
                     {uiText(lang, "Seed", "Hạt giống", "种子")} {slot.seed}
                   </span>
@@ -300,23 +410,44 @@ export function GameMenuSaveList({
               >
                 {uiText(lang, "Export", "Xuất", "导出")}
               </button>
-              <button
-                type="button"
-                className={`ttd-btn ttd-btn-compact ${armedDelete ? "ttd-btn-commit" : ""}`}
-                disabled={busy}
-                data-testid={`btn-delete-slot-${slot.slot_id}`}
-                onClick={() => {
-                  if (!armedDelete) {
-                    onSetConfirm({ kind: "delete", slotId: slot.slot_id });
-                    return;
-                  }
-                  onDelete(slot.slot_id);
-                }}
+              <span
+                {...createTooltipTriggerProps<HTMLSpanElement>({
+                  entityKey: `ui:save_slot:delete:${slot.slot_id}`,
+                  inlineFallback: isAutosave
+                    ? buildInlineTooltip(
+                        `ui:save_slot:delete:${slot.slot_id}`,
+                        uiText(lang, "Autosave Slot", "Ô Lưu Tự Động", "自动存档槽"),
+                        uiText(
+                          lang,
+                          "Autosave slots are managed automatically and cannot be manually deleted.",
+                          "Ô lưu tự động do hệ thống quản lý, không thể xóa thủ công.",
+                          "自动存档槽由系统管理，不可手动删除。",
+                        ),
+                      )
+                    : undefined,
+                  disabled: !isAutosave,
+                  placement: "bottom-left",
+                })}
               >
-                {armedDelete
-                  ? uiText(lang, "Confirm Delete?", "Xác nhận xóa?", "确认删除？")
-                  : uiText(lang, "Delete", "Xóa", "删除")}
-              </button>
+                <button
+                  type="button"
+                  className={`ttd-btn ttd-btn-compact ${armedDelete ? "ttd-btn-commit" : ""}`}
+                  disabled={busy || isAutosave}
+                  data-testid={`btn-delete-slot-${slot.slot_id}`}
+                  onClick={() => {
+                    if (isAutosave) return;
+                    if (!armedDelete) {
+                      onSetConfirm({ kind: "delete", slotId: slot.slot_id });
+                      return;
+                    }
+                    onDelete(slot.slot_id);
+                  }}
+                >
+                  {armedDelete
+                    ? uiText(lang, "Confirm Delete?", "Xác nhận xóa?", "确认删除？")
+                    : uiText(lang, "Delete", "Xóa", "删除")}
+                </button>
+              </span>
               {(armedOverwrite || armedLoad || armedDelete) && (
                 <button
                   type="button"

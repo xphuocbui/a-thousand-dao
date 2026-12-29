@@ -88,10 +88,6 @@ describe("Wave 13 8B RC608-P1-29 Escape guard, Fight/DaoDo l10n & LF hygiene", (
       for (const name of fs.readdirSync(fullDir)) {
         if (!name.endsWith(".ts") && !name.endsWith(".tsx")) continue;
         const src = fs.readFileSync(path.join(fullDir, name), "utf8");
-        if (dir === "inventory" && name === "InventoryDetailVerbs.tsx") {
-          assert.ok(src.includes("if (armed === null && chooser === \"none\") return undefined;"), "InventoryDetailVerbs capture Escape must only arm while confirm/chooser is open");
-          continue;
-        }
         assert.ok(
           !/addEventListener\(\s*["']keydown["'][^)]*,\s*true\s*\)/.test(src),
           `capture-phase keydown found in ${dir}/${name}`,

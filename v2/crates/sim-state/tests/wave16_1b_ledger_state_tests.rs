@@ -86,7 +86,8 @@ fn rc16_1b_p1_01_try_settle_batch_mid_error_preserves_formula_h_and_callbacks() 
     assert!(l2.ledger_gap(&[p1], &[]).abs() < 1e-5);
     assert_eq!(l2.balance(&Holder::Npc(p1)), 100.0);
 
-    // Case 3: can_burn fails after paid > 0.0 commits for NPC 0; Formula H and on_settled stay exact.
+    // Case 3: can_burn fails after staged paid > 0.0 for NPC 0; entire batch rolls back with zero
+    // mutation, zero on_settled callbacks, and exact Formula H conservation.
     let mut l3 = MoneyLedger::new();
     l3.seed_balance(&Holder::Npc(p1), 100.0);
     l3.seed_balance(&Holder::Pool(pool.clone()), 50.0);
@@ -106,10 +107,10 @@ fn rc16_1b_p1_01_try_settle_batch_mid_error_preserves_formula_h_and_callbacks() 
         )
         .expect_err("burned counter precision absorption must fail");
     assert!(matches!(err3, SimError::Invariant { .. }));
-    assert_eq!(l3.balance(&Holder::Npc(p1)), 80.0);
-    assert_eq!(l3.balance(&Holder::Pool(pool)), 70.0);
+    assert_eq!(l3.balance(&Holder::Npc(p1)), 100.0);
+    assert_eq!(l3.balance(&Holder::Pool(pool)), 50.0);
     assert!(l3.ledger_gap(&[p1], &[]).abs() < 1e-5);
-    assert_eq!(callbacks3, vec![(0, 20.0, 0.0)]);
+    assert!(callbacks3.is_empty());
 }
 
 #[test]

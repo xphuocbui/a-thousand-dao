@@ -28,7 +28,7 @@ import { hasBlockingOverlay as hasBlockingOverlayIds } from "./ui/shell/overlay_
 import { fetchWindowView, navigateToWindow } from "./ui/components/window_runtime.js";
 import {
   extractUnlockedAchievementIds, observeMapBottomBarMargin, readOsReducedMotion,
-  resolveRegionFocusTile, runQuickLoadFlow, runQuickSaveFlow, startDesktopSteamRuntime,
+  resolveRegionFocusTile, runExclusive, runQuickLoadFlow, runQuickSaveFlow, startDesktopSteamRuntime,
   subscribeOsReducedMotion, toggleFrontendPin,
 } from "./ui/shell/app_shell_helpers.js";
 import { readOpfsSlot, saveNamedSlotFromHost } from "./ui/overlays/game_menu_storage.js";
@@ -64,6 +64,7 @@ export function App() {
   const { l10n, audioEngine, musicDirector, localeVersion } = useShellMedia(activeLocale, summary, playerView);
   const tooltipReqSeqRef = useRef(0);
   const wikiNavGenRef = useRef(0);
+  const quickLoadInFlightRef = useRef(false);
   const startAbsSeasonRef = useRef<number | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [viewportWidth, setViewportWidth] = useState(() => (typeof window !== "undefined" ? window.innerWidth : 1280));
@@ -78,8 +79,10 @@ export function App() {
   const [isNearZoom, setIsNearZoom] = useState(false);
   const [stagedFocus, setStagedFocus] = useState<StagedFocusState>(INITIAL_STAGED_FOCUS);
   const [clusterPopover, setClusterPopover] = useState<ClusterPopoverState | null>(null);
-  const [observerRunning, setObserverRunning] = useState(false);
+  const [observerRunRequested, setObserverRunning] = useState(false);
   const observerModeActive = session.observerModeActive;
+  // Mortal play is strictly discrete seasonal turns: auto-advance can only ever run in Observer Mode (`RC24-005`).
+  const observerRunning = observerModeActive && observerRunRequested;
   const [hoverLabel, setHoverLabel] = useState("");
   const [mapLabels, setMapLabels] = useState<readonly MapFloatingLabel[]>([]);
   const [selectedProv, setSelectedProv] = useState<{ id: number; name: string }>({ id: 0, name: "" });
@@ -343,13 +346,16 @@ export function App() {
 
   const handleQuickLoad = useCallback(() => {
     if (session.busy) return;
-    runQuickLoadFlow({
+    // `session.busy` only rises once the load is posted, after two async reads; the ref covers that gap.
+    runExclusive(quickLoadInFlightRef, () => runQuickLoadFlow({
+      readPlaythroughMode: async () => (await fetchWindowView<Extract<WireReply, { kind: "title_state" }>>({ kind: "title_state" })).playthrough_mode,
       readSlot: () => readOpfsSlot("quicksave"),
       loadBytes: async (b64) => (await session.postCommand({ kind: "load_ttd2", base64_bytes: b64 })).kind === "world_summary",
       okLabel: trUiText(uiLocale, "Quickloaded.", "Đã tải nhanh.", "已快速读取。", l10n),
+      oneLifeLabel: trUiText(uiLocale, "One Life: F9 Quick Load is disabled.", "Nhất Sinh: F9 tải nhanh bị khóa.", "一世模式：F9 快速读取已禁用。", l10n),
       emptyLabel: trUiText(uiLocale, "No saved bytes found for this slot.", "Không tìm thấy dữ liệu lưu cho ô này.", "未找到该槽位的存档数据。", l10n),
       failLabel: trUiText(uiLocale, "Quickload failed.", "Tải nhanh thất bại.", "快速读取失败。", l10n),
-    });
+    }));
   }, [l10n, session, uiLocale]);
 
   const handleToggleOutliner = useCallback(() => {
@@ -525,7 +531,7 @@ export function App() {
       />
       {!observerModeActive && (
         <TurnControls
-          running={observerRunning} speed={activeSpeed} focus={stagedFocus.focusId}
+          focus={stagedFocus.focusId}
           stagedTargetName={stagedFocus.targetName} stagedSeasons={stagedFocus.seasons} season={summary?.season ?? 0}
           reminderCount={remainingFirstSteps} busy={session.busy} hoverLabel={mapTooltipOpen ? "" : hoverLabel}
           oneLifeEnded={summary?.playthrough_status === "ended"}
@@ -533,8 +539,6 @@ export function App() {
           onChangeFocus={(nextFocus) => { setStagedFocus({ focusId: nextFocus, targetId: null, targetName: null, seasons: 1 }); markFirstStepDone("focus"); }}
           onOpenFocusComparison={() => session.openOverlay("focus_comparison", "", { currentFocusId: stagedFocus.focusId, targetPlaceId: stagedFocus.targetId, targetPlaceName: stagedFocus.targetName, ...(stagedFocus.routePosture !== undefined ? { routePosture: stagedFocus.routePosture } : {}) })}
           onNextSeason={() => void handleNextSeason()}
-          onToggleRunning={() => setObserverRunning((prev) => !prev)}
-          onSelectSpeed={(speed) => { if (summary !== null) void session.updateFrontend({ ...summary.frontend, observer_last_run_speed: speed }); }}
           onClickReminder={handleFocusFirstSteps}
           onKeepWatchingWorld={() => void session.postCommand({ kind: "set_observer_mode", enabled: true, detach: true })}
         />

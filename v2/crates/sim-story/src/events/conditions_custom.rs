@@ -307,7 +307,7 @@ pub fn eval_custom_condition(
             has == wanted(payload)
         }
         "chronicle_hidden" => {
-            chronicle_hidden(db, text(payload, &["chronicle_id", "value"])) == Some(true)
+            chronicle_hidden(db, text(payload, &["chronicle_id", "value"])) == Some(wanted(payload))
         }
         "npc_has_scripted_dao" => {
             let has = person_in(payload, env, db, "other").is_some_and(|p| {
@@ -352,19 +352,10 @@ pub fn chronicle_hidden(db: &WorldDb, cid: &str) -> Option<bool> {
     if cid.is_empty() {
         return None;
     }
-    if db
-        .event_store
-        .get_flag(&format!("flag:world|chronicle_uncovered_{cid}"))
-        .is_some_and(|f| f.value.as_bool() == Some(true))
-    {
-        return Some(false);
-    }
     db.events.iter().map(|(_, e)| e).find_map(|e| {
         let data = e.data.as_ref()?;
-        (data.get("id").and_then(Value::as_str) == Some(cid)).then(|| {
-            e.event_type.as_deref() == Some("hidden")
-                || data.get("secret").and_then(Value::as_bool) == Some(true)
-        })
+        (data.get("id").and_then(Value::as_str) == Some(cid))
+            .then(|| crate::events::l10n_chronicle::is_hidden_chronicle(db, e))
     })
 }
 
@@ -648,8 +639,22 @@ fn eval_tie_kind(payload: &Value, env: &ConditionEnv<'_>, db: &WorldDb) -> bool 
                 && sim_world::ties::ties_ops::soft_level(&cfg, t, env.abs_season) > 0;
             let debt_hit =
                 want == "debt" && sim_world::ties::ties_ops::debt_s(&cfg, t, env.abs_season) > 0;
+            let feud_hit = matches!(want, "feud" | "blood_feud")
+                && t.feud.as_ref().is_some_and(|f| match f {
+                    Value::Object(m) => m
+                        .values()
+                        .any(|v| !matches!(v, Value::Bool(false) | Value::Null)),
+                    Value::Bool(b) => *b,
+                    _ => false,
+                });
+            let favour_hit = want == "favour"
+                && match t.favour.as_ref() {
+                    Some(Value::String(s)) => !s.is_empty(),
+                    Some(Value::Object(m)) => !m.is_empty(),
+                    _ => false,
+                };
             let extra_hit = t.extras.get("kind").and_then(Value::as_str) == Some(want);
-            pin_hit || soft_hit || debt_hit || extra_hit
+            pin_hit || soft_hit || debt_hit || feud_hit || favour_hit || extra_hit
         })
 }
 
@@ -672,17 +677,21 @@ fn eval_event_logged(payload: &Value, env: &ConditionEnv<'_>, db: &WorldDb) -> b
         "" | "root" | "player" => env.root_id.as_str(),
         "world" => "world",
         "other" => env.other_id.as_deref().unwrap_or(""),
+        "npc" => env.npc.or(env.other).map_or("", |p| p.id.as_str()),
         "place" => place_scope_id,
         s => s,
     };
+    if scope != "world" && scope_id.is_empty() {
+        return false;
+    }
     db.events.iter().any(|(_, e)| {
         let delta = env.abs_season - (e.year * crate::story_facts::SEASONS_PER_YEAR + e.season);
-        let scope_ok = if scope == "place" {
-            !scope_id.is_empty() && e.places.iter().any(|v| v.as_str() == Some(scope_id))
+        let scope_ok = if scope == "world" {
+            true
+        } else if scope == "place" {
+            e.places.iter().any(|v| v.as_str() == Some(scope_id))
         } else {
-            scope_id.is_empty()
-                || scope_id == "world"
-                || e.people.iter().any(|v| v.as_str() == Some(scope_id))
+            e.people.iter().any(|v| v.as_str() == Some(scope_id))
         };
         (0..=window).contains(&delta)
             && scope_ok

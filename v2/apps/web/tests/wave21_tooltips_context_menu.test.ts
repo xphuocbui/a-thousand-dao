@@ -11,7 +11,7 @@
  *   filigree divider, `MarkupSymbolNode` (`{sym:...}`) via `<InlineSymbol>`, `item:*` loading mask
  * - Diagonal safe-triangle pointer corridor (`isPointInSafeTriangle` + grace preservation)
  * - Duplicate `MapHoverTooltipCard` suppression + province tooltip action hint footer
- * - Interactive `TurnControls` reminder `<button>`, vertical brass divider & `newsUnreadCount`
+ * - Interactive `TurnControls` reminder `<button>`, `newsUnreadCount`
  * - `use_shell_hotkeys.ts` `F1` side-panel guard, `Ctrl+S`/`Ctrl+L` page payload, non-blocking `god_mode`
  * - Hygiene: strict LF (`0` CR), `<= 600` LOC, `0` `as any`, `0` raw hex/rgb/hsl.
  */
@@ -324,11 +324,9 @@ describe("W21-02-04 & W21-02-05 — TooltipLayer parchment craft, {sym} icons, i
 });
 
 describe("W21-02-06..08 & Part 2 §2 — TurnControls, App suppression/unread, F1 & shell hotkeys", () => {
-  it("renders interactive reminder button + vertical divider in TurnControls with 0 native title=", () => {
+  it("renders interactive reminder button and no auto-turn chrome in TurnControls with 0 native title=", () => {
     const html = renderToStaticMarkup(
       createElement(TurnControls, {
-        running: false,
-        speed: "1x",
         focus: "cultivate",
         season: 0,
         reminderCount: 3,
@@ -337,13 +335,11 @@ describe("W21-02-06..08 & Part 2 §2 — TurnControls, App suppression/unread, F
         locale: "en",
         onChangeFocus: () => undefined,
         onNextSeason: () => undefined,
-        onToggleRunning: () => undefined,
-        onSelectSpeed: () => undefined,
         onClickReminder: () => undefined,
       }),
     );
     assert.ok(html.includes('<button type="button" class="ttd-turn-reminder-pip"'));
-    assert.ok(html.includes('data-testid="turn-controls-divider"'));
+    assert.equal(html.includes('data-testid="turn-controls-divider"'), false, "divider only separated the removed auto-turn buttons");
     assert.equal(html.includes('data-testid="map-hover-label"'), false, "empty hoverLabel suppresses duplicate hover card");
 
     const turnSrc = readSrc("ui/turn/TurnControls.tsx");

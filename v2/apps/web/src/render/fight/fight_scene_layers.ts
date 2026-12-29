@@ -20,9 +20,10 @@ import {
   type FightMeshBank,
 } from "./fight_mesh_bank.js";
 import { isStrobeFlipbookUrl } from "./archetypes.js";
+import { SUBDUED_INK_IMPACT_MAX_OPACITY, isSubduableInkImpact } from "./vfx_flipbook_eval.js";
 import type { Vec2 } from "./fighter_visual.js";
 import { resolveElementPalette, resolveStatusAuraColorblindTint, type Rgb } from "./palette.js";
-import { resolveCompanionElement } from "./persistent_layer.js";
+import { classifyBodyStatus, resolveCompanionElement } from "./persistent_layer.js";
 import type { FightFrameState } from "./vfx_timeline.js";
 
 export type TextureResolver = (url: string | null) => THREE.Texture | null;
@@ -159,11 +160,14 @@ export function applyFlipbookMeshes(
   const fbAddMat = bank.mats.get("flipbookAdd");
   const fbNormMesh = bank.meshes.get("flipbook");
   const fbNormMat = bank.mats.get("flipbook");
-  // Defensive photosensitive guard: additive AND strobe non-additive flipbooks (`imp_*`, `t3_*`, `trib_*`) are suppressed under Calm or flash cap denial (`RC16-7B-P0-01`).
+  // Defensive photosensitive guard: strobe sheets are suppressed under Calm or flash cap denial (`RC16-7B-P0-01`);
+  // only a painted ink impact stays, dimmed below the general-flash threshold (`RC-100`).
   const strobeFlip = isStrobeFlipbookUrl(f.flipbook.url);
   const flashGate = !reducedMotion && f.flashAdmitted !== false;
   const showAdd = flashGate && f.flipbook.active && f.flipbook.additive && fbTex !== null;
-  const showNorm = f.flipbook.active && !f.flipbook.additive && fbTex !== null && (!strobeFlip || flashGate);
+  const subdued = !reducedMotion && !flashGate && isSubduableInkImpact(f.flipbook.url, f.flipbook.additive, koActive);
+  const showNorm = f.flipbook.active && !f.flipbook.additive && fbTex !== null && (!strobeFlip || flashGate || subdued);
+  const normOpacity = subdued ? Math.min(f.flipbook.opacity, SUBDUED_INK_IMPACT_MAX_OPACITY) : f.flipbook.opacity;
 
   if (fbAddMesh !== undefined) {
     fbAddMesh.visible = showAdd;
@@ -189,7 +193,7 @@ export function applyFlipbookMeshes(
       if (fbNormMat?.uniforms["uTexture"] !== undefined) fbNormMat.uniforms["uTexture"].value = fbTex;
       setF(fbNormMat, "uCols", f.flipbook.cols ?? 4);
       setF(fbNormMat, "uRows", f.flipbook.rows ?? 4);
-      setF(fbNormMat, "uOpacity", reducedMotion ? Math.min(f.flipbook.opacity, 0.35) : f.flipbook.opacity);
+      setF(fbNormMat, "uOpacity", reducedMotion ? Math.min(normOpacity, 0.35) : normOpacity);
       setF(fbNormMat, "uProgress", reducedMotion ? 0.48 : f.flipbook.progress);
       setF(fbNormMat, "uBlackKey", 1);
       setV3(fbNormMat, "uTintColor", [1, 1, 1]);
@@ -311,24 +315,26 @@ export function applyStatusAurasAndCompanion(
   elapsedSeconds: number,
   reducedMotion: boolean,
   colorblind = false,
-  suppressSides?: Readonly<{ A?: boolean; B?: boolean }>,
+  livingSides?: Readonly<{ A?: boolean; B?: boolean }>,
 ): void {
-  const bySide = {
-    A: f.statuses.filter((s) => s.side === "A").slice(0, STATUS_AURA_POOL_PER_SIDE),
-    B: f.statuses.filter((s) => s.side === "B").slice(0, STATUS_AURA_POOL_PER_SIDE),
-  };
+  // Living bodies paint burn / frost / poison / bound / soul-slip in their own shader; every other status
+  // (bleed, regen, empowered) still needs its aura sprite. Filter BEFORE slicing so none is crowded out (`RC-099`).
+  const aurasFor = (side: "A" | "B") =>
+    f.statuses
+      .filter((s) => s.side === side && !(livingSides?.[side] === true && classifyBodyStatus(s) !== null))
+      .slice(0, STATUS_AURA_POOL_PER_SIDE);
+  const bySide = { A: aurasFor("A"), B: aurasFor("B") };
   for (const side of ["A", "B"] as const) {
     const base = side === "A" ? sideAPos : sideBPos;
     const list = bySide[side];
     const sideKo = side === "A" ? f.poseA.kind === "ko" : f.poseB.kind === "ko";
-    const suppressed = suppressSides?.[side] === true;
     for (let i = 0; i < STATUS_AURA_POOL_PER_SIDE; i += 1) {
       const mesh = bank.statusAuraMeshes[side][i];
       const mat = bank.statusAuraMats[side][i];
       const st = list[i];
       if (mesh === undefined || mat === undefined) continue;
-      const tex = !sideKo && !suppressed && st !== undefined ? ensureTexture(st.textureUrl) : null;
-      mesh.visible = !sideKo && !suppressed && st !== undefined && tex !== null;
+      const tex = !sideKo && st !== undefined ? ensureTexture(st.textureUrl) : null;
+      mesh.visible = !sideKo && st !== undefined && tex !== null;
       if (!sideKo && st !== undefined && tex !== null) {
         if (mat.map !== tex) {
           mat.map = tex;

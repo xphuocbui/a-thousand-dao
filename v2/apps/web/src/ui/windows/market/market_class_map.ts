@@ -150,7 +150,6 @@ export const GOOD_TO_MARKET_CLASS: Readonly<Record<string, string>> = {
   // ore1 / ore2
   han_ngoc: "ore1",
   huyen_thiet: "ore1",
-  linh_thach_khoang: "ore1",
   tinh_thiet: "ore1",
   xich_dong: "ore1",
   cuu_u_hoang_thach: "ore2",
@@ -233,6 +232,7 @@ export function inferGoodCategory(goodId: string): InferredGoodCategory {
 /** Resolves the exact Rust `markets.classes` pool key accepted by `market_trade`. */
 export function resolveMarketClassId(goodOrTemplateId: string, kind = "", grade = 0): string {
   const norm = goodOrTemplateId.trim().toLowerCase();
+  if (norm === "linh_thach_khoang") return "";
   if (KNOWN_CLASS_KEY_RE.test(norm)) return norm;
   const mapped = GOOD_TO_MARKET_CLASS[norm];
   if (mapped !== undefined) return mapped;

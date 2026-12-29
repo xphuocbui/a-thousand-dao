@@ -1157,6 +1157,8 @@ fn rc18_5a_08_open_abode_skips_digging_season_upkeep_and_unpaid() -> Res {
     );
     assert!(matches!(ng, Reply::WorldSummary(_)), "got {ng:?}");
     host.session_mut().pending_event = Value::Null;
+    host.session_mut().pending_perk_offer.clear();
+    host.session_mut().pending_perk_context.clear();
     let p_id: PersonId = host
         .session()
         .player_id

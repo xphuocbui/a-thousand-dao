@@ -52,6 +52,12 @@ export interface DesktopSaveSlotMeta {
   byte_len: number;
   schema_version: number;
   is_autosave: boolean;
+  updated_at_ms?: number;
+  character_name?: string | null;
+  playthrough_mode?: string | null;
+  sandbox_mode?: boolean | null;
+  realm_index?: number | null;
+  stage?: number | null;
 }
 
 export type DesktopDisplayWindowMode = "windowed" | "borderless" | "fullscreen";

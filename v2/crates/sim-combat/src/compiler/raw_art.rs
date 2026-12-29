@@ -7,7 +7,9 @@ use super::pack_action::unpack_override_field;
 use super::pack_expr::{
     j_bool, j_f64, j_i64, j_str, j_strings, unpack_raw_status_spec, val_as_f64_or_bool,
 };
-use super::raw_expr::{compile_raw_action, compile_raw_cond, compile_raw_conds};
+use super::raw_expr::{
+    compile_raw_action, compile_raw_cond, compile_raw_conds, validate_mod_share_bounds,
+};
 use super::vocab::{compile_raw_read, parse_event_id, parse_mod_key};
 use super::{index_of_name, req_vocab_idx};
 use crate::types::{
@@ -88,6 +90,16 @@ pub fn compile_raw_effect(
         }));
     }
     if let Some(lim) = ed.get("limit").filter(|x| x.is_object()) {
+        if let Some(lobj) = lim.as_object() {
+            for lk in lobj.keys() {
+                if !matches!(
+                    lk.as_str(),
+                    "per_fight" | "per_pulse" | "cooldown" | "per_firing" | "scale_per_pulse"
+                ) {
+                    return Err(format!("Effect {eid}: unknown limit key '{lk}'"));
+                }
+            }
+        }
         if lim.get("per_fight").is_some_and(|x| !x.is_null()) {
             out.per_fight = j_i64(lim, "per_fight", -1) as i32;
         }
@@ -218,9 +230,10 @@ pub fn compile_raw_state(k: &Constants, sd: &Value) -> Result<(StateDef, bool), 
         for (ks, mv) in sm {
             let mk = parse_mod_key(ks).ok_or_else(|| format!("state {id}: unknown mod {ks}"))?;
             let v = val_as_f64_or_bool(mv);
-            if mk == ModKeyId::CostRed && v.abs() > 1.0 {
+            validate_mod_share_bounds(mk, v).map_err(|e| format!("state {id}: {e}"))?;
+            if mk == ModKeyId::ShieldNoWear && v > 0.0 {
                 return Err(format!(
-                    "state {id}: cost_red must be a share (|cost_red| <= 1.0)"
+                    "state {id}: permanent shield_no_wear is not allowed in states; use shield_decay_rate"
                 ));
             }
             st.mods.push(ModKV { key: mk, val: v });

@@ -16,6 +16,7 @@ import {
   isRefusedDeathRow,
   postMitigationDamage,
 } from "../../audio/combat_row_state.js";
+import { wardCrackStrength } from "./fight_constants.js";
 import { PORTRAIT_CARD_H, PORTRAIT_CARD_W, type Vec2 } from "./fighter_visual.js";
 import {
   floatingAnchorFor,
@@ -349,7 +350,7 @@ export function scanFightTimeline(
       active: activeNow || shattering,
       ratio,
       key: wardKey[side] ?? (tr.wardId.length > 0 ? tr.wardId : null),
-      crackLevel: tr.wardCap > 1e-6 && ratio < 0.45 ? Math.min(0.90, Math.max(0, ((0.45 - ratio) / 0.45) * 0.90)) : 0,
+      crackLevel: shattering ? 1 : tr.wardCap > 1e-6 && activeNow ? wardCrackStrength(ratio) : 0,
       absorbPulse: !reducedMotion && rippling ? Math.max(0, 1 - absorbAge / WARD_RIPPLE_MS) : 0,
       absorbStartMs: rippling ? lastAbsorbMs[side] : null,
       shatterProgress: shattering ? Math.min(1, shatterAge / WARD_SHATTER_MS) : 0,

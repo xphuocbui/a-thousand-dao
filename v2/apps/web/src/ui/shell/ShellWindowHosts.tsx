@@ -9,6 +9,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -26,6 +27,7 @@ import { playUiCue } from "../../audio/index.js";
 import { WindowTooltipPortal } from "../components/WindowTooltipPortal.js";
 import { getWindowL10n, useWindowLocale } from "../components/window_runtime.js";
 import { uiText } from "../components/panel_styles.js";
+import { useInertFocusRestore } from "../overlays/modal_focus.js";
 import {
   SimSessionContext,
   type SimSessionContextValue,
@@ -41,8 +43,12 @@ import {
 import { NON_BLOCKING_OVERLAY_IDS, overlayRegistry } from "./overlay_registry.js";
 import {
   CUSTOM_FRAME_KINDS,
+  DRAWER_STYLE,
+  FLEX_BODY_STYLE,
   FLEX_FILL_KINDS,
+  FULLSCREEN_STYLE,
   NO_FULLSCREEN_HEADER_KINDS,
+  SCROLL_BODY_STYLE,
   SHELL_WINDOW_HOTKEYS,
   resolveFullScreenTitle,
   useLoadedRouteComponent,
@@ -114,44 +120,6 @@ export interface ShellWindowHostsProps {
   readonly children: ReactNode;
 }
 
-const DRAWER_STYLE: CSSProperties = {
-  position: "absolute",
-  top: "var(--ttd-window-top, 84px)",
-  left: 18,
-  bottom: 134,
-  width: 580,
-  display: "flex",
-  flexDirection: "column",
-  overflow: "visible",
-  zIndex: "var(--ttd-z-drawer, 40)",
-};
-
-const FULLSCREEN_STYLE: CSSProperties = {
-  position: "absolute",
-  inset: 0,
-  zIndex: "var(--ttd-z-fullscreen, 45)",
-  display: "flex",
-  flexDirection: "column",
-  backgroundColor: "var(--ttd-lacquer-deep)",
-  pointerEvents: "auto",
-};
-
-const FLEX_BODY_STYLE: CSSProperties = {
-  flex: 1,
-  minHeight: 0,
-  display: "flex",
-  flexDirection: "column",
-  overflow: "hidden",
-  padding: 10,
-};
-
-const SCROLL_BODY_STYLE: CSSProperties = {
-  flex: 1,
-  minHeight: 0,
-  overflowY: "auto",
-  padding: 10,
-};
-
 /**
  * Mounts the shared `WebGLHostProvider`, right-edge rail, `WindowHost` side drawer,
  * and `FullScreenHost` overlay with `F1` Wiki suspend/resume support.
@@ -212,7 +180,8 @@ export function ShellWindowHosts({
       return layer === "modal" || layer === "z7";
     });
 
-  useEffect(() => {
+  // Layout phase: `inert` must be lifted before passive focus-trap cleanups refocus the opener.
+  useLayoutEffect(() => {
     const el = bgContentRef.current;
     if (el !== null) {
       el.inert = activeFull !== null || hasBlockingModal;
@@ -224,6 +193,7 @@ export function ShellWindowHosts({
       fullScreenHostRef.current.inert = hasBlockingModal;
     }
   }, [activeFull, activePanel, hasBlockingModal]);
+  useInertFocusRestore(bgContentRef, activeFull !== null || hasBlockingModal);
 
   useShellWindowEffects({
     sessionContext,

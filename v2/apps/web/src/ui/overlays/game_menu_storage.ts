@@ -7,8 +7,15 @@
 
 import type { SaveSlotDto } from "@ttd/bridge-types";
 
+/** Enriched save-slot card metadata (additive optional fields over wire `SaveSlotDto`). */
+export type SaveSlotCardMeta = SaveSlotDto & {
+  readonly updated_at_ms?: number | null;
+  readonly character_name?: string | null;
+  readonly realm_name?: string | null;
+};
+
 export interface StoredSlotRecord {
-  readonly slot: SaveSlotDto;
+  readonly slot: SaveSlotCardMeta;
   readonly base64: string;
 }
 
@@ -81,7 +88,7 @@ function getLocalStorage(): Storage | null {
   return null;
 }
 
-function readLocalIndex(): Record<string, SaveSlotDto> {
+function readLocalIndex(): Record<string, SaveSlotCardMeta> {
   const store = getLocalStorage();
   if (store === null) return {};
   try {
@@ -89,7 +96,7 @@ function readLocalIndex(): Record<string, SaveSlotDto> {
     if (raw === null || raw.length === 0) return {};
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return {};
-    const out: Record<string, SaveSlotDto> = {};
+    const out: Record<string, SaveSlotCardMeta> = {};
     for (const [k, v] of Object.entries(parsed)) {
       if (isValidSaveSlotDto(v)) {
         out[k] = v;
@@ -101,7 +108,7 @@ function readLocalIndex(): Record<string, SaveSlotDto> {
   }
 }
 
-function writeLocalIndex(index: Record<string, SaveSlotDto>): boolean {
+function writeLocalIndex(index: Record<string, SaveSlotCardMeta>): boolean {
   const store = getLocalStorage();
   if (store === null) return false;
   try {
@@ -112,7 +119,14 @@ function writeLocalIndex(index: Record<string, SaveSlotDto>): boolean {
   }
 }
 
-function isValidSaveSlotDto(value: unknown): value is SaveSlotDto {
+function isOptStr(v: unknown): boolean {
+  return v === undefined || v === null || typeof v === "string";
+}
+function isOptNum(v: unknown): boolean {
+  return v === undefined || v === null || (typeof v === "number" && Number.isFinite(v));
+}
+
+function isValidSaveSlotDto(value: unknown): value is SaveSlotCardMeta {
   if (typeof value !== "object" || value === null) return false;
   const obj = value as Record<string, unknown>;
   return (
@@ -121,7 +135,14 @@ function isValidSaveSlotDto(value: unknown): value is SaveSlotDto {
     typeof obj["year"] === "number" &&
     typeof obj["season"] === "number" &&
     typeof obj["seed"] === "string" &&
-    typeof obj["byte_len"] === "number"
+    typeof obj["byte_len"] === "number" &&
+    isOptNum(obj["updated_at_ms"]) &&
+    isOptStr(obj["character_name"]) &&
+    isOptStr(obj["realm_name"]) &&
+    isOptStr(obj["playthrough_mode"]) &&
+    (obj["sandbox_mode"] === undefined || obj["sandbox_mode"] === null || typeof obj["sandbox_mode"] === "boolean") &&
+    isOptNum(obj["realm_index"]) &&
+    isOptNum(obj["stage"])
   );
 }
 
@@ -149,8 +170,8 @@ function getDirectoryEntries(
 }
 
 /** Lists persisted save slots via Electron native IPC (strictly authoritative on Desktop, `RC8A-P1-09`), else OPFS/`localStorage`/memory cache. */
-export async function listPersistedSlots(): Promise<readonly SaveSlotDto[]> {
-  const merged = new Map<string, SaveSlotDto>();
+export async function listPersistedSlots(): Promise<readonly SaveSlotCardMeta[]> {
+  const merged = new Map<string, SaveSlotCardMeta>();
   const desktop = typeof window !== "undefined" ? window.ttdDesktop : undefined;
   if (desktop !== undefined && typeof desktop.listSaveSlots === "function") {
     try {
@@ -227,13 +248,29 @@ export async function listPersistedSlots(): Promise<readonly SaveSlotDto[]> {
 export async function writeOpfsSlot(
   slotId: string,
   base64: string,
-  meta: SaveSlotDto,
+  meta: SaveSlotCardMeta,
 ): Promise<SlotWriteResult> {
   const desktop = typeof window !== "undefined" ? window.ttdDesktop : undefined;
   if (desktop !== undefined && typeof desktop.writeSaveSlot === "function") {
     try {
       const bytes = base64ToUint8Array(base64);
-      const res = await desktop.writeSaveSlot(slotId, bytes, { ...meta });
+      const desktopMeta = {
+        slot_id: meta.slot_id,
+        label: meta.label,
+        year: meta.year,
+        season: meta.season,
+        seed: meta.seed,
+        byte_len: meta.byte_len,
+        schema_version: meta.schema_version,
+        is_autosave: meta.is_autosave,
+        ...(typeof meta.updated_at_ms === "number" ? { updated_at_ms: meta.updated_at_ms } : {}),
+        ...(meta.character_name !== undefined ? { character_name: meta.character_name } : {}),
+        ...(meta.playthrough_mode !== undefined ? { playthrough_mode: meta.playthrough_mode } : {}),
+        ...(meta.sandbox_mode !== undefined ? { sandbox_mode: meta.sandbox_mode } : {}),
+        ...(meta.realm_index !== undefined ? { realm_index: meta.realm_index } : {}),
+        ...(meta.stage !== undefined ? { stage: meta.stage } : {}),
+      };
+      const res = await desktop.writeSaveSlot(slotId, bytes, desktopMeta);
       return {
         ok: res.ok,
         backend: res.ok ? "desktop" : "none",
@@ -506,7 +543,7 @@ export async function persistWebAutosaveRing(
   const slotId = `autosave_${idx}`;
   return writeOpfsSlot(slotId, base64, {
     slot_id: slotId, label: `Autosave Y${year}`, year, season, seed,
-    byte_len: base64ByteLength(base64), schema_version: 1, is_autosave: true,
+    byte_len: base64ByteLength(base64), schema_version: 1, is_autosave: true, updated_at_ms: Date.now(),
   });
 }
 
@@ -522,9 +559,10 @@ export async function saveNamedSlotFromHost(
 ): Promise<boolean> {
   const reply = await postFn(slotId, label);
   if (reply.kind !== "save_snapshot" || typeof reply.ttd2_base64 !== "string") return false;
-  const meta: SaveSlotDto = {
+  const meta: SaveSlotCardMeta = {
     slot_id: slotId, label, year, season, seed: seed.length > 0 ? seed : "0",
     byte_len: base64ByteLength(reply.ttd2_base64), schema_version: 1, is_autosave: isAutosaveSlotId(slotId),
+    updated_at_ms: Date.now(),
   };
   const wr = await writeOpfsSlot(slotId, reply.ttd2_base64, meta);
   if (!wr.ok) {

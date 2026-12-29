@@ -6,9 +6,10 @@ import { app, ipcMain, type BrowserWindow, type UtilityProcess } from "electron"
 import type { AppInfo, SteamStatus } from "@ttd/bridge-types";
 import { resolveY200FixturePath } from "./app-protocol.js";
 import {
+  EXIT_AUTOSAVE_SLOT_ID,
   deleteSaveSlot,
-  listSaveSlots,
-  readSaveSlot,
+  listSaveSlotsAsync,
+  readSaveSlotAsync,
   writeSaveSlot,
   type DesktopSaveSlotMeta,
   type DesktopSaveSlotWriteResult,
@@ -103,13 +104,13 @@ export function registerIpcHandlers(ctx: IpcHandlersContext): void {
     assertTrustedInvoke(event);
     return ctx.steam.isOverlayActive();
   });
-  ipcMain.handle("ttd:save-slots-list", (event): DesktopSaveSlotMeta[] => {
+  ipcMain.handle("ttd:save-slots-list", async (event): Promise<DesktopSaveSlotMeta[]> => {
     assertTrustedInvoke(event);
-    return listSaveSlots(ctx.resolveSavesDir());
+    return await listSaveSlotsAsync(ctx.resolveSavesDir());
   });
-  ipcMain.handle("ttd:save-slot-read", (event, slotId: unknown): string | null => {
+  ipcMain.handle("ttd:save-slot-read", async (event, slotId: unknown): Promise<string | null> => {
     assertTrustedInvoke(event);
-    return readSaveSlot(ctx.resolveSavesDir(), slotId);
+    return await readSaveSlotAsync(ctx.resolveSavesDir(), slotId);
   });
   ipcMain.handle(
     "ttd:save-slot-write",
@@ -120,7 +121,15 @@ export function registerIpcHandlers(ctx: IpcHandlersContext): void {
       meta: unknown,
     ): Promise<DesktopSaveSlotWriteResult> => {
       assertTrustedInvoke(event);
-      return await writeSaveSlot(ctx.resolveSavesDir(), slotId, base64, meta);
+      const res = await writeSaveSlot(ctx.resolveSavesDir(), slotId, base64, meta);
+      if (res.ok && slotId === EXIT_AUTOSAVE_SLOT_ID) {
+        try {
+          ctx.getSimProcess()?.postMessage({ type: "exit-autosave-committed" });
+        } catch {
+          // Utility process may already be exiting.
+        }
+      }
+      return res;
     },
   );
   ipcMain.handle("ttd:save-slot-delete", async (event, slotId: unknown): Promise<boolean> => {
@@ -155,12 +164,14 @@ export function registerIpcHandlers(ctx: IpcHandlersContext): void {
       { window_mode: mode },
       ctx.getOsLocale(),
     );
+    if (!persisted) {
+      return false;
+    }
     const win = ctx.getMainWindow();
     if (win === null || win.isDestroyed()) {
       return false;
     }
-    const applied = ctx.applyWindowMode(win, mode);
-    return persisted && applied;
+    return ctx.applyWindowMode(win, mode);
   });
   ipcMain.handle("ttd:quit", (event): void => {
     if (!isTrustedMainFrame(event, ctx.getMainWindow())) {

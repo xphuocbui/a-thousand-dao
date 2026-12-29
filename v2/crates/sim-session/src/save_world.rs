@@ -7,12 +7,30 @@
 //! zero cloning, zero mutation of `WorldDb`), and rebuilds + audits all private indices
 //! and Formula H money conservation on decode.
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use sim_api::FrontendBlock;
-use sim_core::{SimError, SimResult};
+use sim_core::{PersonId, SimError, SimResult};
 use sim_state::{SessionState, WorldDb, parse_godot_u64};
 
-use crate::save::{MAX_MSGPACK_DEPTH, SaveMeta, decompress_and_verify_ttd2, encode_ttd2_raw};
+use crate::save::{
+    MAX_MSGPACK_DEPTH, SaveMeta, decompress_and_verify_ttd2, encode_ttd2_raw_with_meta,
+};
+
+#[derive(Serialize)]
+struct WorldSaveHeaderMeta<'a> {
+    #[serde(flatten)]
+    base: &'a SaveMeta,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    character_name: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    playthrough_mode: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    sandbox_mode: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    realm_index: Option<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    stage: Option<i32>,
+}
 
 /// Tag identifying a full positional `WorldSave` payload inside `TTD2` v1 (`rmp-serde`).
 pub const WORLD_SAVE_TAG: u32 = 2;
@@ -366,7 +384,34 @@ pub fn encode_world_ttd2(meta: &SaveMeta, input: &WorldSaveInput<'_>) -> SimResu
         reason: "world sparse payload exceeds u32::MAX".to_owned(),
     })?;
     raw_msgpack[3..7].copy_from_slice(&blob_len.to_be_bytes());
-    encode_ttd2_raw(meta, &raw_msgpack)
+    let player_opt = input
+        .session
+        .player_id
+        .parse::<PersonId>()
+        .ok()
+        .and_then(|pid| input.db.people.get(pid));
+    let character_name = player_opt
+        .map(|p| p.name.trim())
+        .filter(|name| !name.is_empty());
+    let sandbox_latched = input.session.playthrough_mode == "sandbox"
+        || crate::views::lifecycle::lifecycle_achievements::is_sandbox_latched(input.db);
+    let raw_mode = input.session.playthrough_mode.trim();
+    let playthrough_mode = if !raw_mode.is_empty() {
+        Some(raw_mode)
+    } else if player_opt.is_none() {
+        Some("observer")
+    } else {
+        None
+    };
+    let header_meta = WorldSaveHeaderMeta {
+        base: meta,
+        character_name,
+        playthrough_mode,
+        sandbox_mode: Some(sandbox_latched),
+        realm_index: player_opt.and_then(|p| i32::try_from(p.realm_index).ok()),
+        stage: player_opt.and_then(|p| i32::try_from(p.stage).ok()),
+    };
+    encode_ttd2_raw_with_meta(&header_meta, &raw_msgpack)
 }
 
 /// Validates and decodes a full world `TTD2` archive, rebuilding indices and verifying Formula H.
@@ -504,7 +549,67 @@ mod tests {
     use std::path::PathBuf;
 
     use super::*;
+    use crate::save::encode_ttd2_raw;
     use sim_state::import_godot_json_save;
+
+    #[test]
+    fn encode_world_ttd2_embeds_card_metadata_and_roundtrips() {
+        use sim_data::PersonRecord;
+
+        let mut db = WorldDb::new();
+        let p1 = PersonId::from_u32(1).expect("p1");
+        db.upsert_person(
+            p1,
+            PersonRecord {
+                id: "p1".to_owned(),
+                name: "Lâm Phong".to_owned(),
+                alive: true,
+                is_player: true,
+                realm_index: 2,
+                stage: 1,
+                ..PersonRecord::default()
+            },
+        );
+        db.ledger.set_player_id_raw(Some(p1));
+        let frontend = FrontendBlock::default();
+        let session = SessionState {
+            version: 3,
+            year: 1242,
+            season: 3,
+            player_id: "p1".to_owned(),
+            playthrough_mode: "one_life".to_owned(),
+            ..SessionState::default()
+        };
+        let meta = SaveMeta {
+            schema_version: 1,
+            year: 1242,
+            season: 3,
+            seed: "77".to_owned(),
+            label: "Exit Autosave".to_owned(),
+        };
+        let input = WorldSaveInput {
+            year: 1242,
+            season: 3,
+            seed: 77,
+            rng_state: 99,
+            frontend: &frontend,
+            session: &session,
+            db: &db,
+        };
+        let archive = encode_world_ttd2(&meta, &input).expect("encode_world_ttd2");
+        let meta_len =
+            u32::from_le_bytes([archive[6], archive[7], archive[8], archive[9]]) as usize;
+        let header_json: serde_json::Value =
+            serde_json::from_slice(&archive[46..46 + meta_len]).expect("parse header json");
+        assert_eq!(header_json["character_name"], "Lâm Phong");
+        assert_eq!(header_json["playthrough_mode"], "one_life");
+        assert_eq!(header_json["sandbox_mode"], false);
+        assert_eq!(header_json["realm_index"], 2);
+        assert_eq!(header_json["stage"], 1);
+        let (decoded_meta, loaded) = decode_world_ttd2(&archive).expect("decode_world_ttd2");
+        assert_eq!(decoded_meta, meta);
+        assert_eq!(loaded.session.playthrough_mode, "one_life");
+    }
 
     #[test]
     fn world_ttd2_y200_roundtrip_integrity() {

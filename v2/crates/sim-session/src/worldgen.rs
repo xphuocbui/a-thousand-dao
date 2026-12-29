@@ -52,7 +52,7 @@ use worldgen_player::{
 };
 use worldgen_relics::{OrdinaryArtifactPools, seed_real_named_relics};
 use worldgen_topo::worldgen_links::{init_observer_state, init_world_clock, seed_world_ledgers};
-use worldgen_topo::worldgen_sites::roll_npc_linh_can_with_variants;
+pub(crate) use worldgen_topo::worldgen_sites::roll_npc_linh_can_with_variants;
 use worldgen_topo::{
     push_map_vec, seed_places_and_provinces, seed_regions, seed_sects, wire_sect_hqs_and_markets,
 };
@@ -84,12 +84,23 @@ pub fn generate_world(
     seed: u64,
     opts: &WorldGenOptions,
 ) -> SimResult<(SessionState, WorldDb)> {
+    generate_world_with_custom_birth(gd, seed, opts, None)
+}
+
+/// Generates a deterministic starting `(SessionState, WorldDb)` pair with optional pre-spawn
+/// custom-birth overrides (`tu_dinh`, `T-027` / `RC24-016`).
+pub(crate) fn generate_world_with_custom_birth(
+    gd: &GameData,
+    seed: u64,
+    opts: &WorldGenOptions,
+    custom_birth: Option<&crate::lifecycle_new_game::CustomBirthSpec<'_>>,
+) -> SimResult<(SessionState, WorldDb)> {
     if gd.regions.is_empty()
         || gd.places.is_empty()
         || gd.provinces.is_empty()
         || gd.sects.is_empty()
     {
-        return generate_minimal_fallback(seed, opts);
+        return generate_minimal_fallback(gd, seed, opts, custom_birth);
     }
     let root_els = resolve_root_elements(&opts.root_id)?;
 
@@ -220,6 +231,7 @@ pub fn generate_world(
                 &PlayerSpawnArgs {
                     opts,
                     root_els: &root_els,
+                    custom_birth,
                     all_place_ids: &topo.all_place_ids,
                     place_cid_to_id: &topo.place_cid_to_id,
                     sect_key_to_id: &sect_key_to_id,
@@ -328,8 +340,10 @@ fn build_session(
 }
 
 fn generate_minimal_fallback(
+    gd: &GameData,
     seed: u64,
     opts: &WorldGenOptions,
+    custom_birth: Option<&crate::lifecycle_new_game::CustomBirthSpec<'_>>,
 ) -> SimResult<(SessionState, WorldDb)> {
     let spec = sim_world::builder::WorldBootstrapSpec {
         seed,
@@ -374,6 +388,9 @@ fn generate_minimal_fallback(
     if let Some(p) = pid.and_then(|id| db.people.get_mut(id)) {
         if let Some(bm) = opts.birth_mode.as_deref().and_then(normalize_birth_mode) {
             p.birth_mode = Some(bm);
+        }
+        if let Some(cb) = custom_birth {
+            crate::lifecycle_new_game::apply_custom_birth_to_person(p, Some(gd), cb.talents, cb.purities, cb.variants);
         }
         crate::lifecycle_new_game::apply_player_preset_to_person(p, opts);
     }

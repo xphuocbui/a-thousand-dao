@@ -21,8 +21,8 @@ use sim_world::auctions::{
 };
 use sim_world::economy::{
     EconomyConfig, barter_commit, bulk_sell, economy_config, economy_config_from_gd,
-    init_economy_from_gd, market_sell_quote, s1_begin_season, s7_economy, s7a_money,
-    scarcity_factor, settle_death,
+    init_economy_from_gd, market_sell_quote, s1_begin_season, s7_economy, scarcity_factor,
+    settle_death, try_s7a_money,
 };
 use sim_world::provinces::{
     contribute_project, effective_stage, great_projects_sim, init_province_configs_from_gd,
@@ -711,7 +711,7 @@ fn rc15_3a_p2_p3_auctions_economy_and_defaults() {
     set_mk(&mut db, "mk:s1", "turnover_player", json!(1000.0));
     db.sects.get_mut(s1).unwrap().works_saving = Some(json!(400.0));
     assert_eq!(db.ledger.balance(&Holder::Sect(s3)), 0.0);
-    let _ = s7a_money(&mut db, economy_config(), 100, 0, None);
+    let _ = try_s7a_money(&mut db, economy_config(), 100, 0, None).expect("try_s7a_money");
     assert_eq!(db.ledger.balance(&Holder::Sect(s3)), 0.0);
 
     put_mk(

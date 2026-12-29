@@ -84,24 +84,38 @@ impl Fight {
             return;
         }
         let base_h = self.side(side_idx).profile.healing;
-        amount *= 1.0 + base_h + self.m(side_idx, ModKeyId::Healing, None) / 100.0;
+        amount *= (1.0 + base_h + self.m(side_idx, ModKeyId::Healing, None) / 100.0).max(0.0);
         if !ignore_taken {
             let ht = self.m(side_idx, ModKeyId::HealTaken, None) / 100.0;
             amount *= (1.0 - self.k.curse_heal_taken_max).max(1.0 + ht);
             amount /= (1.0 + self.dsum(side_idx, DKey::HealTakenDown)).max(0.01);
         }
+        amount = amount.max(0.0);
         if self.side(side_idx).st(self.k.sid_withering) > 0.0 {
             let sid_w = self.k.sid_withering;
             let w_eff = (self.k.withering_heal_taken * self.curse_scale(side_idx, sid_w))
                 .max(-self.k.curse_heal_taken_max);
-            amount *= 1.0 + w_eff;
+            amount = (amount * (1.0 + w_eff)).max(0.0);
             let (crossing, src_idx) = {
                 let w = &self.side(side_idx).sts[sid_w as usize];
                 (w.crossing, w.src_idx)
             };
             if crossing {
-                self.sides[side_idx & 1].hp -= amount;
-                self.sides[src_idx & 1].dealt += amount;
+                if amount > 0.0 {
+                    self.sides[side_idx & 1].hp -= amount;
+                    self.sides[src_idx & 1].dealt += amount;
+                    self.note_dmg(side_idx, 0);
+                    if !self.side(side_idx).crossed
+                        && self.side(side_idx).hp
+                            <= self.k.broken_threshold * self.side(side_idx).hp_max
+                    {
+                        let cev = Context {
+                            kind: CtxKind::Trigger,
+                            ..Context::default()
+                        };
+                        self.check_cross(side_idx, &cev);
+                    }
+                }
                 return;
             }
         }

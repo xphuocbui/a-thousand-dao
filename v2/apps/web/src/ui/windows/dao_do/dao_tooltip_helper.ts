@@ -135,7 +135,7 @@ export function createDaoTooltipHandlers(
       subtitle: "Loading...",
       body_markup: "",
       breakdown: null,
-      wiki_slug: key,
+      wiki_slug: null,
     };
   };
 

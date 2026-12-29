@@ -12,7 +12,7 @@ import { fold } from "../../l10n/text_norm.js";
 import { PLACE_ART_COUNT, resolvePlaceArt } from "../components/asset_resolvers.js";
 import { fetchWindowView } from "../components/window_runtime.js";
 import { humanizeSlug, uiText, type UiLang } from "../components/panel_styles.js";
-import type { PlacesLedgerRow } from "./PlacesLedgerList.js";
+import type { PlacesLedgerRow } from "./places_ledger_model.js";
 
 /** Canonical 20 continent region names matching `assets/data/world_continent.json`. */
 export const STATIC_REGION_NAMES: Readonly<Record<number, string>> = {
@@ -369,6 +369,20 @@ export async function fetchAllLiveProvinces(revision: number, lang: string): Pro
   return collected;
 }
 
+type PlacesLedgerDraft = Omit<PlacesLedgerRow, "foldedHaystack">;
+
+const haystackCache = new Map<string, { readonly raw: string; readonly folded: string }>();
+
+/** Folds a row's searchable text once, reusing the result until that text changes. */
+function foldedHaystackFor(row: PlacesLedgerDraft): string {
+  const raw = `${row.name} ${row.kind} ${row.regionName} ${row.provinceName} ${row.holderName ?? ""} ${row.placeId}`;
+  const hit = haystackCache.get(row.placeId);
+  if (hit !== undefined && hit.raw === raw) return hit.folded;
+  const folded = fold(raw);
+  haystackCache.set(row.placeId, { raw, folded });
+  return folded;
+}
+
 /** Merges static `world_provinces.json` places with live `SimHost` province/place views (live always wins). */
 export function buildPlacesLedgerRows(params: {
   readonly staticAtlas: StaticProvinceAtlas | null;
@@ -382,7 +396,7 @@ export function buildPlacesLedgerRows(params: {
   const liveProvMap = new Map<string, ProvinceRow>();
   for (const pr of allProvinces) liveProvMap.set(pr.id.toLowerCase(), pr);
 
-  const rowMap = new Map<string, PlacesLedgerRow>();
+  const rowMap = new Map<string, PlacesLedgerDraft>();
   if (staticAtlas !== null) {
     for (const sp of staticAtlas.allPlaces) {
       const lp = liveProvMap.get(sp.provinceId);
@@ -428,7 +442,8 @@ export function buildPlacesLedgerRows(params: {
         isHere: playerLocId !== null && playerLocId.toLowerCase() === key,
         holderName: activeProv.owner_sect_name,
         residentCount: prev?.residentCount ?? null,
-        development: activeProv.infra,
+        // Same metric as `ProvinceRow`, or the open province sorts on a different scale.
+        development: activeProv.tax_base,
       });
     }
   }
@@ -436,9 +451,10 @@ export function buildPlacesLedgerRows(params: {
   if (detail !== null) {
     const key = detail.place_id.toLowerCase();
     const prev = rowMap.get(key);
+    const provinceId = detail.province_id ?? prev?.provinceId ?? activeProvId;
     rowMap.set(key, {
       placeId: key,
-      provinceId: detail.province_id ?? prev?.provinceId ?? activeProvId,
+      provinceId,
       provinceName: prev?.provinceName ?? activeProv?.name ?? "",
       regionId: detail.region_id ?? prev?.regionId ?? "",
       regionName: prev?.regionName ?? activeProv?.region_name ?? detail.region_id ?? "",
@@ -452,9 +468,9 @@ export function buildPlacesLedgerRows(params: {
       isHere: playerLocId !== null && playerLocId.toLowerCase() === key,
       holderName: detail.owner_sect_name ?? prev?.holderName ?? null,
       residentCount: detail.resident_count,
-      development: prev?.development ?? null,
+      development: prev?.development ?? liveProvMap.get(provinceId.toLowerCase())?.tax_base ?? null,
     });
   }
 
-  return [...rowMap.values()];
+  return Array.from(rowMap.values(), (row) => ({ ...row, foldedHaystack: foldedHaystackFor(row) }));
 }

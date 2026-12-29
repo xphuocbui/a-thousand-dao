@@ -10,6 +10,12 @@ import type { CharacterView, MapTravelerCluster } from "@ttd/bridge-types";
 import { playUiCue } from "../../audio/index.js";
 import { formatRealm, uiText, type UiLang } from "../components/panel_styles.js";
 import { fetchWindowView } from "../components/window_runtime.js";
+import {
+  isCoveredByHigherSurface, isImeComposingEvent, isTextInputActive, isTopHudPopoverEsc, registerHudPopoverEsc,
+} from "../input/input_guards.js";
+import { hasOpenModalEscLayer } from "../overlays/modal_focus.js";
+
+const ESC_ID = "traveler-cluster";
 
 export interface TravelerClusterMember {
   readonly personId: string;
@@ -154,19 +160,24 @@ export function TravelerClusterPopover({
 
   useEffect(() => {
     if (cluster === null || typeof document === "undefined") return undefined;
+    const unregisterEsc = registerHudPopoverEsc(ESC_ID, 71, onClose);
     const onPointerDown = (ev: PointerEvent): void => {
       if (ev.target instanceof Node && boxRef.current?.contains(ev.target)) return;
       onClose();
     };
     const onKeyDown = (ev: KeyboardEvent): void => {
-      if (ev.key === "Escape") {
-        ev.preventDefault();
-        onClose();
-      }
+      if (ev.key !== "Escape" || ev.defaultPrevented) return;
+      if (isImeComposingEvent(ev) || isTextInputActive(ev)) return;
+      // Anything opened over this popover owns Escape until it closes (`RC-067`).
+      if (isCoveredByHigherSurface() || hasOpenModalEscLayer() || !isTopHudPopoverEsc(ESC_ID)) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      onClose();
     };
     document.addEventListener("pointerdown", onPointerDown, true);
     window.addEventListener("keydown", onKeyDown, true);
     return () => {
+      unregisterEsc();
       document.removeEventListener("pointerdown", onPointerDown, true);
       window.removeEventListener("keydown", onKeyDown, true);
     };

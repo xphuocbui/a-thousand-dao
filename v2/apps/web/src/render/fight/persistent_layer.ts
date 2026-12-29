@@ -127,6 +127,36 @@ export function resolveStatusAuraUrl(statusName: string): string {
   return "";
 }
 
+/** The 5 statuses the `living_fighter` body shader paints itself. */
+export type BodyStatusChannel = "burn" | "frost" | "poison" | "bound" | "soul_slip";
+
+const BODY_STATUS_BY_TEXTURE: readonly (readonly [string, BodyStatusChannel | null])[] = [
+  ["aura_burn", "burn"], ["aura_frost", "frost"], ["aura_poison", "poison"],
+  ["aura_sealed", "bound"], ["aura_shadow_curse", "soul_slip"],
+  ["aura_bleed", null], ["aura_regen", null], ["aura_empowered", null],
+];
+
+const BODY_STATUS_BY_KEYWORD: readonly (readonly [readonly string[], BodyStatusChannel])[] = [
+  [["burn", "ignite", "scorch"], "burn"],
+  [["frost", "chill", "freeze", "slow"], "frost"],
+  [["poison", "venom", "rot"], "poison"],
+  [["bound", "bind", "seal", "stun", "silence"], "bound"],
+  [["soul", "curse", "fear", "wither"], "soul_slip"],
+];
+
+/**
+ * Body-shader channel that renders `st`, or `null` when only its aura sprite shows it (bleed, regen, empowered).
+ * The resolved aura texture decides; keywords are the fallback for statuses without one. Body strengths and
+ * sprite suppression share this, so a status is always drawn exactly once.
+ */
+export function classifyBodyStatus(st: Pick<StatusAuraState, "key" | "textureUrl">): BodyStatusChannel | null {
+  const url = st.textureUrl.toLowerCase();
+  for (const [stem, channel] of BODY_STATUS_BY_TEXTURE) if (url.includes(stem)) return channel;
+  const key = st.key.trim().toLowerCase();
+  for (const [words, channel] of BODY_STATUS_BY_KEYWORD) if (words.some((w) => key.includes(w))) return channel;
+  return null;
+}
+
 /** Maps a ward style slug to one of the 10 real ward shell textures. */
 export function resolveWardShellUrl(style: string): string {
   const key = style.trim().toLowerCase();

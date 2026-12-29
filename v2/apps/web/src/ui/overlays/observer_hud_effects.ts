@@ -21,7 +21,7 @@ import type { ObserverRunSpeed, SpotlightEntry } from "../hud/ObserverHudSuite.j
 import type { SeasonPausePayload } from "../hud/SeasonPauseBanner.js";
 import type { ToastItem } from "../hud/ToastStack.js";
 import type { ObserverHotkeyAction } from "../hud/shell_hotkeys_helpers.js";
-import type { ObserverSpeed } from "../turn/TurnControls.js";
+import type { ObserverSpeed } from "../shell/shell_host_helpers.js";
 import { uiText, type UiLang } from "../components/panel_styles.js";
 import { computePendingSig, evaluateRunUntilStop, type RunUntilState } from "./hud_overlays_helpers.js";
 import { notifyObserverPeekReadOnly } from "./hud_overlays_observer.js";
@@ -91,12 +91,12 @@ export function useObserverAuxiliaryViews(
   const [finderRows, setFinderRows] = useState<CharacterFinderView["rows"]>([]);
 
   useEffect(() => {
-    if (!hasWorld) {
+    // Drop them on leaving Observer Mode too: a switch to a mortal save may never render without a world.
+    if (!hasWorld || !isObserverActive) {
       setLegendsData(null);
       setFinderRows([]);
       return undefined;
     }
-    if (!isObserverActive) return undefined;
     let cancelled = false;
     void fetchWindowView<WorldLegendsView & { readonly kind: "world_legends" }>(
       { kind: "world_legends" },
@@ -230,9 +230,40 @@ export function useObserverHotkeysListener(opts: {
   }, [opts.isObserverActive]);
 }
 
+/** Latest `pending_modal` reply, tagged with the `worldResetNonce` of the world it was read from. */
+export interface PendingModalState {
+  readonly nonce: number;
+  readonly view: PendingModalView | null;
+}
+
+/** Returns the pending modal only while it still belongs to the active world. */
+export function selectPendingModal(state: PendingModalState, worldResetNonce: number): PendingModalView | null {
+  return state.nonce === worldResetNonce ? state.view : null;
+}
+
+/**
+ * Decides whether a pending modal must auto-open now. `key` is what to remember as already handled; it
+ * carries the world nonce, so a reloaded save with the same pending event opens it again even when React
+ * batches the world reset and the new reply into one commit.
+ */
+export function decidePendingAutoOpen(
+  pendingModal: PendingModalView | null,
+  worldResetNonce: number,
+  observerMode: boolean,
+  handledKey: string,
+): { readonly key: string; readonly open: PendingModalView["payload"] | null } {
+  const payload = pendingModal?.payload;
+  const sig = computePendingSig(pendingModal);
+  if (sig.length === 0 || payload === undefined || payload.kind === "none") return { key: "", open: null };
+  if (observerMode && payload.kind === "life_over") return { key: handledKey, open: null };
+  const key = `${worldResetNonce}::${sig}`;
+  return { key, open: key === handledKey ? null : payload };
+}
+
 /** Auto-opens server-pushed pending modals (`perk_picker`, `way_glimpse`, `tribulation_reward`, `event_modal`). */
 export function usePendingModalAutoOpen(opts: {
   readonly pendingModal: PendingModalView | null;
+  readonly worldResetNonce: number;
   readonly observerMode: boolean;
   readonly lastAutoOpenedSigRef: MutableRefObject<string>;
   readonly onSetObserverRunning: (running: boolean) => void;
@@ -240,21 +271,18 @@ export function usePendingModalAutoOpen(opts: {
   readonly onOpenOverlay: (id: string, subject?: string, payload?: unknown) => void;
   readonly onOpenWindow: (kind: string, subject?: string, section?: string) => void;
 }): void {
-  const { pendingModal, observerMode, lastAutoOpenedSigRef, onSetObserverRunning, onClearRunUntil, onOpenOverlay, onOpenWindow } = opts;
+  const { pendingModal, worldResetNonce, observerMode, lastAutoOpenedSigRef, onSetObserverRunning, onClearRunUntil, onOpenOverlay, onOpenWindow } = opts;
   useEffect(() => {
-    const p = pendingModal?.payload;
-    const sig = computePendingSig(pendingModal);
-    if (sig.length === 0 || p === undefined || p.kind === "none") { lastAutoOpenedSigRef.current = ""; return; }
-    if (observerMode && p.kind === "life_over") return;
-    if (sig === lastAutoOpenedSigRef.current) return;
-    lastAutoOpenedSigRef.current = sig;
+    const { key, open: p } = decidePendingAutoOpen(pendingModal, worldResetNonce, observerMode, lastAutoOpenedSigRef.current);
+    lastAutoOpenedSigRef.current = key;
+    if (p === null) return;
     onSetObserverRunning(false);
     onClearRunUntil();
     if (p.kind === "perk_picker") onOpenOverlay("perk_picker", "", p);
     else if (p.kind === "way_glimpse") onOpenWindow("dao_do", "", "the_way");
     else if (p.kind === "tribulation_reward") onOpenWindow("tribulation", "", "");
     else onOpenOverlay("event_modal", "", p);
-  }, [lastAutoOpenedSigRef, observerMode, onClearRunUntil, onOpenOverlay, onOpenWindow, onSetObserverRunning, pendingModal]);
+  }, [lastAutoOpenedSigRef, observerMode, onClearRunUntil, onOpenOverlay, onOpenWindow, onSetObserverRunning, pendingModal, worldResetNonce]);
 }
 
 /** Evaluates armed `Run Until...` predicate on each season advance and stops with a toast notification. */

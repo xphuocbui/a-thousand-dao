@@ -16,70 +16,11 @@ use crate::actions::combat_settle::{
     PlayerDuelSpec, apply_spar_loss, is_free_stock, run_and_settle_friendly_spar,
     run_and_settle_player_duel,
 };
+use crate::actions::story_ack_l10n::humanize_story_error;
+pub(crate) use crate::actions::story_ack_l10n::render_loc_clone;
 use crate::actions::{ActionCtx, ack, err, item_template_id, parse_item_id, parse_person_id};
 use crate::views::fight::CompileGraphs;
 use crate::views::resolve_person_id;
-
-/// Renders a localized clone of `live` for `locale` (`RC18-5A-06`).
-pub(crate) fn render_loc_clone(
-    live: &sim_story::events::LiveEvent,
-    gd: Option<&GameData>,
-    locale: &str,
-    out: &sim_story::events::ResolveOutcome,
-    (idx, empty): (usize, bool),
-) -> (String, String, String) {
-    let mut loc = live.clone();
-    if let Some(d) = gd {
-        sim_story::events::localize_live_event(&mut loc, d, locale);
-    }
-    let mut subs = loc.subs.clone();
-    subs.insert("paid".to_owned(), format!("{:.0}", out.paid));
-    let raw = loc
-        .choices
-        .get(idx)
-        .map_or("", |c| match (out.success, empty) {
-            (true, true) if !c.success_empty_text.trim().is_empty() => &c.success_empty_text,
-            (false, true) if !c.failure_empty_text.trim().is_empty() => &c.failure_empty_text,
-            (true, _) => &c.on_success.text,
-            (false, _) => &c.on_failure.text,
-        });
-    let outcome = sim_story::events::render_text(raw, &subs);
-    let summary = match (!outcome.trim().is_empty(), !loc.log.trim().is_empty()) {
-        (true, _) => outcome.clone(),
-        (_, true) => loc.log,
-        _ => loc.title.clone(),
-    };
-    (loc.title, outcome, summary)
-}
-
-/// Maps machine error codes to clean user-facing sentences without duplicating raw tokens (`RC14-5A-49`).
-fn humanize_story_error(code: &str) -> String {
-    match code {
-        "verb_on_cooldown" => "You must wait before doing that again.".to_owned(),
-        "not_same_place" => "You must be at the same location.".to_owned(),
-        "season_interaction_limit" => {
-            "You have already interacted with them enough this season.".to_owned()
-        }
-        "insufficient_focus_time" => "Not enough time left this season.".to_owned(),
-        "actor_dead" => "That character is no longer alive.".to_owned(),
-        "self_interaction" => "You cannot interact with yourself.".to_owned(),
-        "unknown_verb" => "That interaction is not available.".to_owned(),
-        "missing_trait" => "A required trait is missing for this interaction.".to_owned(),
-        "refused" => "Your request was declined.".to_owned(),
-        "person_not_found" => "That person could not be found.".to_owned(),
-        "stage_not_deliver" => "This quest is not ready for delivery yet.".to_owned(),
-        "quest_not_found" => "That quest could not be found.".to_owned(),
-        "quest_already_complete" => "That quest is already complete.".to_owned(),
-        other => {
-            let spaced = other.replace('_', " ");
-            let mut chars = spaced.chars();
-            match chars.next() {
-                Some(first) => format!("{}{}.", first.to_uppercase(), chars.as_str()),
-                None => "Action could not be completed.".to_owned(),
-            }
-        }
-    }
-}
 
 pub fn commit_perk_cmd(perk_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
     let Some(first) = ctx.session.pending_perk_offer.first().cloned() else {
@@ -431,7 +372,8 @@ pub fn quest_action_cmd(quest_id: &str, action: &str, ctx: &mut ActionCtx<'_>) -
         }
     }
     if action == "decline" {
-        if let Some(q) = ctx.db.quests.get(&quest_id.to_owned()) {
+        let mut found = false;
+        if let Some(q) = ctx.db.quests.get_mut(&quest_id.to_owned()) {
             let st = q.fields.get("status").and_then(Value::as_str).unwrap_or("");
             if matches!(st, "active" | "accepted" | "open" | "orphaned") {
                 return err(
@@ -439,31 +381,48 @@ pub fn quest_action_cmd(quest_id: &str, action: &str, ctx: &mut ActionCtx<'_>) -
                     "Use abandon to drop an active quest.",
                 );
             }
-        }
-        if let Some(q) = ctx.db.quests.get_mut(&quest_id.to_owned())
-            && q.fields.get("status").and_then(Value::as_str) == Some("offered")
-        {
+            if st != "offered" {
+                return err(
+                    "quest_not_offered",
+                    humanize_story_error("quest_not_offered"),
+                );
+            }
             q.fields
                 .insert("status".to_owned(), Value::String("declined".to_owned()));
+            found = true;
         }
-        for (_, board) in ctx.db.quest_boards.iter_mut() {
+        fn slot_id(s: &Value) -> Option<&str> {
+            s.get("id")
+                .or_else(|| s.get("quest_id"))
+                .and_then(Value::as_str)
+        }
+        for (bid, board) in ctx.db.quest_boards.iter_mut() {
+            let (before, mut idx) = (board.slots.len(), 0_usize);
             board.slots.retain(|slot| {
-                slot.get("id")
-                    .or_else(|| slot.get("quest_id"))
-                    .and_then(Value::as_str)
-                    != Some(quest_id)
+                let hit = slot_id(slot)
+                    .map_or_else(|| format!("{bid}:{idx}") == quest_id, |s| s == quest_id);
+                idx += 1;
+                !hit
             });
+            found |= board.slots.len() != before;
         }
-        if let Some(ledgers) = ctx.db.world.w_world_ledgers.as_mut()
-            && let Some(boards) = ledgers.get_mut("quest_boards").and_then(Value::as_object_mut)
-            && let Some(arr) = boards.get_mut(&place_id).and_then(Value::as_array_mut)
+        if let Some(boards) = ctx
+            .db
+            .world
+            .w_world_ledgers
+            .as_mut()
+            .and_then(|l| l.get_mut("quest_boards"))
+            .and_then(Value::as_object_mut)
         {
-            arr.retain(|slot| {
-                slot.get("id")
-                    .or_else(|| slot.get("quest_id"))
-                    .and_then(Value::as_str)
-                    != Some(quest_id)
-            });
+            for arr in boards.values_mut().filter_map(Value::as_array_mut) {
+                let before = arr.len();
+                arr.retain(|slot| slot_id(slot) != Some(quest_id));
+                found |= arr.len() != before;
+            }
+        }
+        // v1 `quest_service.gd:470-477`: declining an unknown quest/offer must fail with `quest_not_found`.
+        if !found {
+            return err("quest_not_found", humanize_story_error("quest_not_found"));
         }
         if let Some(p) = ctx.db.people.get_mut(pid) {
             let mut list = p
@@ -731,29 +690,67 @@ pub(crate) fn resolve_duel_prep(
     .filter(has_c)
     .or(p.diagram.as_ref());
     let slot_raw = preset
-        .and_then(|d| if is_off { d.offense_talisman.as_deref() } else { d.defense_talisman.as_deref() })
-        .map(str::trim).filter(|s| !s.is_empty());
-    let tok = p.extras.get("fight_prep").and_then(|fp| fp.get(leg_k)).and_then(prep_token_str)
-        .or(slot_raw).or_else(|| p.extras.get(leg_k).and_then(prep_token_str))?;
+        .and_then(|d| {
+            if is_off {
+                d.offense_talisman.as_deref()
+            } else {
+                d.defense_talisman.as_deref()
+            }
+        })
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    let tok = p
+        .extras
+        .get("fight_prep")
+        .and_then(|fp| fp.get(leg_k))
+        .and_then(prep_token_str)
+        .or(slot_raw)
+        .or_else(|| p.extras.get(leg_k).and_then(prep_token_str))?;
     let p_str = p.id.as_str();
     let check = |iid: ItemId, it: &ItemRecord| -> Option<(PrepTalismanUse, ItemId)> {
-        if !is_free_stock(it, p_str) || it.kind.as_deref() != Some("talisman") || it.is_phu_bao == Some(true) {
+        if !is_free_stock(it, p_str)
+            || it.kind.as_deref() != Some("talisman")
+            || it.is_phu_bao == Some(true)
+        {
             return None;
         }
         let tpl = item_template_id(it);
         let tdef = gd.crafting_talismans.talismans.get_by_key(tpl)?;
-        let cat = tdef.fields.get("category").and_then(DataVal::as_str).unwrap_or(tdef.category.as_str());
-        let use_k = tdef.fields.get("use").and_then(DataVal::as_str).unwrap_or(tdef.use_kind.as_str());
+        let cat = tdef
+            .fields
+            .get("category")
+            .and_then(DataVal::as_str)
+            .unwrap_or(tdef.category.as_str());
+        let use_k = tdef
+            .fields
+            .get("use")
+            .and_then(DataVal::as_str)
+            .unwrap_or(tdef.use_kind.as_str());
         let tier = it.tier.or(it.grade).unwrap_or(0);
-        let gate = tdef.fields.get("fight_payload").and_then(|fp| fp.get("scope_gate")).and_then(DataVal::as_str).unwrap_or("");
-        if cat != "fight_prep" || use_k != want_use || tier > p.realm_index
+        let gate = tdef
+            .fields
+            .get("fight_payload")
+            .and_then(|fp| fp.get("scope_gate"))
+            .and_then(DataVal::as_str)
+            .unwrap_or("");
+        if cat != "fight_prep"
+            || use_k != want_use
+            || tier > p.realm_index
             || ((tpl == "huyen_thuan_phu" || gate == "has_slotted_shield_ward") && !has_ward)
         {
             return None;
         }
-        Some((PrepTalismanUse { template: tpl.to_owned(), tier: tier as i32 }, iid))
+        Some((
+            PrepTalismanUse {
+                template: tpl.to_owned(),
+                tier: tier as i32,
+            },
+            iid,
+        ))
     };
-    if let Some(iid) = parse_item_id(tok) && let Some(it) = db.items.get(iid) {
+    if let Some(iid) = parse_item_id(tok)
+        && let Some(it) = db.items.get(iid)
+    {
         return check(iid, it);
     }
     let mut best: Option<(i64, String, PrepTalismanUse, ItemId)> = None;
@@ -763,7 +760,10 @@ pub(crate) fn resolve_duel_prep(
             && let Some((u, id)) = check(iid, it)
         {
             let t = i64::from(u.tier);
-            if best.as_ref().is_none_or(|(bt, bid, _, _)| t > *bt || (t == *bt && it.id < *bid)) {
+            if best
+                .as_ref()
+                .is_none_or(|(bt, bid, _, _)| t > *bt || (t == *bt && it.id < *bid))
+            {
                 best = Some((t, it.id.clone(), u, id));
             }
         }

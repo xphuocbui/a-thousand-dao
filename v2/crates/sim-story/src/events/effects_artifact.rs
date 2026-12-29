@@ -593,7 +593,11 @@ pub(crate) fn pick_catalogue_id(
                 if k == "pha_canh" || t.category == "breakthrough" {
                     continue;
                 }
-                let min_t = t.fields.get("min_tier").and_then(DataVal::as_i64).unwrap_or(0);
+                let min_t = t
+                    .fields
+                    .get("min_tier")
+                    .and_then(DataVal::as_i64)
+                    .unwrap_or(0);
                 if min_t > max_tier {
                     continue;
                 }

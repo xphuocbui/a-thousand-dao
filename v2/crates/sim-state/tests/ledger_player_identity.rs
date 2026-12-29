@@ -121,12 +121,15 @@ fn batch_paths_reach_the_player_purse() {
     assert_eq!(f.ledger.balance(&Holder::Player), 75.0);
 
     let pool = MarketKey("s1".to_owned());
-    let (baskets, stones, _) = f.ledger.settle_npc_baskets_and_stones_batch(
-        std::slice::from_ref(&pool),
-        1,
-        |_| (player, 0, 10.0, 0.0, 1.0, 20.0),
-        |_, _, _| {},
-    );
+    let (baskets, stones, _) = f
+        .ledger
+        .try_settle_npc_baskets_and_stones_batch(
+            std::slice::from_ref(&pool),
+            1,
+            |_| (player, 0, 10.0, 0.0, 1.0, 20.0),
+            |_, _, _| {},
+        )
+        .expect("settle player");
     assert_eq!((baskets, stones), (10.0, 20.0));
     assert_eq!(f.ledger.balance(&Holder::Player), 45.0);
     assert_eq!(f.ledger.balance(&Holder::Pool(pool)), 10.0);
@@ -353,16 +356,19 @@ fn settle_batch_guards_nan_and_includes_player_delta_without_double_credit() {
     let mut f = Fixture::new().expect("fixture");
     let (player, npc) = (f.people[0], f.people[1]);
     let pool = MarketKey("s1".to_owned());
-    let (baskets, stones, deltas) = f.ledger.settle_npc_baskets_and_stones_batch(
-        std::slice::from_ref(&pool),
-        3,
-        |i| match i {
-            0 => (player, 0, 15.0, 0.0, 0.0, 0.0),
-            1 => (npc, 0, f64::NAN, 0.0, f64::NAN, f64::NAN),
-            _ => (npc, 99, 10.0, 0.0, 0.0, 0.0),
-        },
-        |_, _, _| {},
-    );
+    let (baskets, stones, deltas) = f
+        .ledger
+        .try_settle_npc_baskets_and_stones_batch(
+            std::slice::from_ref(&pool),
+            3,
+            |i| match i {
+                0 => (player, 0, 15.0, 0.0, 0.0, 0.0),
+                1 => (npc, 0, f64::NAN, 0.0, f64::NAN, f64::NAN),
+                _ => (npc, 99, 10.0, 0.0, 0.0, 0.0),
+            },
+            |_, _, _| {},
+        )
+        .expect("batch guards nan/oob/player");
     assert_eq!((baskets, stones), (15.0, 0.0));
     assert_eq!(deltas, vec![15.0]);
     assert_eq!(f.ledger.balance(&Holder::Pool(pool)), 15.0);
@@ -565,7 +571,7 @@ fn property_test_random_possession_fractional_settle_and_batches_conserve_formul
                     let _ = l.burn_many_npcs(&[(pid, amt)], &MoneyCause::Stones);
                 }
                 5 => {
-                    let _ = l.settle_npc_baskets_and_stones_batch(
+                    let _ = l.try_settle_npc_baskets_and_stones_batch(
                         &pools,
                         people.len(),
                         |i| {

@@ -134,6 +134,7 @@ pub(crate) struct WShieldCtx {
     pub(crate) ws_stop_down: f64,
     pub(crate) mod_floor: f64,
     pub(crate) no_wear: bool,
+    pub(crate) wear_mult: f64,
 }
 
 pub(crate) fn apply_wshields(
@@ -150,6 +151,7 @@ pub(crate) fn apply_wshields(
         ws_stop_down,
         mod_floor,
         no_wear,
+        wear_mult,
     } = wctx;
     let dt_u = if dtype >= 0 { dtype as usize } else { 0 };
     let now_t = f.t;
@@ -194,17 +196,23 @@ pub(crate) fn apply_wshields(
             continue;
         }
         let part = *rest * stop;
+        let break_amt = *rest;
         let soak = if left <= 0.0 {
             part * eff_floor
         } else {
+            let eff_cap = if no_wear { left } else { left / wear_mult };
             let piece = size * qi_base / (pieces.max(1) as f64);
-            let cap = if pieces > 1 { piece } else { left };
-            let sk = part.min(left).min(cap);
+            let cap = if pieces > 1 {
+                piece.min(eff_cap)
+            } else {
+                eff_cap
+            };
+            let sk = part.min(cap);
             if !no_wear {
                 let broke = {
                     let w = &mut f.side_mut(dfn_idx).wshields[wi];
-                    w.left -= sk;
-                    if w.left <= 1e-9 {
+                    w.left -= sk * wear_mult;
+                    if w.left <= 1e-9 || sk >= eff_cap - 1e-12 {
                         w.left = 0.0;
                         true
                     } else {
@@ -212,7 +220,12 @@ pub(crate) fn apply_wshields(
                     }
                 };
                 if broke && f.listens(dfn_idx, EventId::ShieldBroken) {
-                    f.fire_event(dfn_idx, EventId::ShieldBroken, Context::default());
+                    let sev = Context {
+                        amount: break_amt,
+                        dtype,
+                        ..Context::default()
+                    };
+                    f.fire_event(dfn_idx, EventId::ShieldBroken, sev);
                 }
             }
             sk
@@ -232,12 +245,13 @@ pub(crate) fn apply_tal_shields(
     f: &mut Fight,
     dfn_idx: usize,
     no_wear: bool,
+    wear_mult: f64,
     rest: &mut f64,
     ward_took: &mut f64,
     mut tel: Option<&mut HitDefendTelemetry>,
 ) {
     let now_t = f.t;
-    let mut broken_count = 0i32;
+    let mut broken_amts: Vec<f64> = Vec::new();
     let mut keep = Vec::with_capacity(f.side(dfn_idx).tal_shields.len());
     let old = std::mem::take(&mut f.side_mut(dfn_idx).tal_shields);
     for mut ts in old {
@@ -245,18 +259,24 @@ pub(crate) fn apply_tal_shields(
             continue;
         }
         if *rest > 0.0 {
-            let tsoak = (*rest).min(ts.left);
+            let eff_cap = if no_wear {
+                ts.left
+            } else {
+                ts.left / wear_mult
+            };
+            let break_amt = *rest;
+            let tsoak = (*rest).min(eff_cap);
             if !no_wear {
-                ts.left -= tsoak;
+                ts.left -= tsoak * wear_mult;
             }
             *rest -= tsoak;
             *ward_took += tsoak;
             if let Some(t) = tel.as_deref_mut() {
                 t.ward_sh += tsoak;
             }
-            if !no_wear && ts.left <= 1e-9 {
+            if !no_wear && (ts.left <= 1e-9 || tsoak >= eff_cap - 1e-12) {
                 ts.left = 0.0;
-                broken_count += 1;
+                broken_amts.push(break_amt);
             }
         }
         if ts.left > 0.0 {
@@ -264,9 +284,10 @@ pub(crate) fn apply_tal_shields(
         }
     }
     f.side_mut(dfn_idx).tal_shields = keep;
-    if broken_count > 0 && f.listens(dfn_idx, EventId::ShieldBroken) {
-        for _ in 0..broken_count {
+    if !broken_amts.is_empty() && f.listens(dfn_idx, EventId::ShieldBroken) {
+        for amount in broken_amts {
             let sev = Context {
+                amount,
                 talisman_ward: 1.0,
                 ..Context::default()
             };

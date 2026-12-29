@@ -10,7 +10,7 @@ use sim_api::{Command, Reply, WireError, WireRequest};
 use sim_core::{ItemId, OrdMap, PersonId, PlaceId, RegionId, SectId};
 use sim_data::{
     DataVal, FsAssetSource, GameData, ItemRecord, PersonDiagramRecord, PersonRecord, PlaceRecord,
-    RegionRecord, SectRecord,
+    RegionRecord, SectRecord, StandingRecord,
 };
 use sim_session::SimHost;
 use sim_state::{Holder, MoneyCause, WorldDb};
@@ -224,8 +224,8 @@ fn wcmd(op: &str, target_id: Option<&str>, aux_id: Option<&str>, flag: Option<bo
         target_id: target_id.map(str::to_owned),
         aux_id: aux_id.map(str::to_owned),
         flag,
-            use_treasury_copay: false,
-}
+        use_treasury_copay: false,
+    }
 }
 
 #[test]
@@ -236,6 +236,29 @@ fn rc14_5a_32_starter_companion_is_t0_and_hatches_at_realm_0() -> Result<(), Str
         p.sect_id = Some(s1.to_string());
         p.sect_rank = Some("ngoai_mon".into());
     }
+    // Wave 25-27F v1 parity (`market.gd:2536-2542`, `creatures_linh_thu.json:sect_hall_min_standing=10`):
+    // Beast Hall requires standing >= 10 before claiming a starter companion.
+    assert_err(
+        cmd(
+            &mut host,
+            wcmd(
+                "buy_sect_starter_companion",
+                Some("s1"),
+                Some("beast_egg"),
+                None,
+            ),
+        ),
+        "insufficient_standing",
+    );
+    let skey = sim_world::sects::members::standing_key(s1, pid(1));
+    host.db_mut().standing.insert(
+        skey.clone(),
+        StandingRecord {
+            id: skey,
+            standing: 10.0,
+            ..StandingRecord::default()
+        },
+    );
     assert_ack(cmd(
         &mut host,
         wcmd(

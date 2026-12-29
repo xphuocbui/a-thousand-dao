@@ -222,7 +222,7 @@ fn m12_p1_compact_keeper_and_bankruptcy() {
     ecfg.money.inv_frac = 0.0;
     let b = |x: &WorldDb| [s1, s2, s3, s4].map(|s| sbal(x, s));
     let (g0, b0) = (db.ledger_gap(), b(&db));
-    let _ = econ::s7a_money(&mut db, &ecfg, 1210, 1, None);
+    let _ = econ::try_s7a_money(&mut db, &ecfg, 1210, 1, None).expect("try_s7a_money");
     let (dues, b1) = (gmath::round(10_000.0 * rate), b(&db));
     assert!(okf(b1[0] - b0[0], dues) && okf(b0[1] - b1[1], dues));
     assert!(okf(b1[2], b0[2]) && okf(b1[3], b0[3]) && okf(db.ledger_gap(), g0));

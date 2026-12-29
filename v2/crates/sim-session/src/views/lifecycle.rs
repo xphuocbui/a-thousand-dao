@@ -641,3 +641,24 @@ pub fn build_tribulation_detail_localized(
         sanctuary_fee_lt: Some(trib_ex.sanctuary_fee_lt),
     }
 }
+
+/// Host wrapper around [`build_pending_modal_for`] that surfaces transient reload `resumed`
+/// state on [`sim_api::PendingModalPayload::PerkPicker`] without mutating hashed `SessionState`
+/// (`RC-W1E-07`).
+#[must_use]
+pub(crate) fn build_pending_modal_for_host(
+    session: &SessionState,
+    db: &WorldDb,
+    gd: Option<&GameData>,
+    locale: &str,
+    observer_mode: bool,
+    perk_resumed_from_load: bool,
+) -> sim_api::PendingModalView {
+    let mut view = build_pending_modal_for(session, db, gd, locale, observer_mode);
+    if perk_resumed_from_load
+        && let sim_api::PendingModalPayload::PerkPicker { resumed, .. } = &mut view.payload
+    {
+        *resumed = Some(true);
+    }
+    view
+}

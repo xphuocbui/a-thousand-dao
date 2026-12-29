@@ -4,10 +4,9 @@
  */
 
 import type { FightPlaybackView, FighterLookDto } from "@ttd/bridge-types";
-import { CombatRowTracker } from "../../../audio/combat_row_state.js";
 import type { FighterLook } from "../fighter_visual.js";
 import { PORTRAIT_CARD_Z } from "../fight_stage_layout.js";
-import type { StatusAuraState } from "../persistent_layer.js";
+import { classifyBodyStatus, type StatusAuraState } from "../persistent_layer.js";
 import type { FighterRegistry, NormalizedFighterEntry } from "./fighter_registry.js";
 import type { FormationDiagramNode, FormationFireEvent } from "./formation_ring_fx.js";
 import { clamp01, type BodyStatusStrengths } from "./living_gpu_helpers.js";
@@ -31,6 +30,8 @@ export interface ComputedStageWorldMetrics {
   readonly footXA: number;
   readonly footXB: number;
   readonly groundY: number;
+  /** World Y of the visible stage top on the fighter plane. */
+  readonly topY: number;
   readonly stageScale: number;
   readonly worldPerPx: number;
 }
@@ -82,29 +83,13 @@ export function extractBodyStatusStrengths(
   statuses: readonly StatusAuraState[],
   side: "A" | "B",
 ): BodyStatusStrengths {
-  let burn = 0;
-  let frost = 0;
-  let poison = 0;
-  let bound = 0;
-  let soul = 0;
+  const out = { burn: 0, frost: 0, poison: 0, bound: 0, soul_slip: 0 };
   for (const st of statuses) {
     if (st.side !== side) continue;
-    const k = st.key.trim().toLowerCase();
-    const u = st.textureUrl.toLowerCase();
-    const inten = clamp01(st.intensity);
-    if (k.includes("burn") || k.includes("ignite") || k.includes("scorch") || u.includes("burn")) {
-      burn = Math.max(burn, inten);
-    } else if (k.includes("frost") || k.includes("chill") || k.includes("freeze") || k.includes("slow") || u.includes("frost")) {
-      frost = Math.max(frost, inten);
-    } else if (k.includes("poison") || k.includes("venom") || k.includes("rot") || u.includes("poison")) {
-      poison = Math.max(poison, inten);
-    } else if (k.includes("bound") || k.includes("bind") || k.includes("seal") || k.includes("stun") || k.includes("silence") || u.includes("sealed")) {
-      bound = Math.max(bound, inten);
-    } else if (k.includes("soul") || k.includes("curse") || k.includes("fear") || k.includes("wither") || u.includes("curse")) {
-      soul = Math.max(soul, inten);
-    }
+    const channel = classifyBodyStatus(st);
+    if (channel !== null) out[channel] = Math.max(out[channel], clamp01(st.intensity));
   }
-  return { burn, frost, poison, bound, soul_slip: soul };
+  return out;
 }
 
 function slugifyLookup(raw: string): string {
@@ -224,6 +209,7 @@ export function computeStageWorldMetrics(vp: StageViewportInput): ComputedStageW
     footXA: -effHalfX + insetPx * worldPerPx,
     footXB: effHalfX - insetPx * worldPerPx,
     groundY: -effHalfY + groundInsetPx * worldPerPx,
+    topY: effHalfY,
     stageScale,
     worldPerPx,
   };
@@ -258,73 +244,4 @@ export function collectRingFireEvents(
     if (matched !== undefined) out.push({ time: row.t_ms / 1000, node: matched });
   }
   return out;
-}
-
-export interface SideWardTimelineInfo {
-  readonly raisedAt: number;
-  readonly struckAt: number;
-  readonly brokenAt: number;
-  readonly wardKey: string | null;
-}
-
-/** Derives real `raisedAt`, `struckAt`, and `brokenAt` timestamps (in seconds) from `playback.log_rows` up to `tMs`. */
-export function scanWardTimelineForSide(
-  playback: FightPlaybackView | null,
-  side: "A" | "B",
-  tMs: number,
-): SideWardTimelineInfo {
-  const tracker = new CombatRowTracker();
-  if (playback !== null) tracker.reset(playback);
-  let raisedAt = -1;
-  let struckAt = -1;
-  let brokenAt = -1;
-  let wardKey: string | null = null;
-  for (const row of playback?.log_rows ?? []) {
-    if (row.t_ms > tMs) break;
-    const actorSide: "A" | "B" = row.side === "B" ? "B" : "A";
-    const targetSide: "A" | "B" = row.other === "A" || row.other === "B" ? row.other : (actorSide === "A" ? "B" : "A");
-    const rowT = row.t_ms / 1000;
-    const lowName = row.name.trim().toLowerCase();
-    if (row.kind === "tal_ward") {
-      tracker.applyTalWard(actorSide, row.name, row.values[0] ?? 0, row.values[1], row.t_ms);
-      if (actorSide === side) {
-        raisedAt = rowT;
-        brokenAt = -1;
-        if (row.name.length > 0) wardKey = row.name;
-      }
-    } else if (row.kind === "effect" && lowName.startsWith("ward_raise")) {
-      const wasEmpty = tracker.getSide(actorSide).wardLeft <= 1e-6;
-      const res = tracker.applyWardRaise(actorSide, row);
-      if (actorSide === side) {
-        if (res.freshRaise || wasEmpty || raisedAt < 0) {
-          raisedAt = rowT;
-          brokenAt = -1;
-          wardKey = res.wardId.length > 0 ? res.wardId : null;
-        } else if (res.wardId.length > 0) {
-          wardKey = res.wardId;
-        }
-      }
-    } else if (
-      row.kind === "ward_break" ||
-      row.kind === "ward_shatter" ||
-      (row.kind === "effect" && (lowName.startsWith("ward_break") || lowName.startsWith("ward_shatter")))
-    ) {
-      const breakSide: "A" | "B" = row.other === "A" || row.other === "B" ? row.other : actorSide;
-      if (breakSide === side) {
-        brokenAt = rowT;
-        struckAt = rowT;
-      }
-    } else if (row.kind === "hit") {
-      const outcome = tracker.consumeHitWard(targetSide, row);
-      if (targetSide === side) {
-        if (outcome.event === "shatter") {
-          brokenAt = rowT;
-          struckAt = rowT;
-        } else if (outcome.event === "absorb") {
-          struckAt = rowT;
-        }
-      }
-    }
-  }
-  return { raisedAt, struckAt, brokenAt, wardKey };
 }

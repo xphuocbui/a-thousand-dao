@@ -1,6 +1,7 @@
 /**
- * Left-docked Z6 v1 Places Atlas (`places_panel`) with ZERO full-screen backdrop
- * dimming (`V15` PL-01..09).
+ * v1 Places Atlas (`V15` PL-01..09). `PlacesAtlasBody` is mounted by the `places`
+ * WindowHost route; the `places_panel` overlay forwards legacy entry points to that
+ * window and only docks a panel of its own when no shell router is bound.
  */
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -14,14 +15,19 @@ import { PlaceLandPlate } from "../components/PlaceLandPlate.js";
 import { PlacesDiscoverySection, PlacesGreatProjectSection } from "./places_discovery_section.js";
 import { TELEPORT_ARRAY_PLACE_IDS, hasBlinkMarkCapability } from "./map_context_actions.js";
 import {
+  FILTER_TABS,
   PlacesFooterBar,
   PlacesHereCard,
   PlacesLedgerList,
-  matchesPlaceCategory,
+  SORT_OPTIONS,
+  filterLedgerRows,
   sortLedgerRows,
   type PlacesCategoryFilter,
   type PlacesSortMode,
 } from "./PlacesLedgerList.js";
+import { initialPlacesViewState, normalizePlaceSubject, savePlacesViewState, useLedgerScrollMemory } from "./places_view_state.js";
+import { PlacesDockHeader, PlacesPagerBar, usePlacesWindowHandoff } from "./places_window_chrome.js";
+import "./places_panel.css";
 import {
   buildPlacesLedgerRows,
   fetchAllLiveProvinces,
@@ -39,6 +45,7 @@ import {
   SUBTLE_LABEL_STYLE,
   dispatchWindowCommand,
   formatUserCommandError,
+  getWindowRuntimeEpoch,
   jumpToProvinceTile,
   navigateToWindow,
   uiText,
@@ -54,22 +61,6 @@ export const overlay: OverlayMeta = {
 
 const PAGE_SIZE = 40;
 
-const FILTER_TABS: ReadonlyArray<{ readonly id: PlacesCategoryFilter; readonly en: string; readonly vi: string; readonly zh: string }> = [
-  { id: "all", en: "All", vi: "Tất cả", zh: "全部" },
-  { id: "seats", en: "Seats", vi: "Tông môn", zh: "宗治" },
-  { id: "towns", en: "Towns", vi: "Thành trấn", zh: "城镇" },
-  { id: "markets", en: "Markets", vi: "Phường thị", zh: "坊市" },
-  { id: "natural", en: "Natural", vi: "Linh cảnh", zh: "灵境" },
-];
-
-const SORT_OPTIONS: ReadonlyArray<{ readonly id: PlacesSortMode; readonly en: string; readonly vi: string; readonly zh: string }> = [
-  { id: "default", en: "Default", vi: "Mặc định", zh: "默认" },
-  { id: "distance", en: "Distance", vi: "Khoảng cách", zh: "距离" },
-  { id: "qi", en: "Qi", vi: "Linh khí", zh: "灵气" },
-  { id: "development", en: "Development", vi: "Phát triển", zh: "发展" },
-  { id: "danger", en: "Danger", vi: "Nguy hiểm", zh: "危险" },
-];
-
 const ROUTE_CARD_STYLE: CSSProperties = {
   display: "flex",
   alignItems: "center",
@@ -83,11 +74,16 @@ const ROUTE_CARD_STYLE: CSSProperties = {
   color: "var(--ttd-ink-dark)",
 };
 
-function normalizePlaceSubject(raw: string): string {
-  return raw.trim().replace(/^place:/i, "").toLowerCase();
+export interface PlacesAtlasBodyProps {
+  readonly subject: string;
+  /** Dismisses the surrounding surface before navigating away (no-op inside WindowHost). */
+  readonly onClose: () => void;
+  readonly onBusyChange?: (busy: boolean) => void;
+  readonly onCountChange?: (count: number) => void;
 }
 
-function PlacesPanelOverlay({ subject, onClose }: OverlayProps) {
+/** Searchable, sortable ledger of known places with route, land plate and actions. */
+export function PlacesAtlasBody({ subject, onClose, onBusyChange, onCountChange }: PlacesAtlasBodyProps) {
   const lang = useWindowLocale();
   const { revision, observerModeActive, openOverlay } = useSimSession();
   const staticAtlas = useStaticProvinceAtlas(lang);
@@ -96,14 +92,16 @@ function PlacesPanelOverlay({ subject, onClose }: OverlayProps) {
   const lastSyncedSubjectRef = useRef<string>(initialClean);
   const lastSyncedPlaceRef = useRef<string>("");
 
-  const [selectedProvId, setSelectedProvId] = useState(/^v\d+$/i.test(initialClean) ? initialClean : "");
-  const [selectedPlaceId, setSelectedPlaceId] = useState(/^l\d+$/i.test(initialClean) ? initialClean : "");
-  const [foldedFilter, setFoldedFilter] = useState("");
-  const [catFilter, setCatFilter] = useState<PlacesCategoryFilter>("all");
-  const [sortMode, setSortMode] = useState<PlacesSortMode>("default");
+  const [initial] = useState(() => initialPlacesViewState(getWindowRuntimeEpoch().worldResetEpoch, initialClean));
+  const [selectedProvId, setSelectedProvId] = useState(initial.selectedProvId);
+  const [selectedPlaceId, setSelectedPlaceId] = useState(initial.selectedPlaceId);
+  const [searchText, setSearchText] = useState(initial.searchText);
+  const [catFilter, setCatFilter] = useState<PlacesCategoryFilter>(initial.catFilter);
+  const [sortMode, setSortMode] = useState<PlacesSortMode>(initial.sortMode);
+  const [collapsedRegions, setCollapsedRegions] = useState(initial.collapsedRegions);
   const [routePosture, setRoutePosture] = useState<"fastest" | "safest">("fastest");
-  const [pageIdx, setPageIdx] = useState(0);
-  const [detailsExpanded, setDetailsExpanded] = useState(/^l\d+$/i.test(initialClean));
+  const [pageIdx, setPageIdx] = useState(initial.pageIdx);
+  const [detailsExpanded, setDetailsExpanded] = useState(initial.detailsExpanded);
   const [cmdStatus, setCmdStatus] = useState<WindowCommandResult | null>(null);
   const [busyCmd, setBusyCmd] = useState(false);
   const [allProvinces, setAllProvinces] = useState<readonly ProvinceRow[]>(() => getCachedLiveProvinces(revision, lang) ?? []);
@@ -217,19 +215,28 @@ function PlacesPanelOverlay({ subject, onClose }: OverlayProps) {
   );
 
   const herePlace = playerLocId !== null && playerLocId.toLowerCase() === resolvedPlaceId ? query.data : playerPlaceQuery.data;
-  const filteredRows = useMemo(() => {
-    const matched = allLedgerRows.filter((row) => {
-      if (!matchesPlaceCategory(row, catFilter)) return false;
-      if (foldedFilter.length === 0) return true;
-      return fold(`${row.name} ${row.kind} ${row.regionName} ${row.provinceName} ${row.holderName ?? ""} ${row.placeId}`).includes(foldedFilter);
-    });
-    return sortLedgerRows(matched, sortMode, herePlace?.tile ?? null);
-  }, [allLedgerRows, catFilter, foldedFilter, herePlace?.tile, sortMode]);
+  const foldedQuery = useMemo(() => fold(searchText), [searchText]);
+  const sortedRows = useMemo(() => sortLedgerRows(allLedgerRows, sortMode, herePlace?.tile ?? null), [allLedgerRows, herePlace?.tile, sortMode]);
+  const filteredRows = useMemo(() => filterLedgerRows(sortedRows, catFilter, foldedQuery), [catFilter, foldedQuery, sortedRows]);
 
   const totalPages = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE));
   const safePage = Math.min(pageIdx, totalPages - 1);
-  const pageStart = safePage * PAGE_SIZE;
-  const pageRows = filteredRows.slice(pageStart, pageStart + PAGE_SIZE);
+  const pageRows = filteredRows.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
+  const scroll = useLedgerScrollMemory(initial.scrollTop, `${catFilter}|${sortMode}|${pageIdx}|${foldedQuery}`, pageRows.length, detailsExpanded && query.data !== null);
+
+  const viewRef = useRef(initial);
+  useEffect(() => {
+    viewRef.current = { subject: lastSyncedSubjectRef.current, selectedProvId, selectedPlaceId, detailsExpanded, searchText, catFilter, sortMode, pageIdx, collapsedRegions, scrollTop: 0 };
+  });
+  const scrollTopRef = scroll.topRef;
+  useEffect(() => {
+    const worldEpoch = getWindowRuntimeEpoch().worldResetEpoch;
+    return () => savePlacesViewState(worldEpoch, { ...viewRef.current, scrollTop: scrollTopRef.current });
+  }, [scrollTopRef]);
+
+  useEffect(() => onBusyChange?.(busyCmd), [busyCmd, onBusyChange]);
+  const atlasReady = allLedgerRows.length > 0;
+  useEffect(() => { if (atlasReady) onCountChange?.(filteredRows.length); }, [atlasReady, filteredRows.length, onCountChange]);
 
   const runProjectAction = async (action: string, amt: number): Promise<void> => {
     const place = query.data;
@@ -327,21 +334,9 @@ function PlacesPanelOverlay({ subject, onClose }: OverlayProps) {
   const hereName = herePlace?.name ?? allLedgerRows.find((r) => r.isHere)?.name ?? null;
 
   return (
-    <aside className="ttd-window-frame ttd-places-dock" data-testid="overlay-places_panel" data-observer-mode={observerModeActive ? "true" : "false"} role="dialog" aria-modal="false" aria-label={uiText(lang, "Places", "Địa Danh", "地点")}>
-      <div className="ttd-window-header ttd-kit-header-ribbon" style={{ minHeight: 38, padding: "5px 10px" }}>
-        <img src="/assets/icons/ui/win_places.png" alt="" aria-hidden="true" width={22} height={22} style={{ objectFit: "contain", flexShrink: 0 }} />
-        <strong className="ttd-heading-on-wood" style={{ flex: 1, fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-heading)", color: "var(--ttd-gold-text)" }}>
-          {uiText(lang, "Places", "Địa Danh", "地点")}
-        </strong>
-        <span style={{ ...PILL_BADGE_STYLE, backgroundColor: "var(--ttd-lacquer-deep)", color: "var(--ttd-gold-text)", borderColor: "var(--ttd-brass-line)" }} data-testid="places-total-count">
-          {filteredRows.length} {uiText(lang, "places", "địa điểm", "处地点")}
-        </span>
-        <button type="button" className="ttd-chrome-btn" disabled={busyCmd} onClick={onClose} data-testid="btn-close-places_panel" aria-label={uiText(lang, "Close", "Đóng", "关闭")}>
-          ×
-        </button>
-      </div>
-
-      <div className="ttd-parchment-window ttd-v1-ground" style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", gap: 6, padding: "8px 10px", overflow: "hidden" }}>
+    <div className="ttd-places-body" data-testid="places-atlas-body">
+      <div className="ttd-places-stack" data-details={detailsExpanded && data !== null ? "true" : "false"}>
+        <div className="ttd-places-browse">
         {!observerModeActive && hereName !== null && (
           <PlacesHereCard
             hereName={hereName}
@@ -371,8 +366,9 @@ function PlacesPanelOverlay({ subject, onClose }: OverlayProps) {
               className="ttd-input"
               ariaLabel={uiText(lang, "Search places", "Tìm địa điểm", "搜索地点")}
               placeholder={uiText(lang, "Search places... (Ctrl+F)", "Tìm địa điểm... (Ctrl+F)", "搜索地点... (Ctrl+F)")}
+              defaultValue={initial.searchText}
               debounceMs={70}
-              onDebouncedChange={(_raw, folded) => { setFoldedFilter(folded); setPageIdx(0); }}
+              onDebouncedChange={(raw) => { if (raw === searchText) return; setSearchText(raw); setPageIdx(0); }}
             />
           </div>
           <label style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", flexShrink: 0 }}>
@@ -409,6 +405,27 @@ function PlacesPanelOverlay({ subject, onClose }: OverlayProps) {
           })}
         </div>
 
+        <PlacesLedgerList
+          rows={pageRows}
+          selectedPlaceId={resolvedPlaceId}
+          lang={lang}
+          groupByRegion={sortMode === "default"}
+          collapsedRegions={collapsedRegions}
+          onToggleRegion={(key) => setCollapsedRegions((prev) => ({ ...prev, [key]: prev[key] !== true }))}
+          wellRef={scroll.wellRef}
+          onScroll={scroll.onScroll}
+          onSelect={(row) => {
+            playUiCue("button_click");
+            setSelectedPlaceId(row.placeId);
+            setSelectedProvId(row.provinceId);
+            if (row.tile !== null) jumpToProvinceTile(row.tile, 8);
+          }}
+          onActivateDetails={() => setDetailsExpanded((v) => !v)}
+        />
+
+        <PlacesPagerBar lang={lang} page={safePage} totalPages={totalPages} pageSize={PAGE_SIZE} total={filteredRows.length} onPage={setPageIdx} />
+        </div>
+
         {cmdStatus !== null && (
           <div style={cmdStatus.ok ? NOTICE_STYLE : ERROR_NOTICE_STYLE} role={cmdStatus.ok ? "status" : "alert"} data-testid="places-command-status">
             {cmdStatus.ok ? cmdStatus.message : formatUserCommandError(cmdStatus, lang)}
@@ -420,38 +437,8 @@ function PlacesPanelOverlay({ subject, onClose }: OverlayProps) {
           </div>
         )}
 
-        <PlacesLedgerList
-          rows={pageRows}
-          selectedPlaceId={resolvedPlaceId}
-          lang={lang}
-          onSelect={(row) => {
-            playUiCue("button_click");
-            setSelectedPlaceId(row.placeId);
-            setSelectedProvId(row.provinceId);
-            if (row.tile !== null) jumpToProvinceTile(row.tile, 8);
-          }}
-          onActivateDetails={() => setDetailsExpanded((v) => !v)}
-        />
-
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", fontVariantNumeric: "tabular-nums" }}>
-          <button type="button" className="ttd-wood-btn" disabled={safePage <= 0} onClick={() => setPageIdx((p) => Math.max(0, p - 1))}>
-            {uiText(lang, "Prev", "Trước", "上一页")}
-          </button>
-          <span>
-            {uiText(
-              lang,
-              `Page ${safePage + 1} / ${totalPages} — showing ${filteredRows.length === 0 ? 0 : pageStart + 1}–${Math.min(filteredRows.length, pageStart + PAGE_SIZE)} of ${filteredRows.length}`,
-              `Trang ${safePage + 1} / ${totalPages} — hiện ${filteredRows.length === 0 ? 0 : pageStart + 1}–${Math.min(filteredRows.length, pageStart + PAGE_SIZE)} / ${filteredRows.length}`,
-              `第 ${safePage + 1} / ${totalPages} 页 — 显示 ${filteredRows.length === 0 ? 0 : pageStart + 1}–${Math.min(filteredRows.length, pageStart + PAGE_SIZE)} / ${filteredRows.length}`,
-            )}
-          </span>
-          <button type="button" className="ttd-wood-btn" disabled={safePage >= totalPages - 1} onClick={() => setPageIdx((p) => Math.min(totalPages - 1, p + 1))}>
-            {uiText(lang, "Next", "Sau", "下一页")}
-          </button>
-        </div>
-
         {data !== null && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: detailsExpanded ? "min(310px, 44%)" : "min(224px, 36%)", minHeight: 84, overflowY: "auto", flexShrink: 1 }}>
+          <div className="ttd-places-detail" data-testid="places-detail-pane">
             <div style={{ ...ROUTE_CARD_STYLE, flexWrap: "wrap" }} data-testid="places-route-card">
               <span>
                 {playerAtPlace
@@ -478,10 +465,9 @@ function PlacesPanelOverlay({ subject, onClose }: OverlayProps) {
               </div>
             </div>
 
-            <PlaceLandPlate place={data} lang={lang} onAfterNavigate={onClose} />
-
             {detailsExpanded && (
               <>
+                <PlaceLandPlate place={data} lang={lang} onAfterNavigate={onClose} />
                 {(data.residents.length > 0 || data.residents_sample.length > 0) && (
                   <section style={SECTION_STYLE}>
                     <h3 style={SECTION_TITLE_STYLE}>
@@ -531,6 +517,27 @@ function PlacesPanelOverlay({ subject, onClose }: OverlayProps) {
           onExplore={() => void runPlaceVerb("explore")}
           onOpenAbode={() => { if (data?.tile !== null && data?.tile !== undefined) { onClose(); navigateToWindow("abode", `${data.tile[0]},${data.tile[1]}`); } }}
         />
+      </div>
+    </div>
+  );
+}
+
+function PlacesPanelOverlay({ subject, onClose }: OverlayProps) {
+  const lang = useWindowLocale();
+  const { observerModeActive } = useSimSession();
+  const docked = usePlacesWindowHandoff(subject, onClose);
+  const [busy, setBusy] = useState(false);
+  const [count, setCount] = useState(0);
+  if (!docked) return null;
+  return (
+    <aside className="ttd-window-frame ttd-places-dock" data-testid="overlay-places_panel" data-observer-mode={observerModeActive ? "true" : "false"} role="dialog" aria-modal="false" aria-label={uiText(lang, "Places", "Địa Danh", "地点")}>
+      <PlacesDockHeader lang={lang} closeDisabled={busy} onClose={onClose}>
+        <span style={{ ...PILL_BADGE_STYLE, backgroundColor: "var(--ttd-lacquer-deep)", color: "var(--ttd-gold-text)", borderColor: "var(--ttd-brass-line)" }} data-testid="places-total-count">
+          {count} {uiText(lang, "places", "địa điểm", "处地点")}
+        </span>
+      </PlacesDockHeader>
+      <div className="ttd-parchment-window ttd-v1-ground" style={{ flex: 1, minHeight: 0, padding: "8px 10px", overflow: "hidden" }}>
+        <PlacesAtlasBody subject={subject} onClose={onClose} onBusyChange={setBusy} onCountChange={setCount} />
       </div>
     </aside>
   );

@@ -45,6 +45,7 @@ let hasLoadedWorld = false;
 let worldDirtySinceAutosave = false;
 let worldDirtySeq = 0;
 let inFlightAutosaveDirtySeq = null;
+let lastExitSlotSaveDirtySeq = null;
 let shuttingDown = false;
 let isPackagedFlag = null;
 let restartScheduled = false;
@@ -144,6 +145,7 @@ function markWorldDirty() {
 function applyWorldReplace(cmdKind, cmdObj, inputBytes) {
   hasLoadedWorld = true;
   seasonsSinceRecoverySave = 0;
+  lastExitSlotSaveDirtySeq = null;
   cancelDeferredRecoverySnapshot();
   if (isCleanWorldReplace(cmdKind, cmdObj, inputBytes)) {
     worldDirtySinceAutosave = false;
@@ -151,6 +153,21 @@ function applyWorldReplace(cmdKind, cmdObj, inputBytes) {
     markWorldDirty();
   }
   writeCrashRecoverySnapshot({ alsoWriteAutosave: false });
+  if (process.parentPort && typeof process.parentPort.postMessage === "function") {
+    process.parentPort.postMessage({ type: "world-healthy" });
+  }
+}
+
+function isExitAutosaveSaveToSlot(cmdKind, cmdObj, inputBytes) {
+  if (cmdKind !== "save_to_slot") return false;
+  if (cmdObj && typeof cmdObj === "object" && cmdObj.command && typeof cmdObj.command === "object") {
+    return cmdObj.command.slot_id === "autosave_exit";
+  }
+  if (inputBytes) {
+    const parsed = safeParseJson(inputBytes).value;
+    return Boolean(parsed && parsed.command && parsed.command.slot_id === "autosave_exit");
+  }
+  return false;
 }
 
 /** Marks a season-advancing command dirty and fires the periodic recovery + autosave snapshot. */
@@ -363,6 +380,8 @@ function handlePortMessage(event) {
           }
           if (!isWorldReplace && shouldMarkWorldDirty(cmdKind)) {
             markWorldDirty();
+          } else if (isExitAutosaveSaveToSlot(cmdKind, req.cmd, inputBytes)) {
+            lastExitSlotSaveDirtySeq = worldDirtySeq;
           }
           const prevAbs = lastAbsSeason;
           const cal = extractReplyYearSeasonFromPrefix(head);
@@ -423,6 +442,8 @@ function handlePortMessage(event) {
         }
         if (!isWorldReplace && shouldMarkWorldDirty(cmdKind)) {
           markWorldDirty();
+        } else if (isExitAutosaveSaveToSlot(cmdKind, req.cmd, inputBytes)) {
+          lastExitSlotSaveDirtySeq = worldDirtySeq;
         }
         const replyAdvanced =
           value.kind === "season_report" ||
@@ -531,30 +552,22 @@ process.parentPort.on(
     },
     getAddonPath: () => addonPath,
     getY200FixturePath: () => y200FixturePath,
-    setY200FixturePath: (p) => {
-      y200FixturePath = p;
-    },
+    setY200FixturePath: (p) => { y200FixturePath = p; },
     getRecoveryTtd2Path: () => recoveryTtd2Path,
-    setRecoveryTtd2Path: (p) => {
-      recoveryTtd2Path = p;
-    },
-    setSavesDir: (dir) => {
-      savesDir = dir;
-    },
-    setIsPackaged: (flag) => {
-      isPackagedFlag = flag;
-    },
-    markShuttingDown: () => {
-      shuttingDown = true;
-    },
-    markWorldLoaded: () => {
-      hasLoadedWorld = true;
-    },
+    setRecoveryTtd2Path: (p) => { recoveryTtd2Path = p; },
+    setSavesDir: (dir) => { savesDir = dir; },
+    setIsPackaged: (flag) => { isPackagedFlag = flag; },
+    markShuttingDown: () => { shuttingDown = true; },
+    markWorldLoaded: () => { hasLoadedWorld = true; },
     markWorldRestoredDirty: () => markWorldDirty(),
-    isWorldDirty: () => worldDirtySinceAutosave,
-    bumpRevision: () => {
-      revision += 1;
+    markExitAutosaveCommitted: () => {
+      if (lastExitSlotSaveDirtySeq !== null && worldDirtySeq === lastExitSlotSaveDirtySeq) {
+        worldDirtySinceAutosave = false;
+      }
+      lastExitSlotSaveDirtySeq = null;
     },
+    isWorldDirty: () => worldDirtySinceAutosave,
+    bumpRevision: () => { revision += 1; },
     resetRecoveryCounterAndSave: () => {
       worldDirtySinceAutosave = false;
       seasonsSinceRecoverySave = 0;
@@ -566,23 +579,10 @@ process.parentPort.on(
     flushOutgoingAutosaveBeforeReplace,
     flushAutosaveOnShutdown,
     flushAutosaveIfDirty: () => {
-      if (hasLoadedWorld && worldDirtySinceAutosave) {
-        writeCrashRecoverySnapshot({ alsoWriteAutosave: true });
-      }
+      if (hasLoadedWorld && worldDirtySinceAutosave) writeCrashRecoverySnapshot({ alsoWriteAutosave: true });
     },
-    attachPort: (nextPort) => {
-      port = nextPort;
-      port.on("message", handlePortMessage);
-      port.start();
-    },
-    closePort: () => {
-      if (port) {
-        port.close();
-        port = null;
-      }
-    },
-    disposeSim: () => {
-      sim = null;
-    },
+    attachPort: (nextPort) => { port = nextPort; port.on("message", handlePortMessage); port.start(); },
+    closePort: () => { if (port) { port.close(); port = null; } },
+    disposeSim: () => { sim = null; },
   }),
 );

@@ -11,7 +11,7 @@ use sim_core::{OrdMap, gmath};
 use crate::engine::run_fight_arc;
 use crate::ranking::fnv1a_32_update;
 pub use crate::tribulation_settle::*;
-use crate::types::{Constants, FightOptions, FightResult, Profile, Setup};
+use crate::types::{Constants, FightOptions, FightResult, ModKeyId, Profile, Setup};
 
 /// FNV-1a 32-bit hash matching Godot `RngUtils.stable_hash(text)`.
 #[must_use]
@@ -86,6 +86,56 @@ pub fn apply_sanctuary_m_eff(
     } else {
         m_eff
     }
+}
+
+fn unconditional_always_mod(p: &Profile, k: &Constants, key: ModKeyId, skip_full_set: bool) -> f64 {
+    let idx = key as usize;
+    if !p.always_by_key[idx].is_empty() {
+        p.always_by_key[idx]
+            .iter()
+            .filter_map(|entry| {
+                let e = p.effects.get(entry.eff_idx)?;
+                if !e.conds.is_empty() || e.has_scale || (skip_full_set && e.is_full_set_bonus) {
+                    return None;
+                }
+                let a = e.actions.get(entry.act_idx)?;
+                (a.matches_mod_filt(k, None) && entry.val.is_finite()).then_some(entry.val)
+            })
+            .sum()
+    } else if (!skip_full_set || !p.has_full_set_bonus)
+        && p.always_splits[idx].null_ctx_sum.is_finite()
+    {
+        p.always_splits[idx].null_ctx_sum
+    } else {
+        0.0
+    }
+}
+
+/// Returns `true` when `p` carries an unconditional `Always` [`ModKeyId::NoRegen`]
+/// modifier matching a null context (respecting unconditional `DisableFullSet`).
+#[must_use]
+pub fn has_unconditional_no_regen(p: &Profile, k: &Constants) -> bool {
+    let disable_full = p.has_full_set_bonus
+        && unconditional_always_mod(p, k, ModKeyId::DisableFullSet, false) > 0.0;
+    unconditional_always_mod(p, k, ModKeyId::NoRegen, disable_full) > 0.0
+}
+
+/// Returns effective passive Qi regen bonus per pulse: `profile.regen_bonus` plus
+/// unconditional `Always` [`ModKeyId::Regen`] modifiers matching a null context,
+/// respecting unconditional `DisableFullSet` and returning `0.0` under `NoRegen`.
+#[must_use]
+pub fn effective_regen_bonus(p: &Profile, k: &Constants) -> f64 {
+    if has_unconditional_no_regen(p, k) {
+        return 0.0;
+    }
+    let base = if p.regen_bonus.is_finite() {
+        p.regen_bonus
+    } else {
+        0.0
+    };
+    let disable_full = p.has_full_set_bonus
+        && unconditional_always_mod(p, k, ModKeyId::DisableFullSet, false) > 0.0;
+    base + unconditional_always_mod(p, k, ModKeyId::Regen, disable_full)
 }
 
 /// Computes carry-over `(h_next, q_next)` shares between cleared tribulation waves.
@@ -671,15 +721,20 @@ fn run_tribulation_arc_inner(
         }
         waves_cleared += 1;
         if k_wave < waves_in.len() {
+            let no_regen = has_unconditional_no_regen(player_base, k);
             let (hn, qn) = carry_over_shares(&CarryOverParams {
                 health_end: hp_end,
                 health_max: hp_max,
                 qi_end,
                 qi_max,
                 rest_pulses: params.rest_pulses.saturating_add(params.bonus_rest_pulses),
-                regen_base: k.regen_base,
+                regen_base: if no_regen { 0.0 } else { k.regen_base },
                 regen_k: k.regen_k,
-                regen_bonus: player_base.regen_bonus,
+                regen_bonus: if no_regen {
+                    0.0
+                } else {
+                    effective_regen_bonus(player_base, k)
+                },
                 double_ko_win,
             });
             h_share = hn.clamp(0.000001, 1.0);

@@ -143,15 +143,28 @@ impl Fight {
         if u >= 0 { u } else { 1_i64 << 40 }
     }
 
-    /// Moves own debuff batches and non-buff statuses onto the foe paying `per * qi_max` per stack.
-    pub fn move_own_debuffs(&mut self, side_idx: usize, per: f64) {
+    /// Moves up to `max_n` (unlimited when `<= 0`) own debuff batches and non-buff statuses
+    /// onto the foe paying `per * qi_max` per stack.
+    pub fn move_own_debuffs(&mut self, side_idx: usize, per: f64, max_n: f64) {
         let foe_idx = 1 - side_idx;
         let fee = per * self.qi_max(side_idx);
+        let mut budget = if max_n > 0.0 {
+            gmath::floori(max_n + 1e-9).max(0) as usize
+        } else {
+            usize::MAX
+        };
+        if budget == 0 {
+            return;
+        }
         let mut idxs: Vec<usize> = (0..self.side(side_idx).debuffs.len()).collect();
         idxs.sort_by_key(|&i| Self::batch_start(&self.side(side_idx).debuffs[i]));
 
         let mut stop = false;
         for idx in idxs {
+            if budget == 0 {
+                stop = true;
+                break;
+            }
             let (el, xn, until, length, qi_now, power) = {
                 let s = self.side(side_idx);
                 let x = &s.debuffs[idx];
@@ -190,6 +203,7 @@ impl Fight {
                 fading: false,
             });
             self.sides[side_idx & 1].debuffs[idx].n -= can;
+            budget = budget.saturating_sub(1);
             if self.sides[side_idx & 1].debuffs[idx].n > 0.0 {
                 stop = true;
                 break;
@@ -198,7 +212,7 @@ impl Fight {
         self.sides[side_idx & 1].debuffs.retain(|y| y.n > 0.0);
         self.sides[side_idx & 1].dc_ok = false;
         self.sides[foe_idx & 1].dc_ok = false;
-        if stop {
+        if stop || budget == 0 {
             return;
         }
 
@@ -222,6 +236,9 @@ impl Fight {
                 })
         });
         for sid in sids {
+            if budget == 0 {
+                break;
+            }
             let stt = self.side(side_idx).sts[sid as usize].clone();
             let cost = stt.stacks * fee;
             if cost > self.side(side_idx).qi + 1e-9 {
@@ -245,6 +262,7 @@ impl Fight {
             self.sides[side_idx & 1].qi -= cost;
             merge_moved_status(&mut self.sides[foe_idx & 1], sid, &stt, d, side_idx);
             self.erase_status_no_lockout(side_idx, sid);
+            budget = budget.saturating_sub(1);
         }
     }
 }

@@ -143,6 +143,7 @@ impl SimHost {
         {
             self.session.pending_event = ev;
         }
+        self.perk_offer_resumed_from_load = !self.session.pending_perk_offer.is_empty();
         self.recompute_sim_hash();
     }
 

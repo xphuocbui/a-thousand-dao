@@ -171,18 +171,33 @@ pub fn apply_body_soul_soak(
     if body_bar <= 0.0 && !(has_body_shield && mod_floor > 0.0) {
         return 0.0;
     }
+    let mut nw_ctx = ctx_in.copied().unwrap_or_default();
+    nw_ctx.dtype = f.k.dt_soul;
     let no_wear = if f.may_mod(dfn_idx, ModKeyId::ShieldNoWear) {
-        let mut nw_ctx = ctx_in.copied().unwrap_or_default();
-        nw_ctx.dtype = f.k.dt_soul;
         f.m(dfn_idx, ModKeyId::ShieldNoWear, Some(&nw_ctx)) > 0.0
     } else {
         false
     };
+    let wear_mult = if !no_wear && f.may_mod(dfn_idx, ModKeyId::ShieldDecayRate) {
+        (1.0 + f.m(dfn_idx, ModKeyId::ShieldDecayRate, Some(&nw_ctx))).clamp(0.15, 2.0)
+    } else {
+        1.0
+    };
     let part = *amount * stop_soul;
     let bsoak = if body_bar > 0.0 {
-        let soak = part.min(body_bar);
+        let eff_cap = if no_wear {
+            body_bar
+        } else {
+            body_bar / wear_mult
+        };
+        let soak = part.min(eff_cap);
         if !no_wear {
-            f.side_mut(dfn_idx).body_bar -= soak;
+            let next_bar = body_bar - soak * wear_mult;
+            f.side_mut(dfn_idx).body_bar = if next_bar <= 1e-9 || soak >= eff_cap - 1e-12 {
+                0.0
+            } else {
+                next_bar
+            };
         }
         soak
     } else {
@@ -308,10 +323,14 @@ pub fn defend(
     let hit_id = f.hit_id;
     let met = extra_wards(f, dfn_idx, dtype, hit_id, is_companion);
     let mut x_sum = 0.0;
+    let mut x_pos_sum = 0.0;
     for i in 0..met.len() {
-        x_sum += met.pts(i);
+        let pts = met.pts(i);
+        x_sum += pts;
+        x_pos_sum += pts.max(0.0);
     }
     let r_raw = rw + ro + x_sum;
+    let pos_sum = rw.max(0.0) + ro.max(0.0) + x_pos_sum;
     let is_pb = ctx.kind == CtxKind::PhuBao;
     let r = if am && !is_pb {
         if ctx.dtype == dtype {
@@ -331,8 +350,8 @@ pub fn defend(
         } else {
             0.0
         };
-        let bs = if r > 0.0 && r_raw > 0.0 {
-            prev * rw / r_raw
+        let bs = if r > 0.0 && pos_sum > 0.0 && rw > 0.0 {
+            (prev * rw / pos_sum).min(prev)
         } else {
             0.0
         };
@@ -352,7 +371,7 @@ pub fn defend(
                 0.0
             }
     };
-    let mut bill_up = 1.0 + att_wb / 100.0;
+    let mut bill_up = (1.0 + att_wb / 100.0).max(0.0);
     if !f.side(dfn_idx).statuses_empty() {
         let lw_n = f.side(dfn_idx).st(f.k.sid_leaking);
         if lw_n > 0.0 {
@@ -369,6 +388,7 @@ pub fn defend(
     } else {
         0.0
     };
+    let prev_cap = if r >= 0.0 { prevented } else { 0.0 };
     for i in 0..met.len() {
         let wi = met.ward_idx(i);
         let (model, w_drain) = {
@@ -376,10 +396,11 @@ pub fn defend(
             let wd = &s.profile.wards[s.xwards[wi].def_idx];
             (wd.model, wd.drain)
         };
-        if model == WardModel::Drain && r > 0.0 && r_raw > 0.0 && prevented > 0.0 {
-            let share = prevented * met.pts(i) / r_raw;
+        let w_pts = met.pts(i).max(0.0);
+        if model == WardModel::Drain && r > 0.0 && pos_sum > 0.0 && prev_cap > 0.0 && w_pts > 0.0 {
+            let share = (prev_cap * w_pts / pos_sum).min((prev_cap - bill_share).max(0.0));
             bill_share += share;
-            if safe_denom {
+            if safe_denom && share > 0.0 {
                 bill += share * w_drain * drain_scale / dp_ward_layer / dfn_g * bill_up;
             }
         }
@@ -392,6 +413,9 @@ pub fn defend(
                 let frac = dfn.qi / bill;
                 dfn.qi = 0.0;
                 prevented -= bill_share * (1.0 - frac);
+                if r >= 0.0 {
+                    prevented = prevented.max(0.0);
+                }
             } else {
                 dfn.qi -= bill;
             }
@@ -442,6 +466,7 @@ pub fn defend(
     {
         blk = 0.0;
     }
+    blk = blk.max(0.0);
     let av_before = av;
     let mut blocked = av.max(0.0).min(blk);
     av = (av - blk).max(0.0);
@@ -473,7 +498,7 @@ pub fn defend(
             } else {
                 0.0
             };
-            (base_byp + mod_byp).min(f.k.bypass_cap)
+            (base_byp + mod_byp).clamp(0.0, f.k.bypass_cap.clamp(0.0, 1.0))
         };
         if ctx.pass_shields {
             byp = 1.0;
@@ -486,7 +511,10 @@ pub fn defend(
         } else {
             0.0
         };
-        let no_wear = if dm && f.may_mod(dfn_idx, ModKeyId::ShieldNoWear) {
+        let (no_wear, wear_mult) = if dm
+            && (f.may_mod(dfn_idx, ModKeyId::ShieldNoWear)
+                || f.may_mod(dfn_idx, ModKeyId::ShieldDecayRate))
+        {
             let mut nw_ctx = *ctx;
             nw_ctx.dtype = if eff_dt >= 0 { eff_dt } else { dtype };
             if let Some(a) = art
@@ -496,9 +524,16 @@ pub fn defend(
                 nw_ctx.has_element = true;
                 nw_ctx.extra_elements_mask = a.base.extra_elements_mask;
             }
-            f.m(dfn_idx, ModKeyId::ShieldNoWear, Some(&nw_ctx)) > 0.0
+            let nw = f.may_mod(dfn_idx, ModKeyId::ShieldNoWear)
+                && f.m(dfn_idx, ModKeyId::ShieldNoWear, Some(&nw_ctx)) > 0.0;
+            let wm = if !nw && f.may_mod(dfn_idx, ModKeyId::ShieldDecayRate) {
+                (1.0 + f.m(dfn_idx, ModKeyId::ShieldDecayRate, Some(&nw_ctx))).clamp(0.15, 2.0)
+            } else {
+                1.0
+            };
+            (nw, wm)
         } else {
-            false
+            (false, 1.0)
         };
 
         let ws_stop_down = status_ws_stop_down(f, dfn_idx);
@@ -511,6 +546,7 @@ pub fn defend(
                 ws_stop_down,
                 mod_floor,
                 no_wear,
+                wear_mult,
             },
             &mut rest,
             &mut ward_took,
@@ -522,25 +558,35 @@ pub fn defend(
                 f,
                 dfn_idx,
                 no_wear,
+                wear_mult,
                 &mut rest,
                 &mut ward_took,
                 tel.as_deref_mut(),
             );
         }
         if rest > 0.0 && f.side(dfn_idx).sward > 0.0 && !is_tick && dtype != f.k.dt_soul {
-            let ssoak = rest.min(f.side(dfn_idx).sward);
+            let sward = f.side(dfn_idx).sward;
             let fixed = dm && f.m(dfn_idx, ModKeyId::WardFixed, None) > 0.0;
+            let eff_cap = if no_wear || fixed {
+                sward
+            } else {
+                sward / wear_mult
+            };
+            let break_amt = rest;
+            let ssoak = rest.min(eff_cap);
             let mut broke = false;
             if !no_wear && !fixed {
                 let dfn = f.side_mut(dfn_idx);
-                dfn.sward -= ssoak;
-                if dfn.sward <= 1e-9 {
+                dfn.sward -= ssoak * wear_mult;
+                if dfn.sward <= 1e-9 || ssoak >= eff_cap - 1e-12 {
                     dfn.sward = 0.0;
                     broke = true;
                 }
             }
             if broke && f.listens(dfn_idx, EventId::ShieldBroken) {
                 let sev = Context {
+                    amount: break_amt,
+                    dtype,
                     stance_ward: 1.0,
                     ..Context::default()
                 };
@@ -578,9 +624,19 @@ pub fn defend(
         {
             let bpart = av * body_stop;
             let bsoak = if body_bar > 0.0 {
-                let soak = bpart.min(body_bar);
+                let eff_cap = if no_wear {
+                    body_bar
+                } else {
+                    body_bar / wear_mult
+                };
+                let soak = bpart.min(eff_cap);
                 if !no_wear {
-                    f.side_mut(dfn_idx).body_bar -= soak;
+                    let next_bar = body_bar - soak * wear_mult;
+                    f.side_mut(dfn_idx).body_bar = if next_bar <= 1e-9 || soak >= eff_cap - 1e-12 {
+                        0.0
+                    } else {
+                        next_bar
+                    };
                 }
                 soak
             } else {

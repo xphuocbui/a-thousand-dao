@@ -503,6 +503,13 @@ export class FighterRegistry {
     return out;
   }
 
+  /** Share of the painted roster drawn in `style`; a partly drawn style is a preview and should be labelled so. */
+  getStyleCoverage(style: FighterStyleName): { readonly covered: number; readonly total: number; readonly isPreview: boolean } {
+    const covered = this.listFighterKeys(style).length;
+    const total = this.fighters.size;
+    return { covered, total, isPreview: covered < total };
+  }
+
   listBossKeys(kind?: "tribulation" | "beast"): string[] {
     const out: string[] = [];
     for (const [k, rec] of this.bosses.entries()) {

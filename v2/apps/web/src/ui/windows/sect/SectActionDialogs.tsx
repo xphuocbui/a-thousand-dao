@@ -11,7 +11,6 @@ import type { SectView, SectWarDto } from "@ttd/bridge-types";
 import { playGameSfx } from "../../../audio/ui_cues.js";
 import { RosewoodModalFrame } from "../../components/RosewoodModalFrame.js";
 import { PANEL_CARD_STYLE } from "../../components/panel_styles.js";
-import { useModalFocusTrap } from "../../overlays/modal_focus.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
 import {
   EntityLink,
@@ -50,7 +49,7 @@ export interface SectLeaveConfirmDialogProps {
   readonly onConfirm: (desert: boolean) => void;
 }
 
-/** 2-step Leave / Desert confirmation modal wrapped in `<RosewoodModalFrame>` with Cancel-first focus trap. */
+/** 2-step Leave / Desert confirmation modal; Cancel is focused first and always available, even while busy. */
 export function SectLeaveConfirmDialog({
   sectName,
   currentStanding = 0,
@@ -59,9 +58,8 @@ export function SectLeaveConfirmDialog({
   onCancel,
   onConfirm,
 }: SectLeaveConfirmDialogProps) {
-  const trapRef = useRef<HTMLDivElement | null>(null);
+  const cancelRef = useRef<HTMLButtonElement | null>(null);
   const [leaveMode, setLeaveMode] = useState<"amicable" | "desert">("amicable");
-  useModalFocusTrap(trapRef, true);
   const stNow = typeof currentStanding === "number" && Number.isFinite(currentStanding) ? currentStanding : 0;
   const desertStanding = Math.min(-30, stNow - 40);
 
@@ -71,15 +69,16 @@ export function SectLeaveConfirmDialog({
       title={trSect(lang, "Leave Sect", "Rời Tông Môn", "离开宗门")}
       emblemUrl="/assets/icons/ui/win_sect.png"
       variant="parchment"
-      backdrop
+      portal
+      role="alertdialog"
+      initialFocusRef={cancelRef}
       scrimClose
-      closeDisabled={busy}
       onClose={onCancel}
       testId="sect-leave-confirm-dialog"
       locale={lang}
       footer={
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 6, width: "100%" }}>
-          <button type="button" className="ttd-btn ttd-btn-compact" autoFocus data-testid="btn-sect-leave-cancel" onClick={onCancel}>
+          <button ref={cancelRef} type="button" className="ttd-btn ttd-btn-compact" data-testid="btn-sect-leave-cancel" onClick={onCancel}>
             {trSect(lang, "Cancel", "Hủy", "取消")}
           </button>
           <button
@@ -96,7 +95,7 @@ export function SectLeaveConfirmDialog({
         </div>
       }
     >
-      <div ref={trapRef} role="alertdialog" aria-label={trSect(lang, "Confirm leaving sect", "Xác nhận rời tông môn", "确认离开宗门")} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <div style={{ display: "flex", gap: 6 }}>
           <button
             type="button"

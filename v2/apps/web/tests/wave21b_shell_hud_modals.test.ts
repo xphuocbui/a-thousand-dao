@@ -120,9 +120,10 @@ describe("Wave 21b-1 (P1): places_panel closes whenever any WindowHost drawer or
       "shell_nav_effects must dismiss places_panel on full-screen, wiki, drawer routeNav, and hotkey-driven window changes",
     );
     assert.ok(
-      navSrc.includes('if (lower === "p")') && navSrc.includes('sessionContext.openOverlay("places_panel"'),
-      "P hotkey must still toggle places_panel cleanly",
+      navSrc.includes('if (lower === "p")') && navSrc.includes('currentWindowEntry(winRef.current)?.kind === "places"'),
+      "P hotkey must toggle the places window by kind, whatever its subject",
     );
+    assert.equal(navSrc.includes("openOverlay("), false, "no shell route may open the legacy places_panel dock");
   });
 });
 

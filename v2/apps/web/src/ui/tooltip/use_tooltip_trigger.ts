@@ -19,6 +19,7 @@ import {
   openWindowTooltipImmediate,
   useActiveWindowTooltipRootKey,
 } from "../components/WindowTooltipPortal.js";
+import { isTooltipFocusRestoring } from "./tooltip_chain.js";
 import {
   buildItemCardTooltip,
   clearTooltipItemCardRegistry,
@@ -125,12 +126,12 @@ export function createTooltipTriggerProps<T extends HTMLElement = HTMLElement>(
       const { x, y } = resolveTriggerAnchor(ev.currentTarget, placement);
       hoverWindowTooltip(cleanKey, x, y, options.inlineFallback, ev.currentTarget);
     },
-    onMouseLeave: () => {
+    onMouseLeave: (ev) => {
       if (isDisabled) return;
-      leaveWindowTooltip();
+      leaveWindowTooltip(ev);
     },
     onFocus: (ev) => {
-      if (isDisabled || !openOnFocus) return;
+      if (isDisabled || !openOnFocus || isTooltipFocusRestoring()) return;
       const { x, y } = resolveTriggerAnchor(ev.currentTarget, placement);
       hoverWindowTooltip(cleanKey, x, y, options.inlineFallback, ev.currentTarget);
     },

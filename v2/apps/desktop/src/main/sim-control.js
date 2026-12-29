@@ -6,8 +6,32 @@
  */
 
 const fs = require("node:fs");
+const path = require("node:path");
 const { flushPendingAtomicWrites, isPoisonedFault } = require("./sim-persistence.js");
 const { encoder, normalizeWireError, safeParseJson } = require("./sim-protocol.js");
+
+function quarantineFailedRecoveryFiles(recoveryPath) {
+  let movedAny = false;
+  const quarantineDir = path.join(path.dirname(recoveryPath), "saves-quarantine");
+  const stamp = Date.now();
+  for (const candidate of [recoveryPath, `${recoveryPath}.bak`]) {
+    if (!fs.existsSync(candidate)) continue;
+    try {
+      fs.mkdirSync(quarantineDir, { recursive: true });
+      const dest = path.join(quarantineDir, `${stamp}-${path.basename(candidate)}`);
+      try {
+        fs.renameSync(candidate, dest);
+      } catch {
+        fs.copyFileSync(candidate, dest);
+        fs.rmSync(candidate, { force: true });
+      }
+      movedAny = true;
+    } catch {
+      // Best-effort forensic quarantine.
+    }
+  }
+  return movedAny;
+}
 
 function closePortQuietly(port) {
   try {
@@ -28,6 +52,7 @@ function createParentMessageHandler(ctx) {
       ctx.closePort();
       let worldRestored = false;
       let restoreError = null;
+      let recoveryQuarantined = false;
       const brokerSeq = typeof msg.brokerSeq === "number" ? msg.brokerSeq : null;
       try {
         if (typeof msg.isPackaged === "boolean" && typeof ctx.setIsPackaged === "function") {
@@ -71,11 +96,13 @@ function createParentMessageHandler(ctx) {
           recoveryPath &&
           typeof sim.loadTtd2Bytes === "function"
         ) {
+          let sawRecoveryCandidate = false;
           // RC15-6-17: fall back to `crash-recovery.ttd2.bak` when the primary snapshot is missing/invalid.
           for (const candidate of [recoveryPath, `${recoveryPath}.bak`]) {
             if (!fs.existsSync(candidate)) {
               continue;
             }
+            sawRecoveryCandidate = true;
             try {
               const { value } = safeParseJson(sim.loadTtd2Bytes(fs.readFileSync(candidate)));
               if (value && value.ok === true) {
@@ -102,6 +129,11 @@ function createParentMessageHandler(ctx) {
             } catch (err) {
               restoreError = err instanceof Error ? err.message : String(err);
             }
+          }
+          // RC-W1A-05: quarantine semantically unrecoverable recovery files when addon loaded fine
+          // so forensic bytes are preserved without causing an infinite startup restore-failure loop.
+          if (sawRecoveryCandidate && !worldRestored && restoreError !== null) {
+            recoveryQuarantined = quarantineFailedRecoveryFiles(recoveryPath);
           }
         }
         let settingsReplayError = null;
@@ -156,6 +188,7 @@ function createParentMessageHandler(ctx) {
           addonPath: ctx.getAddonPath(),
           worldRestored,
           restoreError,
+          recoveryQuarantined,
           settingsReplayError,
           error: ctx.getDataLoadError(),
         });
@@ -170,6 +203,7 @@ function createParentMessageHandler(ctx) {
           addonPath: null,
           worldRestored: false,
           restoreError: message,
+          recoveryQuarantined: false,
           error: message,
         });
       }
@@ -324,12 +358,22 @@ function createParentMessageHandler(ctx) {
                   error: String((value && (value.error || value.reason)) || "import failed"),
                 },
         });
+        if (value && value.ok === true) {
+          process.parentPort.postMessage({ type: "world-healthy" });
+        }
       } catch (err) {
         process.parentPort.postMessage({
           type: "import-y200-reply",
           reqId,
           result: { ok: false, error: err instanceof Error ? err.message : String(err) },
         });
+      }
+      return;
+    }
+
+    if (msg.type === "exit-autosave-committed") {
+      if (typeof ctx.markExitAutosaveCommitted === "function") {
+        ctx.markExitAutosaveCommitted();
       }
       return;
     }

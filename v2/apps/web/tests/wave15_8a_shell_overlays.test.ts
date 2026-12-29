@@ -302,7 +302,7 @@ describe("Wave 15 8A Mandatory P1 Regression Tests (Shell, Client, Overlays & To
     assert.ok(fullscreen < toast, `fullscreen (${fullscreen}) < toast (${toast})`);
     assert.ok(toast < settingsModal && settingsModal < tooltipBase);
 
-    const hostsSrc = fs.readFileSync(path.join(SRC, "ui/shell/ShellWindowHosts.tsx"), "utf8");
+    const hostsSrc = fs.readFileSync(path.join(SRC, "ui/shell/shell_host_helpers.ts"), "utf8");
     assert.ok(hostsSrc.includes('var(--ttd-z-drawer, 40)'));
     assert.ok(hostsSrc.includes('var(--ttd-z-fullscreen, 45)'));
   });

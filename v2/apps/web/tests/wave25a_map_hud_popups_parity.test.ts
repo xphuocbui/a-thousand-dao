@@ -318,10 +318,10 @@ describe("Wave 25a-2: Custom Birth Builder, 18 Advisor Alerts, Pennant AlertRow,
     assert.ok(pauseHtml.includes('data-testid="season-pause-run-until-reason"'));
 
     const turnHtml = renderToStaticMarkup(createElement(TurnControls, {
-      running: false, speed: "1x", focus: "cultivate", busy: false, hoverLabel: "", locale: "en",
+      focus: "cultivate", busy: false, hoverLabel: "", locale: "en",
       activeJob: { kind: "sealing", title: "Sealing Lightning Talisman", done: 1, total: 3, inspectWindow: "talismans" },
       oneLifeEnded: true, onChangeFocus: noop, onOpenFocusComparison: noop, onNextSeason: noop,
-      onToggleRunning: noop, onSelectSpeed: noop, onCancelActiveJob: noop, onInspectActiveJob: noop, onKeepWatchingWorld: noop,
+      onCancelActiveJob: noop, onInspectActiveJob: noop, onKeepWatchingWorld: noop,
     }));
     assert.ok(turnHtml.includes('data-testid="turn-active-job-strip"'));
     assert.ok(turnHtml.includes('data-testid="btn-keep-watching-world"'));

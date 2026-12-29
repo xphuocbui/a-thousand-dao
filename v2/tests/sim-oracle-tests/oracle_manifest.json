@@ -40,12 +40,12 @@
       "size_bytes": 44048
     },
     "v2/tests/sim-oracle-tests/fixtures/combat_dll_fuzz_200.jsonl": {
-      "sha256": "E059649AE15FFF0DDE598B345985022BBCB4142789D17F7D51625B5D914DBBA4",
-      "size_bytes": 1919589
+      "sha256": "DC0C78EFDCFD69D294DE7B1A2FA6CC77A21ED2EC2EEFFDA5AC6FF6D78DDAF5F8",
+      "size_bytes": 1920075
     },
     "v2/tests/sim-oracle-tests/fixtures/combat_vectors.json": {
-      "sha256": "34AB5662E193634BFE66D16F07A64683BE5E1762EB2E2F873D6A456F8F51E91D",
-      "size_bytes": 3521014
+      "sha256": "603514CCFF4AC6B971EDC5526D20F63B95795EA2B4F475E3487612B0157574B6",
+      "size_bytes": 3680732
     },
     "v2/tests/sim-oracle-tests/fixtures/data_summary.json": {
       "sha256": "4ADCA11FC4F2FE421E19189EE5E7E3ECAA49A1962555DBA268461896EDC16568",

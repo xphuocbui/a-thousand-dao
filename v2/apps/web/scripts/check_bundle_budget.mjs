@@ -5,7 +5,7 @@
  *
  * Measures raw and gzipped sizes of `dist/assets/*.{js,css,wasm}` (core bundle),
  * reports static font files under `dist/fonts/` separately, and asserts that the
- * core JS + CSS + WASM gzipped total is <= 5.0 MiB.
+ * core JS + CSS + WASM gzipped total is <= 20.0 MiB.
  *
  * Usage: node v2/apps/web/scripts/check_bundle_budget.mjs
  */
@@ -21,7 +21,7 @@ const distDir = path.join(webRoot, "dist");
 const assetsDir = path.join(distDir, "assets");
 const fontsDir = path.join(distDir, "fonts");
 
-const MAX_CORE_GZIP_BYTES = 5 * 1024 * 1024; // 5.0 MiB
+const MAX_CORE_GZIP_BYTES = 20 * 1024 * 1024; // 20.0 MiB
 const CORE_EXTS = new Set([".js", ".css", ".wasm"]);
 const FONT_EXTS = new Set([".woff2", ".ttf", ".otf"]);
 

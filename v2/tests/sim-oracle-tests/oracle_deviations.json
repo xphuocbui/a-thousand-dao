@@ -1,4 +1,47 @@
 {
   "schema_version": 1,
-  "deviations": []
+  "deviations": [
+    {
+      "id": "DEV-V2-COMBAT-01",
+      "domain": "combat",
+      "path": "combat_dll_fuzz_200.jsonl:*;combat_vectors.json:parity_fixtures/*",
+      "signed_by": "Wave-1-Interrogate-D (@combat-math + @combat-effects)",
+      "reason": "T-001 (RC-001, RC-W1D-03): Fixed ward-billing denominator pole when negative ro drives r_raw near zero and accumulated per-ward x_pos_sum in defence.rs; v1 C++ DLL oracle retained the unbounded billing spike."
+    },
+    {
+      "id": "DEV-V2-COMBAT-02",
+      "domain": "combat",
+      "path": "combat_dll_fuzz_200.jsonl:*;combat_vectors.json:*",
+      "signed_by": "Wave-1-Interrogate-D (@combat-math + @combat-effects)",
+      "reason": "T-001 (RC-008): Fixed pure-heal Qi refund gating (hybrid arts no longer receive pure-heal refunds) and Heal event ordering; affects probe build rich_a (p_water_heal), fuzz fights, and heal parity fixtures."
+    },
+    {
+      "id": "DEV-V2-COMBAT-03",
+      "domain": "combat",
+      "path": "combat_dll_fuzz_200.jsonl:*;combat_vectors.json:parity_fixtures/*",
+      "signed_by": "Wave-1-Interrogate-D (@combat-math + @combat-effects)",
+      "reason": "T-001 (RC-009, RC-012, RC-018): Fixed DoT/status live layers_m scaling, BloodCast HP scaling & ArtCostHp context, negative block/bypass clamping, and Withering Crossing amount clamp + crossing check."
+    },
+    {
+      "id": "DEV-V2-COMBAT-04",
+      "domain": "combat",
+      "path": "combat_vectors.json:dao_do_effects/*;combat_vectors.json:trigger_action_pairs/*;combat_vectors.json:parity_fixtures/t32_b06_exact",
+      "signed_by": "Wave-1-Interrogate-D (@combat-math + @combat-effects)",
+      "reason": "T-002 (RC-002, RC-W1D-04, RC-W1D-07): Migrated 442+ silent zero-op combat_effects.json payload keys, 9 cleanse counts, fraction clamps, canonical VerbId::PayHp (11 in-fight HP-cost effects off burn_life), MoveOwnDebuffs n cap + dead-key cleanup, and 13 return_damage triggers."
+    },
+    {
+      "id": "DEV-V2-COMBAT-05",
+      "domain": "combat",
+      "path": "combat_vectors.json:dao_do_effects/*;combat_vectors.json:trigger_action_pairs/*",
+      "signed_by": "Wave-1-Interrogate-D (@combat-math + @combat-effects)",
+      "reason": "T-002 (RC-002, RC-W1D-05): Split ModKeyId::ShieldDecayRate from strictly filtered ModKeyId::ShieldNoWear (Diamond Body fire-tick only) and fixed effective-capacity soak math (bar / wear_mult) with clean 0.0 break snap across all 5 shield bars."
+    },
+    {
+      "id": "DEV-V2-COMBAT-06",
+      "domain": "combat",
+      "path": "combat_vectors.json:dao_do_effects/*;combat_vectors.json:trigger_action_pairs/*",
+      "signed_by": "Wave-1-Interrogate-D (@combat-math + @combat-effects)",
+      "reason": "T-002 (RC-002, RC-W1D-06): Emitted EventId::Kill on defeat with symmetric two-pass window-down defeat_check and clamped negative gain_qi at >= 0.0 floor."
+    }
+  ]
 }

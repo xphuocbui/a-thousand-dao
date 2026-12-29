@@ -4,7 +4,7 @@
  * host frame/layout kind sets (`IC-W20-04`), and localized static window titles.
  */
 
-import { useEffect, useState, type ComponentType } from "react";
+import { useEffect, useState, type CSSProperties, type ComponentType } from "react";
 import type { TravelerScope } from "@ttd/bridge-types";
 import { PSEUDO_LOCALE, pseudoTransform, type L10nStore } from "../../l10n/index.js";
 import type { UiLang } from "../components/panel_styles.js";
@@ -28,6 +28,7 @@ export const FLEX_FILL_KINDS: ReadonlySet<string> = new Set([
   "beasts",
   "market",
   "barter",
+  "places",
 ]);
 
 /** Full-screen kinds that own their own top bar / full viewport and omit `FullScreenTopBar` (`IC-W20-03`). */
@@ -35,6 +36,48 @@ export const NO_FULLSCREEN_HEADER_KINDS: ReadonlySet<string> = new Set([
   "dao_do",
   "fight",
 ]);
+
+/** `WindowHost` side-drawer geometry (`top` and `width` are overridden per render). */
+export const DRAWER_STYLE: CSSProperties = {
+  position: "absolute",
+  top: "var(--ttd-window-top, 84px)",
+  left: 18,
+  bottom: 134,
+  width: 580,
+  display: "flex",
+  flexDirection: "column",
+  overflow: "visible",
+  zIndex: "var(--ttd-z-drawer, 40)",
+};
+
+/** `FullScreenHost` surface geometry. */
+export const FULLSCREEN_STYLE: CSSProperties = {
+  position: "absolute",
+  inset: 0,
+  zIndex: "var(--ttd-z-fullscreen, 45)",
+  display: "flex",
+  flexDirection: "column",
+  backgroundColor: "var(--ttd-lacquer-deep)",
+  pointerEvents: "auto",
+};
+
+/** Drawer body for `FLEX_FILL_KINDS`, whose panes scroll themselves. */
+export const FLEX_BODY_STYLE: CSSProperties = {
+  flex: 1,
+  minHeight: 0,
+  display: "flex",
+  flexDirection: "column",
+  overflow: "hidden",
+  padding: 10,
+};
+
+/** Default scrolling drawer body. */
+export const SCROLL_BODY_STYLE: CSSProperties = {
+  flex: 1,
+  minHeight: 0,
+  overflowY: "auto",
+  padding: 10,
+};
 
 interface FullScreenTitleSpec {
   readonly l10nKey?: string;
@@ -131,8 +174,8 @@ export function resolveFullScreenTitle(
 /**
  * Canonical single-letter hotkeys aligned 1-to-1 with `WindowIconRail`'s 15 v1 rail buttons
  * (`C, I, D/T, A, P, V, E, S, R, J, N, K, L, X, O`) plus non-conflicting secondary windows
- * (`U, F, Y, B, M`). `P` (`places_panel`) and `O` (`outliner`) are intercepted in
- * `ShellWindowHosts` since they toggle shell overlays/panels rather than `windowRegistry` routes.
+ * (`U, F, Y, B, M`). `P` (`places`) and `O` (`outliner`) are intercepted in
+ * `shell_nav_effects`: `P` opens at the selected province and toggles, `O` is no window route.
  */
 export const SHELL_WINDOW_HOTKEYS: Readonly<
   Record<string, { readonly kind: string; readonly label: string }>
@@ -172,7 +215,10 @@ export function getCanonicalWindowHotkey(kind: string): string | undefined {
   return CANONICAL_HOTKEY_BY_KIND[kind];
 }
 
-export const SPEED_INTERVAL_MS: Readonly<Record<"1x" | "4x" | "10x", number>> = {
+/** Observer Mode auto-advance speeds (mortal play is strictly discrete seasonal turns). */
+export type ObserverSpeed = "1x" | "4x" | "10x";
+
+export const SPEED_INTERVAL_MS: Readonly<Record<ObserverSpeed, number>> = {
   "1x": 1200,
   "4x": 300,
   "10x": 16,

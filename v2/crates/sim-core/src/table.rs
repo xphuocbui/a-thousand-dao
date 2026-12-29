@@ -72,6 +72,24 @@ impl<Id: IdKey, T> Table<Id, T> {
         self.next_id = self.next_id.max(floor.max(1));
     }
 
+    /// Rewinds `next_id` down to `target` for transactional rollback after removing
+    /// newly inserted tail records.
+    ///
+    /// Never raises `next_id`, never drops below `1`, and never drops at or below
+    /// the highest currently live ID (`max_live_id + 1`), so future allocations can
+    /// never collide with an existing row.
+    pub fn rewind_next_id(&mut self, target: u32) {
+        let min_legal = self
+            .slot_of
+            .iter()
+            .rposition(|&slot| slot != EMPTY_SLOT)
+            .map_or(1, |idx| (idx as u32).saturating_add(1));
+        let floored = target.max(min_legal).min(MAX_TABLE_ID + 1);
+        if floored < self.next_id {
+            self.next_id = floored;
+        }
+    }
+
     /// Returns `true` when `id` refers to a live record.
     #[must_use]
     pub fn contains_key(&self, id: Id) -> bool {
@@ -336,5 +354,51 @@ mod tests {
         assert!(t.slot_of.capacity() <= 4 * 1024);
         assert_eq!(t.get(keep), Some(&1));
         assert_eq!(t.next_id(), 20_001);
+    }
+
+    #[test]
+    fn rewind_next_id_clamps_to_live_ceiling_and_floor_one() {
+        let mut t: Table<PersonId, &str> = Table::new();
+        // Empty table clamps at 1 and never raises next_id.
+        t.rewind_next_id(0);
+        assert_eq!(t.next_id(), 1);
+        t.rewind_next_id(50);
+        assert_eq!(t.next_id(), 1);
+
+        // Preserve tombstoned floor above max live ID while rolling back newly added tail rows.
+        let p1 = t.alloc(|_| "a").unwrap();
+        let p2 = t.alloc(|_| "b").unwrap();
+        assert_eq!(t.remove(p2), Some("b")); // tombstoned p2, next_id == 3, max_live == 1
+        let snap_next = t.next_id();
+        assert_eq!(snap_next, 3);
+        let p3 = t.alloc(|_| "c").unwrap();
+        let p4 = t.alloc(|_| "d").unwrap();
+        assert_eq!((p3.get(), p4.get(), t.next_id()), (3, 4, 5));
+
+        // Cannot rewind below live p4 + 1 while p4 is live.
+        t.rewind_next_id(snap_next);
+        assert_eq!(t.next_id(), 5);
+
+        // Removing tail rows allows exact rewind back to tombstoned floor (3), not below it.
+        assert_eq!(t.remove(p4), Some("d"));
+        assert_eq!(t.remove(p3), Some("c"));
+        t.rewind_next_id(snap_next);
+        assert_eq!(t.next_id(), 3);
+        assert_eq!(t.alloc(|_| "c2").unwrap().get(), 3);
+
+        // Removing p3 again and rewinding to 0 clamps at max_live(p1) + 1 == 2.
+        assert_eq!(t.remove(PersonId::from_u32(3).unwrap()), Some("c2"));
+        t.rewind_next_id(0);
+        assert_eq!(t.next_id(), 2);
+
+        // Removing last live row allows rewinding all the way back to 1.
+        assert_eq!(t.remove(p1), Some("a"));
+        t.rewind_next_id(0);
+        assert_eq!(t.next_id(), 1);
+
+        // Cap at MAX_TABLE_ID + 1.
+        t.set_next_id_floor(MAX_TABLE_ID + 1);
+        t.rewind_next_id(u32::MAX);
+        assert_eq!(t.next_id(), MAX_TABLE_ID + 1);
     }
 }

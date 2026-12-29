@@ -368,7 +368,7 @@ describe("U19 — Place art, 21 Province buildings, 10 Great Projects & Discover
     const provPlaces = fs.readFileSync(path.join(SRC_UI, "windows/provinces/ProvincePlacesTab.tsx"), "utf8");
 
     // PlacesPanelOverlay: place: prefix normalization, province pagination, jump/travel/explore/abode, discovery section.
-    assert.ok(placesSrc.includes("function normalizePlaceSubject("));
+    assert.ok(fs.readFileSync(path.join(SRC_UI, "overlays/places_view_state.ts"), "utf8").includes("function normalizePlaceSubject("));
     assert.ok(placesSrc.includes('data-testid="places-province-list-error"'));
     assert.ok(placesSrc.includes('data-testid="places-detail-error"'));
     assert.ok(placesSrc.includes("formatUserCommandError({ ok: false, message: query.error, errorCode: null }, lang)"));

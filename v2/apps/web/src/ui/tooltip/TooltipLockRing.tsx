@@ -4,12 +4,12 @@
  * - `TooltipWikiArrow`: crisp vector external-wiki indicator replacing raw Unicode `"↗"`
  */
 
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import type { TooltipView } from "@ttd/bridge-types";
+import type { CSSProperties, ReactNode } from "react";
 import { PSEUDO_LOCALE, trUiText, type L10nStore, type MarkupNode, type SupportedUiLocale } from "../../l10n/index.js";
 import { InlineSymbol, resolveEntityInlineIcon } from "../components/InlineSymbol.js";
 import { isImeComposingEvent } from "../input/input_guards.js";
-import type { TooltipChain } from "./tooltip_chain.js";
+import { getCachedPersistedSettings } from "../settings/settings_helpers.js";
+import type { TooltipPoint } from "./tooltip_chain.js";
 import { tooltipLabel } from "./tooltip_layout.js";
 
 export const TOOLTIP_HEADER_BAR_STYLE: CSSProperties = {
@@ -24,7 +24,7 @@ export const TOOLTIP_ICON_PLAQUE_STYLE: CSSProperties = {
 
 export const TOOLTIP_TITLE_STYLE: CSSProperties = {
   margin: 0, fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-large)",
-  fontWeight: 700, color: "var(--ttd-gold-text)", lineHeight: 1.15,
+  fontWeight: 700, color: "var(--ttd-gold-text)", lineHeight: 1.15, overflowWrap: "break-word",
 };
 
 export const TOOLTIP_SUBTITLE_STYLE: CSSProperties = {
@@ -54,49 +54,37 @@ export function localizedTipLabel(
   return tooltipLabel(l10n, key, trUiText(lang, en, vi, zh, l10n));
 }
 
+/** Card footer hint naming the live shortcuts: `Q` only while letter hotkeys are on, else `F2`. */
+export function tooltipShortcutHint(l10n: L10nStore | undefined): string {
+  return getCachedPersistedSettings().letter_hotkeys !== false
+    ? localizedTipLabel(l10n, "ui.tooltip.shortcuts_q", "Esc close · Q inspect", "Esc đóng · Q xem", "Esc 关闭 · Q 查看")
+    : localizedTipLabel(l10n, "ui.tooltip.shortcuts_f2", "Esc close · F2 inspect", "Esc đóng · F2 xem", "Esc 关闭 · F2 查看");
+}
+
 /** Splits the leading word from a label so a `14px` inline icon never orphans across a line wrap. */
 export function splitLeadingWord(text: string): readonly [string, string] {
   const match = /^(\S+)([\s\S]*)$/.exec(text);
   return match === null ? [text, ""] : [match[1] ?? text, match[2] ?? ""];
 }
 
-/** Circular brass-gold hover-lock countdown ring displayed on unlocked tooltip cards. */
-export function TooltipLockRing({
-  chain,
-  levelIdx,
-  reducedMotion,
-}: {
-  readonly chain: TooltipChain<TooltipView>;
-  readonly levelIdx: number;
-  readonly reducedMotion: boolean;
-}) {
-  const [progress, setProgress] = useState<number>(() => {
-    const lvl = chain.levels[levelIdx];
-    if (lvl === undefined || lvl.locked || !chain.lockTimer || chain.lockDelay <= 0) return 0;
-    return Math.min(1, Math.max(0, lvl.rest / chain.lockDelay));
-  });
-
-  useEffect(() => {
-    if (!chain.lockTimer || chain.lockDelay <= 0) return undefined;
-    let lastPv = -1;
-    const timer = window.setInterval(() => {
-      if (chain.progressVersion === lastPv) return;
-      lastPv = chain.progressVersion;
-      const lvl = chain.levels[levelIdx];
-      if (lvl === undefined || lvl.locked) {
-        setProgress(0);
-        return;
-      }
-      setProgress(Math.min(1, Math.max(0, lvl.rest / chain.lockDelay)));
-    }, 60);
-    return () => window.clearInterval(timer);
-  }, [chain, levelIdx]);
-
-  if (progress <= 0) return null;
+/** Circular brass-gold hover-lock countdown ring, animated by `tooltip_chrome.css` while the card is hovered. */
+export function TooltipLockRing({ levelIdx, lockDelay }: { readonly levelIdx: number; readonly lockDelay: number }) {
+  const style: CSSProperties & { readonly "--ttd-tooltip-lock-duration": string } = {
+    "--ttd-tooltip-lock-duration": `${lockDelay}s`,
+  };
   return (
-    <svg width={14} height={14} viewBox="0 0 16 16" aria-hidden="true" data-testid={`tooltip-lock-ring-${levelIdx}`}>
+    <svg
+      className="ttd-tooltip-lock-ring"
+      style={style}
+      width={14}
+      height={14}
+      viewBox="0 0 16 16"
+      aria-hidden="true"
+      data-testid={`tooltip-lock-ring-${levelIdx}`}
+    >
       <circle cx={8} cy={8} r={6} fill="none" stroke="var(--ttd-parchment-border)" strokeWidth={2} />
       <circle
+        className="ttd-tooltip-lock-ring-arc"
         cx={8}
         cy={8}
         r={6}
@@ -104,7 +92,6 @@ export function TooltipLockRing({
         stroke="var(--ttd-gold-tab)"
         strokeWidth={2}
         strokeDasharray={37.7}
-        strokeDashoffset={reducedMotion ? 0 : 37.7 * (1 - progress)}
         transform="rotate(-90 8 8)"
       />
     </svg>
@@ -133,6 +120,9 @@ export function TooltipWikiArrow() {
   );
 }
 
+/** Reports the hovered word (`""` on leave, with the pointer's exit point for the child-card corridor). */
+export type TooltipWordHover = (level: number, word: string, exit?: TooltipPoint) => void;
+
 /** Renders parsed tooltip `MarkupNode` trees with `<InlineSymbol>` and interactive cross-links. */
 export function renderTooltipMarkupNodes(
   nodes: readonly MarkupNode[],
@@ -140,7 +130,7 @@ export function renderTooltipMarkupNodes(
   currentKey: string,
   isWikiLevel: boolean,
   colorblind: boolean,
-  onWordHover: (level: number, word: string) => void,
+  onWordHover: TooltipWordHover,
   onPressWord: (level: number, key: string, keyboard: boolean) => void,
   pathPrefix: string,
   l10n?: L10nStore,
@@ -173,14 +163,15 @@ export function renderTooltipMarkupNodes(
         data-testid={`tooltip-link-${levelIdx}-${node.key}`}
         aria-label={`${node.shown} — ${isWikiLevel ? localizedTipLabel(l10n, "ui.tooltip.opens_in_wiki", "Opens in Wiki", "Mở trong Bách khoa", "在百科中打开") : localizedTipLabel(l10n, "ui.tooltip.inspect_details", "Inspect details", "Xem chi tiết", "查看详情")}`}
         onMouseEnter={() => onWordHover(levelIdx, node.key)}
-        onMouseLeave={() => onWordHover(levelIdx, "")}
+        onMouseLeave={(ev) => onWordHover(levelIdx, "", { x: ev.clientX, y: ev.clientY })}
         onClick={(ev) => {
           ev.stopPropagation();
           onPressWord(levelIdx, node.key, false);
         }}
         onKeyDown={(ev) => {
           if (isImeComposingEvent(ev.nativeEvent)) return;
-          if (ev.key === "Enter" || ev.key === "q" || ev.key === "Q" || ev.key === "F2") {
+          const letterQ = (ev.key === "q" || ev.key === "Q") && getCachedPersistedSettings().letter_hotkeys !== false;
+          if (ev.key === "Enter" || ev.key === "F2" || letterQ) {
             ev.preventDefault();
             ev.stopPropagation();
             onPressWord(levelIdx, node.key, true);

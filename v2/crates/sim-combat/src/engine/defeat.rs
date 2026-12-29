@@ -76,6 +76,8 @@ impl Fight {
     /// 3. `V_REFUSE_DOWN` (blocked by `MK_FOE_NO_REFUSAL`) / `V_LAST_ACT_WINDOW` / `V_LAST_ACT` + `EV_DOWN`
     /// 4. Close `window_on` when foe is down / timer or counter exhausted; catch newly `hp <= 0`
     pub fn defeat_check(&mut self) {
+        let was_down = [self.sides[0].down, self.sides[1].down];
+
         // Phase 1: culls
         for i in 0..2 {
             if self.sides[i].hp > 0.0 && !self.side(1 - i).profile.culls.is_empty() {
@@ -231,7 +233,7 @@ impl Fight {
             }
         }
 
-        // Phase 4: resolve window sides and catch any side killed by foe's last_act or down event
+        // Phase 4a: natural window expiries and newly lethal non-window sides
         for i in 0..2 {
             if self.sides[i].window_on {
                 let has_spend = self.sides[i].window_spec.spend_hash != 0;
@@ -242,18 +244,39 @@ impl Fight {
                 } else {
                     1.0
                 };
-                if self.sides[1 - i].down {
-                    self.sides[i].down = true;
-                } else if self.t >= self.sides[i].window_until || (has_spend && spend_v <= 0.0) {
+                if self.t >= self.sides[i].window_until || (has_spend && spend_v <= 0.0) {
                     self.sides[i].down = true;
                     if self.log_enabled {
                         self.log_row(LogKind::Down, i, "", "down", &[], None);
                     }
                 }
-                continue;
-            }
-            if !self.sides[i].down && self.sides[i].hp <= 0.0 {
+            } else if !self.sides[i].down && self.sides[i].hp <= 0.0 {
                 self.sides[i].down = true;
+            }
+        }
+        // Phase 4b: symmetric window closure whenever the opposing side is down
+        let down_snap = [self.sides[0].down, self.sides[1].down];
+        for i in 0..2 {
+            if self.sides[i].window_on && down_snap[1 - i] {
+                self.sides[i].down = true;
+            }
+        }
+
+        // Phase 5: emit EventId::Kill on a living non-window victor whenever a side newly goes down.
+        let kill_ev = Context::default();
+        for (i, &prev_down) in was_down.iter().enumerate() {
+            if !prev_down && self.sides[i].down {
+                let killer_idx = 1 - i;
+                let alive_victor = {
+                    let ks = self.side(killer_idx);
+                    !ks.down && !ks.window_on && ks.hp > 0.0
+                };
+                if alive_victor && self.listens(killer_idx, EventId::Kill) {
+                    fire(self, killer_idx, EventId::Kill, &kill_ev);
+                    if self.sides[killer_idx].hp <= 0.0 {
+                        self.sides[killer_idx].down = true;
+                    }
+                }
             }
         }
     }

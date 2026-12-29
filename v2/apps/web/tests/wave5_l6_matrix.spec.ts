@@ -111,7 +111,7 @@ async function openRoute(page: Page, spec: L6RouteSpec): Promise<string> {
   return '[data-testid="l6-fullscreen-host"]';
 }
 
-test("Wave 5 Lane 5A (1/2): Full L6 Matrix — 23 routes + fight + 9 overlays × 1080p/720p × en/vi/zh_CN", async ({
+test("Wave 5 Lane 5A (1/2): Full L6 Matrix — 24 routes + fight + 8 overlays × 1080p/720p × en/vi/zh_CN", async ({
   page,
 }) => {
   test.setTimeout(1_080_000);
@@ -208,7 +208,7 @@ test("Wave 5 Lane 5A (1/2): Full L6 Matrix — 23 routes + fight + 9 overlays ×
         });
       }
 
-      // Audit all 23 routed kinds + fight.
+      // Audit all 24 routed kinds + fight.
       for (const spec of L6_ALL_ROUTES) {
         console.info(`[l6-route] ${vp.tag}/${loc}/${spec.kind}`);
         await closeAllShellSurfaces(page);
@@ -274,7 +274,7 @@ test("Wave 5 Lane 5A (1/2): Full L6 Matrix — 23 routes + fight + 9 overlays ×
         await closeAllShellSurfaces(page);
       }
 
-      // Audit all 9 overlays.
+      // Audit all 8 self-rendering overlays.
       for (const ov of L6_ALL_OVERLAYS) {
         await page.evaluate(
           ({ id, payload }) => window.__ttdL6Host!.openOverlay(id, payload),

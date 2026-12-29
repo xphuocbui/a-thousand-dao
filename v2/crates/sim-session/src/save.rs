@@ -90,6 +90,14 @@ pub fn encode_ttd2(meta: &SaveMeta, payload: &SavePayload) -> SimResult<Vec<u8>>
 /// Exposed so adversarial tests can wrap arbitrary MessagePack payloads
 /// (for example nesting depth `> 128`) with a valid header, checksum, and frame.
 pub fn encode_ttd2_raw(meta: &SaveMeta, raw_msgpack: &[u8]) -> SimResult<Vec<u8>> {
+    encode_ttd2_raw_with_meta(meta, raw_msgpack)
+}
+
+/// Wraps pre-encoded MessagePack bytes inside a `TTD2` archive with a custom JSON header payload.
+pub(crate) fn encode_ttd2_raw_with_meta<M: Serialize>(
+    meta: &M,
+    raw_msgpack: &[u8],
+) -> SimResult<Vec<u8>> {
     let raw_len = u32::try_from(raw_msgpack.len()).map_err(|_| SimError::SaveCorrupt {
         reason: "raw payload exceeds u32::MAX".to_owned(),
     })?;

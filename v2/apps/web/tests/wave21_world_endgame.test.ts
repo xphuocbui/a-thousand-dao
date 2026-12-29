@@ -203,7 +203,7 @@ describe("Wave 21 w21-12 — Character Finder, News & Places Polish", () => {
 
     const placesOverlaySrc = readSrc("ui/overlays/PlacesPanelOverlay.tsx");
     assert.equal(placesOverlaySrc.includes("detailsExpanded ? 290 : 152"), false);
-    assert.ok(placesOverlaySrc.includes("224"), "Collapsed detail maxHeight must be >= 210px");
+    assert.ok(/data-details="true"\] > \.ttd-places-detail \{\s*max-height: min\(400px, 50%\);/.test(readSrc("ui/overlays/places_panel.css")), "Open detail pane must fit the whole land plate");
   });
 });
 

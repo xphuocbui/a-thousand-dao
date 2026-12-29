@@ -271,7 +271,8 @@ pub fn prune_expired_event_state(
         }
         if let Some(Value::Object(sc)) = pacing.fields.get("season_counts") {
             for k in sc.keys() {
-                if let Ok(sk) = k.parse::<i64>()
+                let season_part = k.rsplit_once('|').map_or(k.as_str(), |(_, s)| s);
+                if let Ok(sk) = season_part.parse::<i64>()
                     && sk < abs_season - EXPIRED_SEASON_COUNTS_KEEP
                 {
                     sc_drop.push(k.clone());

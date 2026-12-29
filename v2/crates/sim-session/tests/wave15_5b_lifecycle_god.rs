@@ -489,6 +489,16 @@ fn rc15_5b_27_sandbox_start_is_latched_and_possession_falls_back_to_a_home() -> 
     assert_eq!(observer_flag(&host, "sandbox_latched"), Some(json!(true)));
     let mode = observer_flag(&host, "session_mode");
     assert_eq!(mode, Some(json!("POSSESSED_SANDBOX")));
+    // RC24-017 / RC-W1E-06: mortal NewGame seeds Turn-1 Birth Destiny Perk; living detach waits until claimed.
+    refused(&mut host, detach(), "perk_waiting")?;
+    let perk_id = host
+        .session()
+        .pending_perk_offer
+        .first()
+        .and_then(|o| o.get("options")?.as_array()?.first()?.as_str())
+        .ok_or("missing Turn-1 birth perk offer")?
+        .to_owned();
+    ok(&mut host, json!({"kind": "commit_perk", "perk_id": perk_id}))?;
     ok(&mut host, detach())?;
     let pid = npcs(&host, 1)[0];
     person(&mut host, pid)?.home_id = None;

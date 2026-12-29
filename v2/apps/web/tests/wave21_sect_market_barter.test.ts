@@ -486,7 +486,7 @@ describe("Wave 21 w21-10 — Sect detail hero, roster, politics confirms & hygie
 
     const dialogsSrc = readWin("sect/SectActionDialogs.tsx");
     assert.ok(dialogsSrc.includes("RosewoodModalFrame"));
-    assert.ok(dialogsSrc.includes("useModalFocusTrap"));
+    assert.match(dialogsSrc, /<RosewoodModalFrame[^>]*\bportal\b/s, "leave dialog must use the frame's built-in focus trap");
     assert.ok(dialogsSrc.includes("sect-politic-confirm-bar"));
     assert.ok(dialogsSrc.includes('setArmedPolitic({ kind: "challenge" })'));
     assert.ok(dialogsSrc.includes('setArmedPolitic({ kind: "claim" })'));

@@ -69,7 +69,7 @@ pub fn run_advanced_verb(
         VerbId::Decoy => {
             f.side_mut(side_idx).decoys += gmath::round(a.n * n) as i32;
         }
-        VerbId::MoveOwnDebuffs => f.move_own_debuffs(side_idx, a.share),
+        VerbId::MoveOwnDebuffs => f.move_own_debuffs(side_idx, a.share, a.n),
         VerbId::Meter => exec_meter(f, side_idx, e, a, n, ev),
         VerbId::BurnPill => exec_burn_pill(f, side_idx, foe_idx, a, n),
         VerbId::BurnLife => {

@@ -26430,11 +26430,7 @@
       {
        "move_own_debuffs": {
         "n": "all",
-        "pay_per_stack": 0.005,
-        "order": "oldest",
-        "to": "foe",
-        "as": "own",
-        "keep_time": true
+        "pay_per_stack": 0.005
        }
       }
      ]

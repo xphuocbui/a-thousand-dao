@@ -22,6 +22,13 @@ export interface LivingStageMetrics {
   readonly stageScale: number;
   readonly worldPerPx: number;
   readonly cameraDist?: number;
+  /** World Y of the visible stage top on the fighter plane; tall bosses shrink to stay below it. */
+  readonly topY?: number;
+}
+
+/** Stage px between the ground line and the visible stage top, or `undefined` when the top is unknown. */
+export function stageHeadroomPx(m: LivingStageMetrics): number | undefined {
+  return m.topY !== undefined && m.topY > m.groundY ? (m.topY - m.groundY) / m.worldPerPx : undefined;
 }
 
 /** Per-body-status overlay strengths (`0..1`) rendered inside `living_fighter`. */

@@ -11,3 +11,7 @@ export function inspectAndPromoteCrashRecovery(
   recoveryPath: string,
   savesDir: string,
 ): CrashRecoveryInspection;
+
+export function flushPendingAtomicWrites(maxWaitMs?: number): Promise<boolean>;
+
+export function cleanupStaleTempFiles(dir: string): void;

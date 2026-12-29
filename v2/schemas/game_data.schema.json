@@ -1,23 +1,28 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "GameData",
+  "description": "Top-level JSON schema summary matching [`GameData`]'s serialized metadata fields.",
   "type": "object",
   "properties": {
     "active_file_count": {
+      "description": "Count of active top-level JSON stems loaded.",
       "type": "integer",
       "format": "uint",
       "minimum": 0
     },
     "active_files": {
-      "type": "array",
-      "items": {
+      "description": "Summary of every active logical JSON loaded, keyed by logical stem.",
+      "type": "object",
+      "additionalProperties": {
         "$ref": "#/$defs/ActiveFileSummary"
       }
     },
     "version": {
+      "description": "Bundle version tag.",
       "type": "string"
     },
     "w_meta": {
+      "description": "Exact `w_meta` anchors validated against `data_summary.json`.",
       "$ref": "#/$defs/WMetaAnchors"
     }
   },
@@ -77,6 +82,10 @@
           "description": "`cast_ratings.json` `data_version` hash string.",
           "type": "string"
         },
+        "computed_cast_asset_digest": {
+          "description": "Deterministic 16-hex SHA-256 content digest computed from loaded cast/build stems.",
+          "type": "string"
+        },
         "map_version": {
           "description": "`world_continent.json` `map_version` (expected `\"c0deaf04bb7f894f\"`).",
           "type": "string"
@@ -96,6 +105,10 @@
         "world_history_data_version": {
           "description": "`world_history.json` `data_version` hash string.",
           "type": "string"
+        },
+        "world_place_lore_status": {
+          "description": "`world_place_lore.json` top-level `status` metadata string.",
+          "type": "string"
         }
       },
       "required": [
@@ -103,7 +116,9 @@
         "provinces_version",
         "world_data_version",
         "world_history_data_version",
-        "cast_ratings_data_version"
+        "cast_ratings_data_version",
+        "computed_cast_asset_digest",
+        "world_place_lore_status"
       ]
     }
   }

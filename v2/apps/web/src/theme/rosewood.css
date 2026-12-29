@@ -1,6 +1,7 @@
 @import "./kit_ornaments.css";
 @import "./rosewood_kit.css";
 @import "./panel_v1_clone.css";
+@import "../ui/tooltip/tooltip_chrome.css";
 
 @font-face {
   font-family: "Literata";
@@ -61,6 +62,9 @@
   --ttd-z-observer-journal: 68;
   --ttd-z-god-mode: 70;
   --ttd-z-map-context: 71;
+  /* Window sub-modals portal to <body>: inside a drawer (40) or full screen (45) any z-index is trapped in that stacking context. */
+  --ttd-z-window-modal: 72;
+  --ttd-z-focus-comparison: 73;
   --ttd-z-perk-picker: 75;
   --ttd-z-event-modal: 78;
   --ttd-z-picker: 82;

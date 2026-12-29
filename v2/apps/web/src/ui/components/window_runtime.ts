@@ -96,6 +96,9 @@ export function bindWindowNavigation(
   sharedNavHandler = handler;
 }
 
+/** Returns true while a shell router is bound; it may still refuse a navigation behind a blocking surface. */
+export function hasWindowNavigationHandler(): boolean { return sharedNavHandler !== null; }
+
 /** Binds the single app-wide `PortGameClient` owner (`useWorldSession`) into `window_runtime`. */
 export function bindSharedSession(binding: SharedSessionBinding): void {
   sharedBinding = binding;

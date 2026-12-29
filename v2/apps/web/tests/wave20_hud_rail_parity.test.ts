@@ -296,8 +296,6 @@ describe("Wave 20 VC-04 — TopHudBar, IC-W20-06 Portal, Portrait Card, BottomBa
 
     const turnHtml = renderToStaticMarkup(
       createElement(TurnControls, {
-        running: false,
-        speed: "1x",
         focus: "cultivate",
         season: 2,
         reminderCount: 4,
@@ -306,8 +304,6 @@ describe("Wave 20 VC-04 — TopHudBar, IC-W20-06 Portal, Portrait Card, BottomBa
         locale: "en",
         onChangeFocus: noop,
         onNextSeason: noop,
-        onToggleRunning: noop,
-        onSelectSpeed: noop,
       }),
     );
     assert.ok(turnHtml.includes("season_autumn.png"), "End turn must render active season blossom icon");

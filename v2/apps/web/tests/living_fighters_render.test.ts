@@ -51,7 +51,8 @@ const { FORMATION_ELLIPSE_CY_RATIO } = await import("../src/render/fight/living/
 const { FlyingWeaponFx } = await import("../src/render/fight/living/flying_weapon_fx.js");
 const { RealmPresenceFx, computeRealmBrightness } = await import("../src/render/fight/living/realm_presence_fx.js");
 const { DEFEAT_SETTLE_SEC, LivingStageController, extractBodyStatusStrengths, isBladeArchetype, stepDefeatSettle } = await import("../src/render/fight/living/living_stage_controller.js");
-const { collectRingFireEvents, computeStageWorldMetrics, perspectiveScale, resolveBossKeyForLook, scanWardTimelineForSide } = await import("../src/render/fight/living/living_stage_helpers.js");
+const { collectRingFireEvents, computeStageWorldMetrics, perspectiveScale, resolveBossKeyForLook } = await import("../src/render/fight/living/living_stage_helpers.js");
+const { scanWardShellsForSide } = await import("../src/render/fight/living/ward_shell_sync.js");
 const { buildFormationDiagramData } = await import("../src/ui/windows/fight/fight_screen_helpers.js");
 const { DUEL_HALF_X, DUEL_HALF_Y, evalFightFrame } = await import("../src/render/fight/vfx_timeline.js");
 const { evaluateFightFlipbook } = await import("../src/render/fight/vfx_flipbook_eval.js");
@@ -325,11 +326,12 @@ describe("Audit P1/P2 Regressions: layout, status auras, open maps, ring SRGB/id
       const fightScene = new FightScene(); const threeScene = new Scene(); const camera = new PerspectiveCamera(42, 16 / 9, 0.1, 100);
       fightScene.mount(scope, threeScene, camera); fightScene.setFighterRegistry(reg);
       const asym = makeTestPlayback({ side_b: { ...makeTestPlayback().side_b, person_id: "unknown_npc_999", name: "Unknown NPC", portrait_path: null } });
+      fightScene.setPlayback(makeTestPlayback(), null);
+      assert.ok(Math.abs(fightScene.getLayoutParams().sideAX - (-4.65)) > 0.05, "P1-1: living Side A must use chest socket X, not fallback flankOffsetX");
       fightScene.setPlayback(asym, null);
-      assert.deepEqual(fightScene.getSideModes(), { A: "living", B: "fallback" });
+      assert.deepEqual(fightScene.getSideModes(), { A: "fallback", B: "fallback" }, "RC-098: one side without art keeps BOTH sides on portrait cards");
       const lp = fightScene.getLayoutParams();
-      assert.ok(Math.abs(lp.sideAX - (-4.65)) > 0.05, "P1-1: living Side A must use chest socket X, not fallback flankOffsetX");
-      assert.equal(lp.sideBX, 4.65, "P1-1: fallback Side B keeps flankOffsetX");
+      assert.equal(lp.sideAX, -4.65); assert.equal(lp.sideBX, 4.65, "P1-1: fallback sides keep flankOffsetX");
       const sceneSrc = fs.readFileSync(path.join(repoRoot, "v2/apps/web/src/render/fight/fight_scene.ts"), "utf8");
       assert.match(sceneSrc, /A:\s*modes\.A\s*===\s*"living",\s*\n\s*B:\s*modes\.B\s*===\s*"living"/);
       assert.equal(resolveWardStyle("frost_aegis", "hoa"), "frost_aegis");
@@ -341,9 +343,9 @@ describe("Audit P1/P2 Regressions: layout, status auras, open maps, ring SRGB/id
           { index: 1, t_ms: 2800, kind: "hit", side: "B", other: "A", name: "strike", hit_kind: "elem", values: [60, 0, 0, 0, 0, 0, 0, 50], vfx_recipe_key: null, sfx_cue_key: null },
         ],
       });
-      const tlMid = scanWardTimelineForSide(wardPb, "A", 1800);
+      const tlMid = scanWardShellsForSide(wardPb, "A", 1800)[0]!;
       assert.equal(tlMid.raisedAt, 1.5); assert.equal(tlMid.brokenAt, -1);
-      assert.equal(scanWardTimelineForSide(wardPb, "A", 3800).brokenAt, 2.8);
+      assert.equal(scanWardShellsForSide(wardPb, "A", 3800)[0]!.brokenAt, 2.8);
       const visA = new LivingFighterVisual({ entry: reg.getFighterEntry("lang_hong_tieu", "painted")!, side: "A", style: "painted" });
       const visB = new LivingFighterVisual({ entry: reg.getFighterEntry("so_ngoc_ho", "painted")!, side: "B", style: "painted" });
       await visA.load({ side: "A", name: "A", realmIndex: 3, element: "hoa", portraitPath: null }, scope);
@@ -437,15 +439,15 @@ describe("Audit P1/P2 Regressions: layout, status auras, open maps, ring SRGB/id
     const scope = new ResourceScope();
     const row = (index: number, t_ms: number, kind: string, side: "A" | "B", other: "A" | "B" | null, name: string, values: number[], vfx_recipe_key: string | null = null): LogRowDto => ({ index, t_ms, kind, side, other, name, hit_kind: "elem", values, vfx_recipe_key, sfx_cue_key: null });
     try {
-      // P1-4: shader gates ring by uMotionScale; WardShellFx & controller keep uSince >= 9.0 under reducedMotion / !flashAdmitted
+      // P1-4: shader gates ring by uMotionScale; reducedMotion parks uSince >= 9.0, flash denial caps the ripple gain (RC-100)
       assert.match(LIVING_WARD_SHELL_FRAG, /ring\s*\*=\s*uMotionScale\s*;/);
       const wfx = new WardShellFx(scope, null, false);
       wfx.setWards([{ look: "brass_bell", hpRatio: 0.2, raisedAt: 0, struckAt: 1.0, brokenAt: -1 }]); wfx.setTime(1.05, 1.05);
       assert.ok(Math.abs(wfx.getShellState(0)!.since - 0.05) < 1e-4);
       wfx.setFlashAllowed(false);
-      assert.ok(wfx.getShellState(0)!.since >= 9.0 && wfx.getShellState(0)!.low > 0.45 && wfx.getShellState(0)!.shellVisible);
+      assert.ok(wfx.getShellState(0)!.rippleGain > 0 && wfx.getShellState(0)!.rippleGain <= 0.30 && wfx.getShellState(0)!.low > 0.45 && wfx.getShellState(0)!.shellVisible);
       const frontMesh = wfx.group.children[1];
-      assert.ok(frontMesh instanceof Mesh && frontMesh.material instanceof ShaderMaterial && (frontMesh.material.uniforms["uSince"]?.value as number) >= 9.0);
+      assert.ok(frontMesh instanceof Mesh && frontMesh.material instanceof ShaderMaterial && (frontMesh.material.uniforms["uRippleGain"]?.value as number) <= 0.30);
       wfx.setFlashAllowed(true); wfx.setReducedMotion(true); wfx.triggerShatter(1.05, 0); wfx.setTime(1.08, 1.08);
       assert.ok(wfx.getShellState(0)!.since >= 9.0 && wfx.getShellState(0)!.raise === 1 && frontMesh.material.uniforms["uMotionScale"]?.value === 0);
 
@@ -454,7 +456,7 @@ describe("Audit P1/P2 Regressions: layout, status auras, open maps, ring SRGB/id
       const ctrlW = new LivingStageController(); ctrlW.setRegistry(reg); ctrlW.mount(new Scene()); ctrlW.setPlayback(wardPb, null);
       ctrlW.syncFrame({ ...evalFightFrame(wardPb, null, 1250, { reducedMotion: false }), flashAdmitted: false });
       const stW = ctrlW.getWardFx("A")!.getShellState(0)!;
-      assert.equal(stW.look, "talisman"); assert.ok(stW.since >= 9.0);
+      assert.equal(stW.look, "talisman"); assert.ok(stW.rippleGain <= 0.30 && stW.since < 0.1);
 
       // P1-6: 5-node diagram lights ONLY assigned art slot (never 1, 2, 3) and skips unslotted arts
       const mkSlot = (slot_index: number, art_id: string | null) => ({ slot_index, art_id, art_name: art_id ?? "", polarity: "plus", condition: "", feeds_to: [] });

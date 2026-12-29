@@ -18,22 +18,18 @@ import {
 } from "../components/item_card_sections.js";
 import type { UiLang } from "../components/panel_styles.js";
 import { BreakdownTable } from "./BreakdownTable.js";
-import { TOOLTIP_BADGE_STYLE, TooltipLockRing, localizedTipLabel } from "./TooltipLockRing.js";
-import type { TooltipChain } from "./tooltip_chain.js";
+import { localizedTipLabel, tooltipShortcutHint } from "./TooltipLockRing.js";
 import type { TooltipItemCardPayload } from "./tooltip_item_card.js";
 
 export interface TooltipItemCardBodyProps {
   readonly view: TooltipView;
   readonly payload: TooltipItemCardPayload;
-  readonly chain: TooltipChain<TooltipView>;
   readonly levelIdx: number;
-  readonly isTop: boolean;
-  readonly locked: boolean;
+  /** Lock / close cluster shown at the right of the hero header. */
+  readonly controls: ReactNode;
   readonly wikiLevel: boolean;
   readonly colorblind: boolean;
-  readonly reducedMotion: boolean;
   readonly l10n?: L10nStore;
-  readonly onCloseTop: () => void;
   readonly onOpenWiki: (slug: string) => void;
 }
 
@@ -48,15 +44,11 @@ function resolveLang(payload: TooltipItemCardPayload, l10n?: L10nStore): UiLang 
 export function TooltipItemCardBody({
   view,
   payload,
-  chain,
   levelIdx,
-  isTop,
-  locked,
+  controls,
   wikiLevel,
   colorblind,
-  reducedMotion,
   l10n,
-  onCloseTop,
   onOpenWiki,
 }: TooltipItemCardBodyProps): ReactNode {
   const lang = resolveLang(payload, l10n);
@@ -69,46 +61,6 @@ export function TooltipItemCardBody({
     ...(payload.isSlottedTalisman !== undefined ? { isSlottedTalisman: payload.isSlottedTalisman } : {}),
     ...(payload.reservedSealing !== undefined ? { reservedSealing: payload.reservedSealing } : {}),
   });
-
-  const controls = (
-    <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-      {!locked && chain.lockTimer && chain.lockDelay > 0 && (
-        <TooltipLockRing chain={chain} levelIdx={levelIdx} reducedMotion={reducedMotion} />
-      )}
-      <span style={TOOLTIP_BADGE_STYLE}>
-        {levelIdx + 1}/{chain.depthMax}
-      </span>
-      {locked && (
-        <span
-          style={{ ...TOOLTIP_BADGE_STYLE, display: "inline-flex", alignItems: "center", gap: 3 }}
-          data-testid={`tooltip-locked-${levelIdx}`}
-        >
-          <img
-            src="/assets/ui/ornaments/tooltip_pin_brass.png"
-            alt=""
-            aria-hidden="true"
-            width={12}
-            height={12}
-            style={{ objectFit: "contain" }}
-          />
-          {localizedTipLabel(l10n, "ui.common.locked", "Locked", "Đã khóa", "已锁定")}
-        </span>
-      )}
-      {isTop && (
-        <button
-          type="button"
-          className="ttd-chrome-btn"
-          aria-label={localizedTipLabel(l10n, "ui.common.close", "Close tooltip", "Đóng chú giải", "关闭提示")}
-          onClick={(ev) => {
-            ev.stopPropagation();
-            onCloseTop();
-          }}
-        >
-          ×
-        </button>
-      )}
-    </div>
-  );
 
   return (
     <div
@@ -144,7 +96,7 @@ export function TooltipItemCardBody({
           <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
             {wikiLevel
               ? localizedTipLabel(l10n, "ui.tooltip.opens_in_the_wiki", "Next link opens Wiki", "Liên kết tiếp mở Bách khoa", "下一链接打开百科")
-              : "Esc · Q"}
+              : tooltipShortcutHint(l10n)}
           </span>
           <button
             type="button"

@@ -229,6 +229,7 @@ fn clear_all_pending_modals(host: &mut SimHost) {
     host.session.pending_mercy = serde_json::Value::Null;
     host.session.pending_perk_offer.clear();
     host.session.pending_perk_context.clear();
+    host.perk_offer_resumed_from_load = false;
     host.session.pending_way_glimpse = serde_json::Value::Null;
     host.session.pending_tribulation_reward = serde_json::Value::Null;
 }
@@ -273,6 +274,7 @@ pub fn handle_end_playthrough(host: &mut SimHost, retire_peacefully: bool) -> Re
     } else if !host.session.life_over {
         return err("no_succession_waiting", "No succession is waiting to end.");
     }
+    let snap = (host.db.clone(), host.session.clone(), host.observer_mode);
     if let Some(ref person) = player_snap
         && person.alive
         && !host.session.life_over
@@ -330,7 +332,13 @@ pub fn handle_end_playthrough(host: &mut SimHost, retire_peacefully: bool) -> Re
                 local_pool.as_ref(),
                 &MoneyCause::Custom("possess_rounding".to_owned()),
             );
-            host.db.switch_player(None);
+            if let Err(e) = host.db.try_switch_player(None) {
+                (host.db, host.session, host.observer_mode) = snap;
+                return err(
+                    "ledger_invariant",
+                    format!("Failed to detach player ledger state: {e}"),
+                );
+            }
         }
         if retire_peacefully {
             let raw_eid = host.db.alloc_id("events");
@@ -441,11 +449,24 @@ pub fn handle_possess_npc(host: &mut SimHost, person_id: &str) -> Reply {
     if empty_name {
         return err("invalid_person", "Cannot possess an unnamed NPC stub.");
     }
+    if let Err(e) = host.db.can_switch_player(Some(target)) {
+        return err(
+            "ledger_invariant",
+            format!("Failed to possess cultivator ledger state: {e}"),
+        );
+    }
+    let snap = (host.db.clone(), host.session.clone(), host.observer_mode);
     if let Some(old_pid) = host.db.ledger.player_id() {
         let _ = sim_world::auctions::cleanup_for_detach(&mut host.db, old_pid);
     }
     let local_pool = resolve_person_local_market_pool(&host.db, target);
-    host.db.switch_player(Some(target));
+    if let Err(e) = host.db.try_switch_player(Some(target)) {
+        (host.db, host.session, host.observer_mode) = snap;
+        return err(
+            "ledger_invariant",
+            format!("Failed to possess cultivator ledger state: {e}"),
+        );
+    }
     // IC-W14-M1-04 / RC14-5B-09: settle fractional NPC purse remainder so `Holder::Player`
     // starts as exact whole stones and later death finalization leaves `dead_non_player_lt_nz == 0`.
     let _ = host.db.ledger.settle_player_fractional_remainder(
@@ -591,6 +612,7 @@ pub fn handle_finalize_sandbox_death(host: &mut SimHost) -> Reply {
             "Cannot finalize sandbox death while embodied host is alive.",
         );
     }
+    let snap = (host.db.clone(), host.session.clone(), host.observer_mode);
     if let Some(p) = host.db.people.get_mut(old_pid) {
         p.extras
             .insert("prior_player".to_owned(), Value::Bool(true));
@@ -612,7 +634,13 @@ pub fn handle_finalize_sandbox_death(host: &mut SimHost) -> Reply {
         local_pool.as_ref(),
         &MoneyCause::Custom("possess_rounding".to_owned()),
     );
-    host.db.switch_player(None);
+    if let Err(e) = host.db.try_switch_player(None) {
+        (host.db, host.session, host.observer_mode) = snap;
+        return err(
+            "ledger_invariant",
+            format!("Failed to finalize sandbox death ledger state: {e}"),
+        );
+    }
     host.session.player_id.clear();
     host.session.season_time_used = 0.0;
     clear_all_pending_modals(host);

@@ -325,12 +325,23 @@ pub fn spend_co_duyen(db: &mut WorldDb, root_id: &str) {
         .insert("co_duyen_used".to_owned(), Value::Object(used));
 }
 
-/// Player events already delivered to `root_id` in `abs_season` (reads canonical
-/// `meta["pacing"]["season_counts"]` with legacy `meta["season_event_counts"]` fallback).
+fn is_player_root(db: &WorldDb, root_id: &str) -> bool {
+    root_id
+        .parse::<sim_core::PersonId>()
+        .ok()
+        .is_some_and(|pid| {
+            db.ledger.player_id() == Some(pid) || db.people.get(pid).is_some_and(|p| p.is_player)
+        })
+}
+
+/// Player events already delivered to `root_id` in `abs_season` (reads actor-scoped
+/// `meta["pacing"]["season_counts"]["{root_id}|{abs_season}"]`, falling back to legacy unscoped
+/// `season_counts["{abs_season}"]` only when no actor-scoped keys exist for `abs_season`).
 #[must_use]
 pub fn season_event_count(db: &WorldDb, root_id: &str, abs_season: i64) -> usize {
     let season_key = abs_season.to_string();
     let scoped_key = format!("{root_id}|{abs_season}");
+    let scoped_suffix = format!("|{abs_season}");
     let canonical = db
         .event_store
         .meta
@@ -338,15 +349,18 @@ pub fn season_event_count(db: &WorldDb, root_id: &str, abs_season: i64) -> usize
         .and_then(|m| m.fields.get("season_counts"))
         .and_then(Value::as_object)
         .map_or(0, |sc| {
-            let a = sc
-                .get(&scoped_key)
-                .and_then(json_i64)
-                .map_or(0, |n| n.max(0) as usize);
-            let b = sc
-                .get(&season_key)
-                .and_then(json_i64)
-                .map_or(0, |n| n.max(0) as usize);
-            a.max(b)
+            let has_scoped = sc.keys().any(|k| k.ends_with(&scoped_suffix));
+            if has_scoped {
+                sc.get(&scoped_key)
+                    .and_then(json_i64)
+                    .map_or(0, |n| n.max(0) as usize)
+            } else if is_player_root(db, root_id) {
+                sc.get(&season_key)
+                    .and_then(json_i64)
+                    .map_or(0, |n| n.max(0) as usize)
+            } else {
+                0
+            }
         });
     let legacy = db
         .event_store
@@ -359,26 +373,32 @@ pub fn season_event_count(db: &WorldDb, root_id: &str, abs_season: i64) -> usize
     canonical.max(legacy)
 }
 
-/// Spends one player event slot of `abs_season` into canonical `meta["pacing"]["season_counts"]`
-/// (strictly ignored for non-player NPCs; clears shadowed legacy scoped keys; `RC15-4A-P1-05`).
+/// Spends one player event slot of `abs_season` into actor-scoped
+/// `meta["pacing"]["season_counts"]["{root_id}|{abs_season}"]` (strictly ignored for non-player
+/// NPCs; keeps legacy `"{abs_season}"` mirror as the non-regressing sum across actors).
 pub fn note_season_event(db: &mut WorldDb, root_id: &str, abs_season: i64) {
-    let is_player = root_id
-        .parse::<sim_core::PersonId>()
-        .ok()
-        .is_some_and(|pid| {
-            db.ledger.player_id() == Some(pid) || db.people.get(pid).is_some_and(|p| p.is_player)
-        });
-    if !is_player {
+    if !is_player_root(db, root_id) {
         return;
     }
     let count = season_event_count(db, root_id, abs_season) + 1;
-    set_pacing_entry(db, "season_counts", abs_season.to_string(), json!(count));
     let scoped_key = format!("{root_id}|{abs_season}");
-    if let Some(rec) = db.event_store.meta.get_mut(PACING_META)
-        && let Some(Value::Object(sc)) = rec.fields.get_mut("season_counts")
-    {
-        sc.remove(&scoped_key);
-    }
+    set_pacing_entry(db, "season_counts", scoped_key, json!(count));
+    let scoped_suffix = format!("|{abs_season}");
+    let total: i64 = db
+        .event_store
+        .meta
+        .get(PACING_META)
+        .and_then(|m| m.fields.get("season_counts"))
+        .and_then(Value::as_object)
+        .map_or(count as i64, |sc| {
+            sc.iter()
+                .filter(|(k, _)| k.ends_with(&scoped_suffix))
+                .filter_map(|(_, v)| json_i64(v))
+                .map(|n| n.max(0))
+                .sum::<i64>()
+                .max(count as i64)
+        });
+    set_pacing_entry(db, "season_counts", abs_season.to_string(), json!(total));
 }
 
 /// Highest realm `tpl` asks of its root, across `requires_realm_min` and its conditions.

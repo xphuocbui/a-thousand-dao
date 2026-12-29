@@ -9,7 +9,7 @@
  */
 
 import type { ReactNode } from "react";
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import type { TooltipView } from "@ttd/bridge-types";
 import { parseMarkup, type L10nStore, type MarkupNode } from "../../l10n/index.js";
@@ -17,24 +17,28 @@ import { useDocumentColorblind } from "../components/asset_resolvers.js";
 import { resolveEntityInlineIcon } from "../components/InlineSymbol.js";
 import type { UiLang } from "../components/panel_styles.js";
 import { BreakdownTable } from "./BreakdownTable.js";
+import { TooltipBreadcrumbs, TooltipHeaderControls } from "./TooltipChrome.js";
 import { TooltipItemCardBody } from "./TooltipItemCardBody.js";
 import { resolveTooltipItemCard } from "./tooltip_item_card.js";
 import {
-  TOOLTIP_BADGE_STYLE, TOOLTIP_HEADER_BAR_STYLE, TOOLTIP_HINT_FOOTER_STYLE,
+  TOOLTIP_HEADER_BAR_STYLE, TOOLTIP_HINT_FOOTER_STYLE,
   TOOLTIP_ICON_PLAQUE_STYLE, TOOLTIP_SUBTITLE_STYLE, TOOLTIP_TITLE_STYLE,
-  TooltipLockRing, localizedTipLabel, renderTooltipMarkupNodes,
+  localizedTipLabel, renderTooltipMarkupNodes, tooltipShortcutHint, type TooltipWordHover,
 } from "./TooltipLockRing.js";
 import {
   MOUSE_BUTTON_LEFT,
   MOUSE_BUTTON_MIDDLE,
   closeAllRegisteredTooltipChains,
+  runTooltipFocusRestore,
   type TooltipChain,
   type TooltipLevel,
+  type TooltipPoint,
 } from "./tooltip_chain.js";
 import {
   CARD_EST_HEIGHT, CARD_WIDTH, EDGE_MARGIN, LOADING_SUBTITLE_FALLBACK_MS, TOP_BAR_SAFE_Y,
   computeCardPosition, formatTooltipTitle, hasTooltipInteractiveContent, isPendingLoadingView,
-  isProvinceTooltipKey, wrapTooltipCardTabKey, type TooltipAnchor, type TooltipAvoidRect,
+  isProvinceTooltipKey, measureCards, sameMeasurements, wrapTooltipCardTabKey,
+  type MeasuredCard, type TooltipAnchor, type TooltipAvoidRect,
 } from "./tooltip_layout.js";
 import { useTooltipSafeTriangle, type SafeCorridorState } from "./use_tooltip_chain_bridge.js";
 
@@ -50,6 +54,8 @@ export interface TooltipLayerProps {
   readonly portal?: boolean;
   readonly onPointerLevelChange: (level: number, word: string) => void;
   readonly onSafeTriangleChange?: (inCorridor: boolean) => void;
+  /** Where the pointer left the root trigger: `null` while still on it, `undefined` when unknown. */
+  readonly getTriggerExit?: () => TooltipPoint | null | undefined;
   readonly onPressWord: (level: number, key: string, keyboard: boolean) => void;
   readonly onLevelClick: (level: number, button: number) => void;
   readonly onCloseTop: () => void;
@@ -65,7 +71,7 @@ const CARD_STYLE: CSSProperties = {
 
 function renderMarkupNodes(
   nodes: readonly MarkupNode[], levelIdx: number, currentKey: string, isWikiLevel: boolean,
-  colorblind: boolean, onWordHover: (level: number, word: string) => void,
+  colorblind: boolean, onWordHover: TooltipWordHover,
   onPressWord: (level: number, key: string, keyboard: boolean) => void, pathPrefix: string, l10n?: L10nStore,
 ): ReactNode[] {
   return renderTooltipMarkupNodes(nodes, levelIdx, currentKey, isWikiLevel, colorblind, onWordHover, onPressWord, pathPrefix, l10n);
@@ -75,13 +81,14 @@ function renderMarkupNodes(
 export function TooltipLayer({
   chain,
   version,
-  anchor,
+  anchor: liveAnchor,
   l10n,
   idPrefix = "ttd-tooltip-card",
-  avoidRects,
+  avoidRects: liveAvoidRects,
   portal = true,
   onPointerLevelChange,
   onSafeTriangleChange,
+  getTriggerExit,
   onPressWord,
   onLevelClick,
   onCloseTop,
@@ -93,21 +100,46 @@ export function TooltipLayer({
   const lastDrawerSigRef = useRef<string | null>(null);
   const cardRefs = useRef<Map<number, HTMLElement>>(new Map());
   const returnFocusStackRef = useRef<Array<HTMLElement | null>>([]);
-  const prevLevelCountRef = useRef(0);
+  /** Chain levels at the last focus pass (the chain mutates its own array, so this is a copy). */
+  const prevLevelsRef = useRef<readonly TooltipLevel<TooltipView>[]>([]);
   const safeCorridorRef = useRef<SafeCorridorState | null>(null);
 
-  const [measuredHeights, setMeasuredHeights] = useState<Readonly<Record<number, number>>>({});
+  const [measured, setMeasured] = useState<Readonly<Record<number, MeasuredCard>>>({});
   const [timedOutKeys, setTimedOutKeys] = useState<ReadonlySet<string>>(() => new Set());
   const levels: readonly TooltipLevel<TooltipView>[] = chain.levels;
   const isOpen = levels.length > 0;
   const topLevel = levels[levels.length - 1];
   const topPending = topLevel !== undefined && isPendingLoadingView(topLevel.content);
   const topKey = topLevel?.key ?? "";
-  const reducedMotion =
-    typeof document !== "undefined" && document.documentElement.dataset.reducedMotion === "true";
+
+  // Hosts move the anchor as soon as a sibling is hovered; an open root card stays where it opened.
+  const placementRef = useRef<{ readonly root: TooltipLevel<TooltipView> | undefined; readonly anchor: TooltipAnchor; readonly avoidRects: readonly TooltipAvoidRect[] | undefined } | null>(null);
+  if (placementRef.current === null || !isOpen || placementRef.current.root !== levels[0]) {
+    placementRef.current = { root: levels[0], anchor: liveAnchor, avoidRects: liveAvoidRects };
+  }
+  const { anchor, avoidRects } = placementRef.current;
+
+  /** Closes every card above `count`, then drops the pointer level those cards held. */
+  const unwindTo = (count: number): void => {
+    if (count <= 0) {
+      onCloseAll();
+      onPointerLevelChange(-1, "");
+      return;
+    }
+    for (let n = levels.length; n > count; n -= 1) onCloseTop();
+    onPointerLevelChange(-1, "");
+  };
+
+  const handleWordHover: TooltipWordHover = (levelIdx, word, exit) => {
+    if (levels[levelIdx + 1] !== undefined) {
+      if (exit !== undefined) safeCorridorRef.current = { apex: exit, targetIdx: levelIdx + 1 };
+      else if (levels[levelIdx + 1]?.source === word) safeCorridorRef.current = null;
+    }
+    onPointerLevelChange(levelIdx, word);
+  };
 
   // Diagonal safe-triangle corridor tracking for nested cards and smooth trigger-to-card-0 transit (`W21-02-05`).
-  useTooltipSafeTriangle(isOpen, anchor, levels, cardRefs, safeCorridorRef, onSafeTriangleChange);
+  useTooltipSafeTriangle(isOpen, anchor, levels, cardRefs, safeCorridorRef, onSafeTriangleChange, getTriggerExit);
 
   // Clear resolved or closed keys from `timedOutKeys` so retries never stay stuck.
   useEffect(() => {
@@ -146,7 +178,7 @@ export function TooltipLayer({
     };
     lastDrawerSigRef.current = readHostSig();
     if (!isOpen) {
-      setMeasuredHeights((prev) => (Object.keys(prev).length === 0 ? prev : {}));
+      setMeasured((prev) => (Object.keys(prev).length === 0 ? prev : {}));
       return undefined;
     }
     const root = document.getElementById("root") ?? document.body;
@@ -200,21 +232,38 @@ export function TooltipLayer({
     };
   }, [chain, isOpen, onCloseAll]);
 
-  // Measure rendered card heights only on structural version changes (decoupled from hover rest, `RC608-P2-12`).
-  useEffect(() => {
-    if (!isOpen) return;
-    const next: Record<number, number> = {};
-    let changed = false;
-    for (let i = 0; i < levels.length; i += 1) {
-      const el = cardRefs.current.get(i);
-      if (el !== undefined) {
-        const h = Math.round(el.getBoundingClientRect().height);
-        if (h > 0 && measuredHeights[i] !== h) changed = true;
-        next[i] = h;
+  // Show the popover, then measure, both before paint: cards inside a hidden popover measure 0.
+  useLayoutEffect(() => {
+    const el = popRef.current;
+    if (el === null) return;
+    const popEl = el as HTMLDivElement & { showPopover?: () => void; hidePopover?: () => void };
+    try {
+      if (isOpen && typeof popEl.showPopover === "function" && !el.matches(":popover-open")) {
+        popEl.showPopover();
+      } else if (!isOpen && typeof popEl.hidePopover === "function" && el.matches(":popover-open")) {
+        popEl.hidePopover();
       }
+    } catch {
+      // Fallback fixed positioning renders cleanly if browser lacks popover API.
     }
-    if (changed) setMeasuredHeights(next);
-  }, [isOpen, levels.length, version]);
+  }, [isOpen, version]);
+
+  // Place cards by their real height before the browser paints, so they never appear and then jump.
+  useLayoutEffect(() => {
+    if (!isOpen) return undefined;
+    const measure = (): void => {
+      setMeasured((prev) => {
+        const next = measureCards(cardRefs.current, levels.length);
+        return sameMeasurements(prev, next) ? prev : next;
+      });
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    // Item catalogs and fallback text can resize a card without a chain version change.
+    const observer = new ResizeObserver(measure);
+    for (const el of cardRefs.current.values()) observer.observe(el);
+    return () => observer.disconnect();
+  }, [isOpen, levels, levels.length, version]);
 
   // Graceful fallback if async entity fetch stalls: retain "Details unavailable" without close/reopen flicker (`RC608-P1-11`).
   useEffect(() => {
@@ -231,25 +280,28 @@ export function TooltipLayer({
   }, [topKey, topPending]);
 
   // ADR-0005 focus management: capture return-focus per level, focus keyboard-opened locked cards, restore on close (`RC16-8A-P1-05`).
+  // `Q` / `F2` over an open hover card replaces it, so a new card can appear without the level count growing.
   useEffect(() => {
-    const prevCount = prevLevelCountRef.current;
+    const prevLevels = prevLevelsRef.current;
+    const prevCount = prevLevels.length;
     const nextCount = levels.length;
-    prevLevelCountRef.current = nextCount;
+    prevLevelsRef.current = [...levels];
     if (typeof document === "undefined") return;
-    if (nextCount > prevCount) {
-      const origin = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-      for (let i = prevCount; i < nextCount; i += 1) {
-        returnFocusStackRef.current[i] = i === prevCount ? origin : null;
+    const grew = nextCount > prevCount;
+    const replaced = !grew && topLevel?.locked === true && topLevel.keyboard && !prevLevels.includes(topLevel);
+    if (grew || replaced) {
+      const from = grew ? prevCount : nextCount - 1;
+      const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      // A replaced card that held focus drops it to `body`; its own return target is still the right one.
+      const origin = replaced && active === document.body ? (returnFocusStackRef.current[from] ?? null) : active;
+      returnFocusStackRef.current.length = Math.min(returnFocusStackRef.current.length, nextCount);
+      for (let i = from; i < nextCount; i += 1) {
+        returnFocusStackRef.current[i] = i === from ? origin : null;
       }
-      const top = levels[nextCount - 1];
-      if (top?.locked) {
+      if (topLevel?.locked) {
         const cardEl = cardRefs.current.get(nextCount - 1);
-        if (cardEl !== undefined) {
-          const focusable = cardEl.querySelector<HTMLElement>(
-            'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
-          );
-          (focusable ?? cardEl).focus();
-        }
+        // Focus the dialog itself: its first control would be `×`, one Enter away from closing it.
+        cardEl?.focus({ preventScroll: true });
       }
     } else if (nextCount < prevCount) {
       let restoreTarget: HTMLElement | null = null;
@@ -261,28 +313,13 @@ export function TooltipLayer({
         }
       }
       returnFocusStackRef.current.length = nextCount;
-      if (restoreTarget !== null && restoreTarget.isConnected) {
-        restoreTarget.focus();
-      } else if (nextCount > 0) {
-        cardRefs.current.get(nextCount - 1)?.focus();
-      }
+      // Closed cards drop focus to `body`; anywhere else means the player moved on, so leave it there.
+      const active = document.activeElement;
+      if (active !== null && active !== document.body && popRef.current?.contains(active) !== true) return;
+      const target = restoreTarget ?? (nextCount > 0 ? cardRefs.current.get(nextCount - 1) : undefined);
+      runTooltipFocusRestore(() => target?.focus({ preventScroll: true }));
     }
-  }, [levels.length]);
-
-  useEffect(() => {
-    const el = popRef.current;
-    if (el === null) return;
-    const popEl = el as HTMLDivElement & { showPopover?: () => void; hidePopover?: () => void };
-    try {
-      if (isOpen && typeof popEl.showPopover === "function" && !el.matches(":popover-open")) {
-        popEl.showPopover();
-      } else if (!isOpen && typeof popEl.hidePopover === "function" && el.matches(":popover-open")) {
-        popEl.hidePopover();
-      }
-    } catch {
-      // Fallback fixed positioning renders cleanly if browser lacks popover API.
-    }
-  }, [isOpen, version]);
+  }, [levels, levels.length, topLevel]);
 
   const ITEM_CARD_TOOLTIP_WIDTH = 348;
   const rawLocaleForCards = l10n?.activeLocale();
@@ -294,7 +331,7 @@ export function TooltipLayer({
       const isItemCard = lv !== undefined && !isPendingLoadingView(lv.content) && resolveTooltipItemCard(lv.content, cardLangForPos) !== null;
       const w = isItemCard ? ITEM_CARD_TOOLTIP_WIDTH : CARD_WIDTH;
       const parentPos = i > 0 ? (cardPositions[i - 1] ?? null) : null;
-      const h = measuredHeights[i] ?? CARD_EST_HEIGHT;
+      const h = measured[i]?.height ?? CARD_EST_HEIGHT;
       const pos = computeCardPosition(anchor, i, h, parentPos, avoidRects, cardPositions, w);
       cardPositions.push({ left: pos.left, top: pos.top, height: h, width: w });
     }
@@ -303,7 +340,7 @@ export function TooltipLayer({
   const content = !isOpen ? (
     <div ref={popRef} popover="manual" className="ttd-tooltip-popover" aria-hidden="true" />
   ) : (
-    <div ref={popRef} popover="manual" className="ttd-tooltip-popover" data-testid="tooltip-layer" aria-live="polite">
+    <div ref={popRef} popover="manual" className="ttd-tooltip-popover" data-testid="tooltip-layer">
       {levels.map((level, idx) => {
         const view = level.content;
         const pos = cardPositions[idx] ?? { left: EDGE_MARGIN, top: TOP_BAR_SAFE_Y };
@@ -320,7 +357,19 @@ export function TooltipLayer({
           ? localizedTipLabel(l10n, "ui.tooltip.unavailable", "Details unavailable", "Chưa có chi tiết", "暂无详情")
           : view.subtitle;
         const showProvinceHint = idx === 0 && !pending && isProvinceTooltipKey(view.key);
-        const hasInteractiveContent = hasTooltipInteractiveContent(level.locked, view, nodes);
+        const hasInteractiveContent = hasTooltipInteractiveContent(level.locked, view, nodes, {
+          scrollable: measured[idx]?.overflows === true,
+        });
+        const controls = (
+          <TooltipHeaderControls
+            levelIdx={idx}
+            locked={level.locked}
+            interactive={hasInteractiveContent}
+            lockDelay={chain.lockTimer ? chain.lockDelay : 0}
+            l10n={l10n}
+            onClose={() => unwindTo(idx)}
+          />
+        );
 
         const handleMouseDown = (ev: MouseEvent<HTMLElement>): void => {
           if (ev.button === 1) {
@@ -350,7 +399,8 @@ export function TooltipLayer({
               else cardRefs.current.delete(idx);
             }}
             id={`${idPrefix}-${idx}`}
-            role="tooltip"
+            role={level.locked ? "dialog" : "tooltip"}
+            aria-label={level.locked ? displayTitle : undefined}
             tabIndex={-1}
             className="ttd-kit-tooltip-card"
             data-testid={`tooltip-card-${idx}`}
@@ -381,22 +431,26 @@ export function TooltipLayer({
             onMouseDown={handleMouseDown}
             onKeyDown={handleCardKeyDown}
           >
-            {level.locked && (
-              <span className="ttd-kit-tooltip-pin" aria-hidden="true" data-testid={`tooltip-pin-${idx}`} />
-            )}
+            <TooltipBreadcrumbs
+              levels={levels}
+              levelIdx={idx}
+              depthMax={chain.depthMax}
+              l10n={l10n}
+              onReturnTo={(target) => {
+                // Lock directly: `chain.click` ignores left-clicks when the "click" lock setting is off.
+                chain.lock(target);
+                unwindTo(target + 1);
+              }}
+            />
             {itemCardPayload !== null ? (
               <TooltipItemCardBody
                 view={view}
                 payload={itemCardPayload}
-                chain={chain}
                 levelIdx={idx}
-                isTop={idx === levels.length - 1}
-                locked={level.locked}
+                controls={controls}
                 wikiLevel={wikiLevel}
                 colorblind={colorblind}
-                reducedMotion={reducedMotion}
                 {...(l10n !== undefined ? { l10n } : {})}
-                onCloseTop={onCloseTop}
                 onOpenWiki={onOpenWiki}
               />
             ) : (
@@ -413,31 +467,7 @@ export function TooltipLayer({
                   {displaySubtitle !== null && <div style={TOOLTIP_SUBTITLE_STYLE}>{displaySubtitle}</div>}
                 </div>
               </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 4, flex: "none" }}>
-                {!level.locked && chain.lockTimer && chain.lockDelay > 0 && (
-                  <TooltipLockRing chain={chain} levelIdx={idx} reducedMotion={reducedMotion} />
-                )}
-                <span style={TOOLTIP_BADGE_STYLE}>{idx + 1}/{chain.depthMax}</span>
-                {level.locked && (
-                  <span style={{ ...TOOLTIP_BADGE_STYLE, display: "inline-flex", alignItems: "center", gap: 3 }} data-testid={`tooltip-locked-${idx}`}>
-                    <img src="/assets/ui/ornaments/tooltip_pin_brass.png" alt="" aria-hidden="true" width={12} height={12} style={{ objectFit: "contain" }} />
-                    {localizedTipLabel(l10n, "ui.common.locked", "Locked", "Đã khóa", "已锁定")}
-                  </span>
-                )}
-                {idx === levels.length - 1 && (
-                  <button
-                    type="button"
-                    className="ttd-chrome-btn"
-                    aria-label={localizedTipLabel(l10n, "ui.common.close", "Close tooltip", "Đóng chú giải", "关闭提示")}
-                    onClick={(ev) => {
-                      ev.stopPropagation();
-                      onCloseTop();
-                    }}
-                  >
-                    ×
-                  </button>
-                )}
-              </div>
+              {controls}
             </div>
 
             <img
@@ -454,7 +484,7 @@ export function TooltipLayer({
                   {localizedTipLabel(l10n, "ui.tooltip.no_extra_details", "No additional details recorded yet.", "Chưa ghi nhận thêm chi tiết.", "暂无更多详细记录。")}
                 </span>
               ) : (
-                renderMarkupNodes(nodes, idx, level.key, wikiLevel, colorblind, onPointerLevelChange, onPressWord, `lvl-${idx}`, l10n)
+                renderMarkupNodes(nodes, idx, level.key, wikiLevel, colorblind, handleWordHover, onPressWord, `lvl-${idx}`, l10n)
               )}
             </div>
 
@@ -474,12 +504,12 @@ export function TooltipLayer({
               </div>
             )}
 
-            {view.wiki_slug !== null && (
+            {!pending && view.wiki_slug !== null && (
               <div style={{ marginTop: 8, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
                   {wikiLevel
                     ? localizedTipLabel(l10n, "ui.tooltip.opens_in_the_wiki", "Next link opens Wiki", "Liên kết tiếp mở Bách khoa", "下一链接打开百科")
-                    : "Esc · Q"}
+                    : tooltipShortcutHint(l10n)}
                 </span>
                 <button
                   type="button"

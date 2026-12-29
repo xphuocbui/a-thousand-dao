@@ -14,7 +14,10 @@ use crate::events::gates::{
     HookGatePayload, edge_state, eligible_weight, eligible_weight_with_payload,
     mark_template_fired, note_season_event, season_event_count, weighted_index,
 };
-use crate::events::pulse_hooks::{drain_npc_queue_entries, finalize_stage0, preflight_stage0};
+use crate::events::pulse_hooks::{
+    PreflightStage0, drain_npc_queue_entries, finalize_stage0, preflight_stage0,
+    retain_player_queue_entries, run_season_start_roots,
+};
 use crate::events::stories::{
     EventTemplate, LiveEvent, StartStoryRequest, StoryTemplate, build_env, count_season_events,
     materialize_event,
@@ -291,9 +294,8 @@ pub fn raise_hook_with_payload(
     payload: Option<&HookGatePayload<'_>>,
     ctx: &TickCtx,
 ) -> Option<LiveEvent> {
-    let hook_rng_key = crate::events::pulse_hooks::next_hook_rng_key(
-        db, hook_id, root_id, npc_id, ctx.abs_season,
-    );
+    let hook_rng_key =
+        crate::events::pulse_hooks::next_hook_rng_key(db, hook_id, root_id, npc_id, ctx.abs_season);
     let mut lrng = GodotPcg32::keyed(ctx.seed, &hook_rng_key);
     let hc = story_data().facts.hook_chance(hook_id);
     if hc.chance < 1.0 && f64::from(lrng.randf()) >= hc.chance {
@@ -590,7 +592,9 @@ pub(super) fn dispatch_hook_now(
             },
         );
         if !sres.ok {
-            if let Some(ref b) = pf.bound {
+            if let PreflightStage0::Immediate(ref imm) = pf
+                && let Some(ref b) = imm.bound
+            {
                 rollback_bind(db, b);
             }
             if matches!(sres.reason.as_str(), "all_priority" | "story_cap_full") && !st_def.priority
@@ -599,9 +603,19 @@ pub(super) fn dispatch_hook_now(
             }
             continue;
         }
-        let ev = finalize_stage0(db, &sres.instance_id, &pf, root_id, ctx.abs_season);
-        note_season_event(db, root_id, ctx.abs_season);
-        return Some(ev);
+        match pf {
+            PreflightStage0::Immediate(imm) => {
+                let ev = finalize_stage0(db, &sres.instance_id, &imm, root_id, ctx.abs_season);
+                note_season_event(db, root_id, ctx.abs_season);
+                return Some(ev);
+            }
+            PreflightStage0::Deferred => {
+                // Stage 0 has `wait_seasons > 0`: story is now active with `stage_fired = ""`
+                // and will be enqueued by `on_season_start` once `wait_seasons` elapses.
+                // Consume the hook dispatch cleanly (v1 `event_engine.gd:219-256`).
+                return None;
+            }
+        }
     }
     raise_hook_with_payload(db, engine, hook_id, root_id, npc_id, payload, ctx)
 }
@@ -718,38 +732,29 @@ pub fn tick_s8_event_engine(
     rng: &mut GodotPcg32,
     ctx: &mut TickCtx,
 ) -> crate::events::stories::S8EventSeasonResult {
+    tick_s8_event_engine_with_player_started(db, engine, rng, ctx, false)
+}
+
+/// Variant of [`tick_s8_event_engine`] letting callers skip duplicate player `on_season_start`
+/// housekeeping when the player was already started earlier in the same season (`T-061`).
+pub fn tick_s8_event_engine_with_player_started(
+    db: &mut WorldDb,
+    engine: &mut EventEngine,
+    rng: &mut GodotPcg32,
+    ctx: &mut TickCtx,
+    player_already_started: bool,
+) -> crate::events::stories::S8EventSeasonResult {
     let mut res = crate::events::stories::S8EventSeasonResult::default();
     db.event_store.expire_flags(ctx.abs_season);
-    let mut seen = OrdMap::<String, ()>::new();
-    for fu in db.event_store.followups.values() {
-        if !fu.root_id.is_empty() {
-            seen.insert(fu.root_id.clone(), ());
-        }
-    }
-    for st in db.event_store.active_stories() {
-        if !st.root_id.is_empty() && !st.is_quest {
-            seen.insert(st.root_id.clone(), ());
-        }
-    }
-    let mut root_ids: Vec<String> = seen.keys().cloned().collect();
-    root_ids.sort();
-    for root_id in root_ids {
-        let (_, dead_c, closed_c) = crate::events::housekeeping::on_season_start_inner(
-            engine,
-            db,
-            &root_id,
-            ctx.year,
-            ctx.season,
-            ctx.abs_season,
-            false,
-        );
-        res.dead_followups_cancelled += dead_c;
-        res.stories_closed += closed_c;
-    }
+    let player_s = ctx.player_id.map(|p| p.to_string()).unwrap_or_default();
+    let (dead_c, closed_c, player_seen) =
+        run_season_start_roots(db, engine, &player_s, player_already_started, ctx);
+    res.dead_followups_cancelled += dead_c;
+    res.stories_closed += closed_c;
     if let Some(player_id) = ctx.player_id
         && !ctx.observer_only
     {
-        let already = seen.contains_key(&player_id.to_string());
+        let already = player_already_started || player_seen;
         let (dc, cc) = deliver_player_event_inner(db, engine, player_id, rng, ctx, already, false);
         res.dead_followups_cancelled += dc;
         res.stories_closed += cc;
@@ -758,17 +763,7 @@ pub fn tick_s8_event_engine(
     res.event_ids.extend(eids);
     ctx.news.extend(entries);
     // Drain due non-player follow-up & story queue entries off-screen before pruning (`RC4A-P1-06`).
-    let player_s = ctx.player_id.map(|p| p.to_string()).unwrap_or_default();
     drain_npc_queue_entries(db, engine, &player_s, ctx);
-    let mut q = crate::events::validator::load_queue(db);
-    if !q.is_empty() {
-        let prev_len = q.len();
-        q.retain(|item| {
-            item.root_id.is_empty() || (!player_s.is_empty() && item.root_id == player_s)
-        });
-        if q.len() != prev_len {
-            crate::events::validator::save_queue(db, &q);
-        }
-    }
+    retain_player_queue_entries(db, &player_s);
     res
 }

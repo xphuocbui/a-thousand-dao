@@ -65,8 +65,10 @@ pub use world_economy::{
     trade_mult,
 };
 pub(crate) use world_economy_flows::sects_at_war;
+#[cfg(test)]
+pub use world_money::s7a_money;
 pub use world_money::{
-    DEFAULT_POOL_RESERVE_SEASONS, SeasonMoneyReport, WorkshopFuelReport, s7a_money, try_s7a_money,
+    DEFAULT_POOL_RESERVE_SEASONS, SeasonMoneyReport, WorkshopFuelReport, try_s7a_money,
 };
 pub use world_money_treasury::settle_death;
 

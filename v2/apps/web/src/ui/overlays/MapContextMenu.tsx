@@ -15,7 +15,7 @@ import { trUiText } from "../../l10n/index.js";
 import type { OverlayMeta, OverlayProps } from "../shell/overlay_registry.js";
 import { useSimSession } from "../hud/use_world_session.js";
 import { UI_OUTLINER_PINS_MAX } from "../shell/ui_windows_config.js";
-import { useModalFocusTrap } from "./modal_focus.js";
+import { MAP_CONTEXT_TRAP_RANK, useModalFocusTrap } from "./modal_focus.js";
 import { formatCleanAckToast } from "./event_modal_helpers.js";
 import {
   MAP_CONTEXT_DEV_TOP_SAFE_Y, MAP_CONTEXT_RIGHT_DRAG_PX, MAP_CONTEXT_TOP_BAR_SAFE_Y,
@@ -100,7 +100,7 @@ function MapContextMenu({ subject, payload, onClose }: OverlayProps) {
   const rightDownPosRef = useRef<{ x: number; y: number } | null>(null);
   const rightDraggedRef = useRef(false);
   const rightDragSuppressUntilRef = useRef(0);
-  useModalFocusTrap(menuRef);
+  useModalFocusTrap(menuRef, true, { rank: MAP_CONTEXT_TRAP_RANK });
 
   useEffect(() => { mountedRef.current = true; return () => { mountedRef.current = false; }; }, []);
 

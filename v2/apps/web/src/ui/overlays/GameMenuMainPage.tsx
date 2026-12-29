@@ -75,6 +75,52 @@ const NEW_GAME_BOX_STYLE: CSSProperties = {
   gap: 6,
 };
 
+/** Result of executing the guarded Desktop Save & Quit flow (`T-134` / `RC24-015`). */
+export interface SaveAndQuitFlowResult {
+  readonly saved: boolean;
+  readonly quitCalled: boolean;
+}
+
+/** Localized error banner message when Desktop Save & Quit aborts on save failure (`T-134`). */
+export function formatSaveAndQuitAbortedMessage(
+  lang: UiLang,
+  slotId: string,
+  detail?: string | null,
+): string {
+  const clean = typeof detail === "string" ? detail.trim() : "";
+  const enSuffix = clean.length > 0 ? ` (${clean})` : "";
+  const zhSuffix = clean.length > 0 ? `（${clean}）` : "";
+  return uiText(
+    lang,
+    `Save & Quit aborted — failed to save ${slotId}${enSuffix}. Your session remains open.`,
+    `Đã hủy Lưu & Thoát — không thể lưu ${slotId}${enSuffix}. Phiên chơi vẫn được giữ nguyên.`,
+    `已取消保存并退出——无法保存 ${slotId}${zhSuffix}。当前会话保持开启。`,
+  );
+}
+
+/**
+ * Executes Desktop Save & Quit safely: NEVER calls `quitDesktop()` in `.finally()`; if the
+ * dedicated exit save fails or throws, keeps the app open and invokes `onSaveFailed()`.
+ */
+export async function executeSaveAndQuitFlow(opts: {
+  readonly saveExitSlot: () => Promise<boolean>;
+  readonly quitDesktop: () => void;
+  readonly onSaveFailed: () => void;
+}): Promise<SaveAndQuitFlowResult> {
+  let saved = false;
+  try {
+    saved = await opts.saveExitSlot();
+  } catch {
+    saved = false;
+  }
+  if (!saved) {
+    opts.onSaveFailed();
+    return { saved: false, quitCalled: false };
+  }
+  opts.quitDesktop();
+  return { saved: true, quitCalled: true };
+}
+
 /** Vertical plaque action stack matching v1 `game_menu.gd` main page. */
 export function GameMenuMainPage({
   lang,
@@ -313,7 +359,7 @@ export function GameMenuMainPage({
               type="button"
               className="ttd-btn ttd-btn-commit"
               style={{ ...MENU_BTN_STYLE, flex: 1, width: "auto" }}
-              disabled={busy}
+              disabled={busy || !canMutateWorld}
               data-testid="btn-game-menu-save-and-quit"
               onClick={() => onQuitDesktop(true)}
             >

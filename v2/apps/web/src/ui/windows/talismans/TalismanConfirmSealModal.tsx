@@ -7,7 +7,7 @@
  * all 7 stop triggers, and Cancel-first focus with `Escape` dismiss.
  */
 
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import {
   PILL_BADGE_STYLE,
   SUBTLE_LABEL_STYLE,
@@ -16,7 +16,7 @@ import {
   uiText,
   type UiLang,
 } from "../../components/index.js";
-import { FILIGREE_RULE_STYLE } from "../../components/panel_styles.js";
+import { RosewoodModalFrame } from "../../components/RosewoodModalFrame.js";
 import { TALISMAN_SEAL_ICON } from "./talisman_helpers.js";
 import type { SealConfirmPreview } from "./talisman_preview_logic.js";
 
@@ -38,67 +38,49 @@ export function TalismanConfirmSealModal({
 }: TalismanConfirmSealModalProps) {
   const cancelBtnRef = useRef<HTMLButtonElement | null>(null);
 
-  useEffect(() => {
-    cancelBtnRef.current?.focus();
-    const onKeyDown = (ev: KeyboardEvent): void => {
-      if (ev.key === "Escape") {
-        ev.preventDefault();
-        onCancel();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onCancel]);
-
   const stoneShort = preview.stonesAfter < 0;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={uiText(lang, "Confirm Phù Bảo Sealing", "Xác Nhận Phong Ấn Phù Bảo", "确认封印符宝")}
-      data-testid="talisman-confirm-seal-modal"
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 78,
-        backgroundColor: "var(--ttd-backdrop)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: 16,
-      }}
-      onClick={onCancel}
-    >
-      <div
-        data-testid="talisman-confirm-seal-card"
-        style={{
-          width: "min(660px, 100%)",
-          maxHeight: "90vh",
-          overflowY: "auto",
-          backgroundColor: "var(--ttd-parchment-card)",
-          border: "3px solid var(--ttd-ink-gilt)",
-          borderRadius: 6,
-          padding: 16,
-          boxShadow: "0 14px 40px var(--ttd-shadow)",
-          color: "var(--ttd-ink-dark)",
-          display: "flex",
-          flexDirection: "column",
-          gap: 10,
-        }}
-        onClick={(ev) => ev.stopPropagation()}
-      >
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-            <img src={TALISMAN_SEAL_ICON} alt="" aria-hidden="true" width={20} height={20} decoding="sync" />
-            <strong style={{ fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-large)", color: "var(--ttd-ink-gilt)" }}>
-              {uiText(lang, "Confirm Phù Bảo Sealing Ritual", "Xác Nhận Nghi Thức Phong Ấn Phù Bảo", "确认符宝封印仪式")}
-            </strong>
-          </span>
-          <span style={PILL_BADGE_STYLE}>T{preview.tier} · {preview.seasons} {uiText(lang, "seasons", "quý", "季")}</span>
+    <RosewoodModalFrame
+      portal
+      initialFocusRef={cancelBtnRef}
+      width={660}
+      locale={lang}
+      title={uiText(lang, "Confirm Phù Bảo Sealing Ritual", "Xác Nhận Nghi Thức Phong Ấn Phù Bảo", "确认符宝封印仪式")}
+      emblemUrl={TALISMAN_SEAL_ICON}
+      badges={
+        <span style={PILL_BADGE_STYLE}>T{preview.tier} · {preview.seasons} {uiText(lang, "seasons", "quý", "季")}</span>
+      }
+      scrimClose
+      onClose={onCancel}
+      closeDisabled={busy}
+      testId="talisman-confirm-seal-modal"
+      backdropTestId="talisman-confirm-seal-modal-backdrop"
+      footer={
+        <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, width: "100%" }}>
+          <button
+            ref={cancelBtnRef}
+            type="button"
+            className="ttd-wood-btn"
+            disabled={busy}
+            data-testid="btn-talisman-confirm-seal-cancel"
+            onClick={onCancel}
+          >
+            {uiText(lang, "Cancel (Esc)", "Hủy (Esc)", "取消 (Esc)")}
+          </button>
+          <button
+            type="button"
+            className="ttd-btn ttd-btn-compact ttd-btn-commit"
+            disabled={busy}
+            data-testid="btn-talisman-confirm-seal-commit"
+            onClick={onConfirm}
+          >
+            {uiText(lang, "Begin Phù Bảo Sealing", "Bắt Đầu Phong Ấn Phù Bảo", "开始封印符宝")}
+          </button>
         </div>
-        <hr style={FILIGREE_RULE_STYLE} aria-hidden="true" />
-
+      }
+    >
+      <div data-testid="talisman-confirm-seal-card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         {/* Treasure identity */}
         <div
           style={{
@@ -206,29 +188,7 @@ export function TalismanConfirmSealModal({
             ))}
           </ol>
         </div>
-
-        {/* Cancel-first Footer */}
-        <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, paddingTop: 4 }}>
-          <button
-            ref={cancelBtnRef}
-            type="button"
-            className="ttd-wood-btn"
-            data-testid="btn-talisman-confirm-seal-cancel"
-            onClick={onCancel}
-          >
-            {uiText(lang, "Cancel (Esc)", "Hủy (Esc)", "取消 (Esc)")}
-          </button>
-          <button
-            type="button"
-            className="ttd-btn ttd-btn-compact ttd-btn-commit"
-            disabled={busy}
-            data-testid="btn-talisman-confirm-seal-commit"
-            onClick={onConfirm}
-          >
-            {uiText(lang, "Begin Phù Bảo Sealing", "Bắt Đầu Phong Ấn Phù Bảo", "开始封印符宝")}
-          </button>
-        </div>
       </div>
-    </div>
+    </RosewoodModalFrame>
   );
 }

@@ -108,6 +108,7 @@ pub fn run(
                 f.side_mut(side_idx)
                     .enter_state(a.state_idx, a.state_toggle, now_t, 2);
             }
+            VerbId::PayHp => exec_pay_hp(f, side_idx, a, n),
             _ => run_advanced_verb(f, side_idx, foe_idx, e, a, n, ev),
         }
     }
@@ -180,7 +181,7 @@ fn exec_gain_qi(f: &mut Fight, side_idx: usize, a: &ActionDef, n: f64, ev: &Cont
     let q_cap = f.qi_use(side_idx);
     let room = (q_cap - f.side(side_idx).qi).max(0.0);
     let s = f.side_mut(side_idx);
-    s.qi = (s.qi + amt_q).min(q_cap);
+    s.qi = (s.qi + amt_q).min(q_cap).max(0.0);
     if amt_q > room && f.listens(side_idx, EventId::Overflow) {
         let ov_q = amt_q - room;
         let oev = Context {
@@ -189,6 +190,44 @@ fn exec_gain_qi(f: &mut Fight, side_idx: usize, a: &ActionDef, n: f64, ev: &Cont
             ..Context::default()
         };
         f.fire_event(side_idx, EventId::Overflow, oev);
+    }
+}
+
+fn exec_pay_hp(f: &mut Fight, side_idx: usize, a: &ActionDef, n: f64) {
+    let base = {
+        let s = f.side(side_idx);
+        if a.of_amount { s.hp_max } else { s.hp.max(0.0) }
+    };
+    let mut amt = (a.share * base * n).max(0.0);
+    if !amt.is_finite() || amt <= 0.0 {
+        return;
+    }
+    if f.has_mods(side_idx) && f.may_mod(side_idx, ModKeyId::HpCostRed) {
+        let red = f.m(side_idx, ModKeyId::HpCostRed, None).clamp(-1.0, 1.0);
+        amt = (amt * (1.0 - red)).max(0.0);
+    }
+    if amt <= 0.0 {
+        return;
+    }
+    let from_shield = if f.has_mods(side_idx)
+        && f.may_mod(side_idx, ModKeyId::ShieldPays)
+        && f.m(side_idx, ModKeyId::ShieldPays, None) > 0.0
+    {
+        f.side(side_idx).body_bar.min(amt)
+    } else {
+        0.0
+    };
+    let (crossed, hp_after, hp_max) = {
+        let s = f.side_mut(side_idx);
+        if from_shield > 0.0 {
+            s.body_bar = (s.body_bar - from_shield).max(0.0);
+        }
+        s.hp -= amt - from_shield;
+        s.hp_paid += amt;
+        (s.crossed, s.hp, s.hp_max)
+    };
+    if !crossed && hp_after <= f.k.broken_threshold * hp_max {
+        f.check_cross(side_idx, &Context::default());
     }
 }
 

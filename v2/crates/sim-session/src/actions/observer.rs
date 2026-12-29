@@ -243,8 +243,22 @@ pub fn set_observer_mode(enabled: bool, detach: bool, ctx: &mut ActionCtx<'_>) -
             }
         }
     }
-    *ctx.observer_mode = eff_enabled;
     if detach {
+        let detach_err =
+            |e: sim_core::SimError| err("ledger_invariant", format!("Detach failed: {e}"));
+        if !was_dead
+            && ctx.db.ledger.player_id().is_some()
+            && let Err(e) = ctx.db.can_switch_player(None)
+        {
+            return detach_err(e);
+        }
+        let detach_snap = (
+            ctx.db.clone(),
+            ctx.session.clone(),
+            *ctx.observer_mode,
+            ctx.watched_targets.clone(),
+        );
+        *ctx.observer_mode = eff_enabled;
         if ctx.session.life_over {
             ctx.session.pending_event = Value::Null;
             ctx.session.pending_mercy = Value::Null;
@@ -256,8 +270,7 @@ pub fn set_observer_mode(enabled: bool, detach: bool, ctx: &mut ActionCtx<'_>) -
             let is_dead =
                 ctx.session.life_over || ctx.db.people.get(prev).is_some_and(|p| !p.alive);
             if is_dead {
-                // RC5A-P0-11 (`IC-16(6)`): Run canonical death settlement & Formula H purse
-                // clearing BEFORE `switch_player(None)` so `dead_non_player_lt_nz == 0`.
+                // RC5A-P0-11: settle death & Formula H purse before detaching player.
                 crate::actions::turn_cult::settle_player_death_world_effects(
                     crate::actions::turn_cult::PlayerDeathSettlement {
                         db: ctx.db,
@@ -294,8 +307,16 @@ pub fn set_observer_mode(enabled: bool, detach: bool, ctx: &mut ActionCtx<'_>) -
                 p.observer_watched = Some(true);
             }
             sync_observer_state_to_db(ctx);
-            if ctx.db.ledger.player_id().is_some() {
-                ctx.db.switch_player(None);
+            if ctx.db.ledger.player_id().is_some()
+                && let Err(e) = ctx.db.try_switch_player(None)
+            {
+                (
+                    *ctx.db,
+                    *ctx.session,
+                    *ctx.observer_mode,
+                    *ctx.watched_targets,
+                ) = detach_snap;
+                return detach_err(e);
             }
         }
         ctx.session.player_id.clear();
@@ -306,19 +327,18 @@ pub fn set_observer_mode(enabled: bool, detach: bool, ctx: &mut ActionCtx<'_>) -
         // Preserve original `playthrough_mode` (`one_life` / `continue` / `sandbox`).
         ctx.session.playthrough_status = "observer".to_owned();
         let origin_str = if was_dead { "post_death" } else { "living" };
-        let obs = ctx
-            .db
+        ctx.db
             .world
             .w_observer_state
-            .get_or_insert_with(Default::default);
-        obs.insert(
-            "detached_origin".to_owned(),
-            Value::String(origin_str.to_owned()),
-        );
-        // IC-W16-M3-INT-03: synchronize canonical ADR-0017 session_mode & readonly_observer.
+            .get_or_insert_with(Default::default)
+            .insert(
+                "detached_origin".to_owned(),
+                Value::String(origin_str.to_owned()),
+            );
         crate::lifecycle::sync_observer_session_mode(ctx.db, ctx.session, true);
         crate::ticker::helpers::bump_state_revision(ctx.db);
     } else {
+        *ctx.observer_mode = eff_enabled;
         // Preserve `one_life` / `continue` / `sandbox` instead of overwriting with `"mortal"`.
         if ctx.session.playthrough_mode.is_empty() {
             ctx.session.playthrough_mode = "one_life".to_owned();

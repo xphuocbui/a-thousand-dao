@@ -6,9 +6,12 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:wasm": "node scripts/build-wasm.mjs",
+    "build:release": "pnpm build:wasm && pnpm build && pnpm check:bundle-budget",
+    "check:bundle-budget": "node scripts/check_bundle_budget.mjs",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test:unit": "node scripts/test-shell-units.mjs && node scripts/test-l10n-audio-units.mjs && node scripts/test-tooltip-units.mjs",
+    "test:unit": "node scripts/test-shell-units.mjs && node scripts/test-l10n-audio-units.mjs && node scripts/test-tooltip-units.mjs && node --test src/render/dao_do/dao_do_geom.test.ts src/ui/overlays/game_menu_t134.test.ts",
     "test:e2e": "playwright test",
     "test:wasm-parity": "node scripts/test-wasm-parity.mjs"
   },

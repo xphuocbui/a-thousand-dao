@@ -52,16 +52,86 @@ fn sample_payload() -> SavePayload {
     }
 }
 
+struct TempDirGuard(PathBuf);
+
+impl Drop for TempDirGuard {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+#[allow(clippy::disallowed_methods)]
+fn collect_ts_tree(root: &std::path::Path) -> std::io::Result<BTreeMap<String, Vec<u8>>> {
+    fn visit(
+        base: &std::path::Path,
+        cur: &std::path::Path,
+        out: &mut BTreeMap<String, Vec<u8>>,
+    ) -> std::io::Result<()> {
+        let mut entries: Vec<_> = std::fs::read_dir(cur)?.collect::<std::io::Result<_>>()?;
+        entries.sort_by_key(|e| e.file_name());
+        for entry in entries {
+            let path = entry.path();
+            if path.is_dir() {
+                visit(base, &path, out)?;
+            } else if path.is_file() {
+                let rel = path
+                    .strip_prefix(base)
+                    .map_err(std::io::Error::other)?
+                    .to_string_lossy()
+                    .replace('\\', "/");
+                let bytes = std::fs::read(&path)?;
+                out.insert(rel, bytes);
+            }
+        }
+        Ok(())
+    }
+    let mut out = BTreeMap::new();
+    visit(root, root, &mut out)?;
+    Ok(out)
+}
+
 #[test]
 #[allow(clippy::disallowed_methods)]
 fn ts_rs_exports_clean_bindings_to_bridge_types() {
-    sim_api::export_all_bindings().expect("ts-rs export_all failed");
-
     let workspace_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
         .canonicalize()
         .expect("workspace root");
-    let out_dir = workspace_root.join("packages/bridge-types/src/generated");
+    let tracked_dir = workspace_root.join("packages/bridge-types/src/generated");
+    let fix_script =
+        workspace_root.join("packages/bridge-types/scripts/fix_generated_extensions.mjs");
+    assert!(
+        fix_script.is_file(),
+        "expected extension rewriter at {}",
+        fix_script.display()
+    );
+
+    let tmp_root = std::env::temp_dir().join(format!("ttd_spike_s4_ts_rs_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp_root);
+    let _guard = TempDirGuard(tmp_root.clone());
+
+    let tmp_gen = tmp_root.join("src").join("generated");
+    let tmp_scripts = tmp_root.join("scripts");
+    std::fs::create_dir_all(&tmp_gen).expect("create temp generated dir");
+    std::fs::create_dir_all(&tmp_scripts).expect("create temp scripts dir");
+
+    sim_api::export_all_bindings_to(&tmp_gen).expect("ts-rs export_all_bindings_to failed");
+
+    let tmp_fix_script = tmp_scripts.join("fix_generated_extensions.mjs");
+    std::fs::copy(&fix_script, &tmp_fix_script).expect("copy fix_generated_extensions.mjs");
+    let fix_out = std::process::Command::new("node")
+        .arg(&tmp_fix_script)
+        .current_dir(&tmp_root)
+        .output()
+        .expect("run node fix_generated_extensions.mjs on temp export");
+    assert!(
+        fix_out.status.success(),
+        "fix_generated_extensions.mjs failed (status={}):\nstdout: {}\nstderr: {}",
+        fix_out.status,
+        String::from_utf8_lossy(&fix_out.stdout),
+        String::from_utf8_lossy(&fix_out.stderr),
+    );
+
     for file in [
         "Command.ts",
         "ViewReq.ts",
@@ -76,7 +146,7 @@ fn ts_rs_exports_clean_bindings_to_bridge_types() {
         "BreakdownStep.ts",
         "U64Str.ts",
     ] {
-        let path = out_dir.join(file);
+        let path = tmp_gen.join(file);
         assert!(
             path.is_file(),
             "expected generated binding at {}",
@@ -89,7 +159,7 @@ fn ts_rs_exports_clean_bindings_to_bridge_types() {
         );
     }
 
-    let command_ts = std::fs::read_to_string(out_dir.join("Command.ts")).expect("read Command.ts");
+    let command_ts = std::fs::read_to_string(tmp_gen.join("Command.ts")).expect("read Command.ts");
     assert!(
         command_ts.contains("| null"),
         "Command.ts should map Option<T> to T | null:\n{command_ts}"
@@ -98,6 +168,23 @@ fn ts_rs_exports_clean_bindings_to_bridge_types() {
         command_ts.contains(r#""kind""#),
         "Command.ts should be tagged by kind:\n{command_ts}"
     );
+
+    // Strictly read-only byte-for-byte comparison against tracked bridge-types/src/generated/.
+    let expected = collect_ts_tree(&tmp_gen).expect("collect temp generated ts tree");
+    let actual = collect_ts_tree(&tracked_dir).expect("collect tracked generated ts tree");
+    let expected_keys: Vec<&String> = expected.keys().collect();
+    let actual_keys: Vec<&String> = actual.keys().collect();
+    assert_eq!(
+        actual_keys, expected_keys,
+        "tracked bridge-types/src/generated/ file set drifted from live ts-rs export"
+    );
+    for (rel, exp_bytes) in &expected {
+        let act_bytes = &actual[rel];
+        assert_eq!(
+            act_bytes, exp_bytes,
+            "tracked bridge-types/src/generated/{rel} drifted from read-only ts-rs + fix_generated_extensions export"
+        );
+    }
 }
 
 #[test]

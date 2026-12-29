@@ -8,15 +8,18 @@
  */
 
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import type { ObserverDashboardView, SaveSlotDto, SaveSlotsView, WorldSummaryView } from "@ttd/bridge-types";
+import type { CharacterView, ObserverDashboardView, SaveSlotsView, TitleStateView, WorldSummaryView } from "@ttd/bridge-types";
 import { playUiCue } from "../../audio/index.js";
 import { useSimSession } from "../hud/use_world_session.js";
 import { UncontrolledTextInput } from "../input/UncontrolledTextInput.js";
 import type { OverlayMeta, OverlayProps } from "../shell/overlay_registry.js";
 import { RosewoodModalFrame } from "../components/RosewoodModalFrame.js";
 import { GameMenuCreditsPage } from "./GameMenuCreditsPage.js";
-import { GameMenuMainPage } from "./GameMenuMainPage.js";
-import { GameMenuSaveList } from "./GameMenuSaveList.js";
+import { GameMenuMainPage, executeSaveAndQuitFlow, formatSaveAndQuitAbortedMessage } from "./GameMenuMainPage.js";
+import {
+  EXIT_AUTOSAVE_SLOT_ID, GameMenuSaveList, mergeSaveSlotMeta, sortSaveSlotsNewestFirst,
+  type SaveSlotCardMeta,
+} from "./GameMenuSaveList.js";
 import { useModalFocusTrap } from "./modal_focus.js";
 import {
   ERROR_NOTICE_STYLE, NOTICE_STYLE, PILL_BADGE_STYLE, SECTION_STYLE,
@@ -26,7 +29,7 @@ import {
 } from "../components/index.js";
 import {
   GAME_MENU_HOTKEY_ROWS, MEMORY_SLOT_STORE, base64ByteLength, deleteOpfsSlot,
-  downloadTtd2File, fileToBase64, getDesktopQuitFn, isDesktopIpcAvailable,
+  downloadTtd2File, fileToBase64, getDesktopQuitFn, isAutosaveSlotId, isDesktopIpcAvailable,
   listPersistedSlots, nextFreeSlotId, readOpfsSlot, writeOpfsSlot,
 } from "./game_menu_storage.js";
 
@@ -51,7 +54,7 @@ function GameMenuOverlay({ payload, onClose }: OverlayProps) {
   const { postCommand, openOverlay, closeOverlay, activeOverlays } = useSimSession();
   const [page, setPage] = useState<MenuPage>(() => parseInitialPage(payload));
   const desktopMode = isDesktopIpcAvailable();
-  const [localSlots, setLocalSlots] = useState<readonly SaveSlotDto[]>(() =>
+  const [localSlots, setLocalSlots] = useState<readonly SaveSlotCardMeta[]>(() =>
     desktopMode ? [] : Array.from(MEMORY_SLOT_STORE.values()).map((r) => r.slot),
   );
   const [busy, setBusy] = useState(false);
@@ -69,13 +72,14 @@ function GameMenuOverlay({ payload, onClose }: OverlayProps) {
   const quitDesktop = getDesktopQuitFn();
 
   const query = useWindowQuery<SaveSlotsView & { readonly kind: "save_slots" }>("save_slots", { kind: "save_slots" });
-  const worldQuery = useWindowQuery<WorldSummaryView & { readonly kind: "world_summary" }>(
-    "menu_world_summary",
-    { kind: "world_summary" },
-  );
-  const obsQuery = useWindowQuery<ObserverDashboardView & { readonly kind: "observer_dashboard" }>(
-    "menu_observer_state",
-    { kind: "observer_dashboard" },
+  const worldQuery = useWindowQuery<WorldSummaryView & { readonly kind: "world_summary" }>("menu_world_summary", { kind: "world_summary" });
+  const obsQuery = useWindowQuery<ObserverDashboardView & { readonly kind: "observer_dashboard" }>("menu_observer_state", { kind: "observer_dashboard" });
+  const titleQuery = useWindowQuery<TitleStateView & { readonly kind: "title_state" }>("menu_title_state", { kind: "title_state" });
+  const activePlayerId = worldQuery.data?.player_id ?? null;
+  const playerQuery = useWindowQuery<CharacterView & { readonly kind: "character_detail" }>(
+    `menu_player:${activePlayerId ?? "none"}`,
+    { kind: "character_detail", person_id: activePlayerId ?? "" },
+    activePlayerId !== null && activePlayerId.length > 0,
   );
 
   const refreshLocalList = async (): Promise<void> => {
@@ -91,7 +95,7 @@ function GameMenuOverlay({ payload, onClose }: OverlayProps) {
     return () => { active = false; };
   }, []);
 
-  const handleSaveSlot = async (explicitSlotId?: string): Promise<void> => {
+  const handleSaveSlot = async (explicitSlotId?: string, explicitLabel?: string): Promise<boolean> => {
     const existingIds = new Set<string>();
     for (const s of query.data?.slots ?? []) existingIds.add(s.slot_id);
     for (const s of localSlots) existingIds.add(s.slot_id);
@@ -99,7 +103,7 @@ function GameMenuOverlay({ payload, onClose }: OverlayProps) {
       for (const k of MEMORY_SLOT_STORE.keys()) existingIds.add(k);
     }
     const slotId = explicitSlotId ?? nextFreeSlotId(existingIds);
-    const rawLabel = labelRef.current?.value.trim() ?? "";
+    const rawLabel = explicitLabel !== undefined ? explicitLabel.trim() : (labelRef.current?.value.trim() ?? "");
     const label = rawLabel.length > 0 ? rawLabel : slotId;
     const currentYear = worldQuery.data?.year ?? 0;
     const currentSeason = worldQuery.data?.season ?? 0;
@@ -109,15 +113,21 @@ function GameMenuOverlay({ payload, onClose }: OverlayProps) {
       const reply = await postCommand({ kind: "save_to_slot", slot_id: slotId, label });
       if (reply.kind === "save_snapshot") {
         const byteLen = base64ByteLength(reply.ttd2_base64) || reply.raw_len;
-        const meta: SaveSlotDto = {
-          slot_id: slotId,
-          label,
-          year: currentYear,
-          season: currentSeason,
-          seed: query.data?.active_seed ?? "0",
-          byte_len: byteLen,
-          schema_version: 1,
-          is_autosave: slotId === "autosave" || slotId.startsWith("autosave_"),
+        const pData = playerQuery.data;
+        const isObsMode = Boolean(obsQuery.data?.observer_mode) || activePlayerId === null || activePlayerId.length === 0;
+        const isSandbox = Boolean(obsQuery.data?.sandbox_enabled);
+        const rawMode = titleQuery.data?.playthrough_mode;
+        const resolvedMode =
+          rawMode === "one_life" || rawMode === "continue" || rawMode === "observer" || rawMode === "sandbox"
+            ? rawMode
+            : (isSandbox ? "sandbox" : (isObsMode ? "observer" : "continue"));
+        const meta: SaveSlotCardMeta = {
+          slot_id: slotId, label, year: currentYear, season: currentSeason,
+          seed: query.data?.active_seed ?? "0", byte_len: byteLen, schema_version: 1,
+          is_autosave: slotId === "autosave" || slotId.startsWith("autosave_"), updated_at_ms: Date.now(),
+          playthrough_mode: resolvedMode,
+          sandbox_mode: isSandbox || resolvedMode === "sandbox",
+          ...(pData !== null ? { character_name: pData.name, realm_name: pData.realm_name, realm_index: pData.realm_index, stage: pData.stage } : {}),
         };
         const writeRes = await writeOpfsSlot(slotId, reply.ttd2_base64, meta);
         if (!isDesktopIpcAvailable() && writeRes.ok) {
@@ -129,42 +139,44 @@ function GameMenuOverlay({ payload, onClose }: OverlayProps) {
           query.refetch();
           playUiCue("refusal");
           setStatus({
-            ok: false,
+            ok: false, errorCode: "persist_failed",
             message: uiText(
               lang,
               `Failed to persist ${slotId} to disk (${writeRes.error ?? "storage error"}).`,
               `Không thể lưu bền vững ${slotId} (${writeRes.error ?? "lỗi lưu trữ"}).`,
               `无法将 ${slotId} 写入磁盘（${writeRes.error ?? "存储错误"}）。`,
             ),
-            errorCode: "persist_failed",
           });
-          return;
+          return false;
         }
         playUiCue("save_ok");
-        if (labelRef.current !== null) labelRef.current.value = "";
-        const whereLabel =
-          writeRes.backend === "desktop" ? " (Desktop)" : writeRes.backend === "localStorage" ? " (localStorage)" : "";
+        if (explicitLabel === undefined) { if (labelRef.current !== null) labelRef.current.value = ""; }
+        const whereLabel = writeRes.backend === "desktop" ? " (Desktop)" : writeRes.backend === "localStorage" ? " (localStorage)" : "";
         setStatus({
-          ok: true,
+          ok: true, errorCode: null,
           message: uiText(
             lang,
             `Saved ${slotId}${whereLabel} — Y${currentYear} ${formatSeason(currentSeason, lang)} (${formatNum(byteLen, 0, lang)} B TTD2).`,
             `Đã lưu ${slotId}${whereLabel} — N${currentYear} ${formatSeason(currentSeason, lang)} (${formatNum(byteLen, 0, lang)} B TTD2).`,
             `已保存 ${slotId}${whereLabel} — ${currentYear}年 ${formatSeason(currentSeason, lang)}（${formatNum(byteLen, 0, lang)} B TTD2）。`,
           ),
-          errorCode: null,
         });
         query.refetch();
+        return true;
       } else if (reply.kind === "error") {
         playUiCue("refusal");
         setStatus({ ok: false, message: reply.error.message, errorCode: reply.error.code });
+        return false;
       } else if (reply.kind === "sim_fault") {
         playUiCue("refusal");
         setStatus({ ok: false, message: reply.reason, errorCode: "sim_fault" });
+        return false;
       }
+      return false;
     } catch (err: unknown) {
       playUiCue("refusal");
       setStatus({ ok: false, message: err instanceof Error ? err.message : String(err), errorCode: "save_failed" });
+      return false;
     } finally {
       setConfirmSlotAction(null);
       setBusy(false);
@@ -226,10 +238,28 @@ function GameMenuOverlay({ payload, onClose }: OverlayProps) {
   };
 
   const handleDeleteSlot = async (slotId: string): Promise<void> => {
+    if (isAutosaveSlotId(slotId)) {
+      playUiCue("refusal");
+      setConfirmSlotAction(null);
+      setStatus({ ok: false, errorCode: "autosave_protected", message: uiText(lang, "Autosave slots cannot be manually deleted.", "Không thể xóa thủ công ô lưu tự động.", "自动存档槽不可手动删除。") });
+      return;
+    }
     setBusy(true);
     setStatus(null);
     try {
+      const delRes = await deleteOpfsSlot(slotId);
+      if (!delRes.ok) {
+        await refreshLocalList();
+        setConfirmSlotAction(null);
+        playUiCue("refusal");
+        setStatus({ ok: false, message: delRes.error ?? uiText(lang, `Failed to delete ${slotId}.`, `Không thể xóa ${slotId}.`, `删除 ${slotId} 失败。`), errorCode: "delete_failed" });
+        return;
+      }
+      MEMORY_SLOT_STORE.delete(slotId);
       const reply = await postCommand({ kind: "delete_save_slot", slot_id: slotId });
+      await refreshLocalList();
+      setConfirmSlotAction(null);
+      query.refetch();
       if (reply.kind === "sim_fault") {
         playUiCue("refusal");
         setStatus({ ok: false, message: reply.reason, errorCode: "sim_fault" });
@@ -238,16 +268,6 @@ function GameMenuOverlay({ payload, onClose }: OverlayProps) {
       if (reply.kind === "error" && reply.error.code !== "not_found" && reply.error.code !== "slot_not_found") {
         playUiCue("refusal");
         setStatus({ ok: false, message: reply.error.message, errorCode: reply.error.code });
-        return;
-      }
-      MEMORY_SLOT_STORE.delete(slotId);
-      const delRes = await deleteOpfsSlot(slotId);
-      await refreshLocalList();
-      setConfirmSlotAction(null);
-      query.refetch();
-      if (!delRes.ok) {
-        playUiCue("refusal");
-        setStatus({ ok: false, message: delRes.error ?? uiText(lang, `Failed to delete ${slotId}.`, `Không thể xóa ${slotId}.`, `删除 ${slotId} 失败。`), errorCode: "delete_failed" });
         return;
       }
       playUiCue("button_click");
@@ -376,46 +396,29 @@ function GameMenuOverlay({ payload, onClose }: OverlayProps) {
 
   const localIdSet = new Set(localSlots.map((s) => s.slot_id));
   const memoryKeySet = desktopMode ? new Set<string>() : new Set(MEMORY_SLOT_STORE.keys());
-  const mergedSlots = new Map<string, SaveSlotDto>();
-  for (const s of query.data?.slots ?? []) {
-    if (s.byte_len > 0) mergedSlots.set(s.slot_id, s);
-  }
-  for (const s of localSlots) {
-    const existing = mergedSlots.get(s.slot_id);
-    if (existing !== undefined && existing.byte_len > 0 && s.byte_len === 0) continue;
-    mergedSlots.set(s.slot_id, s);
-  }
-  const slotList = Array.from(mergedSlots.values()).sort((a, b) =>
-    a.slot_id.localeCompare(b.slot_id, undefined, { numeric: true }),
-  );
+  const mergedSlots = new Map<string, SaveSlotCardMeta>();
+  for (const s of query.data?.slots ?? []) { if (s.byte_len > 0) mergedSlots.set(s.slot_id, s); }
+  for (const s of localSlots) { mergedSlots.set(s.slot_id, mergeSaveSlotMeta(mergedSlots.get(s.slot_id), s)); }
+  const slotList = sortSaveSlotsNewestFirst(Array.from(mergedSlots.values()));
   const obsActive = Boolean(obsQuery.data?.observer_mode);
   const year = worldQuery.data?.year ?? 0;
   const seasonText = formatSeason(worldQuery.data?.season ?? 0, lang);
 
   const pageTitle =
-    page === "save"
-      ? uiText(lang, "Save game", "Lưu trò chơi", "保存游戏")
-      : page === "load"
-        ? uiText(lang, "Load game", "Tải trò chơi", "读取存档")
-        : page === "help"
-          ? uiText(lang, "Hotkeys & Navigation", "Phím tắt & Điều hướng", "快捷键与导航")
-          : page === "credits"
-            ? uiText(lang, "Credits & Licenses", "Thông tin & Giấy phép", "制作名单与许可")
-            : uiText(lang, "Game menu", "Thực đơn trò chơi", "游戏菜单");
+    page === "save" ? uiText(lang, "Save game", "Lưu trò chơi", "保存游戏")
+    : page === "load" ? uiText(lang, "Load game", "Tải trò chơi", "读取存档")
+    : page === "help" ? uiText(lang, "Hotkeys & Navigation", "Phím tắt & Điều hướng", "快捷键与导航")
+    : page === "credits" ? uiText(lang, "Credits & Licenses", "Thông tin & Giấy phép", "制作名单与许可")
+    : uiText(lang, "Game menu", "Thực đơn trò chơi", "游戏菜单");
 
-  const sceneSlot =
-    page === "menu" ? (
-      <img
-        src="/assets/art/places/5.webp"
-        alt={uiText(lang, "Mountain sanctuary wall", "Sơn môn cổ đạo", "仙山古道")}
-        style={{ width: "100%", height: 150, objectFit: "cover", objectPosition: "50% 35%", display: "block" }}
-      />
-    ) : undefined;
+  const sceneSlot = page === "menu" ? (
+    <img src="/assets/art/places/5.webp" alt={uiText(lang, "Mountain sanctuary wall", "Sơn môn cổ đạo", "仙山古道")} style={{ width: "100%", height: 150, objectFit: "cover", objectPosition: "50% 35%", display: "block" }} />
+  ) : undefined;
 
   const footerNode = (
     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, width: "100%" }}>
       {page !== "menu" ? (
-        <button type="button" className="ttd-v1-footer-btn" disabled={busy} data-testid="btn-game-menu-back" onClick={() => { playUiCue("tab_switch"); setPage("menu"); }}>
+        <button type="button" className="ttd-v1-footer-btn" disabled={busy} data-testid="btn-game-menu-back" onClick={() => { playUiCue("tab_switch"); setConfirmSlotAction(null); setPage("menu"); }}>
           {uiText(lang, "Back", "Quay lại", "返回")}
         </button>
       ) : null}
@@ -465,9 +468,21 @@ function GameMenuOverlay({ payload, onClose }: OverlayProps) {
               onQuitDesktop={(saveFirst) => {
                 if (quitDesktop === null) return;
                 if (saveFirst === undefined && hasWorld) { setConfirmQuit(true); return; }
-                setConfirmQuit(false);
-                if (saveFirst === true && canMutateWorld) void handleSaveSlot("quicksave").finally(() => quitDesktop());
-                else quitDesktop();
+                if (saveFirst === true) {
+                  if (!canMutateWorld) return;
+                  const exitLabel = uiText(lang, "Exit Autosave", "Lưu Tự Động Khi Thoát", "退出自动存档");
+                  void executeSaveAndQuitFlow({
+                    saveExitSlot: () => handleSaveSlot(EXIT_AUTOSAVE_SLOT_ID, exitLabel),
+                    quitDesktop,
+                    onSaveFailed: () => {
+                      setConfirmQuit(true);
+                      setStatus((prev) => ({
+                        ok: false, errorCode: "save_and_quit_failed",
+                        message: formatSaveAndQuitAbortedMessage(lang, EXIT_AUTOSAVE_SLOT_ID, prev?.message),
+                      }));
+                    },
+                  });
+                } else { setConfirmQuit(false); quitDesktop(); }
               }}
               onCancelQuit={() => setConfirmQuit(false)}
             />

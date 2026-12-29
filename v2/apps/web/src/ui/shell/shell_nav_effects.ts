@@ -12,10 +12,12 @@ import {
   bindFullScreenControls,
   bindWindowNavigation,
   clearAllWindowSubjects,
+  navigateToWindow,
 } from "../components/window_runtime.js";
 import { closeAllWindowTooltips } from "../components/WindowTooltipPortal.js";
 import { setRegisteredOverlayIds, shouldSuppressHotkey } from "../input/index.js";
 import type { ActiveOverlayEntry, SimSessionContextValue } from "../hud/use_world_session.js";
+import { hasOpenModalEscLayer } from "../overlays/modal_focus.js";
 import {
   canPushWikiForState,
   canRouteNavWindowForState,
@@ -30,6 +32,7 @@ import { windowRegistry } from "./window_registry.js";
 import {
   canWindowGoBack,
   canWindowGoForward,
+  currentWindowEntry,
   resolveWindowNavShortcut,
   type WindowHistoryEntry,
   type WindowHostAction,
@@ -59,6 +62,13 @@ export function canPushWikiNow(
     overlayRegistry.hasOpenLayer(blockingIds, "modal") ||
     overlayRegistry.hasOpenLayer(blockingIds, "z7");
   return canPushWikiForState(fs, settingsOpen, lensMenuOpen, hasBlockingOverlay);
+}
+
+/** Maps every Places alias (`places`, `places_panel`, `place:l12`, `l12`) onto the `places` window; `null` for other kinds. */
+export function resolvePlacesRoute(cleanKind: string, cleanSubject: string): { readonly kind: "places"; readonly subject: string } | null {
+  if (cleanKind === "places" || cleanKind === "places_panel") return { kind: "places", subject: cleanSubject };
+  const place = cleanKind.replace(/^place:/i, "");
+  return place !== cleanKind || /^l\d+$/i.test(place) ? { kind: "places", subject: place } : null;
 }
 
 /** Validates whether `routeNav` may push a window given active full-screen, settings, and blocking overlays (`RC16-8A-P2-07`, `W22-WEB-P1-01`). */
@@ -194,6 +204,7 @@ export function useShellWindowEffects({
       const blockedByModal =
         settingsOpen ||
         fullScreenState.visible ||
+        hasOpenModalEscLayer() ||
         overlayRegistry.hasOpenLayer(blockingIds, "modal") ||
         overlayRegistry.hasOpenLayer(blockingIds, "z7") ||
         document.querySelector('[data-testid="settings-modal"]') !== null ||
@@ -205,8 +216,15 @@ export function useShellWindowEffects({
       ev.preventDefault();
       ev.stopImmediatePropagation();
       if (lower === "p") {
-        if (overlayIds.includes("places_panel")) sessionContext.closeOverlay("places_panel");
-        else sessionContext.openOverlay("places_panel", selectedProvId > 0 ? `v${selectedProvId}` : "");
+        if (overlayIds.includes("places_panel")) {
+          sessionContext.closeOverlay("places_panel");
+        } else if (currentWindowEntry(winRef.current)?.kind === "places") {
+          // Toggle on the window itself: its subject may be a place, not the selected province.
+          emitShellNavDismiss();
+          dispatchWindow({ type: "close" });
+        } else {
+          navigateToWindow("places", selectedProvId > 0 ? `v${selectedProvId}` : "");
+        }
       } else {
         onToggleOutliner?.();
       }
@@ -214,6 +232,7 @@ export function useShellWindowEffects({
     window.addEventListener("keydown", onRailHotkey, { capture: true });
     return () => window.removeEventListener("keydown", onRailHotkey, { capture: true });
   }, [
+    dispatchWindow,
     fullScreenState.visible,
     letterHotkeys,
     observerMode,
@@ -221,7 +240,6 @@ export function useShellWindowEffects({
     selectedProvId,
     sessionContext.activeOverlays,
     sessionContext.closeOverlay,
-    sessionContext.openOverlay,
     settingsOpen,
   ]);
 
@@ -309,9 +327,11 @@ export function useShellWindowEffects({
 
   useEffect(() => {
     const routeNav = (kind: string, subject = "", section = ""): void => {
-      const cleanKind = kind.trim();
       const rawSub = subject.trim();
-      const cleanSubject = /^place:/i.test(rawSub) ? rawSub.slice("place:".length) : rawSub;
+      const plainSubject = /^place:/i.test(rawSub) ? rawSub.slice("place:".length) : rawSub;
+      const places = resolvePlacesRoute(kind.trim(), plainSubject);
+      const cleanKind = places?.kind ?? kind.trim();
+      const cleanSubject = places?.subject ?? plainSubject;
       const cleanSection = section.trim();
       const fs = fsRef.current;
       // Block cross-kind escapes while any full screen is locked (`RC08-P0-05`), or while Auction is live (`RC608-P2-03`).
@@ -319,22 +339,6 @@ export function useShellWindowEffects({
         return;
       }
       if (fs.visible && fs.active?.kind === "auction" && cleanKind !== "auction") {
-        return;
-      }
-      if (
-        cleanKind === "places" ||
-        cleanKind === "places_panel" ||
-        /^place:/i.test(cleanKind) ||
-        /^l\d+$/i.test(cleanKind)
-      ) {
-        const placeSub = /^place:/i.test(cleanKind)
-          ? cleanKind.slice("place:".length)
-          : /^l\d+$/i.test(cleanKind)
-            ? cleanKind
-            : cleanSubject;
-        emitShellNavDismiss();
-        dispatchWindow({ type: "close" });
-        sessionContext.openOverlay("places_panel", placeSub);
         return;
       }
       if (isHostedFullScreenKind(cleanKind)) {
@@ -424,12 +428,12 @@ export function useShellWindowEffects({
       bindWindowNavigation(null);
       window.removeEventListener("ttd:navigate-window", onNavigateEvent);
     };
-  }, [dispatchFullScreen, dispatchWindow, drawerScrollRef, l10n, sessionContext.closeOverlay, sessionContext.openOverlay, wikiNavGenRef]);
+  }, [dispatchFullScreen, dispatchWindow, drawerScrollRef, l10n, sessionContext.closeOverlay, wikiNavGenRef]);
 
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
     const onMouseDown = (ev: MouseEvent): void => {
-      if (!winRef.current.visible || settingsOpen || fsRef.current.visible) return;
+      if (!winRef.current.visible || settingsOpen || fsRef.current.visible || hasOpenModalEscLayer()) return;
       if (document.querySelector('[data-testid="map-lens-popover"]') !== null) return;
       const blockingIds = filterBlockingOverlayIds(sessionContext.activeOverlays.map((o) => o.id));
       if (

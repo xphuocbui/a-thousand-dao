@@ -31,7 +31,8 @@ import {
   saveGranularWakePrefs,
   type RetreatWakePrefsMap,
 } from "../overlays/focus_comparison_helpers.js";
-import { useState } from "react";
+import { getSharedFighterRegistry, type FighterRegistry } from "../../render/fight/living/fighter_registry.js";
+import { useEffect, useState } from "react";
 
 export interface SettingsAccessDisplaySectionProps {
   readonly settings: SettingsView;
@@ -45,6 +46,32 @@ export interface SettingsAccessDisplaySectionProps {
   readonly onUiScaleChange: (scale: number, dirty: boolean) => void;
   readonly onWindowModeChange: (mode: DisplayWindowMode) => void;
   readonly onSliderTick: () => void;
+}
+
+export type ChibiCoverage = ReturnType<FighterRegistry["getStyleCoverage"]>;
+
+/** Chibi option label: badged as a preview, with its roster count once known, until every fighter has Chibi art. */
+export function chibiOptionLabel(
+  tx: (en: string, vi: string, zh: string) => string,
+  coverage: ChibiCoverage | null,
+): string {
+  const base = tx("Chibi", "Chibi", "Q版");
+  if (coverage !== null && !coverage.isPreview) return base;
+  const count = coverage !== null ? ` · ${coverage.covered}/${coverage.total}` : "";
+  return `${base} (${tx("Preview", "Thử nghiệm", "预览")}${count})`;
+}
+
+/** Chibi roster coverage from the shared fighter manifest, or `null` until it has loaded. */
+function useChibiCoverage(): ChibiCoverage | null {
+  const [coverage, setCoverage] = useState<ChibiCoverage | null>(null);
+  useEffect(() => {
+    let mounted = true;
+    void getSharedFighterRegistry().then((reg) => {
+      if (mounted && reg.isLoaded()) setCoverage(reg.getStyleCoverage("chibi"));
+    });
+    return () => { mounted = false; };
+  }, []);
+  return coverage;
 }
 
 /** Accessibility, Display Mode, VSync, Fighter Style & UI Scale controls in Left Column. */
@@ -62,6 +89,7 @@ export function SettingsAccessDisplaySection({
   onSliderTick,
 }: SettingsAccessDisplaySectionProps) {
   const activeTipKey = useActiveWindowTooltipRootKey();
+  const chibiCoverage = useChibiCoverage();
   const onOff = (v: boolean): string => (v ? tx("on", "bật", "开") : tx("off", "tắt", "关"));
   const uiScalePct = Math.max(0, Math.min(100, ((uiScale - 75) / (150 - 75)) * 100));
   const fighterStyleValue = normalizeFighterStyleValue(settings.fighter_style) ?? "style_c";
@@ -73,9 +101,9 @@ export function SettingsAccessDisplaySection({
         "ui:settings:fighter_style_tip",
         fighterStyleLabel,
         tx(
-          "Painted matches character portraits; Chibi uses compact RPG sprites. One style is shown on screen at a time; characters without fighter art keep their portrait frame.",
-          "Hội họa đồng bộ với chân dung nhân vật; Chibi dùng hình RPG thu nhỏ. Mỗi lúc chỉ hiển thị một kiểu hình trên màn hình; nhân vật chưa có hình chiến đấu vẫn giữ khung chân dung.",
-          "写实绘像与角色肖像风格一致；Q版采用精致缩小形象。同屏仅显示一种风格；尚未配备战斗形象的角色保留肖像画框。",
+          "Painted matches character portraits; Chibi uses compact RPG sprites and is a preview that covers only part of the roster. A duel always uses one style: if either fighter has no Chibi art, both are Painted; if either has no fighter art at all, both use portrait cards.",
+          "Hội họa đồng bộ với chân dung nhân vật; Chibi dùng hình RPG thu nhỏ, đang thử nghiệm và mới có cho một phần nhân vật. Mỗi trận chỉ dùng một kiểu hình: nếu một bên chưa có hình Chibi, cả hai hiển thị Hội họa; nếu một bên chưa có hình chiến đấu nào, cả hai dùng khung chân dung.",
+          "写实绘像与角色肖像风格一致；Q版采用精致缩小形象，目前为预览，仅覆盖部分角色。每场斗法只用一种风格：任一方没有Q版形象时，双方均显示写实绘像；任一方没有任何战斗形象时，双方均使用肖像画框。",
         ),
       ),
       placement: "top-left",
@@ -229,12 +257,12 @@ export function SettingsAccessDisplaySection({
         <WoodSelect
           value={fighterStyleValue}
           disabled={busy}
-          width={142}
+          width={208}
           ariaLabel={fighterStyleLabel}
           testId="select-fighter-style"
           options={[
             { value: "style_c", label: tx("Painted", "Hội họa", "写实绘像"), testId: "btn-fighter-style_c" },
-            { value: "chibi", label: tx("Chibi", "Chibi", "Q版"), testId: "btn-fighter-chibi" },
+            { value: "chibi", label: chibiOptionLabel(tx, chibiCoverage), testId: "btn-fighter-chibi" },
           ]}
           onChange={(raw) => {
             const norm = normalizeFighterStyleValue(raw);

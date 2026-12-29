@@ -337,7 +337,7 @@ fn mechanics_all_vectors() {
     ));
 
     let win_eff = json!([
-        {"id": "last_stand", "on": "down", "do": [{"last_act_window": {"seconds": 3.0, "every": 1.0, "c": 0.5, "dtype": "phys"}}]},
+        {"id": "last_stand", "on": "down", "do": [{"last_act_window": {"seconds": 3.0, "every": 1.0}}]},
         {"id": "parting_shot", "on": "down", "do": [{"last_act": {"c": 4.0, "dtype": "phys"}}]},
     ]);
     let win_a = minimal_build(

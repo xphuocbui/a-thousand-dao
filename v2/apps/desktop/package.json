@@ -9,6 +9,7 @@
     "stage:native": "node scripts/stage-native.mjs",
     "pack:dir": "node scripts/pack-dir.mjs",
     "measure:rss": "node scripts/measure_desktop_rss.mjs",
+    "test:persistence": "node scripts/test-desktop-persistence.mjs && node --test scripts/test-desktop-persistence-w16.mjs scripts/test-desktop-persistence-w17.mjs scripts/test-desktop-persistence-t134.mjs",
     "test:spikes": "node scripts/stage-native.mjs && pnpm build && node scripts/spike_s1_s2.mjs",
     "start": "pnpm build && electron ."
   },

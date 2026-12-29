@@ -70,6 +70,22 @@ fn settle_heir_estate_inner(
     new_pid: PersonId,
     abode_inherited: bool,
 ) -> Result<EstateSettlement, (EstateSettlement, sim_core::SimError)> {
+    let db_snap = db.clone();
+    match settle_heir_estate_txn(db, old_pid, new_pid, abode_inherited) {
+        Ok(out) => Ok(out),
+        Err(err) => {
+            *db = db_snap;
+            Err((EstateSettlement::default(), err))
+        }
+    }
+}
+
+fn settle_heir_estate_txn(
+    db: &mut WorldDb,
+    old_pid: PersonId,
+    new_pid: PersonId,
+    abode_inherited: bool,
+) -> SimResult<EstateSettlement> {
     let mut out = EstateSettlement::default();
     let (heir_realm, heir_loc) = db
         .people
@@ -310,13 +326,10 @@ fn settle_heir_estate_inner(
         } else {
             MoneyCause::Custom("estate_frac_settle".to_owned())
         };
-        match db
+        let frac = db
             .ledger
-            .settle_player_fractional_remainder(old_sink_mk.as_ref(), &frac_cause)
-        {
-            Ok(frac) => out.taxed_to_sink += frac,
-            Err(err) => return Err((out, err)),
-        }
+            .settle_player_fractional_remainder(old_sink_mk.as_ref(), &frac_cause)?;
+        out.taxed_to_sink += frac;
     }
     let purse_dead = db.ledger.balance(&old_holder).max(0.0);
     if purse_dead > 0.0 {
@@ -326,25 +339,21 @@ fn settle_heir_estate_inner(
         let cap = heir_purse_cap(heir_realm);
         let heir_share = after_tax.min(cap).min(purse_dead);
         let tax_excess = (purse_dead - heir_share).max(0.0);
-        if heir_share > 0.0
-            && let Ok(paid) = db.ledger.transfer(
+        if heir_share > 0.0 {
+            out.heir_purse_received = db.ledger.transfer(
                 &old_holder,
                 &heir_holder,
                 heir_share,
                 &MoneyCause::Moved("estate_inheritance".to_owned()),
-            )
-        {
-            out.heir_purse_received = paid;
+            )?;
         }
-        if tax_excess > 0.0
-            && let Ok(taxed) = db.ledger.transfer(
+        if tax_excess > 0.0 {
+            out.taxed_to_sink += db.ledger.transfer(
                 &old_holder,
                 &sink,
                 tax_excess,
                 &MoneyCause::Moved("estate_tax".to_owned()),
-            )
-        {
-            out.taxed_to_sink += taxed;
+            )?;
         }
     }
 
@@ -407,9 +416,7 @@ fn settle_heir_estate_inner(
 
     // 4. Switch active player via `db.try_switch_player` (`RC504-P1-23`, `RC16-4B-P0-01`, `IC-W16-M2-03`),
     // then settle any fractional NPC remainder on the promoted `Holder::Player` and sweep dead dust.
-    if let Err(err) = db.try_switch_player(Some(new_pid)) {
-        return Err((out, err));
-    }
+    db.try_switch_player(Some(new_pid))?;
     let heir_sink_mk: Option<MarketKey> =
         crate::quests::stage_items::resolve_active_market_fallback(db, heir_loc.as_deref())
             .map(MarketKey)
@@ -419,21 +426,17 @@ fn settle_heir_estate_inner(
     } else {
         MoneyCause::Custom("heir_promote_frac_settle".to_owned())
     };
-    if let Err(err) = db
-        .ledger
-        .settle_player_fractional_remainder(heir_sink_mk.as_ref(), &promote_cause)
-    {
-        return Err((out, err));
-    }
+    db.ledger
+        .settle_player_fractional_remainder(heir_sink_mk.as_ref(), &promote_cause)?;
     if old_pid != new_pid {
         let dead_rem = db.ledger.balance(&Holder::Npc(old_pid));
         if dead_rem > 0.0 {
-            let _ = db.ledger.transfer(
+            db.ledger.transfer(
                 &Holder::Npc(old_pid),
                 &sink,
                 dead_rem,
                 &MoneyCause::Moved("estate_tax_dust".to_owned()),
-            );
+            )?;
         }
     }
 

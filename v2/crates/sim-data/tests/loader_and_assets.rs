@@ -120,6 +120,7 @@ fn loads_all_88_active_jsons_with_exact_counts_and_w_meta() {
     assert_eq!(data.combat_engine.prep_choices.len(), 13);
     assert_eq!(data.combat_engine.events.len(), 38);
     assert_eq!(data.combat_engine.mod_keys.len(), 114);
+    assert!(data.combat_engine.actions.contains(&"pay_hp".to_owned()));
     let not_run_count = data
         .combat_effects
         .iter()
@@ -152,7 +153,7 @@ fn loads_all_88_active_jsons_with_exact_counts_and_w_meta() {
             .iter()
             .filter(|(_, _, e)| !e.pool_more.is_empty())
             .count(),
-        43
+        44
     );
     assert_eq!(
         data.combat_effects

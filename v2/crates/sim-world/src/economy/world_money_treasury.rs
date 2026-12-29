@@ -3,7 +3,7 @@
 //! Extracted from `world_money_late.rs` to keep every module well below the 780 LOC cap.
 
 use serde_json::{Value, json};
-use sim_core::{OrdMap, PersonId, PlaceId, SectId};
+use sim_core::{OrdMap, PersonId, PlaceId, SectId, SimResult};
 use sim_state::{Holder, MarketKey, MoneyCause, WorldDb, parse_prefixed_id};
 
 use crate::provinces::{great_projects, great_projects_sim};
@@ -16,7 +16,7 @@ pub(super) fn run_treasury_rule(
     cfg: &EconomyConfig,
     stip_by_sect: &OrdMap<String, f64>,
     when: (i32, u32),
-) -> f64 {
+) -> SimResult<f64> {
     let sect_eco = crate::sects::economy::sect_economy_config_current();
     let by_payer = crate::provinces::provinces_by_payer(db);
     let mut total = 0.0;
@@ -68,8 +68,7 @@ pub(super) fn run_treasury_rule(
             let scaled: Vec<(PersonId, f64)> =
                 members.into_iter().map(|(pid, a)| (pid, a * f)).collect();
             db.ledger
-                .pay_out_npcs(&Holder::Sect(sid), &scaled, &miss_cause)
-                .unwrap_or(0.0)
+                .pay_out_npcs(&Holder::Sect(sid), &scaled, &miss_cause)?
         } else {
             0.0
         };
@@ -85,13 +84,12 @@ pub(super) fn run_treasury_rule(
         let mut burned_total = 0.0;
         let mut gp_burned = 0.0;
         let mut gp_goods = 0.0;
-        if gp_plan.gp_cash > 0.0
-            && let Ok(b) = db.ledger.burn(
+        if gp_plan.gp_cash > 0.0 {
+            let b = db.ledger.burn(
                 &Holder::Sect(sid),
                 gp_plan.gp_cash,
                 &MoneyCause::BurnGreatProject,
-            )
-        {
+            )?;
             // Credit the cash and its goods share (`npc_alloc`), scaled by what really burned.
             let gp_value = gp_plan.npc_alloc * (b / gp_plan.gp_cash);
             gp_goods = (gp_value - b).max(0.0);
@@ -119,7 +117,7 @@ pub(super) fn run_treasury_rule(
                     .and_then(Value::as_f64)
                     .unwrap_or(0.0)
                     .max(0.0);
-                if let Ok(res) = crate::sects::works::build_best_with_gd(
+                let res = crate::sects::works::build_best_with_gd(
                     &sect_eco,
                     None,
                     db,
@@ -131,31 +129,30 @@ pub(super) fn run_treasury_rule(
                         season: when.1,
                         member_count,
                     },
-                ) {
-                    let saved_after = db
-                        .sects
-                        .get(sid)
-                        .and_then(|s| s.works_saving.as_ref())
-                        .and_then(Value::as_f64)
-                        .unwrap_or(0.0)
-                        .max(0.0);
-                    // `RC15-3A-P2-04` / `IC-W15-M2-08`: include drawn-down `used_saved` in
-                    // `burned_total` and honor explicit `res.track == "saving"`.
-                    let used_saved = (saved_before - saved_after).max(0.0);
-                    burned_total += res.spent + used_saved;
-                    rem_burn = (works_burn - res.spent).max(0.0);
-                    if res.track == "saving"
-                        || (res.spent <= 0.0 && saved_after > saved_before + 1e-9)
-                    {
-                        saved_for_work = true;
-                    }
+                )?;
+                let saved_after = db
+                    .sects
+                    .get(sid)
+                    .and_then(|s| s.works_saving.as_ref())
+                    .and_then(Value::as_f64)
+                    .unwrap_or(0.0)
+                    .max(0.0);
+                // `RC15-3A-P2-04` / `IC-W15-M2-08`: include drawn-down `used_saved` in
+                // `burned_total` and honor explicit `res.track == "saving"`.
+                let used_saved = (saved_before - saved_after).max(0.0);
+                burned_total += res.spent + used_saved;
+                rem_burn = (works_burn - res.spent).max(0.0);
+                if res.track == "saving" || (res.spent <= 0.0 && saved_after > saved_before + 1e-9)
+                {
+                    saved_for_work = true;
                 }
             }
             if !saved_for_work && rem_burn > 0.0 {
                 let pay = rem_burn.min(db.ledger.balance(&Holder::Sect(sid))).max(0.0);
-                if pay > 0.0
-                    && let Ok(b) = db.ledger.burn(&Holder::Sect(sid), pay, &MoneyCause::Works)
-                {
+                if pay > 0.0 {
+                    let b = db
+                        .ledger
+                        .burn(&Holder::Sect(sid), pay, &MoneyCause::Works)?;
                     burned_total += b;
                     works_goods = if goods_frac > 0.0 {
                         b * goods_frac / (1.0 - goods_frac).max(1e-9)
@@ -181,7 +178,7 @@ pub(super) fn run_treasury_rule(
         total += paid_miss + burned_total;
     }
 
-    total
+    Ok(total)
 }
 
 /// Settles a dead NPC's purse (heir -> active sect treasury -> lost_frac burn + stash transfer).

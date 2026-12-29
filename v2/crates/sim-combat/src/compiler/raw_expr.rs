@@ -63,6 +63,127 @@ pub fn compile_raw_conds(k: &Constants, arr: &Value) -> Result<Vec<CondDef>, Str
     Ok(out)
 }
 
+/// Canonical payload keys per verb (`None` for `Mod`/`Cull` which validate separately).
+fn allowed_action_keys(verb: VerbId) -> Option<&'static [&'static str]> {
+    Some(match verb {
+        VerbId::Mod | VerbId::Cull => return None,
+        VerbId::GainQi => &["of", "share"],
+        VerbId::Heal => &["of", "share", "body_shield", "ignore_taken"],
+        VerbId::FreeHit => &["c", "dtype", "pass_shields", "outside_budget"],
+        VerbId::Stacks => &["el", "n", "for", "side", "kind", "mark", "is_companion"],
+        VerbId::Status => &[
+            "id",
+            "stacks",
+            "chance",
+            "dur",
+            "cap",
+            "layer",
+            "tag",
+            "crossing",
+            "no_lockout",
+            "every",
+            "cleanse_resist",
+            "dur_stack",
+            "dtype",
+            "extra",
+            "side",
+        ],
+        VerbId::Cleanse => &["status", "curses", "n", "el"],
+        VerbId::Refund => &["share"],
+        VerbId::BurnQi => &["of", "share", "to_self"],
+        VerbId::Shield => &["refill", "body"],
+        VerbId::SelfHit | VerbId::LastAct => &["c", "dtype"],
+        VerbId::Emit => &["event"],
+        VerbId::Counter => &["side", "tag", "id", "add", "set"],
+        VerbId::Bank => &[],
+        VerbId::Timer => &["side", "by", "which"],
+        VerbId::State => &["set", "toggle"],
+        VerbId::Summon => &["c", "cd", "for", "dtype"],
+        VerbId::FireArt => &["which", "share", "filter"],
+        VerbId::Consume => &["el", "side", "kind", "n", "per", "then"],
+        VerbId::Strip => &["n", "el", "steal", "as_status"],
+        VerbId::Refresh => &["side", "kind", "el", "hold", "at_least"],
+        VerbId::Protect => &["el", "for_first", "swap_buff"],
+        VerbId::StoreDamage => &["share", "every"],
+        VerbId::ReturnDamage => &["share", "dtype"],
+        VerbId::RefuseDown => &["hp_share"],
+        VerbId::StopClock => &["side", "seconds"],
+        VerbId::LastActWindow => &["seconds", "every", "spend", "hits"],
+        VerbId::BurnPill => &["stacks_per_grade", "for", "belt_effect", "value"],
+        VerbId::BurnLife => &["share", "years"],
+        VerbId::MoveOwnDebuffs => &["pay_per_stack", "n"],
+        VerbId::Meter => &["id", "success", "failure"],
+        VerbId::WardGrow => &["of", "share", "past_peak"],
+        VerbId::ReleaseWard => &["consume", "more_per_stack", "dtype"],
+        VerbId::Decoy => &["n"],
+        VerbId::GroundTag => &["tag", "for", "cost_qi_share"],
+        VerbId::SwapLoadout => &["min_cd"],
+        VerbId::RemoveArt => &["min_cd", "slot", "refund_qi_share"],
+        VerbId::CopyFoeArt => &["dmg_mult", "half_first_cd", "free_cost_cap", "lock_one"],
+        VerbId::PayHp => &["share", "of"],
+    })
+}
+
+/// Rejects unknown payload keys in a raw action dict so typos/non-canonical fields
+/// cannot silently compile into zero-op actions.
+fn check_allowed_keys(verb_s: &str, arg: &Value, allowed: &[&str]) -> Result<(), String> {
+    if let Some(obj) = arg.as_object() {
+        for key in obj.keys() {
+            if !allowed.contains(&key.as_str()) {
+                return Err(format!("action {verb_s}: unknown payload key '{key}'"));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Validates share/fraction bounds for modifier keys consumed as ratios in `[0, 1]` or `[-1, 1]`.
+pub fn validate_mod_share_bounds(mk: ModKeyId, mv: f64) -> Result<(), String> {
+    if !mv.is_finite() {
+        return Err(format!("mod {mk:?} must be finite"));
+    }
+    match mk {
+        ModKeyId::CostRed
+        | ModKeyId::HpCostRed
+        | ModKeyId::Regen
+        | ModKeyId::HRegen
+        | ModKeyId::ShieldDecayRate
+        | ModKeyId::MaxHitHpShare
+        | ModKeyId::HealCap
+        | ModKeyId::ShieldHold
+            if mv.abs() > 1.0 =>
+        {
+            return Err(format!(
+                "mod {mk:?} must be a share in [-1.0, 1.0] (got {mv})"
+            ));
+        }
+        ModKeyId::Bypass
+        | ModKeyId::ShieldFloor
+        | ModKeyId::BodyStopsChaos
+        | ModKeyId::BodyStopsSoul
+        | ModKeyId::BatchDecayShare
+        | ModKeyId::CompanionSink
+        | ModKeyId::CleanseResist
+        | ModKeyId::SweepWards
+        | ModKeyId::DamageStaggerPct
+        | ModKeyId::CompanionToPlayerPct
+        | ModKeyId::CritCapTo
+            if !(0.0..=1.0).contains(&mv) =>
+        {
+            return Err(format!(
+                "mod {mk:?} must be a share in [0.0, 1.0] (got {mv})"
+            ));
+        }
+        ModKeyId::NextArtCost if !(0.0..=2.0).contains(&mv) => {
+            return Err(format!(
+                "mod NextArtCost must be a multiplier in [0.0, 2.0] (got {mv})"
+            ));
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
 /// Compiles a single raw `{ verb: arg }` action JSON object (`build_compiler.hpp::compile_raw_action`).
 pub fn compile_raw_action(
     k: &Constants,
@@ -83,6 +204,9 @@ pub fn compile_raw_action(
         ..ActionDef::default()
     };
     let has_arg_dict = arg.is_object();
+    if let Some(allowed) = allowed_action_keys(verb) {
+        check_allowed_keys(verb_s, arg, allowed)?;
+    }
     match verb {
         VerbId::Mod => {
             let mobj = arg
@@ -109,9 +233,7 @@ pub fn compile_raw_action(
                     let mk = parse_mod_key(ks)
                         .ok_or_else(|| format!("mod key {ks} is not in the engine"))?;
                     let mv = val_as_f64_or_bool(v);
-                    if mk == ModKeyId::CostRed && mv.abs() > 1.0 {
-                        return Err("cost_red must be a share (|cost_red| <= 1.0)".to_owned());
-                    }
+                    validate_mod_share_bounds(mk, mv)?;
                     if mk == ModKeyId::NextArtCost {
                         out.has_next_art_cost = true;
                         out.next_art_cost = mv;
@@ -130,39 +252,35 @@ pub fn compile_raw_action(
                     out.mod_entries.push(ModKV { key: mk, val: mv });
                 }
             }
+            if out
+                .mod_entries
+                .iter()
+                .any(|kv| kv.key == ModKeyId::ShieldNoWear && kv.val > 0.0)
+                && out.mod_dur <= 0.0
+                && !out.mod_filt.as_deref().is_some_and(|fl| fl.has_any)
+            {
+                return Err(
+                    "shield_no_wear requires a filter (e.g. dtype/kind) or finite `for` duration; use `shield_decay_rate` for permanent wear reduction"
+                        .to_owned(),
+                );
+            }
             if !out.has_next_art_cost {
                 out.next_cost_filt = None;
             }
         }
         VerbId::GainQi => {
-            out.of_amount = has_arg_dict && j_str(arg, "of") == "amount";
-            out.share = if has_arg_dict {
-                j_f64(arg, "share", 0.0)
-            } else {
-                0.0
-            };
+            out.of_amount = j_str(arg, "of") == "amount";
+            out.share = j_f64(arg, "share", 0.0);
         }
         VerbId::Heal => {
-            out.of_amount = has_arg_dict && j_str(arg, "of") == "amount";
-            out.share = if has_arg_dict {
-                j_f64(arg, "share", 0.0)
-            } else {
-                0.0
-            };
-            out.body_shield = has_arg_dict && j_bool(arg, "body_shield", false);
-            out.ignore_taken = has_arg_dict && j_bool(arg, "ignore_taken", false);
+            out.of_amount = j_str(arg, "of") == "amount";
+            out.share = j_f64(arg, "share", 0.0);
+            out.body_shield = j_bool(arg, "body_shield", false);
+            out.ignore_taken = j_bool(arg, "ignore_taken", false);
         }
         VerbId::FreeHit => {
-            out.c = if has_arg_dict {
-                j_f64(arg, "c", 0.0)
-            } else {
-                0.0
-            };
-            let dt_s = if has_arg_dict {
-                arg.get("dtype").and_then(Value::as_str).unwrap_or("phys")
-            } else {
-                "phys"
-            };
+            out.c = j_f64(arg, "c", 0.0);
+            let dt_s = arg.get("dtype").and_then(Value::as_str).unwrap_or("phys");
             if dt_s == "same" {
                 out.dtype_same = true;
                 out.dtype = k.dt_phys;
@@ -173,8 +291,8 @@ pub fn compile_raw_action(
                 }
                 out.dtype = dt;
             }
-            out.pass_shields = has_arg_dict && j_bool(arg, "pass_shields", false);
-            out.outside_budget = has_arg_dict && j_bool(arg, "outside_budget", false);
+            out.pass_shields = j_bool(arg, "pass_shields", false);
+            out.outside_budget = j_bool(arg, "outside_budget", false);
         }
         VerbId::Stacks => {
             let el_s = arg
@@ -244,43 +362,21 @@ pub fn compile_raw_action(
                 out.el = req_vocab_idx(&k.el_names, es, "cleanse unknown element")?;
             }
         }
-        VerbId::Refund => {
-            out.share = if has_arg_dict {
-                j_f64(arg, "share", 1.0)
-            } else {
-                1.0
-            }
-        }
+        VerbId::Refund => out.share = j_f64(arg, "share", 1.0),
         VerbId::BurnQi => {
             out.of_amount = arg.get("of").and_then(Value::as_str).unwrap_or("amount") == "amount";
-            out.share = if has_arg_dict {
-                j_f64(arg, "share", 0.0)
-            } else {
-                0.0
-            };
-            out.to_self = if has_arg_dict {
-                j_f64(arg, "to_self", 0.0)
-            } else {
-                0.0
-            };
+            out.share = j_f64(arg, "share", 0.0);
+            out.to_self = j_f64(arg, "to_self", 0.0);
         }
         VerbId::Shield => {
             if let Some(rv) = arg.get("refill").filter(|x| !x.is_null()) {
                 out.has_refill = true;
                 out.refill = rv.as_f64().unwrap_or(0.0);
             }
-            out.body = if has_arg_dict {
-                j_f64(arg, "body", 0.0)
-            } else {
-                0.0
-            };
+            out.body = j_f64(arg, "body", 0.0);
         }
         VerbId::SelfHit => {
-            out.c = if has_arg_dict {
-                j_f64(arg, "c", 0.0)
-            } else {
-                0.0
-            };
+            out.c = j_f64(arg, "c", 0.0);
             let dt_s = arg.get("dtype").and_then(Value::as_str).unwrap_or("phys");
             out.dtype = req_vocab_idx(&k.dt_names, dt_s, "self_hit unknown dtype")?;
         }
@@ -483,29 +579,15 @@ pub fn compile_raw_action(
                 .as_f64()
                 .ok_or_else(|| "cull requires numeric threshold".to_owned())?
         }
-        VerbId::RefuseDown => {
-            out.share = if has_arg_dict {
-                j_f64(arg, "hp_share", 0.0)
-            } else {
-                0.0
-            }
-        }
+        VerbId::RefuseDown => out.share = j_f64(arg, "hp_share", 0.0),
         VerbId::LastAct => {
-            out.c = if has_arg_dict {
-                j_f64(arg, "c", 0.0)
-            } else {
-                0.0
-            };
+            out.c = j_f64(arg, "c", 0.0);
             let dt_s = arg.get("dtype").and_then(Value::as_str).unwrap_or("phys");
             out.dtype = req_vocab_idx(&k.dt_names, dt_s, "last_act unknown dtype")?;
         }
         VerbId::StopClock => {
             out.side_foe = parse_side_foe(arg, "foe", "stop_clock action")?;
-            out.dur = if has_arg_dict {
-                j_f64(arg, "seconds", 0.0)
-            } else {
-                0.0
-            };
+            out.dur = j_f64(arg, "seconds", 0.0);
         }
         VerbId::LastActWindow => {
             let mut ws = LastActWindowSpec {
@@ -526,6 +608,7 @@ pub fn compile_raw_action(
             }
             if let Some(hits) = arg.get("hits").and_then(Value::as_array) {
                 for elem in hits {
+                    check_allowed_keys("last_act_window.hits", elem, &["c", "dtype"])?;
                     let dt_s = elem.get("dtype").and_then(Value::as_str).unwrap_or("phys");
                     let dtype = req_vocab_idx(&k.dt_names, dt_s, "last_act_window unknown dtype")?;
                     ws.hits.push(WindowHit {
@@ -562,7 +645,14 @@ pub fn compile_raw_action(
             out.share = j_f64(arg, "share", 0.0);
             out.n = j_f64(arg, "years", 0.0);
         }
-        VerbId::MoveOwnDebuffs => out.share = j_f64(arg, "pay_per_stack", 0.0),
+        VerbId::MoveOwnDebuffs => {
+            out.share = j_f64(arg, "pay_per_stack", 0.0);
+            out.n = match arg.get("n") {
+                Some(v) if v.as_str() == Some("all") || v.is_null() => 0.0,
+                Some(v) => v.as_f64().unwrap_or(0.0).max(0.0),
+                None => 0.0,
+            };
+        }
         VerbId::Meter => {
             out.cid_hash = fnv1a_64_nz(j_str(arg, "id"));
             out.meter_idx = -1;
@@ -627,14 +717,25 @@ pub fn compile_raw_action(
             out.refund_qi_share = j_f64(arg, "refund_qi_share", 0.30);
         }
         VerbId::CopyFoeArt => {
-            out.dmg_mult = if has_arg_dict {
-                j_f64(arg, "dmg_mult", 0.7)
-            } else {
-                0.7
-            };
+            out.dmg_mult = j_f64(arg, "dmg_mult", 0.7);
             out.half_first_cd = j_bool(arg, "half_first_cd", false);
             out.free_cost_cap = j_f64(arg, "free_cost_cap", 0.0);
             out.lock_one = j_bool(arg, "lock_one", false);
+        }
+        VerbId::PayHp => {
+            out.share = j_f64(arg, "share", 0.0);
+            if !out.share.is_finite() || out.share <= 0.0 || out.share > 1.0 {
+                return Err(format!(
+                    "pay_hp share must be in (0.0, 1.0] (got {})",
+                    out.share
+                ));
+            }
+            let of_s = arg.get("of").and_then(Value::as_str).unwrap_or("cur");
+            out.of_amount = match of_s {
+                "cur" => false,
+                "max" => true,
+                other => return Err(format!("pay_hp unknown of: {other}")),
+            };
         }
     }
     Ok(out)

@@ -38,7 +38,7 @@ import {
 import { OnboardingHintBanner, type OnboardingHintDescriptor } from "../hud/OnboardingHintBanner.js";
 import { SeasonPauseBanner, type SeasonPausePayload } from "../hud/SeasonPauseBanner.js";
 import { ToastStack, type ToastItem } from "../hud/ToastStack.js";
-import type { ObserverSpeed } from "../turn/TurnControls.js";
+import type { ObserverSpeed } from "../shell/shell_host_helpers.js";
 import {
   buildHudAlerts, buildOnesToWatchEntries, buildPulseFeedRows, buildSpotlightEntries,
   buildSuggestedSpotlightEntries, buildWatchlistGroups,
@@ -51,12 +51,14 @@ import {
 } from "./observer_auto_pause_presets.js";
 import { resetGodSessionStore, useGodSessionSnapshot } from "./god_mode_state_store.js";
 import {
+  selectPendingModal,
   useContinuousSpotlightFollow,
   useHudShellDomEvents,
   useObserverAuxiliaryViews,
   useObserverHotkeysListener,
   usePendingModalAutoOpen,
   useRunUntilStopWatcher,
+  type PendingModalState,
 } from "./observer_hud_effects.js";
 import { useSimSession } from "../hud/use_world_session.js";
 import { useActiveFullScreenKind } from "../shell/WindowHostFooterContext.js";
@@ -127,10 +129,11 @@ export function HudOverlaysMount({
   const [autoPauseConfig, setAutoPauseConfig] = useState<FrontendBlock["observer_auto_pause"] | null>(
     () => summary?.frontend.observer_auto_pause ?? null,
   );
-  const { postCommand, activeOverlays } = useSimSession();
+  const { postCommand, activeOverlays, observerModeActive } = useSimSession();
   const godSession = useGodSessionSnapshot();
   const [observerData, setObserverData] = useState<ObserverDashboardView | null>(null);
-  const [pendingModal, setPendingModal] = useState<PendingModalView | null>(null);
+  const [pendingModalState, setPendingModalState] = useState<PendingModalState>({ nonce: worldResetNonce, view: null });
+  const pendingModal = selectPendingModal(pendingModalState, worldResetNonce);
   const [advisorSignals, setAdvisorSignals] = useState<AdvisorSignals>({});
   const [runUntilState, setRunUntilState] = useState<RunUntilState | null>(null);
   const [obsRefreshNonce, setObsRefreshNonce] = useState(0);
@@ -147,7 +150,8 @@ export function HudOverlaysMount({
     if (worldResetNonce <= 0) return;
     setFollowedPid(""); setFocusedSpotlightPid(""); setRunUntilState(null);
     setWatchlistOpen(false); setPausePayload(null); setLivingDelta(0);
-    prevLivingCountRef.current = null; lastAutoOpenedSigRef.current = ""; prevSeasonStampRef.current = "";
+    setObserverData(null); setAdvisorSignals({});
+    prevLivingCountRef.current = null; prevSeasonStampRef.current = "";
     resetGodSessionStore();
   }, [worldResetNonce]);
   useEffect(() => {
@@ -203,7 +207,7 @@ export function HudOverlaysMount({
   }, []);
 
   useEffect(() => {
-    if (!hasWorld) { setObserverData(null); setPendingModal(null); return undefined; }
+    if (!hasWorld) { setObserverData(null); setPendingModalState({ nonce: worldResetNonce, view: null }); return undefined; }
     let cancelled = false;
     void fetchWindowView<ObserverDashboardView & { readonly kind: "observer_dashboard" }>({ kind: "observer_dashboard" }, { autoImportWorld: false }).then((res) => {
       if (cancelled) return;
@@ -213,11 +217,12 @@ export function HudOverlaysMount({
       }
       prevLivingCountRef.current = res.living_count;
     }).catch(() => undefined);
-    void fetchWindowView<PendingModalView & { readonly kind: "pending_modal" }>({ kind: "pending_modal" }, { autoImportWorld: false }).then((res) => { if (!cancelled) setPendingModal(res); }).catch(() => undefined);
+    void fetchWindowView<PendingModalView & { readonly kind: "pending_modal" }>({ kind: "pending_modal" }, { autoImportWorld: false }).then((res) => { if (!cancelled) setPendingModalState({ nonce: worldResetNonce, view: res }); }).catch(() => undefined);
     return () => { cancelled = true; };
-  }, [revision, hasWorld, obsRefreshNonce]);
+  }, [revision, hasWorld, obsRefreshNonce, worldResetNonce]);
 
-  const isObserverActive = Boolean(observerData?.observer_mode);
+  // While a same-world reset (rollback, possession) refetches the dashboard, keep the session's mode so the HUD never flickers.
+  const isObserverActive = hasWorld && (observerData?.observer_mode ?? observerModeActive);
   const currentAbsSeason = summary !== null ? summary.year * 4 + summary.season : 0;
   useEffect(() => {
     if (!hasWorld || isObserverActive || player === null) { setAdvisorSignals({}); return undefined; }
@@ -239,7 +244,7 @@ export function HudOverlaysMount({
   const clearFollow = useCallback(() => setFollowedPid(""), []);
   useContinuousSpotlightFollow(followedPid, isObserverActive, revision, clearFollow);
   const clearRunUntil = useCallback(() => setRunUntilState(null), []);
-  usePendingModalAutoOpen({ pendingModal, observerMode: isObserverActive, lastAutoOpenedSigRef, onSetObserverRunning, onClearRunUntil: clearRunUntil, onOpenOverlay, onOpenWindow });
+  usePendingModalAutoOpen({ pendingModal, worldResetNonce, observerMode: isObserverActive, lastAutoOpenedSigRef, onSetObserverRunning, onClearRunUntil: clearRunUntil, onOpenOverlay, onOpenWindow });
   useRunUntilStopWatcher({ lang, runUntilState, observerRunning, summary, observerData, onClearRunUntil: clearRunUntil, onSetObserverRunning });
   const pushToastItem = useCallback((item: ToastItem) => { setToasts((prev) => [...prev, item].slice(-12)); }, []);
   useHudShellDomEvents({ hasActiveOverlayRef, onToastItem: pushToastItem, onSeasonPause: setPausePayload, onOpenOverlay });
@@ -302,9 +307,9 @@ export function HudOverlaysMount({
   const effectiveFullScreenKind = activeFullScreenKindProp ?? hostFullScreenKind;
   const isMapContextOpen = mapContextOpen || activeOverlays.some((o) => o.id === "map_context");
   const onboardingHint = useMemo<OnboardingHintDescriptor | null>(() => {
-    if (!hasWorld || !newPlayerHints || hintDismissed || hasActiveOverlay || hideOnboardingHint || effectiveFullScreenKind !== null || isMapContextOpen || observerData?.observer_mode) return null;
+    if (!hasWorld || !newPlayerHints || hintDismissed || hasActiveOverlay || hideOnboardingHint || effectiveFullScreenKind !== null || isMapContextOpen || isObserverActive) return null;
     return buildDefaultOnboardingHint(lang);
-  }, [effectiveFullScreenKind, hasActiveOverlay, hasWorld, hideOnboardingHint, hintDismissed, isMapContextOpen, lang, newPlayerHints, observerData?.observer_mode]);
+  }, [effectiveFullScreenKind, hasActiveOverlay, hasWorld, hideOnboardingHint, hintDismissed, isMapContextOpen, isObserverActive, lang, newPlayerHints]);
 
   const isObserverPeek = isObserverPeekSession(observerData?.observer_mode, summary);
   const observerSandboxOn = Boolean(observerData?.sandbox_enabled) || observerData?.storyteller_preset === "sandbox";
@@ -321,7 +326,10 @@ export function HudOverlaysMount({
     (kind: string, id: string): void => routeWatchEntityToShell(kind, id, onOpenOverlay, onOpenWindow),
     [onOpenOverlay, onOpenWindow],
   );
-  useEffect(() => { onObserverModeChange?.(isObserverActive); }, [isObserverActive, onObserverModeChange]);
+  useEffect(() => {
+    if (!hasWorld) onObserverModeChange?.(false);
+    else if (observerData !== null) onObserverModeChange?.(observerData.observer_mode);
+  }, [hasWorld, observerData, onObserverModeChange]);
   useEffect(() => { if (isObserverPeek) onSetObserverRunning(false); }, [isObserverPeek, observerRunning, onSetObserverRunning]);
 
   const topAnchor = computeAlertTopAnchorPx(devMode);

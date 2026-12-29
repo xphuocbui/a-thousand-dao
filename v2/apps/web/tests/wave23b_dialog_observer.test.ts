@@ -341,9 +341,10 @@ describe("R23-LP04-P1-01: Observer Mode offsets --ttd-window-top cleanly below O
       placesSrc.includes('data-observer-mode={observerModeActive ? "true" : "false"}'),
       "PlacesPanelOverlay.tsx must set data-observer-mode on overlay-places_panel",
     );
+    const placesCss = readSrc("ui/overlays/places_panel.css");
     assert.ok(
-      placesSrc.includes('min(310px, 44%)') && placesSrc.includes('min(224px, 36%)') && placesSrc.includes("flexShrink: 1"),
-      "PlacesPanelOverlay detail container must clamp proportionally at 720p so footer never clips",
+      placesCss.includes("@container (max-height: 640px)") && /\.ttd-places-detail > \* \{\s*flex-shrink: 0;/.test(placesCss),
+      "Short Places panels must hand the ledger's space to the detail pane so neither plate nor footer clips",
     );
 
     const ledgerSrc = readSrc("ui/overlays/PlacesLedgerList.tsx");

@@ -472,7 +472,8 @@ pub(super) fn grant_event_item(
         template_id = kind.to_owned();
     }
     if kind == "talisman"
-        && let Some(tdef) = data.and_then(|d| d.crafting_talismans.talismans.get_by_key(&template_id))
+        && let Some(tdef) =
+            data.and_then(|d| d.crafting_talismans.talismans.get_by_key(&template_id))
         && tdef.fields.get("tier_mode").and_then(DataVal::as_str) == Some("fixed")
         && let Some(ft) = tdef.fields.get("fixed_tier").and_then(DataVal::as_i64)
     {

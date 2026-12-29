@@ -116,6 +116,7 @@ fn origin_home_cids<'a>(gd: &'a GameData, origin_id: &str) -> &'a [u32] {
 pub(super) struct PlayerSpawnArgs<'a> {
     pub(super) opts: &'a WorldGenOptions,
     pub(super) root_els: &'a Map<String, Value>,
+    pub(super) custom_birth: Option<&'a crate::lifecycle_new_game::CustomBirthSpec<'a>>,
     pub(super) all_place_ids: &'a [PlaceId],
     pub(super) place_cid_to_id: &'a OrdMap<u32, PlaceId>,
     pub(super) sect_key_to_id: &'a OrdMap<String, SectId>,
@@ -130,6 +131,7 @@ pub(super) fn spawn_player(
     let PlayerSpawnArgs {
         opts,
         root_els,
+        custom_birth,
         all_place_ids,
         place_cid_to_id,
         sect_key_to_id,
@@ -145,56 +147,42 @@ pub(super) fn spawn_player(
     } else {
         all_place_ids.first().copied()
     };
-    let mut sect_id_opt: Option<SectId> = None;
     let mut start_place = home_lid.map(|l| format!("l{}", l.get()));
-    if cfg.join_sect {
-        let seat_sect = home_lid
-            .and_then(|l| db.places.get(l))
-            .and_then(|pl| pl.holder.as_ref().and_then(Value::as_str))
-            .and_then(|s| s.parse::<SectId>().ok())
-            .filter(|&sid| {
-                db.sects
-                    .get(sid)
-                    .is_some_and(|s| s.status.as_deref() == Some("active"))
-            });
-        sect_id_opt = seat_sect.or_else(|| {
-            let active: Vec<SectId> = sect_key_to_id
-                .values()
-                .copied()
-                .filter(|&sid| {
-                    db.sects
-                        .get(sid)
-                        .is_some_and(|s| s.status.as_deref() == Some("active"))
-                })
-                .collect();
-            (!active.is_empty()).then(|| active[rng.rand_bounded(active.len() as u32) as usize])
-        });
-        if seat_sect.is_none()
-            && let Some(sid) = sect_id_opt
-        {
-            start_place = db
-                .sects
-                .get(sid)
-                .and_then(|s| s.hq_place_id.clone())
-                .or(start_place);
+    // Resolve custom-birth or Fated random `linh_can` BEFORE picking sect, start_node, and manual.
+    let linh_can = crate::lifecycle_new_game::resolve_player_linh_can(
+        gd,
+        db,
+        opts,
+        root_els,
+        start_place.as_deref(),
+        custom_birth,
+        rng,
+    );
+    let sect_id_opt = if cfg.join_sect {
+        let (sid, sect_place) = crate::lifecycle_new_game::pick_compatible_starting_sect(
+            gd,
+            db,
+            &home_pool,
+            sect_key_to_id,
+            home_lid,
+            &linh_can,
+            rng,
+        );
+        if sect_place.is_some() {
+            start_place = sect_place;
         }
-    }
+        sid
+    } else {
+        None
+    };
 
-    let strongest_el = ELEMENTS
-        .iter()
-        .copied()
-        .max_by(|a, b| {
-            let va = root_els.get(*a).and_then(Value::as_f64).unwrap_or(0.0);
-            let vb = root_els.get(*b).and_then(Value::as_f64).unwrap_or(0.0);
-            va.total_cmp(&vb)
-        })
-        .unwrap_or("moc");
-    let start_node = gd
-        .dao_do_map
-        .starts
-        .get(&strongest_el.to_owned())
-        .or_else(|| gd.dao_do_map.starts.values().next())
-        .copied();
+    let prefer_custom_vars = custom_birth.is_some_and(|c| c.has_custom_variants());
+    let (start_node, primary_key, strongest_el) =
+        crate::lifecycle_new_game::select_player_start_and_elements(
+            gd,
+            &linh_can,
+            prefer_custom_vars,
+        );
     let starter_diag = gd
         .crafting_diagrams
         .diagrams
@@ -250,36 +238,13 @@ pub(super) fn spawn_player(
         "thien" => 3,
         _ => 0,
     };
-    let matches_el = |t: &sim_data::CongPhapTemplateDef| {
-        t.names
-            .as_list()
-            .is_some_and(|l| l.iter().any(|v| v.as_str() == Some(strongest_el)))
-    };
-    let cp_tpl = gd
-        .items_cong_phap
-        .templates
-        .iter()
-        .find(|(_, _, t)| t.tech_kind == "main" && t.tier == target_tier && matches_el(t))
-        .or_else(|| {
-            gd.items_cong_phap
-                .templates
-                .iter()
-                .find(|(_, _, t)| t.tech_kind == "main" && t.tier == target_tier)
-        })
-        .or_else(|| {
-            gd.items_cong_phap
-                .templates
-                .iter()
-                .find(|(_, _, t)| t.tech_kind == "main" && matches_el(t))
-        })
-        .or_else(|| {
-            gd.items_cong_phap
-                .templates
-                .iter()
-                .find(|(_, _, t)| t.tech_kind == "main")
-        })
-        .or_else(|| gd.items_cong_phap.templates.iter().next())
-        .map(|(_, _, t)| t);
+    let cp_tpl = crate::lifecycle_new_game::select_starter_cong_phap(
+        gd,
+        target_tier,
+        &linh_can,
+        &primary_key,
+        &strongest_el,
+    );
     let mut techniques = OrdMap::new();
     let mut main_tech = None;
     if let Some(tpl) = cp_tpl {
@@ -371,6 +336,9 @@ pub(super) fn spawn_player(
         "male"
     };
     let mut tp = roll_thien_phu_6(gd, rng);
+    if let Some(cb) = custom_birth {
+        crate::lifecycle_new_game::apply_custom_talents(&mut tp, cb.talents);
+    }
     tp.khi_van = (tp.khi_van + cfg.kv_bonus).clamp(1.0, 100.0);
     db.upsert_person(
         pid,
@@ -395,9 +363,7 @@ pub(super) fn spawn_player(
             created_by: Some("player".to_owned()),
             power: Some(15.0),
             vitality: 1.0,
-            linh_can: Some(
-                json!({"elements": Value::Object(root_els.clone()), "variants": {}, "road": {}}),
-            ),
+            linh_can: Some(linh_can),
             thien_phu: Some(tp),
             main_tech,
             techniques,

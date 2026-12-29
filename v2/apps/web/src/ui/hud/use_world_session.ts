@@ -11,12 +11,11 @@ import type {
 import { createGameClient, detectClientTransport } from "../../client/create_client.js";
 import { ElectronGameClient } from "../../client/electron_client.js";
 import type { PortGameClient, SimErrorWithDomain } from "../../client/port_protocol.js";
-import { clearViewCache, invalidateViewCache, useView } from "../../client/use_view.js";
+import { invalidateViewCache, useView } from "../../client/use_view.js";
 import { PSEUDO_LOCALE, trUiText, type SupportedUiLocale } from "../../l10n/index.js";
 import {
   bindSharedSession,
   notifyWindowRuntimeRevision,
-  resetWindowRuntimeState,
 } from "../components/window_runtime.js";
 import { patchPersistedSettings } from "../settings/settings_helpers.js";
 import {
@@ -28,8 +27,7 @@ import {
 import {
   assertWireReplyOk, buildAdvanceSeasonCommand, executeImportY200, executeSessionCommand, setBoundedTooltip,
 } from "../shell/session_ops.js";
-import { SPEED_INTERVAL_MS } from "../shell/shell_host_helpers.js";
-import type { ObserverSpeed } from "../turn/TurnControls.js";
+import { SPEED_INTERVAL_MS, type ObserverSpeed } from "../shell/shell_host_helpers.js";
 import { parseRealmCurves, type RealmCurveSpec } from "./hud_format.js";
 import { PROVINCE_PAGE_SIZE } from "./ProvinceLedgerPanel.js";
 import {
@@ -45,6 +43,7 @@ import {
   dispatchReplyAudioCues, executeAdvanceSeasonRpc, runWebAutosaveRing,
   shouldAcceptCommittedFrontend, type LiveWorldSaveMeta,
 } from "./web_autosave_helpers.js";
+import { resetWorldModuleCaches, useWorldSeedRehydration, worldResetScopeFor, type WorldResetScope } from "./world_reset_helpers.js";
 
 export {
   DEFAULT_SETTINGS, SHARED_CORE_DATA_FILES, SimSessionContext, borrowSharedClient,
@@ -121,8 +120,14 @@ export function useWorldSession() {
     setRevision((r) => r + 1);
   }, []);
 
-  // Full reset clear strictly for New Game / Load / Import / crash world-loss (`RC508-P2-04`).
-  const resetWorldCaches = useCallback(() => {
+  const [observerModeActive, setObserverModeState] = useState(false);
+  const setObserverModeActive = useCallback((active: boolean) => {
+    observerModeRef.current = active;
+    setObserverModeState(active);
+  }, []);
+
+  // Full reset clear strictly for New Game / Load / Import / crash world-loss (`RC508-P2-04`, `RC-069`).
+  const resetWorldCaches = useCallback((scope: WorldResetScope = "switch") => {
     pendingFrontendRef.current = null;
     committedFrontendRef.current = null;
     committedFrontendRevRef.current = -1;
@@ -131,18 +136,21 @@ export function useWorldSession() {
     webDirtyRef.current = false;
     tooltipCacheRef.current.clear();
     inFlightTooltipsRef.current.clear();
-    clearViewCache();
-    resetWindowRuntimeState();
+    resetWorldModuleCaches();
+    if (scope === "switch") {
+      activeSeedRef.current = "0";
+      summaryMetaRef.current = { year: 0, season: 0, seed: "0" };
+      observerModeRef.current = false;
+      setObserverModeState(false);
+      setActiveOverlays([]);
+    }
+    setProvinceOffset(0);
     setErrorMessage(null);
     setWorldResetNonce((n) => n + 1);
     setRevision((r) => r + 1);
   }, []);
 
-  const [observerModeActive, setObserverModeState] = useState(false);
-  const setObserverModeActive = useCallback((active: boolean) => {
-    observerModeRef.current = active;
-    setObserverModeState(active);
-  }, []);
+  useWorldSeedRehydration(client, worldResetNonce, activeSeedRef, summaryMetaRef);
 
   const openOverlay = useCallback((id: string, subject = "", payload: unknown = null) => {
     setActiveOverlays((prev) => [...prev.filter((item) => item.id !== id), { id, subject, payload }]);
@@ -310,16 +318,13 @@ export function useWorldSession() {
           if (reply.kind === "action_ack" || reply.kind === "season_report") {
             dispatchReplyAudioCues(reply.audio_cues);
           }
-          if (command.kind === "new_game") {
-            activeSeedRef.current = command.seed;
-          }
           if (replacedWorld) {
             markSharedWorldLoaded(true);
-            setProvinceOffset(0);
-            resetWorldCaches();
+            resetWorldCaches(worldResetScopeFor(command.kind));
           } else {
             bumpRevision();
           }
+          if (command.kind === "new_game") activeSeedRef.current = command.seed;
           return reply;
         } finally {
           busyRef.current = false;
@@ -359,12 +364,7 @@ export function useWorldSession() {
   revisionRef.current = revision;
   if (
     summary?.frontend !== undefined &&
-    shouldAcceptCommittedFrontend(
-      summaryView.isStale,
-      summaryView.revision,
-      committedFrontendRevRef.current,
-      committedFrontendRef.current !== null,
-    )
+    shouldAcceptCommittedFrontend(summaryView.isStale, summaryView.revision, committedFrontendRevRef.current, committedFrontendRef.current !== null)
   ) {
     committedFrontendRef.current = summary.frontend;
     committedFrontendRevRef.current = summaryView.revision ?? revision;
@@ -510,7 +510,7 @@ export function useWorldSession() {
       setStatusMessage(txStatus("Ensuring game definitions loaded...", "Đang tải dữ liệu trò chơi...", "正在加载游戏数据..."));
       try {
         await executeImportY200(c, activeLocale, setStatusMessage);
-        setProvinceOffset(0); resetWorldCaches();
+        resetWorldCaches();
         setStatusMessage(txStatus("Y200 world imported", "Đã nhập thế giới Y200", "已导入 Y200 世界"));
       } catch (err: unknown) {
         if (!isTransientReconnectError(err) && !reconnectingRef.current) {

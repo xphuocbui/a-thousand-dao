@@ -16,6 +16,7 @@ const WORLD_REPLACE_COMMANDS = new Set([
   "import_godot_json",
   "load_ttd2",
   "rollback_divine_checkpoint",
+  "rollback_divine_checkpoint_slot",
   "succeed_life",
   "set_observer_mode",
   "possess_npc",

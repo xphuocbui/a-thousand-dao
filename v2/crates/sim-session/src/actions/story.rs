@@ -18,6 +18,8 @@ use crate::actions::{
 
 #[path = "story_life.rs"]
 mod story_life;
+#[path = "story_life_baselines.rs"]
+mod story_life_baselines;
 #[path = "story_ops.rs"]
 mod story_ops;
 #[path = "story_rebirth.rs"]
@@ -86,44 +88,26 @@ pub fn resolve_event_choice_cmd_ex(
     let saved_ext = ctx.db.world.extras.shift_remove(&saved_ext_key);
     let saved_meta = std::mem::replace(&mut ctx.session.pending_meta, Value::Null);
 
-    let root_id = pending
-        .get("root_id")
-        .and_then(Value::as_str)
-        .filter(|s| !s.is_empty())
-        .unwrap_or(&ctx.session.player_id)
-        .to_owned();
-    let npc_id = pending
-        .get("npc_id")
-        .and_then(Value::as_str)
-        .unwrap_or("")
-        .to_owned();
-    let story_instance_id = pending
-        .get("story_instance_id")
-        .and_then(Value::as_str)
-        .unwrap_or("")
-        .to_owned();
-    let story_stage = pending
-        .get("story_stage")
-        .and_then(Value::as_str)
-        .unwrap_or("")
-        .to_owned();
+    let pstr = |k: &str| pending.get(k).and_then(Value::as_str).unwrap_or("");
+    let root_id = match pstr("root_id") {
+        "" => ctx.session.player_id.clone(),
+        s => s.to_owned(),
+    };
+    let (npc_id, story_instance_id, story_stage) = (
+        pstr("npc_id").to_owned(),
+        pstr("story_instance_id").to_owned(),
+        pstr("story_stage").to_owned(),
+    );
     let expected_id = ["template_id", "id", "event_id"]
         .iter()
-        .find_map(|key| {
-            pending
-                .get(*key)
-                .and_then(Value::as_str)
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
+        .find_map(|k| {
+            let s = pstr(k).trim();
+            (!s.is_empty()).then_some(s)
         })
         .unwrap_or("")
         .to_owned();
     if !event_id.is_empty() && !expected_id.is_empty() && event_id != expected_id {
-        ctx.session.pending_event = pending;
-        ctx.session.pending_meta = saved_meta;
-        if let Some(ext) = saved_ext {
-            ctx.db.world.extras.insert(saved_ext_key, ext);
-        }
+        restore_pending_event(ctx, pending, saved_meta, saved_ext);
         return err(
             "event_mismatch",
             format!("Expected pending event '{expected_id}', got '{event_id}'."),
@@ -146,22 +130,14 @@ pub fn resolve_event_choice_cmd_ex(
         story_stage.as_str(),
     );
     let Some(mut live) = build_live_event(&pending, target_ev_id, ids, lib, ctx) else {
-        ctx.session.pending_event = pending;
-        ctx.session.pending_meta = saved_meta;
-        if let Some(ext) = saved_ext {
-            ctx.db.world.extras.insert(saved_ext_key, ext);
-        }
+        restore_pending_event(ctx, pending, saved_meta, saved_ext);
         return err(
             "unknown_event_template",
             format!("Unknown event template '{target_ev_id}'."),
         );
     };
     let Some(choice_idx) = match_choice_index(&live, choice_id) else {
-        ctx.session.pending_event = pending;
-        ctx.session.pending_meta = saved_meta;
-        if let Some(ext) = saved_ext {
-            ctx.db.world.extras.insert(saved_ext_key, ext);
-        }
+        restore_pending_event(ctx, pending, saved_meta, saved_ext);
         return err("unknown_choice", format!("unknown choice '{choice_id}'"));
     };
 
@@ -242,20 +218,19 @@ pub fn resolve_event_choice_cmd_ex(
         Some(&mut combat_cb),
     );
     if !out.ok {
-        ctx.session.pending_event = pending;
-        ctx.session.pending_meta = saved_meta;
-        if let Some(ext) = saved_ext {
-            ctx.db.world.extras.insert(saved_ext_key, ext);
-        }
+        restore_pending_event(ctx, pending, saved_meta, saved_ext);
         return err(&out.reason, out.reason.clone());
     }
     story_rebirth::finish_event_check_talisman(ctx.db, &root_id, used_check_talisman);
 
     // Surface pending mercy, perk, Dao glimpse, unseal, lethal, and ascension outcomes (`RC505-P0-05`).
-    if let Some(ref mercy) = out.mercy_offer {
+    if !out.root_lethal
+        && let Some(ref mercy) = out.mercy_offer
+    {
         ctx.session.pending_mercy = serde_json::to_value(mercy).unwrap_or(Value::Null);
     }
-    if let Some(ref perk) = out.perk_offer
+    if !out.root_lethal
+        && let Some(ref perk) = out.perk_offer
         && let Ok(pv) = serde_json::to_value(perk)
     {
         ctx.session.pending_perk_offer.push(pv);
@@ -266,7 +241,8 @@ pub fn resolve_event_choice_cmd_ex(
             .people
             .get_mut(pid)
             .and_then(|p| p.extras.shift_remove("pending_dao_glimpse"));
-        if let Some(mut glimpse) = glimpse_opt
+        if !out.root_lethal
+            && let Some(mut glimpse) = glimpse_opt
             && !is_empty_pending_event(&glimpse)
         {
             // RC16-5A-29 (`IC-W16-M2-09`): materialize real Dao Way offers when an event
@@ -275,7 +251,7 @@ pub fn resolve_event_choice_cmd_ex(
             ctx.session.pending_way_glimpse = glimpse;
         }
     }
-    let unseal_note = if out.pending_unseal.is_some() {
+    let unseal_note = if !out.root_lethal && out.pending_unseal.is_some() {
         Some("The seal finds nothing to open: the Đạo Đồ has no hidden clusters (rule 6, retired).")
     } else {
         None
@@ -341,18 +317,14 @@ pub fn resolve_event_choice_cmd_ex(
     if let Some(pid) = parse_person_id(&root_id)
         && pid.to_string() == ctx.session.player_id
     {
-        if out.pending_ascension_tribulation {
+        if !out.root_lethal && out.pending_ascension_tribulation {
             let asc_reply = crate::actions::turn_cult::attempt_ascension(ctx);
             if matches!(asc_reply, Reply::Error { .. }) && !ctx.session.life_over {
-                ctx.session.pending_event = pending;
-                ctx.session.pending_meta = saved_meta;
-                if let Some(ext) = saved_ext {
-                    ctx.db.world.extras.insert(saved_ext_key, ext);
-                }
+                restore_pending_event(ctx, pending, saved_meta, saved_ext);
             }
             return asc_reply;
         }
-        if out.pending_ascension {
+        if !out.root_lethal && out.pending_ascension {
             crate::actions::turn_cult::end_player_life(
                 ctx,
                 pid,
@@ -539,6 +511,22 @@ pub fn resolve_event_choice_cmd_ex(
     ack("resolve_event_choice", loc_out.toast_summary)
 }
 
+fn restore_pending_event(
+    ctx: &mut ActionCtx<'_>,
+    pending: Value,
+    saved_meta: Value,
+    saved_ext: Option<sim_core::OrdMap<String, Value>>,
+) {
+    ctx.session.pending_event = pending;
+    ctx.session.pending_meta = saved_meta;
+    if let Some(ext) = saved_ext {
+        ctx.db
+            .world
+            .extras
+            .insert(sim_story::events::PENDING_EVENT_EXTRAS_KEY.to_owned(), ext);
+    }
+}
+
 fn build_live_event(
     pending: &Value,
     target_ev_id: &str,
@@ -601,23 +589,14 @@ pub fn choose_mercy_cmd(fight_id: &str, action: &str, ctx: &mut ActionCtx<'_>) -
         );
     }
     let mercy_val = std::mem::replace(&mut ctx.session.pending_mercy, Value::Null);
+    let mstr = |k: &str| mercy_val.get(k).and_then(Value::as_str);
     let offer = MercyChoice {
-        root_id: mercy_val
-            .get("root_id")
-            .and_then(Value::as_str)
-            .unwrap_or(&ctx.session.player_id)
-            .to_owned(),
-        npc_id: mercy_val
-            .get("npc_id")
-            .or_else(|| mercy_val.get("opponent_id"))
-            .and_then(Value::as_str)
+        root_id: mstr("root_id").unwrap_or(&ctx.session.player_id).to_owned(),
+        npc_id: mstr("npc_id")
+            .or_else(|| mstr("opponent_id"))
             .unwrap_or("")
             .to_owned(),
-        reason: mercy_val
-            .get("reason")
-            .and_then(Value::as_str)
-            .unwrap_or("duel")
-            .to_owned(),
+        reason: mstr("reason").unwrap_or("duel").to_owned(),
         cost_stones: mercy_val
             .get("cost_stones")
             .and_then(Value::as_f64)
@@ -726,27 +705,51 @@ fn is_victim_initiated_duel(mercy: &Value, victim_id: &str) -> bool {
         })
 }
 
-fn enforce_sect_murder(ctx: &mut ActionCtx<'_>, sect: sim_core::SectId, killer: sim_core::PersonId, victim_initiated: bool) {
-    let expel_line = ctx.game_data
+fn enforce_sect_murder(
+    ctx: &mut ActionCtx<'_>,
+    sect: sim_core::SectId,
+    killer: sim_core::PersonId,
+    victim_initiated: bool,
+) {
+    let expel_line = ctx
+        .game_data
         .and_then(|gd| gd.sects_members.config.get("enforcement"))
         .and_then(|e| e.get("expulsion_standing"))
         .and_then(sim_data::DataVal::as_f64)
         .unwrap_or(-50.0);
     let expel = !victim_initiated
-        || sim_world::sects::members::change_standing(ctx.db, sect, killer, -15.0, 0.0) < expel_line;
-    if !expel { return; }
-    let reason = if victim_initiated { "standing_breach" } else { "witnessed_sect_murder" };
+        || sim_world::sects::members::change_standing(ctx.db, sect, killer, -15.0, 0.0)
+            < expel_line;
+    if !expel {
+        return;
+    }
+    let reason = if victim_initiated {
+        "standing_breach"
+    } else {
+        "witnessed_sect_murder"
+    };
     let _ = sim_world::sects::members::leave_sect(ctx.db, sect, killer, false);
     let key = sim_world::sects::members::standing_key(sect, killer);
     let abs = ctx.abs_season();
     if let Some(rec) = ctx.db.standing.get_mut(&key) {
-        rec.extras.insert("expelled_from_sect".to_owned(), Value::Bool(true));
-        rec.extras.insert("expelled_at_season".to_owned(), Value::from(abs));
-        rec.extras.insert("expulsion_reason".to_owned(), Value::String(reason.to_owned()));
+        rec.extras
+            .insert("expelled_from_sect".to_owned(), Value::Bool(true));
+        rec.extras
+            .insert("expelled_at_season".to_owned(), Value::from(abs));
+        rec.extras.insert(
+            "expulsion_reason".to_owned(),
+            Value::String(reason.to_owned()),
+        );
     }
 }
 
-pub(crate) fn refresh_player_board(db: &mut sim_state::WorldDb, gd: Option<&sim_data::GameData>, player_id: &str, seed: u64, abs_s: i64) {
+pub(crate) fn refresh_player_board(
+    db: &mut sim_state::WorldDb,
+    gd: Option<&sim_data::GameData>,
+    player_id: &str,
+    seed: u64,
+    abs_s: i64,
+) {
     if let Some(pid) = parse_person_id(player_id)
         && let Some(loc) = db.people.get(pid).and_then(|p| p.location_id.clone())
     {
@@ -754,10 +757,20 @@ pub(crate) fn refresh_player_board(db: &mut sim_state::WorldDb, gd: Option<&sim_
     }
 }
 
-pub(crate) fn refresh_local_quest_board(db: &mut sim_state::WorldDb, gd: Option<&sim_data::GameData>, pid: sim_core::PersonId, loc: &str, seed: u64, abs_s: i64) {
-    if loc.is_empty() { return; }
+pub(crate) fn refresh_local_quest_board(
+    db: &mut sim_state::WorldDb,
+    gd: Option<&sim_data::GameData>,
+    pid: sim_core::PersonId,
+    loc: &str,
+    seed: u64,
+    abs_s: i64,
+) {
+    if loc.is_empty() {
+        return;
+    }
     let realm = db.people.get(pid).map_or(0, |p| p.realm_index);
-    let q_tpls = gd.map(sim_story::quests::generator::templates_from_game_data)
+    let q_tpls = gd
+        .map(sim_story::quests::generator::templates_from_game_data)
         .filter(|v| !v.is_empty())
         .unwrap_or_else(sim_story::quests::default_templates);
     let _ = sim_story::quests::refresh_place_board(db, loc, &q_tpls, realm, seed, abs_s, 3);

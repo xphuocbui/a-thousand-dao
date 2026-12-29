@@ -287,6 +287,22 @@ fn resolve_choice_inner(
     // Execute unconditional `always` effects before check outcome (matches v1 event_resolver.gd).
     for eff in &choice.always {
         apply_effect(db, rng, &ctx, eff, &mut out);
+        if root_is_dead(db, root_pid, &out) {
+            break;
+        }
+    }
+    if root_is_dead(db, root_pid, &out) {
+        clear_post_mortem_state(db, root_pid, &mut out);
+        out.success = false;
+        let raw_text = if !choice.on_failure.text.trim().is_empty() {
+            choice.on_failure.text.as_str()
+        } else {
+            choice.on_success.text.as_str()
+        };
+        let mut subs = event.subs.clone();
+        subs.insert("paid".to_owned(), format!("{:.0}", out.paid));
+        out.text = render_text(raw_text, &subs);
+        return out;
     }
     let combat_override = if let (
         Some(cb),
@@ -351,6 +367,10 @@ fn resolve_choice_inner(
     let lines_before = out.lines.len();
     for eff in &outcome.effects {
         apply_effect(db, rng, &ctx, eff, &mut out);
+        if root_is_dead(db, root_pid, &out) {
+            clear_post_mortem_state(db, root_pid, &mut out);
+            break;
+        }
     }
     let outcome_lines = &out.lines[lines_before..];
     let promised_grants = count_promised_grants(&outcome.effects);
@@ -381,6 +401,7 @@ fn resolve_choice_inner(
         }
     );
     if success
+        && !root_is_dead(db, root_pid, &out)
         && (combat_mercy || (event.mercy_choice && is_combat_check))
         && out.mercy_offer.is_none()
         && !event.npc_id.is_empty()
@@ -413,6 +434,23 @@ struct EffectCtx<'a> {
     season: u32,
     abs_season: i64,
     gd: Option<&'a GameData>,
+}
+
+fn root_is_dead(db: &WorldDb, root_pid: PersonId, out: &ResolveOutcome) -> bool {
+    out.root_lethal || db.people.get(root_pid).is_some_and(|p| !p.alive)
+}
+
+fn clear_post_mortem_state(db: &mut WorldDb, root_pid: PersonId, out: &mut ResolveOutcome) {
+    out.mercy_offer = None;
+    out.perk_offer = None;
+    out.start_stories.clear();
+    out.advance_stages.clear();
+    out.pending_ascension = false;
+    out.pending_ascension_tribulation = false;
+    out.pending_unseal = None;
+    if let Some(p) = db.people.get_mut(root_pid) {
+        p.extras.shift_remove("pending_dao_glimpse");
+    }
 }
 
 fn apply_effect(
@@ -513,6 +551,19 @@ fn apply_effect(
             if !resolved_scope.is_empty() {
                 db.event_store
                     .remove_flag(&format!("flag:{resolved_scope}|{name}"));
+                if let Ok(tpid) = resolved_scope.parse::<PersonId>()
+                    && let Some(p) = db.people.get_mut(tpid)
+                {
+                    if let Some(map) = p.interaction_flags.as_mut().and_then(Value::as_object_mut) {
+                        map.remove(name);
+                        if map.is_empty() {
+                            p.interaction_flags = None;
+                        }
+                    }
+                    if let Some(map) = p.extras.get_mut("flags").and_then(Value::as_object_mut) {
+                        map.remove(name);
+                    }
+                }
                 out.lines.push(format!("clear_flag:{name}"));
             }
         }

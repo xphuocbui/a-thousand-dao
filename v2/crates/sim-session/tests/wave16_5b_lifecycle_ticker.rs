@@ -836,14 +836,19 @@ fn rc16_5b_09_seasonal_stacked_density_tang_kinh_cac_reattune_and_blocker_order(
         .and_then(|pl| pl.province_id.clone())
         .ok_or("no province")?;
 
-    // Unhydrated template-backed `main_tech` (def: None) to verify `cong_phap_season_tick_with_gd`.
+    // Unhydrated template-backed `main_tech` (def: None) compatible with the 3-element `balanced` root (`moc/hoa/tho`).
     let main_tpl_id = gd
         .items_cong_phap
         .templates
         .iter()
-        .find(|(_, _, t)| t.tech_kind == "main")
+        .find(|(_, _, t)| {
+            t.tech_kind == "main"
+                && t.names
+                    .as_list()
+                    .is_some_and(|l| l.iter().any(|v| v.as_str() == Some("moc")))
+        })
         .map(|(_, k, _)| k.to_owned())
-        .ok_or("no main tech template")?;
+        .ok_or("no Wood main tech template")?;
 
     for h in [&mut base_host, &mut boost_host] {
         if let Some(p) = h.db_mut().people.get_mut(pid) {

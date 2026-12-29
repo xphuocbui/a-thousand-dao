@@ -260,8 +260,9 @@ describe("Wave 13 8A RC608-P1-18: PlacesPanelOverlay case-insensitive IDs, sync 
   it("normalizes place:L12 -> l12, validates positive finite fund amounts from ref, and renders residents", () => {
     const src = fs.readFileSync(path.join(SRC, "ui/overlays/PlacesPanelOverlay.tsx"), "utf8");
     const gpSrc = fs.readFileSync(path.join(SRC, "ui/overlays/places_discovery_section.tsx"), "utf8");
-    assert.ok(src.includes("/^place:/i"));
-    assert.ok(src.includes("toLowerCase()"));
+    const stateSrc = fs.readFileSync(path.join(SRC, "ui/overlays/places_view_state.ts"), "utf8");
+    assert.ok(stateSrc.includes("/^place:/i"));
+    assert.ok(stateSrc.includes("toLowerCase()"));
     assert.ok(src.includes("fundInputRef") || gpSrc.includes("fundInputRef"));
     assert.ok(src.includes("!Number.isFinite(amt) || amt <= 0") || gpSrc.includes("!Number.isFinite(amt) || amt <= 0"));
     assert.ok(src.includes("data.residents.map("));

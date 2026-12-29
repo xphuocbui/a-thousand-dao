@@ -17,6 +17,7 @@ import {
   createLivingQuadGeometry,
   createSolidDataTex,
   loadLivingOwnedTexture,
+  stageHeadroomPx,
   setUniformNum,
   setUniformVec3,
   type LivingStageMetrics,
@@ -39,6 +40,11 @@ import {
   type LivingSocketHost,
   type WorldRect,
 } from "./socket_provider.js";
+
+/** Picture row planted on the ground line: `LIVING_BOSS_FRAG` fades the feet / lower mantle out just around it. */
+const BOSS_GROUND_ROW = 0.72;
+/** Share of the ground-to-top headroom a boss may fill. */
+const BOSS_MAX_HEADROOM_FILL = 0.96;
 
 const DEFAULT_BOSS_SOCKETS: Readonly<Record<string, readonly [number, number]>> = {
   head: [512, 520],
@@ -364,7 +370,14 @@ export class BossFighterVisual implements FighterVisual, LivingSocketHost {
   isBoss(): boolean { return true; }
   getSideIndex(): 0 | 1 { return this.sideIdx; }
   getToward(): 1 | -1 { return this.toward; }
-  getTallPx(): number { return this.entry.design_height * this.metrics.stageScale; }
+  /** Standing height above ground in stage px: `design_height`, capped to what fits under the stage top. */
+  getTallPx(): number {
+    const designPx = this.entry.design_height * this.metrics.stageScale;
+    const { topY, groundY, worldPerPx } = this.metrics;
+    if (topY === undefined || topY <= groundY) return designPx;
+    return Math.min(designPx, ((topY - groundY) * BOSS_MAX_HEADROOM_FILL) / worldPerPx);
+  }
+  getHeadroomPx(): number | undefined { return stageHeadroomPx(this.metrics); }
   getTallWorld(): number { return this.getTallPx() * this.metrics.worldPerPx; }
   getWorldPerPx(): number { return this.metrics.worldPerPx; }
   getCameraDist(): number | undefined { return this.metrics.cameraDist; }
@@ -385,16 +398,15 @@ export class BossFighterVisual implements FighterVisual, LivingSocketHost {
 
   private recomputeLayout(): void {
     const e = this.entry;
-    const bossWidthPx = Math.min(470, Math.max(340, e.design_height * 0.98)) * this.metrics.stageScale;
-    const kWorld = (bossWidthPx / Math.max(e.w, 1)) * this.metrics.worldPerPx;
+    // Scale by HEIGHT: these are 2:3 portraits, so a width-derived scale overshot the stage top by ~120 px (RC24-032).
+    const kWorld = (this.getTallPx() / Math.max(e.h * BOSS_GROUND_ROW, 1)) * this.metrics.worldPerPx;
     const shiftWorldX = this.shiftPxX * this.metrics.stageScale * this.metrics.worldPerPx;
     const shiftWorldY = this.shiftPxY * this.metrics.stageScale * this.metrics.worldPerPx;
 
     this.quadW = e.w * kWorld;
     this.quadH = e.h * kWorld;
     this.quadLeft = this.metrics.footX - this.quadW * 0.5 + shiftWorldX;
-    // Align boss lower mantle smoothly onto ground line with heroic top overhang.
-    this.quadTop = this.metrics.groundY + this.quadH * 0.82 - shiftWorldY;
+    this.quadTop = this.metrics.groundY + this.quadH * BOSS_GROUND_ROW - shiftWorldY;
 
     if (this.bodyMesh !== null) {
       this.bodyMesh.position.set(this.quadLeft + this.quadW * 0.5, this.quadTop - this.quadH * 0.5, 0.25);

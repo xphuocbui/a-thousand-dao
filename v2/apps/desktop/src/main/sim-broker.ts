@@ -38,6 +38,7 @@ export interface SimBroker {
   clearPendingRestartDelivery: () => void;
   hasPendingRestartDelivery: () => boolean;
   hasPendingCrashRecovery: () => boolean;
+  hasLastRestoreFailed: () => boolean;
   markPendingCrashRecovery: () => void;
   setPendingRestartNonce: (nonce: string) => void;
   getSimProcess: () => UtilityProcess | null;
@@ -65,6 +66,8 @@ export function createSimBroker(ctx: SimBrokerContext): SimBroker {
   // RC15-6-30: set on every unexpected sim exit (independent of restart-cap throttling) so a later
   // respawn still asks sim-process to restore `crash-recovery.ttd2` that remains on disk.
   let pendingCrashRecovery = false;
+  // T-134 / RC-083: preserve `crash-recovery.ttd2` across clean quit if the last restore attempt failed.
+  let lastRestoreFailed = false;
   let nextSimControlReqId = 1;
   const maxRestartsInWindow = ctx.isSpikeMode ? 1 : MAX_SIM_RESTARTS_PER_WINDOW;
 
@@ -310,11 +313,17 @@ export function createSimBroker(ctx: SimBrokerContext): SimBroker {
         if (simProcessStatus.addonLoaded) {
           lastReadySimStatus = { ...simProcessStatus };
         }
-        flushPendingRestartPort(
-          record["worldRestored"] === true,
-          typeof record["restoreError"] === "string" ? record["restoreError"] : null,
-          brokerSeq,
-        );
+        const worldRestored = record["worldRestored"] === true;
+        const restoreError = typeof record["restoreError"] === "string" ? record["restoreError"] : null;
+        const recoveryQuarantined = record["recoveryQuarantined"] === true;
+        if (worldRestored || recoveryQuarantined) {
+          lastRestoreFailed = false;
+        } else if (restoreError !== null && restoreError.length > 0) {
+          lastRestoreFailed = true;
+        }
+        flushPendingRestartPort(worldRestored, restoreError, brokerSeq);
+      } else if (record["type"] === "world-healthy") {
+        lastRestoreFailed = false;
       } else if (record["type"] === "import-y200-reply") {
         const reqId = typeof record["reqId"] === "number" ? record["reqId"] : 0;
         const resolve = pendingImportY200.get(reqId);
@@ -403,6 +412,7 @@ export function createSimBroker(ctx: SimBrokerContext): SimBroker {
     clearPendingRestartDelivery,
     hasPendingRestartDelivery: () => pendingRestartDelivery !== null,
     hasPendingCrashRecovery: () => pendingCrashRecovery,
+    hasLastRestoreFailed: () => lastRestoreFailed,
     markPendingCrashRecovery: () => {
       pendingCrashRecovery = true;
     },

@@ -6,10 +6,10 @@
  *    and ineligible reasons.
  */
 
-import { useEffect, type CSSProperties } from "react";
+import { useRef, type CSSProperties } from "react";
 import type { ItemCardDto } from "@ttd/bridge-types";
 import { formatLt, uiText, type UiLang } from "../../components/index.js";
-import { FILIGREE_RULE_STYLE } from "../../components/panel_styles.js";
+import { RosewoodModalFrame } from "../../components/RosewoodModalFrame.js";
 import { computeAdvanceModalPreview } from "./beasts_logic.js";
 
 export type NatalModalSpec = {
@@ -29,17 +29,10 @@ export interface NatalDecisionModalProps {
   readonly onSeverRelease: (beastId: string) => void;
 }
 
-const BACKDROP_STYLE: CSSProperties = {
-  position: "fixed", inset: 0, zIndex: "var(--ttd-z-companion-picker)",
-  backgroundColor: "var(--ttd-kit-inset-dark)", display: "flex",
-  alignItems: "center", justifyContent: "center", padding: 16,
-};
+const MODAL_BODY_STYLE: CSSProperties = { display: "flex", flexDirection: "column", gap: 10 };
 
-const MODAL_CARD_STYLE: CSSProperties = {
-  width: "min(560px, 100%)", maxHeight: "90vh", overflowY: "auto",
-  display: "flex", flexDirection: "column", gap: 10, padding: "14px 16px",
-  borderRadius: 3, border: "2px solid var(--ttd-brass-bright)",
-  backgroundColor: "var(--ttd-parchment-card)", color: "var(--ttd-ink-dark)",
+const FOOTER_STYLE: CSSProperties = {
+  display: "flex", justifyContent: "flex-end", gap: 8, flexWrap: "wrap", width: "100%",
 };
 
 const COMPARE_BOX_STYLE: CSSProperties = {
@@ -52,25 +45,47 @@ const COMPARE_BOX_STYLE: CSSProperties = {
 export function NatalDecisionModal({
   spec, lang, busy, onCancel, onBind, onPeacefulUnbind, onSeverRelease,
 }: NatalDecisionModalProps) {
-  useEffect(() => {
-    const onKey = (ev: KeyboardEvent): void => {
-      if (ev.key === "Escape") onCancel();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onCancel]);
-
+  const cancelRef = useRef<HTMLButtonElement | null>(null);
   const isBind = spec.kind === "bind_natal";
   return (
-    <div style={BACKDROP_STYLE} role="dialog" aria-modal="true" data-testid="natal-decision-modal" onClick={onCancel}>
-      <div style={MODAL_CARD_STYLE} onClick={(ev) => ev.stopPropagation()}>
-        <h3 style={{ margin: 0, fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-heading)", color: "var(--ttd-ink-dark)" }}>
-          {isBind
-            ? uiText(lang, `Bind Natal Spirit Beast · ${spec.beastName}`, `Lập Bản Mệnh · ${spec.beastName}`, `缔结本命 · ${spec.beastName}`)
-            : uiText(lang, `Natal Beast Release · ${spec.beastName}`, `Giải / Phóng Sinh Bản Mệnh · ${spec.beastName}`, `本命灵兽解契 · ${spec.beastName}`)}
-        </h3>
-        <hr aria-hidden="true" style={FILIGREE_RULE_STYLE} />
-
+    <RosewoodModalFrame
+      portal
+      initialFocusRef={cancelRef}
+      width={560}
+      locale={lang}
+      title={
+        isBind
+          ? uiText(lang, `Bind Natal Spirit Beast · ${spec.beastName}`, `Lập Bản Mệnh · ${spec.beastName}`, `缔结本命 · ${spec.beastName}`)
+          : uiText(lang, `Natal Beast Release · ${spec.beastName}`, `Giải / Phóng Sinh Bản Mệnh · ${spec.beastName}`, `本命灵兽解契 · ${spec.beastName}`)
+      }
+      scrimClose
+      onClose={onCancel}
+      closeDisabled={busy}
+      testId="natal-decision-modal"
+      backdropTestId="natal-decision-modal-backdrop"
+      footer={
+        <div style={FOOTER_STYLE}>
+          <button ref={cancelRef} type="button" className="ttd-btn" disabled={busy} data-testid="btn-natal-modal-cancel" onClick={onCancel}>
+            {uiText(lang, "Cancel", "Hủy", "取消")}
+          </button>
+          {isBind ? (
+            <button type="button" className="ttd-btn ttd-btn-commit" disabled={busy || spec.focusLow} data-testid="btn-natal-modal-bind" onClick={() => onBind(spec.beastId)}>
+              {uiText(lang, "Bind Natal Beast", "Lập Bản Mệnh", "缔结本命")}
+            </button>
+          ) : (
+            <>
+              <button type="button" className="ttd-btn ttd-btn-commit" disabled={busy || spec.focusLow} data-testid="btn-natal-modal-peaceful" onClick={() => onPeacefulUnbind(spec.beastId)}>
+                {uiText(lang, "Peaceful Unbind", "Giải Ôn Hòa", "和平解契")}
+              </button>
+              <button type="button" className="ttd-btn ttd-btn-commit" disabled={busy} data-testid="btn-natal-modal-sever" onClick={() => onSeverRelease(spec.beastId)}>
+                {uiText(lang, "Sever & Release", "Đoạn Tuyệt & Thả", "强断并放生")}
+              </button>
+            </>
+          )}
+        </div>
+      }
+    >
+      <div style={MODAL_BODY_STYLE}>
         {isBind ? (
           <div style={COMPARE_BOX_STYLE}>
             <strong style={{ fontSize: "var(--ttd-text-small)", color: "var(--ttd-ink-gilt)" }}>
@@ -100,28 +115,8 @@ export function NatalDecisionModal({
             </div>
           </div>
         )}
-
-        <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, flexWrap: "wrap", paddingTop: 4 }}>
-          <button type="button" className="ttd-btn" disabled={busy} autoFocus data-testid="btn-natal-modal-cancel" onClick={onCancel}>
-            {uiText(lang, "Cancel", "Hủy", "取消")}
-          </button>
-          {isBind ? (
-            <button type="button" className="ttd-btn ttd-btn-commit" disabled={busy || spec.focusLow} data-testid="btn-natal-modal-bind" onClick={() => onBind(spec.beastId)}>
-              {uiText(lang, "Bind Natal Beast", "Lập Bản Mệnh", "缔结本命")}
-            </button>
-          ) : (
-            <>
-              <button type="button" className="ttd-btn ttd-btn-commit" disabled={busy || spec.focusLow} data-testid="btn-natal-modal-peaceful" onClick={() => onPeacefulUnbind(spec.beastId)}>
-                {uiText(lang, "Peaceful Unbind", "Giải Ôn Hòa", "和平解契")}
-              </button>
-              <button type="button" className="ttd-btn ttd-btn-commit" disabled={busy} data-testid="btn-natal-modal-sever" onClick={() => onSeverRelease(spec.beastId)}>
-                {uiText(lang, "Sever & Release", "Đoạn Tuyệt & Thả", "强断并放生")}
-              </button>
-            </>
-          )}
-        </div>
       </div>
-    </div>
+    </RosewoodModalFrame>
   );
 }
 
@@ -145,28 +140,41 @@ export function CompanionAdvanceModal({
   kind, targetName, materials, selectedCounts, targetReqLt = 80, fuelLt = 20,
   dtoSovereignPct = null, lang, busy, onAdjust, onClose, onConfirm,
 }: CompanionAdvanceModalProps) {
-  useEffect(() => {
-    const onKey = (ev: KeyboardEvent): void => {
-      if (ev.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
+  const cancelRef = useRef<HTMLButtonElement | null>(null);
   const preview = computeAdvanceModalPreview(kind, selectedCounts, materials, targetReqLt, fuelLt, dtoSovereignPct);
   const progressPct = Math.min(100, (preview.creditLt / preview.reqLt) * 100);
   const canCommit = !busy && preview.totalQty > 0 && preview.creditLt >= preview.reqLt;
 
   return (
-    <div style={BACKDROP_STYLE} role="dialog" aria-modal="true" data-testid="companion-advance-modal" onClick={onClose}>
-      <div style={{ ...MODAL_CARD_STYLE, width: "min(640px, 100%)" }} onClick={(ev) => ev.stopPropagation()}>
-        <h3 style={{ margin: 0, fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-heading)", color: "var(--ttd-ink-dark)" }}>
-          {kind === "beast"
-            ? uiText(lang, `Advance Realm · ${targetName}`, `Tiến Giai · ${targetName}`, `灵兽进阶 · ${targetName}`)
-            : uiText(lang, `Devouring Evolution · ${targetName}`, `Thôn Phệ Tiến Hóa · ${targetName}`, `吞噬进化 · ${targetName}`)}
-        </h3>
-        <hr aria-hidden="true" style={FILIGREE_RULE_STYLE} />
-
+    <RosewoodModalFrame
+      portal
+      initialFocusRef={cancelRef}
+      width={640}
+      locale={lang}
+      title={
+        kind === "beast"
+          ? uiText(lang, `Advance Realm · ${targetName}`, `Tiến Giai · ${targetName}`, `灵兽进阶 · ${targetName}`)
+          : uiText(lang, `Devouring Evolution · ${targetName}`, `Thôn Phệ Tiến Hóa · ${targetName}`, `吞噬进化 · ${targetName}`)
+      }
+      scrimClose
+      onClose={onClose}
+      closeDisabled={busy}
+      testId="companion-advance-modal"
+      backdropTestId="companion-advance-modal-backdrop"
+      footer={
+        <div style={FOOTER_STYLE}>
+          <button ref={cancelRef} type="button" className="ttd-btn" disabled={busy} data-testid="btn-advance-modal-cancel" onClick={onClose}>
+            {uiText(lang, "Cancel", "Hủy", "取消")}
+          </button>
+          <button type="button" className="ttd-btn ttd-btn-commit" disabled={!canCommit} data-testid="btn-advance-modal-confirm" onClick={onConfirm}>
+            {kind === "beast"
+              ? uiText(lang, "Commit Advancement", "Xác nhận tiến giai", "确认进阶")
+              : uiText(lang, "Commit Evolution", "Xác nhận tiến hóa", "确认进化")}
+          </button>
+        </div>
+      }
+    >
+      <div style={MODAL_BODY_STYLE}>
         <div style={{ ...COMPARE_BOX_STYLE, flexDirection: "row", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap" }}>
           <strong style={{ color: "var(--ttd-ink-gilt)" }}>
             {uiText(lang, `Spends 1 season · Fuel: ${formatLt(preview.fuelLt)}`, `Tốn 1 mùa · Nhiên liệu: ${formatLt(preview.fuelLt)}`, `消耗 1 季 · 燃料：${formatLt(preview.fuelLt)}`)}
@@ -239,18 +247,7 @@ export function CompanionAdvanceModal({
             )}
           </div>
         </div>
-
-        <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
-          <button type="button" className="ttd-btn" disabled={busy} data-testid="btn-advance-modal-cancel" onClick={onClose}>
-            {uiText(lang, "Cancel", "Hủy", "取消")}
-          </button>
-          <button type="button" className="ttd-btn ttd-btn-commit" disabled={!canCommit} data-testid="btn-advance-modal-confirm" onClick={onConfirm}>
-            {kind === "beast"
-              ? uiText(lang, "Commit Advancement", "Xác nhận tiến giai", "确认进阶")
-              : uiText(lang, "Commit Evolution", "Xác nhận tiến hóa", "确认进化")}
-          </button>
-        </div>
       </div>
-    </div>
+    </RosewoodModalFrame>
   );
 }

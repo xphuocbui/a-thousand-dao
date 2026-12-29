@@ -19,7 +19,10 @@ impl Fight {
             return;
         }
         let sw_amt = sw * d_in;
-        let nw_sw = if dm && self.may_mod(args.dfn_idx, ModKeyId::ShieldNoWear) {
+        let (nw_sw, wear_mult) = if dm
+            && (self.may_mod(args.dfn_idx, ModKeyId::ShieldNoWear)
+                || self.may_mod(args.dfn_idx, ModKeyId::ShieldDecayRate))
+        {
             let mut nw_ctx = *ctx;
             let eff_dt = if args.dtype == self.k.dt_elem
                 && let Some(a) = args.art
@@ -34,13 +37,22 @@ impl Fight {
                 args.dtype
             };
             nw_ctx.dtype = if eff_dt >= 0 { eff_dt } else { args.dtype };
-            self.m(args.dfn_idx, ModKeyId::ShieldNoWear, Some(&nw_ctx)) > 0.0
+            let nw = self.may_mod(args.dfn_idx, ModKeyId::ShieldNoWear)
+                && self.m(args.dfn_idx, ModKeyId::ShieldNoWear, Some(&nw_ctx)) > 0.0;
+            let wm = if !nw && self.may_mod(args.dfn_idx, ModKeyId::ShieldDecayRate) {
+                (1.0 + self.m(args.dfn_idx, ModKeyId::ShieldDecayRate, Some(&nw_ctx)))
+                    .clamp(0.15, 2.0)
+            } else {
+                1.0
+            };
+            (nw, wm)
         } else {
-            false
+            (false, 1.0)
         };
         if nw_sw {
             return;
         }
+        let sw_amt = sw_amt * wear_mult;
         let now_t = self.t;
         let n_ws = self.sides[args.dfn_idx & 1].wshields.len();
         for wi in 0..n_ws {
@@ -63,7 +75,15 @@ impl Fight {
                 }
             };
             if broke && self.listens(args.dfn_idx, EventId::ShieldBroken) {
-                self.fire_event(args.dfn_idx, EventId::ShieldBroken, Context::default());
+                self.fire_event(
+                    args.dfn_idx,
+                    EventId::ShieldBroken,
+                    Context {
+                        amount: d_in,
+                        dtype: args.dtype,
+                        ..Context::default()
+                    },
+                );
             }
         }
         let mut ts_breaks = 0i32;
@@ -88,6 +108,8 @@ impl Fight {
                     args.dfn_idx,
                     EventId::ShieldBroken,
                     Context {
+                        amount: d_in,
+                        dtype: args.dtype,
                         talisman_ward: 1.0,
                         ..Context::default()
                     },
@@ -108,6 +130,8 @@ impl Fight {
                     args.dfn_idx,
                     EventId::ShieldBroken,
                     Context {
+                        amount: d_in,
+                        dtype: args.dtype,
                         stance_ward: 1.0,
                         ..Context::default()
                     },
@@ -286,7 +310,9 @@ impl Fight {
             }
             self.fire_event(args.dfn_idx, EventId::WasHit, ev);
             if ev.stopped {
-                self.fire_event(args.dfn_idx, EventId::HitStopped, ev);
+                let mut sev = ev;
+                sev.amount = d_in;
+                self.fire_event(args.dfn_idx, EventId::HitStopped, sev);
             }
             if (args.kind == HitKind::Art || args.kind == HitKind::Basic)
                 && !self.side(args.att_idx).banked.is_empty()

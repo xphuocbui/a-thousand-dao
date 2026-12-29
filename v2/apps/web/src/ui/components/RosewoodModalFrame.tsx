@@ -6,9 +6,19 @@
  * `WayGlimpseModal`, `PlacesPanelOverlay`, `GodModeDrawer`, `ObserverJournalOverlay`)
  * in `.ttd-kit-frame-window`, carved `#24150E` `HeaderPlaque`, optional unobstructed
  * `sceneSlot` with all 4 `22x22` brass corners, filigree divider, and pinned `footer`.
+ *
+ * Window sub-modals pass `portal`: the frame then mounts on `document.body` (outside the
+ * drawer / full-screen stacking context), traps focus, and joins the shell's Escape stack.
  */
 
-import type { CSSProperties, ReactNode } from "react";
+import { useId, useRef, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { createPortal } from "react-dom";
+import {
+  SHELL_OVERLAY_TRAP_RANK,
+  WINDOW_MODAL_TRAP_RANK,
+  useModalEscLayer,
+  useModalFocusTrap,
+} from "../overlays/modal_focus.js";
 import { uiText, type UiLang } from "./panel_styles.js";
 import { useWindowLocale } from "./window_runtime.js";
 
@@ -35,6 +45,15 @@ export interface RosewoodModalFrameProps {
   readonly zIndexVar?: string;
   readonly variant?: "parchment" | "dark";
   readonly showCorners?: boolean;
+  /** Mounts on `document.body` with a built-in focus trap and Escape handling via `onClose`. */
+  readonly portal?: boolean;
+  /** Traps focus in the frame (default: `portal`). Callers that portal themselves set it explicitly. */
+  readonly trapFocus?: boolean;
+  /** Focus-trap rank (default: window sub-modal when `portal`, else shell overlay). */
+  readonly trapRank?: number;
+  /** Control focused on open when the frame traps focus (defaults to the first focusable). */
+  readonly initialFocusRef?: RefObject<HTMLElement | null>;
+  readonly role?: "dialog" | "alertdialog";
   readonly children: ReactNode;
 }
 
@@ -72,11 +91,22 @@ export function RosewoodModalFrame({
   closeTestId,
   testId,
   backdropTestId,
-  zIndexVar = "--ttd-z-game-menu",
+  portal = false,
+  zIndexVar = portal ? "--ttd-z-window-modal" : "--ttd-z-game-menu",
   variant = "parchment",
   showCorners = false,
+  trapFocus = portal,
+  trapRank = portal ? WINDOW_MODAL_TRAP_RANK : SHELL_OVERLAY_TRAP_RANK,
+  initialFocusRef,
+  role = "dialog",
   children,
 }: RosewoodModalFrameProps) {
+  const titleId = useId();
+  const dialogRef = useRef<HTMLElement | null>(null);
+  useModalFocusTrap(dialogRef, trapFocus, { rank: trapRank, initialFocusRef });
+  useModalEscLayer(() => {
+    if (!closeDisabled) onClose?.();
+  }, portal);
   const activeLocale = useWindowLocale();
   const resolvedLocale: UiLang = locale ?? activeLocale;
   const closeAriaLabel = uiText(resolvedLocale, "Close", "Đóng", "关闭");
@@ -106,7 +136,9 @@ export function RosewoodModalFrame({
 
   const dialogNode = (
     <section
-      role="dialog"
+      ref={dialogRef}
+      role={role}
+      aria-labelledby={titleId}
       aria-modal={backdrop ? "true" : undefined}
       className="ttd-kit-frame-window ttd-kit-card-framed ttd-modal-enter"
       style={dialogStyle}
@@ -149,6 +181,7 @@ export function RosewoodModalFrame({
           )}
           <div style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
             <strong
+              id={titleId}
               className="ttd-heading-on-wood"
               style={{
                 fontFamily: "var(--ttd-font-heading)",
@@ -197,12 +230,12 @@ export function RosewoodModalFrame({
           </div>
         )}
 
-        <div
-          className={bodyClassName}
-          style={{ ...bodyStyle, position: showCorners ? "relative" : undefined }}
-        >
+        {/* The corners sit beside the scrolling body, not in it, so they stay pinned while it scrolls. */}
+        <div style={{ position: "relative", flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
+          <div className={bodyClassName} style={bodyStyle}>
+            {children}
+          </div>
           {showCorners && <FourBrassCorners />}
-          {children}
         </div>
 
         {footer !== undefined && (
@@ -229,7 +262,7 @@ export function RosewoodModalFrame({
     return dialogNode;
   }
 
-  return (
+  const modalNode = (
     <div
       className="ttd-modal-backdrop"
       style={{ zIndex: zIndexValue }}
@@ -243,4 +276,5 @@ export function RosewoodModalFrame({
       {dialogNode}
     </div>
   );
+  return portal && typeof document !== "undefined" ? createPortal(modalNode, document.body) : modalNode;
 }

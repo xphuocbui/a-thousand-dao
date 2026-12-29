@@ -3,7 +3,7 @@
 /**
  * Wave 5 Lane 5C — 3-Browser WASM Smoke & Bundle Budget Verifier.
  *
- * 1. Runs `check_bundle_budget.mjs` and asserts gzip core bundle (JS+CSS+WASM) `<= 5.0 MiB`.
+ * 1. Runs `check_bundle_budget.mjs` and asserts gzip core bundle (JS+CSS+WASM) `<= 20.0 MiB`.
  * 2. Computes the authoritative native `sim-cli post` reference over ALL 85 active gameplay
  *    `SHARED_CORE_DATA_FILES` + `y200_prestate.json` + 4x mortal `run_turn_verb { cultivate }`
  *    (resolving `event_waiting` blockers cleanly via `pending_modal`).

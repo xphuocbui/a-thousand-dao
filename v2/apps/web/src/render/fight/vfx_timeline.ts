@@ -55,7 +55,7 @@ import {
 import { isRealKoRow } from "../../audio/combat_row_state.js";
 import { resolveFrameFlashAdmission, resolveRowVfxRecipeKey, scanFightTimeline } from "./vfx_timeline_scan.js";
 import { evaluateFightFlipbook, type FightFlipbookState } from "./vfx_flipbook_eval.js";
-import { DUEL_HALF_X, DUEL_HALF_Y, BOLT_POOL_SIZE } from "./fight_constants.js";
+import { BOLT_POOL_SIZE, DUEL_HALF_X, DUEL_HALF_Y, SUBDUED_WARD_RIPPLE_MAX } from "./fight_constants.js";
 export { DUEL_HALF_X, DUEL_HALF_Y, BOLT_POOL_SIZE };
 export const SIDE_A_BASE: Vec2 = { x: -3.55, y: -0.15 };
 export const SIDE_B_BASE: Vec2 = { x: 3.55, y: -0.15 };
@@ -533,14 +533,14 @@ export function evalFightFrame(
       side: "A", active: wardA.active, ratio: wardA.ratio,
       style: wardStyleA, textureUrl: wardTexA, crackLevel: wardA.crackLevel,
       absorbPulse: absorbAdmittedA ? wardA.absorbPulse : 0, shatterProgress: wardA.shatterProgress,
-      hitUv: wardA.hitUv, rippleProgress: wardA.rippleProgress, rippleStrength: absorbAdmittedA ? wardA.rippleStrength : 0,
+      hitUv: wardA.hitUv, rippleProgress: wardA.rippleProgress, rippleStrength: absorbAdmittedA ? wardA.rippleStrength : Math.min(wardA.rippleStrength, SUBDUED_WARD_RIPPLE_MAX),
       tintRgb: wardTintA, coreRgb: wardPalA.core, rotationRadPerSec: wardRotA,
     },
     sideBWard: {
       side: "B", active: wardB.active, ratio: wardB.ratio,
       style: wardStyleB, textureUrl: wardTexB, crackLevel: wardB.crackLevel,
       absorbPulse: absorbAdmittedB ? wardB.absorbPulse : 0, shatterProgress: wardB.shatterProgress,
-      hitUv: wardB.hitUv, rippleProgress: wardB.rippleProgress, rippleStrength: absorbAdmittedB ? wardB.rippleStrength : 0,
+      hitUv: wardB.hitUv, rippleProgress: wardB.rippleProgress, rippleStrength: absorbAdmittedB ? wardB.rippleStrength : Math.min(wardB.rippleStrength, SUBDUED_WARD_RIPPLE_MAX),
       tintRgb: wardTintB, coreRgb: wardPalB.core, rotationRadPerSec: wardRotB,
     },
     sideAStance: resolveFighterStance(sideAHp, sideAQi, recentToB, recentToA),

@@ -552,7 +552,9 @@ impl Fight {
             }
             self.fire_event(dfn_idx, EventId::WasHit, ev);
             if ev.stopped {
-                self.fire_event(dfn_idx, EventId::HitStopped, ev);
+                let mut sev = ev;
+                sev.amount = d_in;
+                self.fire_event(dfn_idx, EventId::HitStopped, sev);
             }
         }
         total_dealt

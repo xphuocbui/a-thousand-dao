@@ -2,6 +2,8 @@
 
 use serde_json::{Value, json};
 use sim_api::Reply;
+use sim_core::PersonId;
+use sim_state::WorldDb;
 use sim_story::interaction::service::{call_sworn_sibling_help, co_reside_dao_lu, separate_dao_lu};
 use sim_story::succession::{
     heir_karma_cost, inherit_abode, is_eligible_heir, list_eligible_heirs,
@@ -10,9 +12,12 @@ use sim_story::succession::{
 use sim_world::auctions::cleanup_for_detach;
 use sim_world::provinces::great_projects::{contribute_project, start_refinement_order};
 
-use crate::actions::{ActionCtx, ack, err, parse_person_id, push_story_event};
+use crate::actions::{
+    ActionCtx, ack, err, item_template_id, parse_item_id, parse_person_id, push_story_event,
+};
 use crate::views::resolve_person_id;
 
+use super::story_life_baselines::capture_heir_achievement_baselines;
 use super::story_rebirth::{
     SucceedLifeOpts, abode_reattune_fee_lt, apply_reattune_full_grade, execute_rebirth_succession,
     handle_gp_access_action, release_declined_abode,
@@ -308,6 +313,7 @@ pub fn succeed_life_cmd_full(opts: &SucceedLifeOpts<'_>, ctx: &mut ActionCtx<'_>
             format!("Need {karma_cost} Karma (have {}).", ctx.session.karma),
         );
     }
+    let snap = (ctx.db.clone(), ctx.session.clone(), *ctx.observer_mode);
     ctx.session.karma -= karma_cost;
 
     let _ = crate::actions::refining::cancel_sealing_job_inner(ctx.db, old_pid);
@@ -325,13 +331,14 @@ pub fn succeed_life_cmd_full(opts: &SucceedLifeOpts<'_>, ctx: &mut ActionCtx<'_>
         release_declined_abode(ctx.db, old_pid);
         0
     };
-    let settlement = match try_settle_heir_estate_ex(ctx.db, old_pid, next_pid, inherited_abode_grade > 0) {
-        Ok(s) => s,
-        Err(e) => {
-            ctx.session.karma += karma_cost;
-            return err("succession_error", e.to_string());
-        }
-    };
+    let settlement =
+        match try_settle_heir_estate_ex(ctx.db, old_pid, next_pid, inherited_abode_grade > 0) {
+            Ok(s) => s,
+            Err(e) => {
+                (*ctx.db, *ctx.session, *ctx.observer_mode) = snap;
+                return err("succession_error", e.to_string());
+            }
+        };
     if reattune_abode_opt == Some(true) && inherited_abode_grade > 0 {
         let target_grade = orig_abode_grade.max(inherited_abode_grade);
         let fee = abode_reattune_fee_lt(target_grade);
@@ -453,10 +460,12 @@ pub fn succeed_life_cmd_full(opts: &SucceedLifeOpts<'_>, ctx: &mut ActionCtx<'_>
         np.player_milestones = None;
         if reattune_abode_opt == Some(true) && inherited_abode_grade > 0 {
             np.abode_unpaid = Some(0);
-            np.extras.insert("abode_reattuned".to_owned(), Value::Bool(true));
+            np.extras
+                .insert("abode_reattuned".to_owned(), Value::Bool(true));
         }
         if extra_perk_cnt > 0 {
-            np.extras.insert("extra_perk_picks".to_owned(), json!(extra_perk_cnt));
+            np.extras
+                .insert("extra_perk_picks".to_owned(), json!(extra_perk_cnt));
         }
     }
     if !heir_loc.is_empty() {
@@ -591,190 +600,88 @@ pub fn succeed_life_cmd_full(opts: &SucceedLifeOpts<'_>, ctx: &mut ActionCtx<'_>
     )
 }
 
-const CANONICAL_HEIR_SKILLS: [&str; 6] = [
-    "dan_dao",
-    "luyen_khi",
-    "phu_luc",
-    "tran_phap",
-    "linh_thuc",
-    "ngu_thu",
-];
-
-/// Captures the flat pre-life Continue-heir achievement baseline snapshot matching
-/// v1 `game_session.gd:13765-13811` and `views/lifecycle_achievements.rs`.
-fn capture_heir_achievement_baselines(
-    db: &sim_state::WorldDb,
-    gd: Option<&sim_data::GameData>,
-    heir_pid: sim_core::PersonId,
-    inherited_abode_grade: i64,
-) -> Vec<(String, Value)> {
-    let Some(p) = db.people.get(heir_pid) else {
-        return Vec::new();
+/// Clears exhausted fight-prep talisman slots after 1v1 combat deductions (`RC17-5A-03`).
+pub(crate) fn clear_exhausted_duel_prep(db: &mut WorldDb, pid: PersonId) {
+    use crate::actions::combat_settle::is_free_stock;
+    let p_str = pid.to_string();
+    let has_stock = |db: &WorldDb, tok: &str| -> bool {
+        if let Some(iid) = parse_item_id(tok) {
+            return db
+                .items
+                .get(iid)
+                .is_some_and(|it| is_free_stock(it, &p_str));
+        }
+        db.items_by_owner(&p_str).iter().any(|&iid| {
+            db.items.get(iid).is_some_and(|it| {
+                is_free_stock(it, &p_str)
+                    && it.kind.as_deref() == Some("talisman")
+                    && it.is_phu_bao != Some(true)
+                    && item_template_id(it) == tok
+            })
+        })
     };
-    let mut out = Vec::with_capacity(16);
-    for sk in CANONICAL_HEIR_SKILLS {
-        let lv = p
-            .skills
-            .as_ref()
-            .and_then(|m| m.get(sk))
-            .map_or(0_i64, |e| e.level);
-        out.push((format!("skill:{sk}"), json!(lv)));
-    }
-    if let Some(skills) = p.skills.as_ref() {
-        for (sk, entry) in skills.iter() {
-            if !CANONICAL_HEIR_SKILLS.contains(&sk.as_str()) {
-                out.push((format!("skill:{sk}"), json!(entry.level)));
+    let Some(ps) = db.people.get(pid).cloned() else {
+        return;
+    };
+    let miss = |o: Option<&str>| {
+        o.map(str::trim)
+            .is_some_and(|s| !s.is_empty() && !has_stock(db, s))
+    };
+    let miss_v = |v: Option<&Value>| {
+        v.is_some_and(|x| super::story_ops::prep_token_str(x).is_none_or(|s| !has_stock(db, s)))
+    };
+    let df = |d: Option<&sim_data::records_entities::PersonDiagramRecord>| {
+        (
+            miss(d.and_then(|x| x.offense_talisman.as_deref())),
+            miss(d.and_then(|x| x.defense_talisman.as_deref())),
+        )
+    };
+    let flags = [
+        df(ps.diagram.as_ref()),
+        df(ps.diagram_preset_foreseen.as_ref()),
+        df(ps.diagram_preset_ambush.as_ref()),
+    ];
+    let leg = (
+        miss_v(ps.extras.get("offense_prep")),
+        miss_v(ps.extras.get("defense_prep")),
+    );
+    let fp = ps.extras.get("fight_prep");
+    let fp_leg = (
+        miss_v(fp.and_then(|m| m.get("offense_prep"))),
+        miss_v(fp.and_then(|m| m.get("defense_prep"))),
+    );
+    if let Some(p) = db.people.get_mut(pid) {
+        for (slot, (co, cd)) in [
+            (&mut p.diagram, flags[0]),
+            (&mut p.diagram_preset_foreseen, flags[1]),
+            (&mut p.diagram_preset_ambush, flags[2]),
+        ] {
+            if let Some(d) = slot.as_mut() {
+                if co {
+                    d.offense_talisman = None;
+                }
+                if cd {
+                    d.defense_talisman = None;
+                }
+            }
+        }
+        if leg.0 {
+            p.extras.shift_remove("offense_prep");
+        }
+        if leg.1 {
+            p.extras.shift_remove("defense_prep");
+        }
+        if let Some(fp_m) = p
+            .extras
+            .get_mut("fight_prep")
+            .and_then(Value::as_object_mut)
+        {
+            if fp_leg.0 {
+                fp_m.remove("offense_prep");
+            }
+            if fp_leg.1 {
+                fp_m.remove("defense_prep");
             }
         }
     }
-
-    let mut lv_max = 0_i64;
-    if let Some(obj) = p.formations.as_ref().and_then(Value::as_object) {
-        for v in obj.values() {
-            let lv = v
-                .as_i64()
-                .or_else(|| v.get("level").and_then(Value::as_i64))
-                .unwrap_or(0);
-            lv_max = lv_max.max(lv);
-        }
-    }
-    for d in &p.known_diagrams {
-        if let Some(lv) = d.get("level").and_then(Value::as_i64) {
-            lv_max = lv_max.max(lv);
-        }
-    }
-    out.push(("max_formation_level".to_owned(), json!(lv_max)));
-
-    let owned_beasts = db
-        .living()
-        .iter()
-        .filter(|&&id| {
-            db.people
-                .get(id)
-                .is_some_and(|b| b.is_beast && b.owner_id.as_deref() == Some(p.id.as_str()))
-        })
-        .count();
-    out.push(("beasts".to_owned(), json!(owned_beasts)));
-
-    let colonies = p
-        .insect_colonies
-        .as_ref()
-        .and_then(Value::as_array)
-        .map_or(0, Vec::len);
-    out.push(("insect_colonies".to_owned(), json!(colonies)));
-
-    let variants = crate::views::extract_root_state(p).variants.len();
-    out.push(("variants".to_owned(), json!(variants)));
-    out.push(("age".to_owned(), json!(p.age.max(0.0))));
-
-    let unique_nodes: std::collections::BTreeSet<u32> = p.tree_nodes.iter().copied().collect();
-    out.push(("dao_do_nodes".to_owned(), json!(unique_nodes.len())));
-
-    let ks_count = gd.map_or(0_usize, |d| {
-        let ks_ids: std::collections::BTreeSet<u32> = d
-            .dao_do_map
-            .nodes
-            .iter()
-            .filter(|nd| nd.kind == "keystone")
-            .map(|nd| nd.id)
-            .collect();
-        unique_nodes
-            .iter()
-            .filter(|nid| ks_ids.contains(nid))
-            .count()
-    });
-    out.push(("dao_do_keystones".to_owned(), json!(ks_count)));
-
-    let place_owned_grade = p
-        .home_id
-        .as_deref()
-        .and_then(|hid| sim_state::parse_prefixed_id::<sim_core::PlaceId>("l", hid))
-        .and_then(|lid| db.places.get(lid))
-        .and_then(|pl| pl.qi.as_ref())
-        .and_then(|q| q.get("abode"))
-        .and_then(Value::as_object)
-        .filter(|ab| ab.get("owner").and_then(Value::as_str) == Some(p.id.as_str()))
-        .and_then(|ab| ab.get("grade"))
-        .and_then(Value::as_i64)
-        .unwrap_or(0);
-    let abode_grade = p
-        .abode_grade
-        .unwrap_or(0)
-        .max(place_owned_grade)
-        .max(inherited_abode_grade);
-    out.push(("abode_grade".to_owned(), json!(abode_grade)));
-
-    let vd_rank = gd.map_or(0_i64, |d| compute_heir_van_dinh_rank(db, d, p));
-    out.push(("van_dinh_rank".to_owned(), json!(vd_rank)));
-    out
 }
-
-fn compute_heir_van_dinh_rank(
-    db: &sim_state::WorldDb,
-    gd: &sim_data::GameData,
-    p: &sim_data::PersonRecord,
-) -> i64 {
-    let max_r = gd.realms.len().saturating_sub(1) as i64;
-    let top_realms: Vec<i64> = gd
-        .combat_rankings
-        .config
-        .get("top_realms")
-        .and_then(sim_data::DataVal::as_list)
-        .map(|l| l.iter().filter_map(sim_data::DataVal::as_i64).collect())
-        .filter(|v: &Vec<i64>| !v.is_empty())
-        .unwrap_or_else(|| vec![max_r]);
-    if !p.alive || p.is_beast || !top_realms.contains(&p.realm_index) {
-        return 0;
-    }
-    let Some(me_rec) = db.ratings.get(&p.id) else {
-        return 0;
-    };
-    if me_rec.state.as_deref() != Some("rated") {
-        return 0;
-    }
-    let Some(my_rating) = me_rec.base.map(|b| b + me_rec.offset.unwrap_or(0.0)) else {
-        return 0;
-    };
-    let my_n = me_rec.n.unwrap_or(0);
-    let my_age = p.age;
-    let my_num = p.parsed_id();
-    let mut rank = 1_i64;
-    for &id in db.living() {
-        let Some(o) = db.people.get(id) else {
-            continue;
-        };
-        if !o.alive || o.is_beast || o.is_player || o.id == p.id {
-            continue;
-        }
-        if !top_realms.contains(&o.realm_index) {
-            continue;
-        }
-        let Some(orec) = db.ratings.get(&o.id) else {
-            continue;
-        };
-        if orec.state.as_deref() != Some("rated") {
-            continue;
-        }
-        let Some(other_rating) = orec.base.map(|b| b + orec.offset.unwrap_or(0.0)) else {
-            continue;
-        };
-        let other_n = orec.n.unwrap_or(0);
-        let beats_me = if (other_rating - my_rating).abs() > f64::EPSILON {
-            other_rating > my_rating
-        } else if other_n != my_n {
-            other_n > my_n
-        } else if (o.age - my_age).abs() > f64::EPSILON {
-            o.age > my_age
-        } else if let Some(mn) = my_num {
-            id.cmp_numeric(mn) == std::cmp::Ordering::Less
-        } else {
-            o.id < p.id
-        };
-        if beats_me {
-            rank += 1;
-        }
-    }
-    rank
-}
-
-pub(crate) use super::story_rebirth::clear_exhausted_duel_prep;

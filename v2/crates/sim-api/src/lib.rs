@@ -308,15 +308,21 @@ pub fn export_all_bindings_with(cfg: &ts_rs::Config) -> Result<(), ts_rs::Export
 }
 
 /// Exports all root `sim-api` and `sim-core` wire types via `ts-rs` into `out_dir`.
+///
+/// Constructs an isolated [`ts_rs::Config::new`] (ignoring ambient `TS_RS_*` env vars)
+/// with `large_int = "number"` so drift checks and unit tests remain hermetic.
 pub fn export_all_bindings_to(out_dir: &std::path::Path) -> Result<(), ts_rs::ExportError> {
-    let cfg = ts_rs::Config::from_env().with_out_dir(out_dir);
+    let cfg = ts_rs::Config::new()
+        .with_out_dir(out_dir)
+        .with_large_int("number");
     export_all_bindings_with(&cfg)
 }
 
 /// Exports all root `sim-api` and `sim-core` wire types via `ts-rs`.
 ///
-/// Uses `TS_RS_EXPORT_DIR` (set in `v2/.cargo/config.toml` to
-/// `packages/bridge-types/src/generated`) when invoking `export_all`.
+/// Uses `TS_RS_EXPORT_DIR` (which `v2/.cargo/config.toml` defaults to
+/// `.targets/ts-rs-export`; override to `packages/bridge-types/src/generated`
+/// explicitly to regenerate tracked bindings) when invoking `export_all`.
 pub fn export_all_bindings() -> Result<(), ts_rs::ExportError> {
     let cfg = ts_rs::Config::from_env();
     export_all_bindings_with(&cfg)

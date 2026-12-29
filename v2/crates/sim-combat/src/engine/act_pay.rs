@@ -240,17 +240,18 @@ impl Fight {
         } else {
             0.0
         };
+        let qi_to_hp = if qi_base > 0.0 { hp_max / qi_base } else { 1.0 };
         let x_hp = self.m(side_idx, ModKeyId::ArtCostHp, Some(&art.base.ctx));
         if x_hp > 0.0 {
             let shifted = qi_part - qi_part / (1.0 + x_hp / 100.0);
             qi_part -= shifted;
-            hp_part += shifted;
+            hp_part += shifted * qi_to_hp;
         }
         let blood = self.side(side_idx).qi + 1e-6 < qi_part
-            && self.m(side_idx, ModKeyId::BloodCast, None) > 0.0;
+            && self.m(side_idx, ModKeyId::BloodCast, Some(&art.base.ctx)) > 0.0;
         if blood {
             let cur_qi = self.side(side_idx).qi.max(0.0);
-            hp_part += qi_part - cur_qi;
+            hp_part += (qi_part - cur_qi) * qi_to_hp;
             qi_part = cur_qi;
         }
         if self.side(side_idx).qi + 1e-6 < qi_part {

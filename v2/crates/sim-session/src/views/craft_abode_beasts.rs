@@ -103,7 +103,9 @@ pub fn build_beasts_detail_with_locale(
                         m.iter()
                             .filter(|(_, v)| v.as_f64().unwrap_or(0.0) > 0.0)
                             .max_by(|(_, a), (_, b)| {
-                                a.as_f64().unwrap_or(0.0).total_cmp(&b.as_f64().unwrap_or(0.0))
+                                a.as_f64()
+                                    .unwrap_or(0.0)
+                                    .total_cmp(&b.as_f64().unwrap_or(0.0))
                             })
                             .map(|(k, _)| k.clone())
                     })
@@ -119,9 +121,7 @@ pub fn build_beasts_detail_with_locale(
             .extras
             .get("upkeep_lt")
             .and_then(Value::as_f64)
-            .unwrap_or_else(|| {
-                [2.0, 8.0, 30.0, 120.0, 400.0][b.realm_index.clamp(0, 4) as usize]
-            });
+            .unwrap_or_else(|| [2.0, 8.0, 30.0, 120.0, 400.0][b.realm_index.clamp(0, 4) as usize]);
         beasts.push(BeastDto {
             entity_id: bid.to_string(),
             name: b.name.clone(),
@@ -140,7 +140,10 @@ pub fn build_beasts_detail_with_locale(
                 })
                 .unwrap_or_else(|| "spirit_beast".to_owned()),
             realm_index: b.realm_index as i32,
-            hatched: b.hatched.unwrap_or(true),
+            // RC15-5C-01: living beast records in `db.people` are never eggs (eggs live in `db.items`);
+            // v1 `beast_keeper.gd:2032` writes `hatched: false` on worldgen companions, while
+            // `query_companions.gd` and `fight_companions.rs:98-110` treat all living beasts as hatched.
+            hatched: true,
             // Align default `active_in_combat` to `true` matching `fight_companions.rs` (`RC505-P3-08`).
             active_in_combat: b.active_in_combat.unwrap_or(true),
             is_natal: b.is_natal.unwrap_or(false),
@@ -153,7 +156,11 @@ pub fn build_beasts_detail_with_locale(
             upkeep_lt,
             element: primary_el,
             is_authored: b.authored_rank.is_some(),
-            is_unique: b.extras.get("unique").and_then(Value::as_bool).unwrap_or(false),
+            is_unique: b
+                .extras
+                .get("unique")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
         });
     }
 

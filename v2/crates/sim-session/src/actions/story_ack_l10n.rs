@@ -324,3 +324,65 @@ pub(crate) fn build_localized_story_outcome(
         data: Value::Object(ev_data),
     }
 }
+
+/// Renders a localized clone of `live` for `locale` (`RC18-5A-06`).
+pub(crate) fn render_loc_clone(
+    live: &sim_story::events::LiveEvent,
+    gd: Option<&GameData>,
+    locale: &str,
+    out: &sim_story::events::ResolveOutcome,
+    (idx, empty): (usize, bool),
+) -> (String, String, String) {
+    let mut loc = live.clone();
+    if let Some(d) = gd {
+        sim_story::events::localize_live_event(&mut loc, d, locale);
+    }
+    let mut subs = loc.subs.clone();
+    subs.insert("paid".to_owned(), format!("{:.0}", out.paid));
+    let raw = loc
+        .choices
+        .get(idx)
+        .map_or("", |c| match (out.success, empty) {
+            (true, true) if !c.success_empty_text.trim().is_empty() => &c.success_empty_text,
+            (false, true) if !c.failure_empty_text.trim().is_empty() => &c.failure_empty_text,
+            (true, _) => &c.on_success.text,
+            (false, _) => &c.on_failure.text,
+        });
+    let outcome = sim_story::events::render_text(raw, &subs);
+    let summary = match (!outcome.trim().is_empty(), !loc.log.trim().is_empty()) {
+        (true, _) => outcome.clone(),
+        (_, true) => loc.log,
+        _ => loc.title.clone(),
+    };
+    (loc.title, outcome, summary)
+}
+
+/// Maps machine error codes to clean user-facing sentences without duplicating raw tokens (`RC14-5A-49`).
+pub(crate) fn humanize_story_error(code: &str) -> String {
+    match code {
+        "verb_on_cooldown" => "You must wait before doing that again.".to_owned(),
+        "not_same_place" => "You must be at the same location.".to_owned(),
+        "season_interaction_limit" => {
+            "You have already interacted with them enough this season.".to_owned()
+        }
+        "insufficient_focus_time" => "Not enough time left this season.".to_owned(),
+        "actor_dead" => "That character is no longer alive.".to_owned(),
+        "self_interaction" => "You cannot interact with yourself.".to_owned(),
+        "unknown_verb" => "That interaction is not available.".to_owned(),
+        "missing_trait" => "A required trait is missing for this interaction.".to_owned(),
+        "refused" => "Your request was declined.".to_owned(),
+        "person_not_found" => "That person could not be found.".to_owned(),
+        "stage_not_deliver" => "This quest is not ready for delivery yet.".to_owned(),
+        "quest_not_found" => "That quest could not be found.".to_owned(),
+        "quest_not_offered" => "That quest is not an active offer.".to_owned(),
+        "quest_already_complete" => "That quest is already complete.".to_owned(),
+        other => {
+            let spaced = other.replace('_', " ");
+            let mut chars = spaced.chars();
+            match chars.next() {
+                Some(first) => format!("{}{}.", first.to_uppercase(), chars.as_str()),
+                None => "Action could not be completed.".to_owned(),
+            }
+        }
+    }
+}

@@ -87,17 +87,19 @@ const COMMANDS = [
 ];
 
 function ensureWasmPkg() {
-  if (fs.existsSync(wasmJsPath) && fs.existsSync(wasmBinPath)) {
+  const forceRebuild = process.argv.includes("--rebuild-wasm");
+  if (!forceRebuild && fs.existsSync(wasmJsPath) && fs.existsSync(wasmBinPath)) {
     return;
   }
-  console.log("[wasm-parity] building edge/sim-wasm pkg via wasm-pack...");
-  const build = spawnSync("wasm-pack", ["build", "--target", "web"], {
-    cwd: path.join(v2Root, "edge", "sim-wasm"),
+  console.log("[wasm-parity] building edge/sim-wasm pkg via canonical build-wasm.mjs...");
+  const buildScript = path.join(__dirname, "build-wasm.mjs");
+  const build = spawnSync(process.execPath, [buildScript], {
+    cwd: webRoot,
     env: { ...process.env, CARGO_TARGET_DIR: targetDir },
     stdio: "inherit",
   });
   if (build.error || build.status !== 0) {
-    console.error("[wasm-parity] wasm-pack build failed:", build.error?.message ?? build.status);
+    console.error("[wasm-parity] build-wasm.mjs failed:", build.error?.message ?? build.status);
     process.exit(1);
   }
 }

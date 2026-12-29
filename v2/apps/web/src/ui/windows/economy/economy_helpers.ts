@@ -1,6 +1,6 @@
 /**
- * Complete verified trade-goods catalog (ALL 53 goods matching `items_herbs.json`,
- * `items_materials.json`, and `market_helpers.ts`) and 8-tab definitions (including
+ * Complete verified trade-goods catalog (ALL 52 goods matching `items_herbs.json`,
+ * `items_materials.json` excluding money-only Spirit Stones, and `market_helpers.ts`) and 8-tab definitions (including
  * `Wonders & Cycles`) for Continental Economy (`economy/`).
  *
  * Strictly zero raw `#hex` literals, zero `three` imports, zero synthetic charts.
@@ -168,7 +168,7 @@ export interface TradeGoodCatalogItem {
   readonly tier: number;
 }
 
-/** ALL 53 trade goods aligned 1:1 with `items_herbs.json` (28) + `items_materials.json` (25) rarities. */
+/** ALL 52 trade goods aligned 1:1 with `items_herbs.json` (28) + `items_materials.json` (24, excluding money-only Spirit Stones). */
 export const TRADE_GOODS_CATALOG: readonly TradeGoodCatalogItem[] = [
   { id: "ngung_khi_thao", en: "Qi Condensing Grass", vi: "Ngưng Khí Thảo", zh: "凝气草", category: "herb", tier: 1 },
   { id: "thiet_tuyen_thao", en: "Iron Wire Grass", vi: "Thiết Tuyến Thảo", zh: "铁线草", category: "herb", tier: 1 },
@@ -198,7 +198,6 @@ export const TRADE_GOODS_CATALOG: readonly TradeGoodCatalogItem[] = [
   { id: "hoa_than_qua", en: "Deity Transformation Fruit", vi: "Hóa Thần Quả", zh: "化神果", category: "herb", tier: 6 },
   { id: "hon_nguyen_dao_chi", en: "Primordial Dao Lingzhi", vi: "Hỗn Nguyên Đạo Chi", zh: "混元道芝", category: "herb", tier: 6 },
   { id: "thien_ha_ngoc_lien", en: "Milky Way Jade Lotus", vi: "Thiên Hà Ngọc Liên", zh: "天河玉莲", category: "herb", tier: 6 },
-  { id: "linh_thach_khoang", en: "Spirit Stone Ore", vi: "Linh Thạch Khoáng", zh: "灵石矿", category: "ore", tier: 1 },
   { id: "tinh_thiet", en: "Refined Iron", vi: "Tinh Thiết", zh: "精铁", category: "ore", tier: 1 },
   { id: "han_ngoc", en: "Cold Jade", vi: "Hàn Ngọc", zh: "寒玉", category: "ore", tier: 2 },
   { id: "xich_dong", en: "Crimson Copper", vi: "Xích Đồng", zh: "赤铜", category: "ore", tier: 2 },

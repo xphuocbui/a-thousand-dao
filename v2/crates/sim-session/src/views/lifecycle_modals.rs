@@ -89,14 +89,13 @@ pub fn build_pending_modal_for(
     if let Some(first_offer) = session.pending_perk_offer.first() {
         let offers = expand_perk_offers(first_offer, &session.pending_perk_offer, gd);
         if !offers.is_empty() {
-            let resumed = first_offer.get("resumed").and_then(Value::as_bool) == Some(true)
-                || session.pending_perk_context.to_ascii_lowercase().contains("resum");
-            let prompt = if session.pending_perk_context.is_empty() {
-                lang.pick("Choose a destiny perk.", "Chọn một mệnh cách.", "选择一项命格。")
-                    .to_owned()
-            } else {
-                session.pending_perk_context.clone()
-            };
+            let resumed = first_offer.get("resumed").and_then(Value::as_bool).unwrap_or_else(|| {
+                session.pending_perk_context.to_ascii_lowercase().contains("resum")
+            });
+            let prompt = crate::ticker::lineage_boot::localized_perk_prompt(
+                &session.pending_perk_context,
+                locale,
+            );
             return PendingModalView {
                 has_pending: true,
                 payload: PendingModalPayload::PerkPicker {

@@ -5,6 +5,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { formatNum, type UiLang } from "../../components/index.js";
+import { useModalEscLayer } from "../../overlays/modal_focus.js";
 import { WIKI_CHAPTER_TABS, WIKI_MORE_CHAPTER_TABS } from "./wiki_art_maps.js";
 import { trWiki, WIKI_TABS, type WikiBackendCategory, type WikiTabId } from "./wiki_helpers.js";
 
@@ -26,6 +27,12 @@ export function WikiChapterTabs({
 }: WikiChapterTabsProps) {
   const [moreOpen, setMoreOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement | null>(null);
+  const moreBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  useModalEscLayer(() => {
+    setMoreOpen(false);
+    moreBtnRef.current?.focus({ preventScroll: true });
+  }, moreOpen);
 
   useEffect(() => {
     if (!moreOpen) return undefined;
@@ -34,15 +41,8 @@ export function WikiChapterTabs({
         setMoreOpen(false);
       }
     };
-    const onKeyDown = (ev: KeyboardEvent): void => {
-      if (ev.key === "Escape") setMoreOpen(false);
-    };
     window.addEventListener("mousedown", onPointerDown);
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("mousedown", onPointerDown);
-      window.removeEventListener("keydown", onKeyDown);
-    };
+    return () => window.removeEventListener("mousedown", onPointerDown);
   }, [moreOpen]);
 
   const activeMore = WIKI_MORE_CHAPTER_TABS.find((c) => c.id === activeTab) ?? null;
@@ -79,6 +79,7 @@ export function WikiChapterTabs({
 
       <div className="ttd-wiki-more-wrap" ref={moreRef}>
         <button
+          ref={moreBtnRef}
           type="button"
           className="ttd-wiki-tab"
           aria-haspopup="menu"

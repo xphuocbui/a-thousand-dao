@@ -561,12 +561,13 @@ impl SimHost {
                 self.game_data.as_deref(),
                 &self.settings.locale,
             )),
-            ViewReq::PendingModal => Reply::PendingModal(v_life::build_pending_modal_for(
+            ViewReq::PendingModal => Reply::PendingModal(v_life::build_pending_modal_for_host(
                 &self.session,
                 &self.db,
                 self.game_data.as_deref(),
                 &self.settings.locale,
                 self.observer_mode,
+                self.perk_offer_resumed_from_load,
             )),
             ViewReq::AbodeDetail => {
                 let graphs = self.cached_compile_graphs();

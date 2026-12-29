@@ -348,8 +348,8 @@ describe("U15 — Market helpers, pricing, cargo & lock safety contracts", () =>
   });
 });
 
-describe("U15 — Continental Economy 53 trade goods catalog & cutout icon integrity", () => {
-  it("aligns all 53 trade goods 1:1 with items_herbs.json (28) + items_materials.json (25), GOOD_TO_MARKET_CLASS, and disk cutouts", () => {
+describe("U15 — Continental Economy 52 trade goods catalog & cutout icon integrity", () => {
+  it("aligns all 52 trade goods 1:1 with items_herbs.json (28) + items_materials.json (24, excluding money-only linh_thach_khoang), GOOD_TO_MARKET_CLASS, and disk cutouts", () => {
     const herbsJson = JSON.parse(
       fs.readFileSync(path.join(ASSETS_DIR, "data/items_herbs.json"), "utf8"),
     ) as { readonly herbs: readonly { readonly id: string }[] };
@@ -359,16 +359,18 @@ describe("U15 — Continental Economy 53 trade goods catalog & cutout icon integ
 
     assert.equal(herbsJson.herbs.length, 28, "items_herbs.json must define 28 herbs");
     assert.equal(matsJson.materials.length, 25, "items_materials.json must define 25 materials");
-    assert.equal(TRADE_GOODS_CATALOG.length, 53, "TRADE_GOODS_CATALOG must contain all 53 authored goods");
+    assert.equal(TRADE_GOODS_CATALOG.length, 52, "TRADE_GOODS_CATALOG must contain all 52 non-currency goods");
 
     const catalogIds = new Set(TRADE_GOODS_CATALOG.map((g) => g.id));
-    assert.equal(catalogIds.size, 53, "TRADE_GOODS_CATALOG IDs must be unique");
+    assert.equal(catalogIds.size, 52, "TRADE_GOODS_CATALOG IDs must be unique");
+    assert.ok(!catalogIds.has("linh_thach_khoang"), "linh_thach_khoang is money-only and must not appear in TRADE_GOODS_CATALOG");
+    assert.equal(GOOD_TO_MARKET_CLASS["linh_thach_khoang"], undefined, "linh_thach_khoang must not appear in GOOD_TO_MARKET_CLASS");
 
     const dataIds = new Set([
       ...herbsJson.herbs.map((h) => h.id),
-      ...matsJson.materials.map((m) => m.id),
+      ...matsJson.materials.map((m) => m.id).filter((id) => id !== "linh_thach_khoang"),
     ]);
-    assert.deepEqual(catalogIds, dataIds, "TRADE_GOODS_CATALOG must match authored herb+material IDs 1:1");
+    assert.deepEqual(catalogIds, dataIds, "TRADE_GOODS_CATALOG must match authored herb+material IDs 1:1 (excluding linh_thach_khoang)");
 
     const validClassRe = /^(?:herb[1-3]|ore[1-2]|beast[1-2]|special[1-2])$/;
     for (const good of TRADE_GOODS_CATALOG) {
@@ -384,6 +386,12 @@ describe("U15 — Continental Economy 53 trade goods catalog & cutout icon integ
     }
     // Lock ore-before-hoa classification for khoang/hoang ores and botanical herbs with kim/thiet/hoa tokens.
     assert.equal(inferGoodCategory("linh_thach_khoang"), "ore");
+    assert.equal(resolveMarketClassId("linh_thach_khoang"), "", "linh_thach_khoang must not map to a priced market class");
+    assert.equal(
+      resolveGoodIconUrl("linh_thach_khoang"),
+      "/assets/icons/trade_goods/linh_thach_khoang.png",
+      "linh_thach_khoang retains its painted cutout icon for legacy inventory display",
+    );
     assert.equal(inferGoodCategory("huyen_hoang_thach"), "ore");
     assert.equal(inferGoodCategory("cuu_u_hoang_thach"), "ore");
     assert.equal(inferGoodCategory("bach_kim_hoa"), "herb");

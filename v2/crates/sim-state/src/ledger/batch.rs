@@ -4,8 +4,8 @@ use sim_core::{IdKey, MAX_TABLE_ID, OrdMap, PersonId, SimError, SimResult};
 
 use super::checked_math::{
     MAX_EXACT_WHOLE_STONES_F64, checked_book_cause, checked_bounded_f64_add,
-    checked_bounded_f64_sub, checked_counter_add, checked_non_player_credit,
-    checked_non_player_debit, checked_player_whole_stones, checked_source_balance,
+    checked_bounded_f64_sub, checked_non_player_credit, checked_non_player_debit,
+    checked_player_whole_stones, checked_source_balance,
 };
 use super::{Holder, MarketKey, MoneyCause, MoneyLedger, set_counter};
 
@@ -134,73 +134,24 @@ impl MoneyLedger {
         Ok(total)
     }
 
-    /// Strict fallible variant of [`Self::settle_npc_baskets_and_stones_batch`]: fails closed on
-    /// out-of-range person IDs, non-finite purses, player `transfer`/`burn` errors, non-player
-    /// debit precision loss above `2^53`, and pool/counter overflow.
+    /// Atomically settles Stage-4 NPC living baskets into market pools and burns cultivation stones.
+    ///
+    /// Strictly atomic: stages all balance updates, pool credits, book counter deltas, and
+    /// `on_settled` callback tuples into scratch buffers and commits ONLY after the entire batch
+    /// validates cleanly. On any error (out-of-range person ID, non-finite purse, player
+    /// `transfer`/`burn` error, non-player debit/credit precision loss above `2^53`, or counter
+    /// overflow), returns `Err` with zero ledger mutations and zero `on_settled` invocations.
     pub fn try_settle_npc_baskets_and_stones_batch<F>(
         &mut self,
         pool_keys: &[MarketKey],
         count: usize,
         params_at: F,
-        on_settled: impl FnMut(usize, f64, f64),
-    ) -> SimResult<(f64, f64, Vec<f64>)>
-    where
-        F: FnMut(usize) -> (PersonId, usize, f64, f64, f64, f64),
-    {
-        self.settle_npc_baskets_and_stones_inner(pool_keys, count, params_at, on_settled, true)
-    }
-
-    /// Atomically settles Stage-4 NPC living baskets into market pools and burns cultivation stones.
-    ///
-    /// Books `moved["basket"]`, `burned["stones"]`, and `pool_balances` once per batch/market
-    /// instead of once per NPC, while flushing pending fast-path deltas before delegating any
-    /// active player holder to `transfer`/`burn`.
-    pub fn settle_npc_baskets_and_stones_batch<F>(
-        &mut self,
-        pool_keys: &[MarketKey],
-        count: usize,
-        params_at: F,
-        on_settled: impl FnMut(usize, f64, f64),
-    ) -> (f64, f64, Vec<f64>)
-    where
-        F: FnMut(usize) -> (PersonId, usize, f64, f64, f64, f64),
-    {
-        self.settle_npc_baskets_and_stones_inner(pool_keys, count, params_at, on_settled, false)
-            .unwrap_or_else(|_| (0.0, 0.0, vec![0.0; pool_keys.len()]))
-    }
-
-    fn settle_npc_baskets_and_stones_inner<F>(
-        &mut self,
-        pool_keys: &[MarketKey],
-        count: usize,
-        params_at: F,
         mut on_settled: impl FnMut(usize, f64, f64),
-        strict: bool,
     ) -> SimResult<(f64, f64, Vec<f64>)>
     where
         F: FnMut(usize) -> (PersonId, usize, f64, f64, f64, f64),
     {
         let items: Vec<_> = (0..count).map(params_at).collect();
-        if strict {
-            for &(pid, ms_idx, ..) in &items {
-                if pool_keys.get(ms_idx).is_none() {
-                    continue;
-                }
-                if pid.get() > MAX_TABLE_ID {
-                    return Err(SimError::Invariant {
-                        reason: format!("settle batch person id '{pid}' exceeds {MAX_TABLE_ID}"),
-                    });
-                }
-                let purse = self.person_balance(pid);
-                if !purse.is_finite() {
-                    return Err(SimError::Invariant {
-                        reason: format!(
-                            "non-finite purse for '{pid}' in settle_npc_baskets_and_stones_batch: {purse}"
-                        ),
-                    });
-                }
-            }
-        }
         let mut canon_keys: Vec<&MarketKey> = Vec::new();
         let mut ms_to_canon: Vec<usize> = Vec::with_capacity(pool_keys.len());
         for key in pool_keys {
@@ -211,69 +162,87 @@ impl MoneyLedger {
                 canon_keys.push(key);
             }
         }
-        let mut pool_deltas = vec![0.0_f64; pool_keys.len()];
+
+        // Stage every mutable ledger slot into scratch buffers; `self` stays untouched until commit.
+        let mut sim_player_bal = self.player_balance;
+        let mut sim_player_net = self.player_net;
+        let mut player_touched = false;
+        let mut sim_npcs: OrdMap<PersonId, f64> = OrdMap::new();
+        let mut sim_pools: Vec<f64> = canon_keys
+            .iter()
+            .map(|k| self.pool_balances.get(*k).copied().unwrap_or(0.0))
+            .collect();
+        let mut pool_touched = vec![false; canon_keys.len()];
         let mut pending_pool_credits = vec![0.0_f64; canon_keys.len()];
-        let mut total_baskets = 0.0_f64;
-        let mut total_stones = 0.0_f64;
+        let mut pool_deltas = vec![0.0_f64; pool_keys.len()];
+        let mut sim_moved_basket = self.moved.get("basket").copied().unwrap_or(0.0);
+        let mut sim_burned_stones = self.burned.get("stones").copied().unwrap_or(0.0);
         let mut fast_baskets = 0.0_f64;
         let mut fast_stones = 0.0_f64;
+        let mut moved_any = false;
+        let mut burned_any = false;
+        let mut total_baskets = 0.0_f64;
+        let mut total_stones = 0.0_f64;
+        let mut settled_callbacks: Vec<(usize, f64, f64)> = Vec::with_capacity(items.len());
 
-        let flush_fast =
-            |ledger: &mut Self, pending: &mut [f64], fb: &mut f64, fs: &mut f64| -> SimResult<()> {
-                let mut next_pools: Vec<(usize, f64)> = Vec::new();
-                for (canon_idx, key) in canon_keys.iter().enumerate() {
-                    let d = pending.get(canon_idx).copied().unwrap_or(0.0);
-                    if d > 0.0 {
-                        let cur = ledger.pool_balances.get(*key).copied().unwrap_or(0.0);
-                        match checked_non_player_credit(cur, d, "basket pool settle") {
-                            Ok(new_bal) => next_pools.push((canon_idx, new_bal)),
-                            Err(e) if strict => return Err(e),
-                            Err(_) => {}
-                        }
-                    }
+        let flush_scratch = |sim_pools: &mut [f64],
+                             pool_touched: &mut [bool],
+                             pending: &mut [f64],
+                             sim_moved: &mut f64,
+                             fb: &mut f64,
+                             moved_any: &mut bool,
+                             sim_burned: &mut f64,
+                             fs: &mut f64,
+                             burned_any: &mut bool|
+         -> SimResult<()> {
+            for (canon_idx, d_slot) in pending.iter_mut().enumerate() {
+                let d = *d_slot;
+                if d > 0.0 {
+                    let new_bal =
+                        checked_non_player_credit(sim_pools[canon_idx], d, "basket pool settle")?;
+                    sim_pools[canon_idx] = new_bal;
+                    pool_touched[canon_idx] = true;
+                    *d_slot = 0.0;
                 }
-                let next_moved = if *fb > 0.0 {
-                    match checked_counter_add(&ledger.moved, "basket", *fb, "basket moved") {
-                        Ok(next) => Some(next),
-                        Err(e) if strict => return Err(e),
-                        Err(_) => None,
-                    }
-                } else {
-                    None
-                };
-                let next_burned = if *fs > 0.0 {
-                    match checked_counter_add(&ledger.burned, "stones", *fs, "stones burned") {
-                        Ok(next) => Some(next),
-                        Err(e) if strict => return Err(e),
-                        Err(_) => None,
-                    }
-                } else {
-                    None
-                };
-                for (canon_idx, new_bal) in next_pools {
-                    ledger
-                        .pool_balances
-                        .insert(canon_keys[canon_idx].clone(), new_bal);
-                }
-                for slot in pending.iter_mut() {
-                    *slot = 0.0;
-                }
-                if let Some(next) = next_moved {
-                    set_counter(&mut ledger.moved, "basket", next);
-                }
+            }
+            if *fb > 0.0 {
+                *sim_moved = checked_non_player_credit(*sim_moved, *fb, "basket moved")?;
+                *moved_any = true;
                 *fb = 0.0;
-                if let Some(next) = next_burned {
-                    set_counter(&mut ledger.burned, "stones", next);
-                }
+            }
+            if *fs > 0.0 {
+                *sim_burned = checked_non_player_credit(*sim_burned, *fs, "stones burned")?;
+                *burned_any = true;
                 *fs = 0.0;
-                Ok(())
-            };
+            }
+            Ok(())
+        };
 
         for (i, &(pid, ms_idx, raw_cost, raw_floor, raw_s_spend, raw_cap_lt)) in
             items.iter().enumerate()
         {
+            if pid.get() > MAX_TABLE_ID {
+                return Err(SimError::Invariant {
+                    reason: format!("settle batch person id '{pid}' exceeds {MAX_TABLE_ID}"),
+                });
+            }
+            let purse_check = if self.player_id == Some(pid) {
+                sim_player_bal
+            } else {
+                sim_npcs
+                    .get(&pid)
+                    .copied()
+                    .unwrap_or_else(|| self.npc_slot(pid))
+            };
+            if !purse_check.is_finite() {
+                return Err(SimError::Invariant {
+                    reason: format!(
+                        "non-finite purse for '{pid}' in try_settle_npc_baskets_and_stones_batch: {purse_check}"
+                    ),
+                });
+            }
             let Some(pool_key) = pool_keys.get(ms_idx) else {
-                on_settled(i, 0.0, 0.0);
+                settled_callbacks.push((i, 0.0, 0.0));
                 continue;
             };
             let canon_idx = ms_to_canon[ms_idx];
@@ -297,46 +266,77 @@ impl MoneyLedger {
             } else {
                 0.0
             };
+
             if self.player_id == Some(pid) {
-                flush_fast(
-                    self,
+                flush_scratch(
+                    &mut sim_pools,
+                    &mut pool_touched,
                     &mut pending_pool_credits,
+                    &mut sim_moved_basket,
                     &mut fast_baskets,
+                    &mut moved_any,
+                    &mut sim_burned_stones,
                     &mut fast_stones,
+                    &mut burned_any,
                 )?;
-                let holder = Holder::Npc(pid);
-                let purse = self.balance(&holder);
+                let purse = sim_player_bal;
                 if !purse.is_finite() {
-                    if strict {
-                        return Err(SimError::Invariant {
-                            reason: format!(
-                                "non-finite player purse in settle_npc_baskets_and_stones_batch: {purse}"
-                            ),
-                        });
-                    }
-                    on_settled(i, 0.0, 0.0);
-                    continue;
+                    return Err(SimError::Invariant {
+                        reason: format!(
+                            "non-finite player purse in try_settle_npc_baskets_and_stones_batch: {purse}"
+                        ),
+                    });
                 }
                 let excess = (purse - res_floor).max(0.0);
                 let spend = cost.min(excess);
                 let paid = spend.min(purse);
-                let moved = if paid > 0.0 && !pool_key.0.is_empty() {
-                    let res = self.transfer(
-                        &holder,
-                        &Holder::Pool(pool_key.clone()),
-                        paid,
-                        &MoneyCause::Moved("basket".to_owned()),
-                    );
-                    if strict { res? } else { res.unwrap_or(0.0) }
-                } else {
-                    0.0
-                };
-                if moved > 0.0
-                    && let Some(slot) = pool_deltas.get_mut(ms_idx)
-                {
-                    *slot += moved;
+                let mut moved = 0.0;
+                if paid > 0.0 && !pool_key.0.is_empty() {
+                    let whole = checked_player_whole_stones(paid, "transfer")?;
+                    if whole > 0.0 {
+                        let avail = checked_source_balance(sim_player_bal, "transfer")?;
+                        if avail < whole {
+                            return Err(SimError::Invariant {
+                                reason: format!(
+                                    "insufficient funds for cause 'basket': have {avail}, need {whole}"
+                                ),
+                            });
+                        }
+                        let next_player = checked_bounded_f64_sub(
+                            avail,
+                            whole,
+                            MAX_EXACT_WHOLE_STONES_F64,
+                            "transfer player source",
+                        )?
+                        .max(0.0);
+                        let next_pool = checked_non_player_credit(
+                            sim_pools[canon_idx],
+                            whole,
+                            "transfer destination",
+                        )?;
+                        let next_pnet = checked_bounded_f64_sub(
+                            sim_player_net,
+                            whole,
+                            MAX_EXACT_WHOLE_STONES_F64,
+                            "transfer player_net",
+                        )?;
+                        let next_moved =
+                            checked_non_player_credit(sim_moved_basket, whole, "transfer moved")?;
+                        sim_player_bal = next_player;
+                        sim_pools[canon_idx] = next_pool;
+                        pool_touched[canon_idx] = true;
+                        sim_player_net = next_pnet;
+                        player_touched = true;
+                        sim_moved_basket = next_moved;
+                        moved_any = true;
+                        if let Some(slot) = pool_deltas.get_mut(ms_idx) {
+                            *slot += whole;
+                        }
+                        moved = whole;
+                        total_baskets += whole;
+                    }
                 }
-                let rem = self.balance(&holder);
+                let rem = sim_player_bal;
                 let burned_want = if eff_s_spend > 0.0 && cap_lt > 0.0 && rem > 0.0 {
                     let rem_excess = (excess - moved).max(0.0);
                     if rem_excess > 0.0 {
@@ -347,58 +347,56 @@ impl MoneyLedger {
                 } else {
                     0.0
                 };
-                let burned = if burned_want > 0.0 && burned_want.is_finite() {
-                    match self.burn(&holder, burned_want, &MoneyCause::Stones) {
-                        Ok(v) => v,
-                        Err(e) if strict => {
-                            if moved > 0.0 {
-                                on_settled(i, moved, 0.0);
-                            }
-                            return Err(e);
+                let mut burned = 0.0;
+                if burned_want > 0.0 && burned_want.is_finite() {
+                    let whole = checked_player_whole_stones(burned_want, "burn")?;
+                    if whole > 0.0 {
+                        let avail = checked_source_balance(sim_player_bal, "burn")?;
+                        if avail < whole {
+                            return Err(SimError::Invariant {
+                                reason: format!(
+                                    "insufficient funds to burn for cause 'stones': have {avail}, need {whole}"
+                                ),
+                            });
                         }
-                        Err(_) => 0.0,
+                        let next_player = checked_bounded_f64_sub(
+                            avail,
+                            whole,
+                            MAX_EXACT_WHOLE_STONES_F64,
+                            "burn player source",
+                        )?
+                        .max(0.0);
+                        let next_burned =
+                            checked_non_player_credit(sim_burned_stones, whole, "burn burned")?;
+                        let next_pnet = checked_bounded_f64_sub(
+                            sim_player_net,
+                            whole,
+                            MAX_EXACT_WHOLE_STONES_F64,
+                            "burn player_net",
+                        )?;
+                        sim_player_bal = next_player;
+                        sim_burned_stones = next_burned;
+                        sim_player_net = next_pnet;
+                        player_touched = true;
+                        burned_any = true;
+                        burned = whole;
+                        total_stones += whole;
                     }
-                } else {
-                    0.0
-                };
-                total_baskets += moved;
-                total_stones += burned;
-                on_settled(i, moved, burned);
-                continue;
-            }
-            if pid.get() > MAX_TABLE_ID {
-                if strict {
-                    flush_fast(
-                        self,
-                        &mut pending_pool_credits,
-                        &mut fast_baskets,
-                        &mut fast_stones,
-                    )?;
-                    return Err(SimError::Invariant {
-                        reason: format!("settle batch person id '{pid}' exceeds {MAX_TABLE_ID}"),
-                    });
                 }
-                on_settled(i, 0.0, 0.0);
+                settled_callbacks.push((i, moved, burned));
                 continue;
             }
-            let idx = pid.get() as usize;
-            let purse = self.npc_balances.get(idx).copied().unwrap_or(0.0);
+
+            let purse = sim_npcs
+                .get(&pid)
+                .copied()
+                .unwrap_or_else(|| self.npc_slot(pid));
             if !purse.is_finite() {
-                if strict {
-                    flush_fast(
-                        self,
-                        &mut pending_pool_credits,
-                        &mut fast_baskets,
-                        &mut fast_stones,
-                    )?;
-                    return Err(SimError::Invariant {
-                        reason: format!(
-                            "non-finite npc purse for '{pid}' in settle_npc_baskets_and_stones_batch: {purse}"
-                        ),
-                    });
-                }
-                on_settled(i, 0.0, 0.0);
-                continue;
+                return Err(SimError::Invariant {
+                    reason: format!(
+                        "non-finite npc purse for '{pid}' in try_settle_npc_baskets_and_stones_batch: {purse}"
+                    ),
+                });
             }
             let excess = (purse - res_floor).max(0.0);
             let spend = cost.min(excess);
@@ -410,48 +408,23 @@ impl MoneyLedger {
             let mut rem = purse;
             let mut paid = 0.0;
             if want_paid > 0.0 && !pool_key.0.is_empty() {
-                let cur_pool = self.pool_balances.get(pool_key).copied().unwrap_or(0.0);
-                let cur_pending = pending_pool_credits.get(canon_idx).copied().unwrap_or(0.0);
-                let can_credit = checked_non_player_debit(purse, want_paid, "basket npc debit")
-                    .and_then(|next_rem| {
-                        let next_pending = checked_non_player_credit(
-                            cur_pending,
-                            want_paid,
-                            "basket pool credit",
-                        )?;
-                        checked_non_player_credit(cur_pool, next_pending, "basket pool balance")?;
-                        let next_fast = checked_non_player_credit(
-                            fast_baskets,
-                            want_paid,
-                            "basket fast_baskets",
-                        )?;
-                        checked_counter_add(&self.moved, "basket", next_fast, "basket moved")?;
-                        Ok((next_rem, next_pending, next_fast))
-                    });
-                match can_credit {
-                    Ok((next_rem, next_pending, next_fast)) => {
-                        paid = want_paid;
-                        rem = next_rem;
-                        if let Some(slot) = pending_pool_credits.get_mut(canon_idx) {
-                            *slot = next_pending;
-                        }
-                        if let Some(slot) = pool_deltas.get_mut(ms_idx) {
-                            *slot += paid;
-                        }
-                        fast_baskets = next_fast;
-                        total_baskets += paid;
-                    }
-                    Err(e) if strict => {
-                        flush_fast(
-                            self,
-                            &mut pending_pool_credits,
-                            &mut fast_baskets,
-                            &mut fast_stones,
-                        )?;
-                        return Err(e);
-                    }
-                    Err(_) => {}
+                let cur_pool = sim_pools[canon_idx];
+                let cur_pending = pending_pool_credits[canon_idx];
+                let next_rem = checked_non_player_debit(purse, want_paid, "basket npc debit")?;
+                let next_pending =
+                    checked_non_player_credit(cur_pending, want_paid, "basket pool credit")?;
+                let _ = checked_non_player_credit(cur_pool, next_pending, "basket pool balance")?;
+                let next_fast =
+                    checked_non_player_credit(fast_baskets, want_paid, "basket fast_baskets")?;
+                let _ = checked_non_player_credit(sim_moved_basket, next_fast, "basket moved")?;
+                paid = want_paid;
+                rem = next_rem;
+                pending_pool_credits[canon_idx] = next_pending;
+                if let Some(slot) = pool_deltas.get_mut(ms_idx) {
+                    *slot += paid;
                 }
+                fast_baskets = next_fast;
+                total_baskets += paid;
             }
             let burned_want = if eff_s_spend > 0.0 && cap_lt > 0.0 && rem > 0.0 {
                 let rem_excess = (excess - paid).max(0.0);
@@ -464,60 +437,58 @@ impl MoneyLedger {
                 0.0
             };
             let burned = if burned_want > 0.0 && burned_want.is_finite() {
-                let can_burn = checked_non_player_debit(rem, burned_want, "stones npc debit")
-                    .and_then(|next_rem| {
-                        let next_fast = checked_non_player_credit(
-                            fast_stones,
-                            burned_want,
-                            "stones fast_stones",
-                        )?;
-                        checked_counter_add(&self.burned, "stones", next_fast, "stones burned")?;
-                        Ok((next_rem, next_fast))
-                    });
-                match can_burn {
-                    Ok((next_rem, next_fast)) => {
-                        rem = next_rem;
-                        fast_stones = next_fast;
-                        total_stones += burned_want;
-                        burned_want
-                    }
-                    Err(e) if strict => {
-                        if paid > 0.0 {
-                            if self.npc_balances.len() <= idx {
-                                self.npc_balances.resize(idx + 1, 0.0);
-                            }
-                            self.npc_balances[idx] = rem;
-                        }
-                        flush_fast(
-                            self,
-                            &mut pending_pool_credits,
-                            &mut fast_baskets,
-                            &mut fast_stones,
-                        )?;
-                        if paid > 0.0 {
-                            on_settled(i, paid, 0.0);
-                        }
-                        return Err(e);
-                    }
-                    Err(_) => 0.0,
-                }
+                let next_rem = checked_non_player_debit(rem, burned_want, "stones npc debit")?;
+                let next_fast =
+                    checked_non_player_credit(fast_stones, burned_want, "stones fast_stones")?;
+                let _ = checked_non_player_credit(sim_burned_stones, next_fast, "stones burned")?;
+                rem = next_rem;
+                fast_stones = next_fast;
+                total_stones += burned_want;
+                burned_want
             } else {
                 0.0
             };
             if paid > 0.0 || burned > 0.0 {
-                if self.npc_balances.len() <= idx {
-                    self.npc_balances.resize(idx + 1, 0.0);
-                }
-                self.npc_balances[idx] = rem;
+                sim_npcs.insert(pid, rem);
             }
+            settled_callbacks.push((i, paid, burned));
+        }
+
+        flush_scratch(
+            &mut sim_pools,
+            &mut pool_touched,
+            &mut pending_pool_credits,
+            &mut sim_moved_basket,
+            &mut fast_baskets,
+            &mut moved_any,
+            &mut sim_burned_stones,
+            &mut fast_stones,
+            &mut burned_any,
+        )?;
+
+        // Commit all validated mutations atomically in one infallible pass.
+        for (&pid, &bal) in sim_npcs.iter() {
+            self.set_npc_slot(pid, bal);
+        }
+        for (canon_idx, &touched) in pool_touched.iter().enumerate() {
+            if touched {
+                self.pool_balances
+                    .insert(canon_keys[canon_idx].clone(), sim_pools[canon_idx]);
+            }
+        }
+        if player_touched {
+            self.player_balance = sim_player_bal;
+            self.player_net = sim_player_net;
+        }
+        if moved_any {
+            set_counter(&mut self.moved, "basket", sim_moved_basket);
+        }
+        if burned_any {
+            set_counter(&mut self.burned, "stones", sim_burned_stones);
+        }
+        for (i, paid, burned) in settled_callbacks {
             on_settled(i, paid, burned);
         }
-        flush_fast(
-            self,
-            &mut pending_pool_credits,
-            &mut fast_baskets,
-            &mut fast_stones,
-        )?;
         Ok((total_baskets, total_stones, pool_deltas))
     }
 

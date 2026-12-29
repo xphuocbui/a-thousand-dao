@@ -345,14 +345,14 @@ fn succeed_life_increments_fated_continue_generation() {
                 reattune_abode: None,
                 priority_item_ids: None,
                 extra_perks: None,
-            rebirth_name: None,
-            rebirth_gender: None,
-            rebirth_birth_mode: None,
-            rebirth_origin_id: None,
-            rebirth_custom_talents: None,
-            rebirth_custom_purities: None,
-            rebirth_custom_variants: None,
-},
+                rebirth_name: None,
+                rebirth_gender: None,
+                rebirth_birth_mode: None,
+                rebirth_origin_id: None,
+                rebirth_custom_talents: None,
+                rebirth_custom_purities: None,
+                rebirth_custom_variants: None,
+            },
         );
         assert!(matches!(rep, Reply::ActionAck { .. }), "got {rep:?}");
         assert_eq!(host.session().fated_continue_generation, expected_gen);
@@ -559,15 +559,21 @@ fn wave27r_travel_talismans_clear_when_untoggled_and_retreat_wake_six_keys() {
     );
     let p_on = host.db().people.get(pid).expect("player");
     assert_eq!(
-        p_on.extras.get("travel_route_posture").and_then(Value::as_str),
+        p_on.extras
+            .get("travel_route_posture")
+            .and_then(Value::as_str),
         Some("safest")
     );
     assert_eq!(
-        p_on.extras.get("utility_talisman:travel").and_then(Value::as_bool),
+        p_on.extras
+            .get("utility_talisman:travel")
+            .and_then(Value::as_bool),
         Some(true)
     );
     assert_eq!(
-        p_on.extras.get("utility_talisman:conceal").and_then(Value::as_bool),
+        p_on.extras
+            .get("utility_talisman:conceal")
+            .and_then(Value::as_bool),
         Some(true)
     );
     host.apply_turn_verb_travel_opts(Some("fastest"), Some(&[]));
@@ -592,7 +598,10 @@ fn wave27r_travel_talismans_clear_when_untoggled_and_retreat_wake_six_keys() {
     );
     assert!(matches!(rep, Reply::ActionAck { .. }), "got {rep:?}");
     let ws = host.world_summary();
-    assert!(ws.retreat_wake_on_event, "ripe_herb=true must keep wake_on_event active");
+    assert!(
+        ws.retreat_wake_on_event,
+        "ripe_herb=true must keep wake_on_event active"
+    );
     assert_eq!(ws.retreat_wake_ripe_herb, Some(true));
     assert_eq!(ws.retreat_wake_quest_deadline, Some(false));
     assert_eq!(ws.retreat_wake_heart_demon, Some(false));
@@ -638,7 +647,10 @@ fn wave27r_watch_auction_lot_star_and_session_watch_align() {
         other => panic!("expected AuctionDetail, got {other:?}"),
     };
     assert!(!view.session_watched);
-    assert!(view.lots[0].watched, "lot_1 must be watched via Array/Object unified store");
+    assert!(
+        view.lots[0].watched,
+        "lot_1 must be watched via Array/Object unified store"
+    );
 
     // Watch session (lot_id: None) -> must set session_watched via observer_watch.
     let rep2 = send_cmd(
@@ -712,7 +724,10 @@ fn wave27r_gp_owner_vs_visitor_pass_and_debug_stage_and_quest_decline() {
             amount_lt: 0.0,
         },
     );
-    assert!(matches!(rep_pass, Reply::ActionAck { .. }), "got {rep_pass:?}");
+    assert!(
+        matches!(rep_pass, Reply::ActionAck { .. }),
+        "got {rep_pass:?}"
+    );
     let pv = match host.dispatch_view(sim_api::ViewReq::ProvinceDetail {
         province_id: "v1".to_owned(),
     }) {
@@ -772,7 +787,10 @@ fn wave27r_gp_owner_vs_visitor_pass_and_debug_stage_and_quest_decline() {
             action: "decline".to_owned(),
         },
     );
-    assert!(matches!(rep_dec, Reply::ActionAck { .. }), "got {rep_dec:?}");
+    assert!(
+        matches!(rep_dec, Reply::ActionAck { .. }),
+        "got {rep_dec:?}"
+    );
     let qv = match host.dispatch_view(sim_api::ViewReq::QuestsState) {
         Reply::QuestsState(v) => v,
         other => panic!("expected QuestsState, got {other:?}"),
@@ -800,6 +818,28 @@ fn wave27r_gp_owner_vs_visitor_pass_and_debug_stage_and_quest_decline() {
             .and_then(Value::as_str),
         Some("active")
     );
+    // Declining a non-existent quest/offer must fail with `quest_not_found` (v1 `quest_service.gd:470-477`).
+    let rep_missing = send_cmd(
+        &mut host,
+        Command::QuestAction {
+            quest_id: "q_missing".to_owned(),
+            action: "decline".to_owned(),
+        },
+    );
+    assert!(
+        matches!(rep_missing, Reply::Error { ref error } if error.code == "quest_not_found"),
+        "declining a missing quest must fail with quest_not_found, got {rep_missing:?}"
+    );
+    assert!(
+        !host
+            .db()
+            .people
+            .get(pid)
+            .and_then(|p| p.extras.get("declined_quest_offers"))
+            .and_then(Value::as_array)
+            .is_some_and(|arr| arr.iter().any(|v| v.as_str() == Some("q_missing"))),
+        "missing quest_id must not pollute declined_quest_offers"
+    );
 }
 
 #[test]
@@ -812,7 +852,11 @@ fn wave27r_succession_reattune_abode_and_rebirth_work_end_to_end() {
         p.abode_grade = Some(3);
         p.home_id = Some("l1".to_owned());
     }
-    if let Some(pl) = host.db_mut().places.get_mut(sim_core::PlaceId::from_u32(1).expect("l1")) {
+    if let Some(pl) = host
+        .db_mut()
+        .places
+        .get_mut(sim_core::PlaceId::from_u32(1).expect("l1"))
+    {
         pl.qi = Some(json!({"abode": {"owner": pid.to_string(), "grade": 3, "state": "claimed"}}));
     }
     let heir = PersonId::from_u32(90).expect("heir");
@@ -853,7 +897,11 @@ fn wave27r_succession_reattune_abode_and_rebirth_work_end_to_end() {
     );
     assert!(matches!(rep, Reply::ActionAck { .. }), "got {rep:?}");
     let hp = host.db().people.get(heir).expect("heir");
-    assert_eq!(hp.abode_grade, Some(3), "reattune_abode must preserve full grade 3");
+    assert_eq!(
+        hp.abode_grade,
+        Some(3),
+        "reattune_abode must preserve full grade 3"
+    );
     assert_eq!(
         hp.extras.get("abode_reattuned").and_then(Value::as_bool),
         Some(true)

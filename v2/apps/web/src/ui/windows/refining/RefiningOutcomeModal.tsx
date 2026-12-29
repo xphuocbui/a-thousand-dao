@@ -8,7 +8,7 @@
  * (hidden on `natal_attuned`), and `[Return]` buttons with Escape dismiss.
  */
 
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import {
   PILL_BADGE_STYLE,
   SUBTLE_LABEL_STYLE,
@@ -17,7 +17,7 @@ import {
   uiText,
   type UiLang,
 } from "../../components/index.js";
-import { FILIGREE_RULE_STYLE } from "../../components/panel_styles.js";
+import { RosewoodModalFrame } from "../../components/RosewoodModalFrame.js";
 import type { RefiningOutcomePayload } from "./refining_preview_logic.js";
 
 export interface RefiningOutcomeModalProps {
@@ -42,18 +42,6 @@ export function RefiningOutcomeModal({
   const isCracked = payload.outcome === "cracked_billet";
   const isNatal = payload.outcome === "natal_attuned";
 
-  useEffect(() => {
-    backBtnRef.current?.focus();
-    const onKeyDown = (ev: KeyboardEvent): void => {
-      if (ev.key === "Escape") {
-        ev.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
-
   const heading = isCrit
     ? uiText(lang, "Masterwork Critical Forge!", "Tuyệt Phẩm Khí Vận!", "气运绝品成器！")
     : isSafeFail
@@ -64,65 +52,15 @@ export function RefiningOutcomeModal({
           ? uiText(lang, "Natal Bond Attuned", "Bản Mệnh Tế Luyện Thành Công", "本命祭炼完成")
           : uiText(lang, "Forge Succeeded", "Khai Lò Thành Công", "开炉成器");
 
-  const borderColor = isCrit
-    ? "var(--ttd-brass-bright)"
-    : isSafeFail
-      ? "var(--ttd-jade)"
-      : isCracked
-        ? "var(--ttd-delta-neg)"
-        : "var(--ttd-brass-line)";
-
-  const headingColor = isCrit
-    ? "var(--ttd-ink-gilt)"
-    : isCracked
-      ? "var(--ttd-delta-neg)"
-      : "var(--ttd-delta-pos)";
-
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={heading}
-      data-testid="refining-r6-overlay"
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 78,
-        backgroundColor: "var(--ttd-backdrop)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: 16,
-      }}
-      onClick={onClose}
-    >
-      <div
-        data-testid="refining-r6-card"
-        style={{
-          width: "min(600px, 100%)",
-          backgroundColor: "var(--ttd-parchment-card)",
-          border: `3px solid ${borderColor}`,
-          borderRadius: 4,
-          padding: 16,
-          boxShadow: "0 12px 36px var(--ttd-shadow)",
-          color: "var(--ttd-ink-dark)",
-          display: "flex",
-          flexDirection: "column",
-          gap: 10,
-        }}
-        onClick={(ev) => ev.stopPropagation()}
-      >
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-          <strong
-            data-testid="refining-r6-heading"
-            style={{
-              fontFamily: "var(--ttd-font-heading)",
-              fontSize: "var(--ttd-text-large)",
-              color: headingColor,
-            }}
-          >
-            {heading}
-          </strong>
+    <RosewoodModalFrame
+      portal
+      initialFocusRef={backBtnRef}
+      width={600}
+      locale={lang}
+      title={<span data-testid="refining-r6-heading">{heading}</span>}
+      badges={
+        <>
           {isCrit && (
             <span
               data-testid="refining-khi-van-crit-seal"
@@ -153,10 +91,53 @@ export function RefiningOutcomeModal({
               {uiText(lang, "Cracked Billet", "Nứt phôi", "坯体开裂")}
             </span>
           )}
+        </>
+      }
+      scrimClose
+      onClose={onClose}
+      testId="refining-r6-overlay"
+      backdropTestId="refining-r6-overlay-backdrop"
+      footer={
+        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: 8, width: "100%" }}>
+          <button
+            ref={backBtnRef}
+            type="button"
+            className="ttd-wood-btn"
+            data-testid="btn-refining-r6-back"
+            onClick={onClose}
+          >
+            {uiText(lang, "Back to Workbench", "Về Đài Luyện", "返回炼器台")}
+          </button>
+          {!isNatal && onForgeAgain !== undefined && (
+            <button
+              type="button"
+              className="ttd-btn ttd-btn-compact ttd-btn-commit"
+              data-testid="btn-refining-r6-again"
+              onClick={() => {
+                onClose();
+                onForgeAgain();
+              }}
+            >
+              {uiText(lang, "Forge Again", "Luyện Tiếp", "再次炼制")}
+            </button>
+          )}
+          {onReturn !== undefined && (
+            <button
+              type="button"
+              className="ttd-wood-btn"
+              data-testid="btn-refining-r6-return"
+              onClick={() => {
+                onClose();
+                onReturn();
+              }}
+            >
+              {uiText(lang, "Return", "Quay Lại", "返回")}
+            </button>
+          )}
         </div>
-
-        <hr style={FILIGREE_RULE_STYLE} aria-hidden="true" />
-
+      }
+    >
+      <div data-testid="refining-r6-card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         {isSafeFail && (
           <div
             data-testid="refining-safe-fail-banner"
@@ -272,45 +253,7 @@ export function RefiningOutcomeModal({
             </div>
           )}
         </div>
-
-        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: 8 }}>
-          <button
-            ref={backBtnRef}
-            type="button"
-            className="ttd-wood-btn"
-            data-testid="btn-refining-r6-back"
-            onClick={onClose}
-          >
-            {uiText(lang, "Back to Workbench", "Về Đài Luyện", "返回炼器台")}
-          </button>
-          {!isNatal && onForgeAgain !== undefined && (
-            <button
-              type="button"
-              className="ttd-btn ttd-btn-compact ttd-btn-commit"
-              data-testid="btn-refining-r6-again"
-              onClick={() => {
-                onClose();
-                onForgeAgain();
-              }}
-            >
-              {uiText(lang, "Forge Again", "Luyện Tiếp", "再次炼制")}
-            </button>
-          )}
-          {onReturn !== undefined && (
-            <button
-              type="button"
-              className="ttd-wood-btn"
-              data-testid="btn-refining-r6-return"
-              onClick={() => {
-                onClose();
-                onReturn();
-              }}
-            >
-              {uiText(lang, "Return", "Quay Lại", "返回")}
-            </button>
-          )}
-        </div>
       </div>
-    </div>
+    </RosewoodModalFrame>
   );
 }

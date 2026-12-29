@@ -109,7 +109,7 @@ export interface WardHitOutcome {
   readonly drained: number;
 }
 
-interface WardBar {
+export interface WardBar {
   left: number;
   cap: number;
   untilMs: number;
@@ -218,6 +218,11 @@ export class CombatRowTracker {
 
   getSide(side: "A" | "B"): Readonly<Omit<SideTrack, "wardBars">> {
     return this.sides[side];
+  }
+
+  /** Live per-bar view of `side`; a raise or refresh replaces the bar object, a hit drains it in place. */
+  getWardBars(side: "A" | "B"): ReadonlyMap<string, Readonly<WardBar>> {
+    return this.sides[side].wardBars;
   }
 
   /** Prunes timed ward bars whose `untilMs >= 0 && untilMs <= tMs` across both sides (`RC607-P1-17`). */

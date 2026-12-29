@@ -118,7 +118,8 @@ function makeSpec(
     flipbookUrl,
     cols: overrides.cols ?? 4,
     rows: overrides.rows ?? 4,
-    additive: overrides.additive ?? true,
+    // Painted sheets composite normally; opt in to `additive` per cue (additive cues are also rate-limited).
+    additive: overrides.additive ?? false,
     durationSec,
     flashClass: overrides.flashClass ?? false,
     auraColumn: overrides.auraColumn ?? false,
@@ -146,8 +147,9 @@ export const NON_COMBAT_FX_SPECS: Readonly<Record<NonCombatFxKind, NonCombatFxSp
 
   // Core 11 non-combat screen cues (all 7 flipbooks exercised!)
   breakthrough: makeSpec("breakthrough", NON_COMBAT_FLIPBOOKS.heavenShatter, GOLD, 1.45, { flashClass: true, auraColumn: true, ringCount: 3, sizePx: 360 }),
-  alchemy: makeSpec("alchemy", NON_COMBAT_FLIPBOOKS.goldenFurnace, AMBER, 1.2, { auraColumn: true, sizePx: 300 }),
-  refining: makeSpec("refining", NON_COMBAT_FLIPBOOKS.goldenFurnace, CINNABAR, 1.15, { auraColumn: false, sizePx: 310 }),
+  // Furnace fire is emissive: it stays additive, which also keeps both cues under the flash limiter.
+  alchemy: makeSpec("alchemy", NON_COMBAT_FLIPBOOKS.goldenFurnace, AMBER, 1.2, { additive: true, auraColumn: true, sizePx: 300 }),
+  refining: makeSpec("refining", NON_COMBAT_FLIPBOOKS.goldenFurnace, CINNABAR, 1.15, { additive: true, auraColumn: false, sizePx: 310 }),
   talisman: makeSpec("talisman", NON_COMBAT_FLIPBOOKS.talismanDetonate, CINNABAR, 1.05, { flashClass: true, sizePx: 300 }),
   tribulation: makeSpec("tribulation", NON_COMBAT_FLIPBOOKS.thunderCloud, THUNDER, 1.3, { flashClass: true, auraColumn: true, ringCount: 3, sizePx: 420, persistentBackdrop: "storm_sky" }),
   abode_heal: makeSpec("abode_heal", NON_COMBAT_FLIPBOOKS.lotusBloom, JADE, 1.2, { sizePx: 290, persistentBackdrop: "spirit_array" }),

@@ -406,16 +406,19 @@ export const VFX_WARD_MANDALA_FRAG = /* glsl */ `
     float breath = mix(1.0, 0.94 + 0.06 * sin(flowT * 2.3), motionOn);
     vec3 rgb = mix(uTintColor, uCoreColor, hot * 0.72) * (luma * mask * 1.18 * shimmer * breath);
 
-    if (uRippleStrength > 0.001 && uRippleProgress < 0.999 && flashGate > 0.001) {
+    // A flash-denied hit keeps only a faint travelling ring: no hot-spot, and ringGain holds the added light
+    // to 0.04, under the WCAG 2.3.1 luminance step (0.1) even over a white robe.
+    if (uRippleStrength > 0.001 && uRippleProgress < 0.999 && motionOn > 0.001) {
       float progC = clamp(uRippleProgress, 0.0, 1.0);
       vec2 aspect = vec2(fsz.x / max(fsz.y, 1.0), 1.0);
       float hitD = length((vUv - uHitUv) * aspect);
       float waveR1 = mix(0.015, 0.58, pow(max(progC, 0.0), 0.72));
       float ring1 = exp(-sq((hitD - waveR1) / 0.032));
       float ring2 = exp(-sq((hitD - max(0.0, waveR1 - 0.10)) / 0.024)) * 0.52 * smoothstep(0.08, 0.22, progC);
-      float hitBloom = exp(-sq(hitD / 0.070)) * (1.0 - smoothstep(0.0, 0.44, progC)) * 1.15;
-      float ripEnv = (1.0 - smoothstep(0.62, 1.0, progC)) * clamp(uRippleStrength, 0.0, 1.5) * flashGate;
-      rgb += mix(uTintColor, uCoreColor, 0.72) * ((ring1 * 1.10 + ring2 * 0.55 + hitBloom) * ripEnv * (0.35 + 1.25 * luma) * mask);
+      float hitBloom = exp(-sq(hitD / 0.070)) * (1.0 - smoothstep(0.0, 0.44, progC)) * 1.15 * flashGate;
+      float ringGain = mix(0.06, 1.0, flashGate);
+      float ripEnv = (1.0 - smoothstep(0.62, 1.0, progC)) * clamp(uRippleStrength, 0.0, 1.5) * motionOn;
+      rgb += mix(uTintColor, uCoreColor, 0.72) * (((ring1 * 1.10 + ring2 * 0.55) * ringGain + hitBloom) * ripEnv * (0.35 + 1.25 * luma) * mask);
     }
 
     if (uAbsorbPulse > 0.001 && flashGate > 0.001) {

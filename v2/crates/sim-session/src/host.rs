@@ -55,6 +55,7 @@ pub struct SimHost {
     pub(crate) practice_fights: OrdMap<String, FightPlaybackView>,
     pub(crate) next_fight_seq: u32,
     pub(crate) observer_mode: bool,
+    pub(crate) perk_offer_resumed_from_load: bool,
     pub(crate) storyteller_preset: String,
     pub(crate) storyteller_overrides: BTreeMap<String, String>,
     pub(crate) watched_targets: OrdMap<String, String>,
@@ -86,6 +87,7 @@ impl Clone for SimHost {
             practice_fights: self.practice_fights.clone(),
             next_fight_seq: self.next_fight_seq,
             observer_mode: self.observer_mode,
+            perk_offer_resumed_from_load: self.perk_offer_resumed_from_load,
             storyteller_preset: self.storyteller_preset.clone(),
             storyteller_overrides: self.storyteller_overrides.clone(),
             watched_targets: self.watched_targets.clone(),
@@ -141,6 +143,7 @@ impl SimHost {
             practice_fights: OrdMap::new(),
             next_fight_seq: 1,
             observer_mode: false,
+            perk_offer_resumed_from_load: false,
             storyteller_preset: "standard".to_owned(),
             storyteller_overrides: BTreeMap::new(),
             watched_targets: OrdMap::new(),
@@ -180,6 +183,7 @@ impl SimHost {
         crate::god_mode::clear_checkpoints_for_host(self.host_uid);
         crate::views::combat_benchmark::clear_benchmark_cache_for_host(self.host_uid);
         self.last_fight = None;
+        self.perk_offer_resumed_from_load = false;
         self.practice_fights.clear();
         self.next_fight_seq = 1;
         self.watched_targets.clear();

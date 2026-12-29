@@ -188,52 +188,64 @@ impl EventEngine {
                 );
                 db.upsert_event(eid, rec);
             }
-            for sid in &out.start_stories {
-                if event.source == "npc"
-                    && !self.templates.get_story(sid).is_some_and(|s| s.npc_capable)
-                {
-                    continue;
-                }
-                let mut scopes = OrdMap::new();
-                let anchor_ck = self
-                    .templates
-                    .get_story(sid)
-                    .and_then(|s| s.scope_specs.get("other"))
-                    .and_then(|v| {
-                        (v.get("mode").and_then(Value::as_str) == Some("cast_key"))
-                            .then(|| v.get("key").and_then(Value::as_str))
-                            .flatten()
+            let root_dead = out.root_lethal
+                || event
+                    .root_id
+                    .parse::<PersonId>()
+                    .ok()
+                    .and_then(|id| db.people.get(id))
+                    .is_some_and(|p| !p.alive);
+            if !root_dead {
+                for sid in &out.start_stories {
+                    if event.source == "npc"
+                        && !self.templates.get_story(sid).is_some_and(|s| s.npc_capable)
+                    {
+                        continue;
+                    }
+                    let mut scopes = OrdMap::new();
+                    let anchor_ck = self
+                        .templates
+                        .get_story(sid)
+                        .and_then(|s| s.scope_specs.get("other"))
+                        .and_then(|v| {
+                            (v.get("mode").and_then(Value::as_str) == Some("cast_key"))
+                                .then(|| v.get("key").and_then(Value::as_str))
+                                .flatten()
+                        });
+                    let npc_matches_ck = anchor_ck.is_none_or(|want| {
+                        crate::events::materialize::person_by_str(db, &event.npc_id)
+                            .and_then(|p| p.cast_key.as_deref())
+                            == Some(want)
                     });
-                let npc_matches_ck = anchor_ck.is_none_or(|want| {
-                    crate::events::materialize::person_by_str(db, &event.npc_id)
-                        .and_then(|p| p.cast_key.as_deref())
-                        == Some(want)
-                });
-                if !event.npc_id.is_empty() && npc_matches_ck {
-                    scopes.insert("other".to_owned(), event.npc_id.clone());
+                    if !event.npc_id.is_empty() && npc_matches_ck {
+                        scopes.insert("other".to_owned(), event.npc_id.clone());
+                    }
+                    let _ = self.start_story(
+                        db,
+                        &StartStoryRequest {
+                            story_id: sid,
+                            root_id: &event.root_id,
+                            scopes: &scopes,
+                            is_quest: false,
+                            year,
+                            season,
+                            abs_season,
+                        },
+                    );
                 }
-                let _ = self.start_story(
-                    db,
-                    &StartStoryRequest {
-                        story_id: sid,
-                        root_id: &event.root_id,
-                        scopes: &scopes,
-                        is_quest: false,
-                        year,
-                        season,
-                        abs_season,
-                    },
-                );
             }
             if !event.story_instance_id.is_empty() {
-                for next_stage in &out.advance_stages {
-                    if self.advance_story(db, &event.story_instance_id, next_stage)
-                        && let Some(r) = db.event_store.stories.get_mut(&event.story_instance_id)
-                    {
-                        r.extras.insert(
-                            "stage_entered_season".to_owned(),
-                            Value::Number(abs_season.into()),
-                        );
+                if !root_dead {
+                    for next_stage in &out.advance_stages {
+                        if self.advance_story(db, &event.story_instance_id, next_stage)
+                            && let Some(r) =
+                                db.event_store.stories.get_mut(&event.story_instance_id)
+                        {
+                            r.extras.insert(
+                                "stage_entered_season".to_owned(),
+                                Value::Number(abs_season.into()),
+                            );
+                        }
                     }
                 }
                 if let Some(status) = out.end_story_status.as_deref() {

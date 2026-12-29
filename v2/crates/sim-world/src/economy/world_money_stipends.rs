@@ -3,18 +3,18 @@
 //! Extracted from `world_money.rs` to keep every module well below the 780 LOC cap.
 
 use serde_json::{Value, json};
-use sim_core::{OrdMap, PersonId, SectId, gmath};
+use sim_core::{OrdMap, PersonId, SectId, SimResult, gmath};
 use sim_state::{Holder, MarketKey, MoneyCause, WorldDb};
 
 use super::EconomyConfig;
-use super::world_money::MoneyRegionIdx;
+use super::world_money::{DesertionPrior, MoneyRegionIdx};
 
 pub(super) fn run_mines(
     db: &mut WorldDb,
     cfg: &EconomyConfig,
     market_sects: &[(String, String, Vec<String>)],
     money_idx: &MoneyRegionIdx<'_>,
-) -> f64 {
+) -> SimResult<f64> {
     let mut active_share: OrdMap<SectId, f64> = OrdMap::new();
     let mut sect_income: OrdMap<SectId, f64> = OrdMap::new();
     let one_m_cm0 = 1.0 - cfg.money.cm0;
@@ -111,32 +111,36 @@ pub(super) fn run_mines(
     for (ms_idx, (_, msid, _)) in market_sects.iter().enumerate() {
         let sm = stash_mint[ms_idx];
         if sm > 0.0 {
-            let _ = db.ledger.mint(
+            db.ledger.mint(
                 &Holder::Stash(MarketKey(msid.clone())),
                 sm,
                 &MoneyCause::Mine,
-            );
+            )?;
         }
         let pm = pool_mint[ms_idx];
         if pm > 0.0 {
-            let _ = db.ledger.mint(
+            db.ledger.mint(
                 &Holder::Pool(MarketKey(msid.clone())),
                 pm,
                 &MoneyCause::Mine,
-            );
+            )?;
         }
     }
     for (&sid, &amt) in sect_mint.iter() {
-        let _ = db.ledger.mint(&Holder::Sect(sid), amt, &MoneyCause::Mine);
+        db.ledger.mint(&Holder::Sect(sid), amt, &MoneyCause::Mine)?;
         if let Some(s) = db.sects.get_mut(sid) {
             let inc = sect_income.get(&sid).copied().unwrap_or(0.0);
             s.gross_income = Some(s.gross_income.unwrap_or(0.0) + inc);
         }
     }
-    total
+    Ok(total)
 }
 
-pub(super) fn run_stipends(db: &mut WorldDb, cfg: &EconomyConfig) -> OrdMap<String, f64> {
+pub(super) fn run_stipends(
+    db: &mut WorldDb,
+    cfg: &EconomyConfig,
+    desertion_priors: &mut Vec<DesertionPrior>,
+) -> SimResult<OrdMap<String, f64>> {
     let cash_share = 1.0 - cfg.money.kind_stipend;
     let stip_max = cfg.money.stipend.len().saturating_sub(1);
     let desert_share = crate::sects::economy::sect_economy_config_current()
@@ -183,8 +187,7 @@ pub(super) fn run_stipends(db: &mut WorldDb, cfg: &EconomyConfig) -> OrdMap<Stri
         }
         let paid = db
             .ledger
-            .pay_out_npcs(&Holder::Sect(sid), &payouts, &cause)
-            .unwrap_or(0.0);
+            .pay_out_npcs(&Holder::Sect(sid), &payouts, &cause)?;
         by_sect.insert(sid.to_string(), paid);
 
         if paid + 1e-6 < due {
@@ -203,6 +206,9 @@ pub(super) fn run_stipends(db: &mut WorldDb, cfg: &EconomyConfig) -> OrdMap<Stri
 
     for pid in deserted_npcs {
         let pid_s = pid.to_string();
+        if let Some(p) = db.people.get(pid) {
+            desertion_priors.push((pid, p.parsed_sect_id(), p.sect_rank.clone(), p.deserted));
+        }
         if let Some(old_sid) = db.people.get(pid).and_then(|p| p.parsed_sect_id())
             && let Some(sect) = db.sects.get_mut(old_sid)
         {
@@ -216,7 +222,7 @@ pub(super) fn run_stipends(db: &mut WorldDb, cfg: &EconomyConfig) -> OrdMap<Stri
     }
 
     db.ledger.set_stipends_by_sect(by_sect.clone());
-    by_sect
+    Ok(by_sect)
 }
 
 fn add_f64_sect(map: &mut OrdMap<SectId, f64>, key: SectId, delta: f64) {

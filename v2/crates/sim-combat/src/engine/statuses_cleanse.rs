@@ -36,26 +36,36 @@ impl Fight {
                 {
                     if guard.swap_buff {
                         let owner_idx = x.src_idx;
-                        let mut lose = left.min(count_buffs(self.side(owner_idx), x.el as i32));
-                        let mut mine: Vec<usize> = self
-                            .side(owner_idx)
-                            .buffs
-                            .iter()
-                            .enumerate()
-                            .filter(|(_, y)| y.el == x.el)
-                            .map(|(bi, _)| bi)
-                            .collect();
-                        let buffs_ref = &self.side(owner_idx).buffs;
-                        mine.sort_by_key(|&bi| batch_sort_key(&buffs_ref[bi]));
-                        let owner = &mut self.sides[owner_idx & 1];
-                        for bi in mine {
-                            let y = &mut owner.buffs[bi];
-                            let ky = lose.min(y.n);
-                            y.n -= ky;
-                            lose -= ky;
+                        let avail = count_buffs(self.side(owner_idx), x.el as i32);
+                        let want = left.min(x.n);
+                        let mut lose = want.min(avail);
+                        if lose > 0.0 {
+                            let mut mine: Vec<usize> = self
+                                .side(owner_idx)
+                                .buffs
+                                .iter()
+                                .enumerate()
+                                .filter(|(_, y)| y.el == x.el)
+                                .map(|(bi, _)| bi)
+                                .collect();
+                            let buffs_ref = &self.side(owner_idx).buffs;
+                            mine.sort_by_key(|&bi| batch_sort_key(&buffs_ref[bi]));
+                            let mut paid = 0.0;
+                            let owner = &mut self.sides[owner_idx & 1];
+                            for bi in mine {
+                                if lose <= 0.0 {
+                                    break;
+                                }
+                                let y = &mut owner.buffs[bi];
+                                let ky = lose.min(y.n);
+                                y.n -= ky;
+                                lose -= ky;
+                                paid += ky;
+                            }
+                            owner.buffs.retain(|y| y.n > 0.0);
+                            owner.bc_ok = false;
+                            left = (left - paid).max(0.0);
                         }
-                        owner.buffs.retain(|y| y.n > 0.0);
-                        owner.bc_ok = false;
                     }
                     i += 1;
                     continue;

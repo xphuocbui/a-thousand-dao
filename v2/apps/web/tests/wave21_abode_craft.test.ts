@@ -200,7 +200,9 @@ describe("Wave 21 w21-09-abode-craft Regression Contracts", () => {
           assert.equal(/\bas\s+any\b/.test(raw), false, `${folder}/${file} contains 'as any'`);
           assert.equal(/#[0-9a-fA-F]{3,8}\b/.test(raw), false, `${folder}/${file} contains raw #hex`);
           assert.equal(dingbats.test(raw), false, `${folder}/${file} contains raw dingbat`);
-          assert.equal(/\btitle\s*=/.test(raw), false, `${folder}/${file} contains native title=`);
+          // `<RosewoodModalFrame title=...>` is the visible dialog heading, not a native tooltip.
+          const nativeOnly = raw.replace(/<RosewoodModalFrame\b[^>]*?\btitle=/gs, "<RosewoodModalFrame ");
+          assert.equal(/\btitle\s*=/.test(nativeOnly), false, `${folder}/${file} contains native title=`);
         }
       }
     }
