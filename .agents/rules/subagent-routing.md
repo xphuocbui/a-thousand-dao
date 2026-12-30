@@ -49,3 +49,18 @@ globs: "**/*"
 - **Visual screenshot isolation:** Use disposable short-lived `delegate_task` workers for inspecting live Vulkan screenshots (prevents 24 MiB `mediaresolve` parent brick).
 - **Windows shell hygiene:** `.agents/hooks/guard_shell.py` blocks bare `grep`/`egrep`/`fgrep` and `bash -c '...grep...'`; use `Select-String`, `git grep`, `python -I`, or `read_file`, and kill any accidentally backgrounded non-daemon task via `manage_task(Action="kill")` before ending turn.
 - **ACP stream-close hang recovery:** Never poll running delegates (`task_status`, `sleep`, watchers, `Monitor`, `ScheduleWakeup`). If a child finishes without waking the parent (frozen `assistant_message` while status stays `"running"`), inspect via `t3_thread_read(view="activity")`, harvest the output, cancel cleanly with `task_cancel` (never `t3_thread_interrupt`), and verify disk outputs. Recommend restarting T3 Code at the next clean checkpoint if stream-close drops recur late in a heavy session.
+
+## Disk Hygiene & Post-Usage Cleanup
+
+1. **Lean Rust Swarm Slots (Windows PDB/Incremental Cap):**
+   - All parallel Rust swarm/verification lanes using `CARGO_TARGET_DIR=v2/.targets/slot-*` MUST set `CARGO_INCREMENTAL=0` and `CARGO_PROFILE_TEST_DEBUG=0` (and `CARGO_PROFILE_DEV_DEBUG=0` for check/clippy/test-only lanes) unless debugging a crash backtrace, preventing 100 MB `.pdb` + incremental cache accumulation per compile hash.
+   - Read-only review/interrogation agents MUST NEVER create a new `CARGO_TARGET_DIR` slot (reuse static inspection or existing target dirs only when explicitly authorized).
+   - Reuse at most `slot-1..8` across waves — NEVER invent ad-hoc `slot-cl04` / `slot-perf` / `slot-foo` directories.
+2. **Mandatory Post-Wave Cleanup Barrier (Closeout Gate):**
+   - Immediately after EVERY wave commit lands on `main-rust`:
+     1. Remove every merged wave worktree (`git worktree remove <path>` + `git worktree prune`) and delete its merged local `t3/*` branch (`git branch -D <branch>` only after verifying its diff is committed on `main-rust`).
+     2. Delete any zero-commit aborted/rate-limited `t3-*` worktrees immediately after confirming `0` commits ahead and no needed edits.
+     3. Clean wave `v2/.targets/slot-1..8` (via `python -I v2/tools/dev/cleanup_artifacts.py --clean-slots all --apply`) once the wave Swarm workers are killed, keeping only `v2/target` (or recreating fresh slots on the next wave).
+3. **Per-Lane Self-Cleanup (Before Commit / Done Receipt):**
+   - Every Web/Playwright worktree agent MUST delete temporary port-override Playwright configs, temp patch files, and `test-results/` / `playwright-report/` before creating its local commit.
+   - Every Rust agent MUST remove any temporary scratch files / scratch tests before posting `[done]`.
