@@ -18,23 +18,11 @@ import {
   type FighterTraySummary,
 } from "./fight_dashboard_data.js";
 import type { SideTelegraphState } from "./fight_hud_telegraphs.js";
+import { formatDossierStats } from "./fight_dossier.js";
 import { trFight } from "./fight_l10n.js";
 
-/** Forward-compatible extended fields on `FighterLookDto` for upcoming Rust sync. */
-export type ExtendedFighterLookDto = FighterLookDto & {
-  readonly sect_name?: string | null;
-  readonly primary_way_name?: string | null;
-  readonly combat_power?: number | null;
-  readonly block_val?: number | null;
-  readonly evade_rate?: number | null;
-  readonly crit_rate?: number | null;
-  readonly divine_sense?: number | null;
-  readonly atk_rating?: number | null;
-  readonly speed_rating?: number | null;
-  readonly soul_res?: number | null;
-  readonly resistances?: Readonly<Record<string, number>> | null;
-  readonly techniques?: readonly string[] | null;
-};
+/** `FighterLookDto` as the dossier reads it; the live wire now carries every field. */
+export type ExtendedFighterLookDto = FighterLookDto;
 
 export interface FighterCardViewProps {
   readonly side: "A" | "B";
@@ -75,7 +63,7 @@ export function FighterCardView({
   const powerVal = look?.combat_power ?? null;
   const techniques =
     look?.techniques && look.techniques.length > 0 ? look.techniques : observedArts;
-  const resistances = look?.resistances ? Object.entries(look.resistances) : [];
+  const stats = formatDossierStats(look, lang);
   const soulPct = telegraphs?.soul.visible ? Math.round(telegraphs.soul.ratio * 100) : null;
   const deathRefState = telegraphs?.deathRefusal ?? "none";
 
@@ -83,13 +71,9 @@ export function FighterCardView({
     <aside
       data-testid={`fighter-dossier-card-${side.toLowerCase()}`}
       style={{
-        position: "absolute",
-        top: "calc(100% + 6px)",
-        left: side === "A" ? 0 : undefined,
-        right: side === "B" ? 0 : undefined,
         width: 404,
         maxWidth: "92vw",
-        zIndex: 48,
+        boxSizing: "border-box",
         borderRadius: 4,
         border: "2px solid var(--ttd-brass-bright)",
         backgroundColor: "var(--ttd-lacquer-header)",
@@ -273,24 +257,24 @@ export function FighterCardView({
             backgroundColor: "var(--ttd-parchment-recess)",
           }}
         >
-          <div>{trFight(lang, "Block", "Đỡ", "格挡")}: <strong>{look?.block_val != null ? Math.round(look.block_val) : Math.round(tray.blockStat)}</strong></div>
-          <div>{trFight(lang, "Evade", "Né", "闪避")}: <strong>{look?.evade_rate != null ? `${Math.round(look.evade_rate * 100)}%` : `${tray.evadePct}%`}</strong></div>
-          <div>{trFight(lang, "Crit", "Bạo", "暴击")}: <strong>{look?.crit_rate != null ? `${Math.round(look.crit_rate * 100)}%` : `${tray.critPct}%`}</strong></div>
-          <div>{trFight(lang, "Divine Sense", "Thần Thức", "神识")}: <strong>{look?.divine_sense != null ? look.divine_sense.toFixed(2) : "1.00"}</strong></div>
-          <div>{trFight(lang, "ATK", "Công", "攻")}: <strong>{look?.atk_rating != null ? Math.round(look.atk_rating) : tray.atkScore}</strong></div>
-          <div>{trFight(lang, "Speed", "Tốc", "速")}: <strong>{look?.speed_rating != null ? `${look.speed_rating >= 0 ? "+" : ""}${Math.round(look.speed_rating)}%` : "+0%"}</strong></div>
+          <div>{trFight(lang, "Block", "Đỡ", "格挡")}: <strong>{stats.block}</strong></div>
+          <div>{trFight(lang, "Evade", "Né", "闪避")}: <strong>{stats.evade}</strong></div>
+          <div>{trFight(lang, "Crit", "Bạo", "暴击")}: <strong>{stats.crit}</strong></div>
+          <div>{trFight(lang, "Divine Sense", "Thần Thức", "神识")}: <strong>{stats.divineSense}</strong></div>
+          <div>{trFight(lang, "ATK", "Công", "攻")}: <strong data-testid="dossier-atk">{stats.atk}</strong></div>
+          <div>{trFight(lang, "Speed", "Tốc", "速")}: <strong>{stats.speed}</strong></div>
         </div>
 
         {/* Resistances & Soul Res */}
         <div style={{ display: "flex", justifyContent: "space-between", gap: 6, flexWrap: "wrap" }}>
-          <span>
+          <span data-testid="dossier-resistances">
             <strong style={{ color: "var(--ttd-ink-gilt)" }}>{trFight(lang, "Resistances:", "Kháng:", "抗性：")}</strong>{" "}
-            {resistances.length > 0
-              ? resistances.map(([k, v]) => `${prettySlug(k)} ${Math.round(v)}%`).join(", ")
-              : trFight(lang, "Balanced", "Cân bằng", "均衡")}
+            {stats.resistances.length > 0
+              ? stats.resistances.map((x) => `${x.label} ${x.value}`).join(", ")
+              : trFight(lang, "None", "Không", "无")}
           </span>
-          <span>
-            <strong>{trFight(lang, "Soul Res:", "Kháng Hồn:", "神魂抗性：")}</strong> {Math.round(look?.soul_res ?? 0)}%
+          <span data-testid="dossier-soul-res">
+            <strong>{trFight(lang, "Soul Res:", "Kháng Hồn:", "神魂抗性：")}</strong> {stats.soulRes}
           </span>
         </div>
 

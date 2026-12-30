@@ -1,0 +1,140 @@
+/* =========================================================================
+ * Fight Arena overlays (T-014): Fight Log, Verdict & Autopsy, Fight Preparation.
+ *
+ * They are siblings of `.ttd-fight-stage`, not children, so its clipping never cuts them.
+ * Stacking inside `.ttd-fight-root`, low to high:
+ *   post-fight hint 27 < log scrim 28 < verdict 29 < stage loading 30 / error 32 < prep 42
+ * ========================================================================= */
+
+/* The band between the duel header and the playback bar, so both stay usable under an open log. */
+.ttd-fight-overlay-layer {
+  position: absolute;
+  top: 66px;
+  right: 12px;
+  bottom: 66px;
+  left: 12px;
+  pointer-events: none;
+}
+
+.ttd-fight-log-scrim {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(13, 8, 5, 0.55);
+  z-index: 28;
+  pointer-events: auto;
+}
+
+.ttd-fight-log-window {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: clamp(700px, 40vw, 780px);
+  max-width: calc(100% - 28px);
+  height: 84%;
+  min-height: 260px;
+  max-height: calc(100% - 18px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  pointer-events: auto;
+}
+
+.ttd-fight-autopsy-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 540px;
+  max-width: calc(100% - 28px);
+  min-width: 340px;
+  max-height: calc(100% - 14px);
+  background-color: var(--ttd-lacquer-deep);
+  border: 2px solid var(--ttd-brass-bright);
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px var(--ttd-brass-line), 0 16px 38px var(--ttd-shadow);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  z-index: 29;
+  pointer-events: auto;
+}
+
+/* Log and verdict open together: log on the left, verdict on the right, neither over the other. */
+.ttd-fight-log-window--docked {
+  transform: translateY(-50%);
+  max-width: calc(100% - 540px - 42px);
+}
+
+.ttd-fight-overlay-layer--split .ttd-fight-autopsy-card {
+  left: auto;
+  right: 14px;
+  transform: translateY(-50%);
+}
+
+.ttd-fight-prep-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 42;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background-color: var(--ttd-backdrop);
+  outline: none;
+}
+
+.ttd-fight-prep-window {
+  width: min(980px, 100%);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background-color: var(--ttd-lacquer-header);
+  border: 2px solid var(--ttd-brass-bright);
+  border-radius: 4px;
+}
+
+@media (max-width: 1360px) {
+  .ttd-fight-log-window {
+    width: clamp(430px, 56vw, 680px);
+  }
+}
+
+@media (max-height: 899px) {
+  .ttd-fight-overlay-layer {
+    top: 54px;
+    right: 10px;
+    bottom: 54px;
+    left: 10px;
+  }
+
+  .ttd-fight-autopsy-card {
+    width: 460px;
+  }
+
+  .ttd-fight-log-window--docked {
+    max-width: calc(100% - 460px - 42px);
+  }
+}
+
+/* Fighter Dossier host, mounted on <body>; the card scrolls nowhere, so it is capped to the viewport. */
+.ttd-fight-dossier-host {
+  position: fixed;
+  z-index: var(--ttd-z-tooltip-base, 90);
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  pointer-events: none;
+  font-family: var(--ttd-font-body);
+}
+
+.ttd-fight-prep-choices {
+  padding: 10px;
+  border: 1px solid var(--ttd-brass-line);
+  border-radius: 3px;
+  background-color: var(--ttd-recess);
+}
+
+/* The section renders nothing when the diagram offers no per-fight choice. */
+.ttd-fight-prep-choices:empty {
+  display: none;
+}

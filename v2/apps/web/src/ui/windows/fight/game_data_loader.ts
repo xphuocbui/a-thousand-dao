@@ -30,6 +30,7 @@ import {
   waitForSharedClient,
 } from "../../hud/use_world_session.js";
 import { activeFightLocale } from "./fight_playback_helpers.js";
+import { PRACTICE_PRESET_ORDER, buildPracticeFightCommand, type FightPrepLaunch } from "./fight_prep_launch.js";
 
 export interface FightSessionHandle {
   readonly client: PortGameClient;
@@ -108,16 +109,17 @@ export async function fetchFightPlaybackLive(
   return reply;
 }
 
-/** Runs a live deterministic `sim-combat` practice fight on `SimHost`. */
+/** Runs a live deterministic `sim-combat` practice fight on `SimHost`, under the prep overlay's rules when given. */
 export async function runPracticeFightLive(
   client: PortGameClient,
   seed: string,
   opponentId: string | null = null,
+  launch: FightPrepLaunch | null = null,
   locale: Locale = activeFightLocale(),
 ): Promise<FightPlaybackView> {
   const reply = await postFightWire(client, {
     kind: "command",
-    command: { kind: "run_practice_fight", opponent_id: opponentId, seed },
+    command: buildPracticeFightCommand(seed, opponentId, launch),
     locale,
   });
   if (reply.kind !== "fight_playback") {
@@ -146,4 +148,14 @@ export async function fetchFormationBoardLive(
     );
   }
   return reply;
+}
+
+/** Fetches the formation a practice duel really laid: the first preset in host order that lays a diagram. */
+export async function fetchPracticeFormationLive(client: PortGameClient): Promise<FormationBoardView> {
+  let board: FormationBoardView | null = null;
+  for (const slot of PRACTICE_PRESET_ORDER) {
+    board = await fetchFormationBoardLive(client, slot);
+    if (board.is_plain_row !== true && board.active_diagram_id) break;
+  }
+  return board ?? fetchFormationBoardLive(client, "default");
 }

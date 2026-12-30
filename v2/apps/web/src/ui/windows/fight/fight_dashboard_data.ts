@@ -7,6 +7,7 @@
 
 import type { FightPlaybackView } from "@ttd/bridge-types";
 import {
+  CombatRowTracker,
   isCritRow,
   isRefusedDeathRow,
   postMitigationDamage,
@@ -288,10 +289,11 @@ export function computeFighterTraySummary(
   let evades = 0;
   let wardSoakTotal = 0;
   let wardSpent = 0;
-  let wardShieldCur = 0;
+  // Ward bars (standing, raised and talisman) share the tracker the combat audio and stage already use.
+  const wardBars = new CombatRowTracker();
   let wardShieldMax = 0;
-  let bodyShieldCur = 0;
-  let bodyShieldMax = 0;
+  let bodySoakTotal = 0;
+  let loggedBodyShield = 0;
   let recentDamage = 0;
   let fatigueActive = false;
   let lastStandUntilMs = -1;
@@ -322,21 +324,11 @@ export function computeFighterTraySummary(
           const wDrain = Math.max(0, row.values[9] ?? 0);
           wardSoakTotal += wSoak;
           wardSpent += wDrain;
-          if (wSoak > 0 && wardShieldCur > 0) {
-            wardShieldCur = Math.max(0, wardShieldCur - wSoak);
-            if (wardShieldCur <= 0) {
-              for (const [wk] of [...wardsMap.entries()]) {
-                if (!wk.includes("body") && !wk.includes("standing")) wardsMap.delete(wk);
-              }
-            }
-          } else if (wSoak > 0 && bodyShieldCur > 0) {
-            bodyShieldCur = Math.max(0, bodyShieldCur - wSoak);
-            if (bodyShieldCur <= 0) {
-              for (const [wk] of [...wardsMap.entries()]) {
-                if (wk.includes("body") || wk.includes("standing")) wardsMap.delete(wk);
-              }
-            }
+          bodySoakTotal += Math.max(0, row.values[8] ?? 0);
+          if (wardBars.consumeHitWard(side, row).event === "shatter") {
+            for (const wk of [...wardsMap.keys()]) if (!wk.startsWith("body")) wardsMap.delete(wk);
           }
+          // Everything between the blow and Health lost: resistance, block, ward soak and body-shield soak.
           if (dIn > dealt) mitigatedToDate += dIn - dealt;
         } else if (row.kind === "tick") {
           const dIn = row.values[0] ?? 0;
@@ -364,10 +356,8 @@ export function computeFighterTraySummary(
         row.values[1] !== undefined && Number.isFinite(row.values[1]) && row.values[1] > 0
           ? row.values[1]
           : Infinity;
-      if (shieldVal > 0 && tMs <= untilMs) {
-        wardShieldCur += shieldVal;
-        wardShieldMax = Math.max(wardShieldMax, wardShieldCur);
-      }
+      wardBars.applyTalWard(side, row.name, shieldVal, Number.isFinite(untilMs) ? untilMs : -1, row.t_ms);
+      wardShieldMax = Math.max(wardShieldMax, wardBars.getSide(side).wardCap);
       const key = (row.name || "spirit_ward").trim().toLowerCase();
       const prev = wardsMap.get(key);
       wardsMap.set(key, {
@@ -385,17 +375,16 @@ export function computeFighterTraySummary(
       const nameLow = row.name.toLowerCase();
       if (nameLow.startsWith("ward_raise")) {
         const left = row.values[0] ?? 0;
-        const maxVal = Math.max(left, row.values[3] ?? left);
         const untilMs =
           row.values[1] !== undefined && Number.isFinite(row.values[1]) && row.values[1] > 0
             ? row.values[1]
             : Infinity;
-        if (nameLow.includes("body") || nameLow.includes("standing")) {
-          bodyShieldCur = tMs <= untilMs ? Math.max(0, left) : 0;
-          bodyShieldMax = Math.max(bodyShieldMax, maxVal);
+        if (nameLow.startsWith("ward_raise:body")) {
+          loggedBodyShield = Math.max(loggedBodyShield, left, row.values[3] ?? 0);
         } else {
-          wardShieldCur = tMs <= untilMs ? Math.max(0, left) : 0;
-          wardShieldMax = Math.max(wardShieldMax, maxVal);
+          // `standing:N` and `sh:N` are ward bars; the host never logs the body shield as a raise.
+          wardBars.applyWardRaise(side, row);
+          wardShieldMax = Math.max(wardShieldMax, wardBars.getSide(side).wardCap);
         }
         const key = (row.name.replace(/^ward_raise:/i, "") || "spirit_ward").trim().toLowerCase();
         if (left > 0) {
@@ -475,6 +464,11 @@ export function computeFighterTraySummary(
     }
   }
 
+  wardBars.pruneExpiredWards(tMs);
+  const wardShieldCur = wardBars.getSide(side).wardLeft;
+  const bodyShieldMax = Math.max(0, look?.body_shield_max ?? loggedBodyShield);
+  const bodyShieldCur = Math.max(0, bodyShieldMax - bodySoakTotal);
+
   const wards = finalizeTimedChips(wardsMap, tMs, 4);
   const items = Array.from(itemsMap.values()).slice(0, 4);
   const buffs = finalizeTimedChips(buffsMap, tMs, 5);
@@ -542,7 +536,7 @@ export function computeFighterTraySummary(
   const evadePct = hitsTargeted > 0 ? Math.round((evades / hitsTargeted) * 100) : 0;
   const critPct = hitsDealt > 0 ? Math.round((critsDealt / hitsDealt) * 100) : 0;
   const atkScore = Math.round(dealtToDate);
-  const defScore = Math.round(mitigatedToDate + wardSoakTotal);
+  const defScore = Math.round(mitigatedToDate);
 
   const hpPct = Math.min(100, Math.max(0, Math.round((hpCur / Math.max(1, hpMax)) * 100)));
   const hpLagPct = Math.min(100, Math.max(hpPct, Math.round(((hpCur + recentDamage) / Math.max(1, hpMax)) * 100)));

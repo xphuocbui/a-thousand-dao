@@ -24,6 +24,7 @@ import { FightDuelHeader } from "./FightDuelHeader.js";
 import { FightLogDrawer, type FightLogArtFilter } from "./FightLogDrawer.js";
 import { FightPostHintCard, persistFightPostHintDismissed, readFightPostHintDismissed } from "./FightPostHintCard.js";
 import { FightPrepOverlay } from "./FightPrepOverlay.js";
+import type { FightPrepLaunch } from "./fight_prep_launch.js";
 import { FightVitalsRow } from "./FightVitalsHeader.js";
 import { buildMiniFormationPreview, buildVerdictSummary, computeFighterTraySummary } from "./fight_dashboard_data.js";
 import { localizeFloatingNumberText, trFight } from "./fight_l10n.js";
@@ -40,7 +41,7 @@ import { FormationBoard } from "./FormationBoard.js";
 import { buildSingleBudgetCombatMixer } from "./fight_audio_helpers.js";
 import { formatFightError } from "./formation_prep_helpers.js";
 import {
-  fetchFightPlaybackLive, fetchFormationBoardLive, postFightWire, runPracticeFightLive,
+  fetchFightPlaybackLive, fetchPracticeFormationLive, postFightWire, runPracticeFightLive,
   type FightSessionHandle,
 } from "./game_data_loader.js";
 import { PlaybackBar, type PlaybackSpeed } from "./PlaybackBar.js";
@@ -51,6 +52,7 @@ import { computeEffectivePlaybackSpeed, useFightPlayback } from "./use_fight_pla
 import { useFightSession } from "./use_fight_session.js";
 import "./fight.css";
 import "./fight_living.css";
+import "./fight_overlays.css";
 
 export { buildSingleBudgetCombatMixer };
 
@@ -100,6 +102,8 @@ export function FightScreen(props: WindowRouteProps) {
   const userToggledAutoPaceRef = useRef(false);
   const mountedRef = useRef(true);
   const duelLaunchInFlightRef = useRef(false);
+  const lastLaunchRef = useRef<FightPrepLaunch | null>(null);
+  const prepConfirmRef = useRef<(() => void) | null>(null);
   const [viewportTick, setViewportTick] = useState(0);
   const [colorblind, setColorblind] = useState(readInitialColorblind);
   const [fighterStyle, setFighterStyle] = useState<FighterStyleSetting>(() => normalizeFightStyleSetting(getCachedPersistedSettings().fighter_style) ?? "style_c");
@@ -288,23 +292,30 @@ export function FightScreen(props: WindowRouteProps) {
     else { let prev = 0; for (const b of beats) if (b < cur - 5) prev = b; handleScrub(prev); }
   }, [beats, handleScrub, stopAudioImmediate]);
 
+  /** A clicked log row stops playback on its moment; otherwise the fight runs straight past it. */
+  const handleLogSeek = useCallback((ms: number): void => {
+    playingRef.current = false; setPlaying(false); handleScrub(ms);
+  }, [handleScrub]);
+
   const handleSkipToEnd = useCallback((): void => {
     playingRef.current = false; setPlaying(false);
     handleScrub(playbackRef.current?.duration_ms ?? 0);
     setAutopsyOpen(false); setAutopsyDismissedAtEnd(false); syncFullScreenBackVisible(true, "fight");
   }, [handleScrub]);
 
-  const handleRunNewDuel = useCallback(async (): Promise<void> => {
+  /** `launch` carries the prep overlay's choices; a Rematch passes the last one again. */
+  const handleRunNewDuel = useCallback(async (launch: FightPrepLaunch | null = null, foeId: string | null = null): Promise<void> => {
     const h = sessionRef.current;
     if (h === null || duelLaunchInFlightRef.current) return;
     duelLaunchInFlightRef.current = true; setTab("fight"); setErrorMsg(null);
     setLoadingMsg(trFight(lang, "Running live practice duel...", "Đang chạy trận tỷ thí thử...", "正在运行演武试战..."));
     try {
       const subj = props.subject?.trim() ?? "";
-      const opponentId = /^p\d+$/i.test(subj) ? subj : null;
+      const opponentId = /^p\d+$/i.test(subj) ? subj : foeId;
+      lastLaunchRef.current = launch;
       const [liveFight, liveBoard] = await Promise.all([
-        runPracticeFightLive(h.client, nextPracticeSeed(), opponentId),
-        fetchFormationBoardLive(h.client, "default").catch(() => null),
+        runPracticeFightLive(h.client, nextPracticeSeed(), opponentId, launch),
+        fetchPracticeFormationLive(h.client).catch(() => null),
       ]);
       if (!mountedRef.current || sessionRef.current !== h) return;
       setIsReplayView(false); stopAudioImmediate(true);
@@ -359,13 +370,16 @@ export function FightScreen(props: WindowRouteProps) {
   }, [playback]);
 
   const handleToggleMute = useCallback((): void => setMuted((v) => !v), []);
+  const handleConfirmPrep = useCallback((): void => prepConfirmRef.current?.(), []);
+  // The foe on screen, so Begin Fight and Rematch meet the fighter the player was shown.
+  const shownFoeId = !isReplayView && isPlayerA && /^p\d+$/i.test(playback?.side_b.person_id ?? "") ? playback!.side_b.person_id : null;
 
   useFightPlayback({
-    tab, playing, isEnded, showVerdict, logOpen, autopsyOpen, isPlayerA, speed, autoPace,
+    tab, playing, isEnded, showVerdict, logOpen, autopsyOpen, prepOpen, isPlayerA, speed, autoPace,
     playbackRef, playingRef, speedRef, autoPaceRef, tMsRef, lastAudioRowRef, endSfxPlayedRef,
     sfxRef, fightSceneRef, setTMs, setPlaying, setPaceMult, setLogOpen, setAutopsyOpen,
     setAutopsyDismissedAtEnd, setTab, playSfxIfUnmuted, handleTogglePlay, handleRestart, handleSelectSpeed, handleBackToMap,
-    handleSkipToEnd, handleStepBeat, handleToggleAutoPace, handleToggleMute,
+    handleSkipToEnd, handleStepBeat, handleToggleAutoPace, handleToggleMute, handleConfirmPrep,
     getVfxRecipes: () => sessionRef.current?.vfxRecipes ?? null,
   });
 
@@ -442,42 +456,6 @@ export function FightScreen(props: WindowRouteProps) {
                 </span>
               ))}
             </div>
-
-            {showVerdict && (
-              <AutopsyPanel
-                playback={playback} isPlayerA={isPlayerA} locked={props.locked} busy={loadingMsg !== null}
-                escExitsToMap={escExitsToMap}
-                onClose={() => { setAutopsyOpen(false); setAutopsyDismissedAtEnd(true); }}
-                onOpenFightLog={() => setLogOpen((v) => !v)} onBackToMap={handleBackToMap}
-                onSeekMs={(seekMs) => { setAutopsyOpen(false); setAutopsyDismissedAtEnd(true); handleScrub(seekMs); }}
-                onOpenFormationEditor={() => setTab("formation")} onNewDuel={() => void handleRunNewDuel()}
-              />
-            )}
-
-            {logOpen && (
-              <FightLogDrawer
-                playback={playback}
-                tMs={tMs}
-                artFilter={artFilter}
-                onClearArtFilter={() => setArtFilter(null)}
-                onSeekMs={handleScrub}
-                onClose={() => setLogOpen(false)}
-              />
-            )}
-
-            {prepOpen && (
-              <FightPrepOverlay
-                client={sessionRef.current?.client ?? null}
-                playback={playback}
-                formationView={formationView}
-                disabled={props.locked}
-                lang={lang}
-                onClose={() => setPrepOpen(false)}
-                onOpenFormationEditor={() => setTab("formation")}
-                onBeginFight={() => void handleRunNewDuel()}
-                onBoardUpdated={setFormationView}
-              />
-            )}
           </>
         )}
 
@@ -497,6 +475,37 @@ export function FightScreen(props: WindowRouteProps) {
           </div>
         )}
       </div>
+
+      {/* Outside the stage: its `overflow: hidden` cut all three to a ~240px strip at 720p. */}
+      {tab === "fight" && (showVerdict || logOpen) && (
+        <div className={`ttd-fight-overlay-layer${logOpen ? " ttd-fight-overlay-layer--split" : ""}`} data-testid="fight-overlay-layer">
+          {logOpen && (
+            <FightLogDrawer
+              playback={playback} tMs={tMs} artFilter={artFilter} docked={showVerdict}
+              onClearArtFilter={() => setArtFilter(null)} onSeekMs={handleLogSeek} onClose={() => setLogOpen(false)}
+            />
+          )}
+          {showVerdict && (
+            <AutopsyPanel
+              playback={playback} isPlayerA={isPlayerA} locked={props.locked} busy={loadingMsg !== null}
+              escExitsToMap={escExitsToMap}
+              onClose={() => { setAutopsyOpen(false); setAutopsyDismissedAtEnd(true); }}
+              onOpenFightLog={() => setLogOpen((v) => !v)} onBackToMap={handleBackToMap}
+              onSeekMs={(seekMs) => { setAutopsyOpen(false); setAutopsyDismissedAtEnd(true); handleScrub(seekMs); }}
+              onOpenFormationEditor={() => setTab("formation")}
+              onNewDuel={() => void handleRunNewDuel(lastLaunchRef.current, shownFoeId)}
+            />
+          )}
+        </div>
+      )}
+      {tab === "fight" && prepOpen && (
+        <FightPrepOverlay
+          client={sessionRef.current?.client ?? null} playback={playback} formationView={formationView}
+          disabled={props.locked || loadingMsg !== null} lang={lang} confirmRef={prepConfirmRef}
+          onClose={() => setPrepOpen(false)} onOpenFormationEditor={() => setTab("formation")}
+          onBeginFight={(launch) => void handleRunNewDuel(launch, shownFoeId)} onBoardUpdated={setFormationView}
+        />
+      )}
 
       {tab === "fight" && isEnded && !hintDismissed && !logOpen && (
         <FightPostHintCard

@@ -2,7 +2,7 @@
  * Timestamped Fight Log drawer toggled by `Fight Log (L)` or hotkey `L` (`V06` P1-10).
  *
  * Matches v1 `fight_log_view.gd`: click-to-dismiss dark backdrop scrim,
- * centered `clamp(700px, 40vw, 780px)` x `78%` `.ttd-kit-frame-window` parchment frame,
+ * `clamp(700px, 40vw, 780px)` `.ttd-kit-frame-window` parchment frame (docked left while the Verdict is up),
  * `divider_brass_filigree.png`, filter bar + Summary/Full toggle, `2px` side-color stripe,
  * collapsible `Talismans Used` footer, and `Close Log` button.
  */
@@ -20,7 +20,9 @@ import {
   resolveChannelSymbolId,
 } from "./fight_dashboard_data.js";
 import { HitBreakdownPanel } from "./HitBreakdownPanel.js";
+import { formatMissedCastReason } from "./fight_autopsy_tables.js";
 import { trFight } from "./fight_l10n.js";
+import { filterFightLogRows, isDamageLogRow, resolveDamageParties, type LogCategory } from "./fight_log_rows.js";
 import { formatFightLogEntryText } from "./fight_screen_helpers.js";
 import { FIGHT_LOG_MODE_TOGGLE_EVENT } from "./use_fight_playback.js";
 
@@ -34,12 +36,16 @@ export interface FightLogDrawerProps {
   readonly playback: FightPlaybackView | null;
   readonly tMs: number;
   readonly artFilter?: FightLogArtFilter | null;
+  /** Docks the window left, leaving the right side to the Verdict. */
+  readonly docked?: boolean;
   readonly onClearArtFilter?: () => void;
+  /** Jumps playback to a clicked row; the owner also pauses, so the moment stays on screen. */
   readonly onSeekMs: (ms: number) => void;
   readonly onClose: () => void;
 }
 
-type LogCategory = "all" | "hits" | "arts" | "wards" | "status";
+/** Row kinds whose first value is a count of stacks or repeats. */
+const COUNTED_ROW_KINDS = new Set(["status", "stacks", "miss"]);
 
 const HEAD_STYLE: CSSProperties = {
   display: "flex",
@@ -50,44 +56,6 @@ const HEAD_STYLE: CSSProperties = {
   backgroundColor: "var(--ttd-lacquer-header)",
   color: "var(--ttd-gold-text)",
 };
-
-const WINDOW_CENTER_STYLE: CSSProperties = {
-  left: "50%",
-};
-
-function matchesLogCategory(row: LogRowDto, cat: LogCategory): boolean {
-  if (cat === "all") return true;
-  if (cat === "hits") {
-    return (
-      row.kind === "hit" ||
-      row.kind === "soul" ||
-      row.kind === "tick" ||
-      row.kind === "reflect" ||
-      row.kind === "return" ||
-      row.kind === "fatigue" ||
-      row.kind === "down"
-    );
-  }
-  if (cat === "arts") return row.kind === "art" || row.kind === "empower" || row.kind === "step";
-  if (cat === "wards") {
-    return (
-      row.kind === "tal_ward" ||
-      (row.kind === "effect" && row.name.toLowerCase().startsWith("ward_raise"))
-    );
-  }
-  return row.kind === "status" || row.kind === "cleanse" || row.kind === "evade" || row.kind === "heal";
-}
-
-function isSummaryRow(row: LogRowDto): boolean {
-  return (
-    row.kind === "hit" ||
-    row.kind === "soul" ||
-    row.kind === "down" ||
-    row.kind === "cull" ||
-    row.kind === "tal_ward" ||
-    row.kind === "fatigue"
-  );
-}
 
 function resolveLogRowSymbolId(row: LogRowDto): string {
   if (row.kind === "hit") {
@@ -132,6 +100,7 @@ export function FightLogDrawer({
   playback,
   tMs,
   artFilter = null,
+  docked = false,
   onClearArtFilter,
   onSeekMs,
   onClose,
@@ -154,16 +123,7 @@ export function FightLogDrawer({
     [playback],
   );
   const rows = useMemo(
-    () =>
-      nonPulseRows.filter((r) => {
-        if (!matchesLogCategory(r, category)) return false;
-        if (artFilter !== null) {
-          const normArt = artFilter.artId.trim().toLowerCase();
-          if (r.side !== artFilter.side) return false;
-          return r.name.trim().toLowerCase() === normArt;
-        }
-        return !summaryMode || isSummaryRow(r);
-      }),
+    () => filterFightLogRows(nonPulseRows, category, summaryMode, artFilter),
     [artFilter, category, nonPulseRows, summaryMode],
   );
   const talismanEntries = useMemo(() => {
@@ -181,6 +141,8 @@ export function FightLogDrawer({
 
   const sideAName = playback?.side_a.name?.trim() || trFight(lang, "Fighter A", "Bên A", "甲修");
   const sideBName = playback?.side_b.name?.trim() || trFight(lang, "Fighter B", "Bên B", "乙修");
+  const sideName = (side: "A" | "B"): string => (side === "A" ? sideAName : sideBName);
+  const breakdownParties = selectedBreakdownRow !== null ? resolveDamageParties(selectedBreakdownRow) : null;
   const categories: readonly (readonly [LogCategory, string])[] = [
     ["all", trFight(lang, "All", "Tất cả", "全部")],
     ["hits", trFight(lang, "Hits", "Đòn đánh", "伤害")],
@@ -196,8 +158,8 @@ export function FightLogDrawer({
       data-testid="fight-log-scrim"
     >
       <aside
-        className="ttd-kit-frame-window ttd-parchment-window ttd-fight-log-window"
-        style={WINDOW_CENTER_STYLE}
+        className={`ttd-kit-frame-window ttd-parchment-window ttd-fight-log-window${docked ? " ttd-fight-log-window--docked" : ""}`}
+        style={{ left: docked ? 14 : "50%" }}
         onClick={(ev) => ev.stopPropagation()}
         data-testid="fight-log-drawer"
         aria-label={trFight(lang, "Fight Log", "Nhật Ký Đấu", "战报")}
@@ -292,11 +254,11 @@ export function FightLogDrawer({
             </div>
           )}
 
-          {selectedBreakdownRow !== null && (
+          {selectedBreakdownRow !== null && breakdownParties !== null && (
             <HitBreakdownPanel
               row={selectedBreakdownRow}
-              attackerName={selectedBreakdownRow.side === "A" ? sideAName : sideBName}
-              defenderName={selectedBreakdownRow.side === "A" ? sideBName : sideAName}
+              attackerName={breakdownParties.attacker !== null ? sideName(breakdownParties.attacker) : null}
+              defenderName={sideName(breakdownParties.defender)}
               lang={lang}
               onClose={() => setSelectedBreakdownRow(null)}
             />
@@ -310,13 +272,8 @@ export function FightLogDrawer({
             ) : (
               rows.map((r) => {
                 const isPast = r.t_ms <= tMs;
-                const isDmg =
-                  r.kind === "hit" ||
-                  r.kind === "soul" ||
-                  r.kind === "tick" ||
-                  r.kind === "reflect" ||
-                  r.kind === "return" ||
-                  r.kind === "fatigue";
+                const isDmg = isDamageLogRow(r);
+                const isCrit = isCritRow(r);
                 const dmgVal = isDmg ? postMitigationDamage(r) : 0;
                 const rawVal = r.values[0] !== undefined && r.values[0] > 0 ? Math.round(r.values[0]) : null;
                 const metricText = isDmg
@@ -325,7 +282,7 @@ export function FightLogDrawer({
                     : null
                   : r.kind === "heal" && rawVal !== null
                     ? `+${rawVal}`
-                    : r.kind === "status" && rawVal !== null
+                    : COUNTED_ROW_KINDS.has(r.kind) && rawVal !== null
                       ? `×${rawVal}`
                       : null;
                 const metricColor =
@@ -339,9 +296,7 @@ export function FightLogDrawer({
                     data-testid={`fight-log-row-${r.index}`}
                     onClick={() => {
                       onSeekMs(r.t_ms);
-                      if (isDmg || r.kind === "hit" || r.kind === "soul" || r.kind === "tick") {
-                        setSelectedBreakdownRow(r);
-                      }
+                      setSelectedBreakdownRow(isDmg ? r : null);
                     }}
                     style={{
                       display: "grid",
@@ -378,7 +333,15 @@ export function FightLogDrawer({
                       {actorName}
                     </strong>
                     <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      {formatFightLogEntryText(r.kind, r.name, r.hit_kind, prettySlug)}
+                      {r.kind === "fatigue"
+                        ? trFight(lang, "Fatigue (self)", "Kiệt Sức (tự chịu)", "力竭（自身承受）")
+                        : formatFightLogEntryText(r.kind, r.name, r.hit_kind, prettySlug)}
+                      {r.kind === "miss" && ` · ${formatMissedCastReason(r.hit_kind, lang)}`}
+                      {isCrit && (
+                        <strong style={{ marginLeft: 6, color: "var(--ttd-cinnabar)" }} data-testid={`fight-log-crit-${r.index}`}>
+                          {trFight(lang, "CRIT", "BẠO KÍCH", "暴击")}
+                        </strong>
+                      )}
                     </span>
                     {metricText !== null && (
                       <strong style={{ color: metricColor, fontVariantNumeric: "tabular-nums" }}>

@@ -7,7 +7,7 @@
  * - `16px` Sub-bars row: Spiritual Power (with hatched reserved-Qi share) + concurrent Ward & Body shield bars
  */
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { FightPlaybackView } from "@ttd/bridge-types";
 import type { SupportedUiLocale } from "../../../l10n/ui_text.js";
 import { InlineSymbol } from "../../components/InlineSymbol.js";
@@ -15,6 +15,7 @@ import { useActiveWindowTooltipRootKey } from "../../components/WindowTooltipPor
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../components/use_tooltip_trigger.js";
 import { useWindowLocale } from "../../components/window_runtime.js";
 import { FighterCardView, type ExtendedFighterLookDto } from "./FighterCardView.js";
+import { FighterDossierPortal } from "./FighterDossierPortal.js";
 import {
   elementIconUrl,
   realmIconUrl,
@@ -133,11 +134,12 @@ function SubBar({
   );
 }
 
-function SmallPortraitFrame({ side, name, portraitUrl, defeated }: {
+function SmallPortraitFrame({ side, name, portraitUrl, defeated, onHover }: {
   readonly side: "A" | "B"; readonly name: string; readonly portraitUrl: string; readonly defeated: boolean;
+  readonly onHover: (hovered: boolean) => void;
 }) {
   return (
-    <div className={`ttd-fight-small-portrait${defeated ? " ttd-fight-small-portrait--defeated" : ""}`} data-testid={side === "A" ? "fight-small-portrait-a" : "fight-small-portrait-b"}>
+    <div className={`ttd-fight-small-portrait${defeated ? " ttd-fight-small-portrait--defeated" : ""}`} data-testid={side === "A" ? "fight-small-portrait-a" : "fight-small-portrait-b"} style={{ cursor: "help" }} onMouseEnter={() => onHover(true)} onMouseLeave={() => onHover(false)}>
       <img src={portraitUrl} alt={name} decoding="sync" />
     </div>
   );
@@ -182,6 +184,7 @@ function FighterHeader({
 }) {
   const activeTipKey = useActiveWindowTooltipRootKey();
   const [dossierHovered, setDossierHovered] = useState(false);
+  const dossierAnchorRef = useRef<HTMLDivElement | null>(null);
   const right = side === "B";
   const rLabel = realmLabel(realmIndex, lang);
   const hasWardShield = tray.wardShieldMax > 0 || tray.wardShieldCur > 0;
@@ -276,6 +279,7 @@ function FighterHeader({
       name={name}
       portraitUrl={portraitUrl}
       defeated={defeated === true}
+      onHover={setDossierHovered}
     />
   ) : null;
 
@@ -303,7 +307,7 @@ function FighterHeader({
     .join(" ");
 
   const unitScrim = (
-    <div className={scrimClass} style={{ position: "relative" }} data-testid={`fight-hud-${side.toLowerCase()}`}>
+    <div ref={dossierAnchorRef} className={scrimClass} style={{ position: "relative" }} data-testid={`fight-hud-${side.toLowerCase()}`}>
       <div style={{ display: "flex", alignItems: "center", flexDirection: right ? "row-reverse" : "row", gap: 7, minWidth: 0 }}>
         <span
           className="ttd-kit-crest-socket"
@@ -415,12 +419,14 @@ function FighterHeader({
       )}
 
       {dossierHovered && (
-        <FighterCardView
-          side={side} look={look ?? null} name={name} realmIndex={realmIndex} element={element}
-          portraitUrl={portraitUrl ?? null} tray={tray} qiReserveShare={qiReserveShare}
-          formationLabel={formationLabel ?? trFight(lang, "Plain Row", "Hàng Ngang", "平排阵")}
-          observedArts={observedArts ?? []} telegraphs={telegraphs} lang={lang}
-        />
+        <FighterDossierPortal side={side} anchorRef={dossierAnchorRef}>
+          <FighterCardView
+            side={side} look={look ?? null} name={name} realmIndex={realmIndex} element={element}
+            portraitUrl={portraitUrl ?? null} tray={tray} qiReserveShare={qiReserveShare}
+            formationLabel={formationLabel ?? trFight(lang, "Plain Row", "Hàng Ngang", "平排阵")}
+            observedArts={observedArts ?? []} telegraphs={telegraphs} lang={lang}
+          />
+        </FighterDossierPortal>
       )}
     </div>
   );

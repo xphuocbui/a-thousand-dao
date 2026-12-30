@@ -481,51 +481,6 @@
   z-index: 3;
 }
 
-/* Autopsy Modal & Fight Log Scrim */
-.ttd-fight-autopsy-card {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 540px;
-  max-width: calc(100% - 220px);
-  min-width: 340px;
-  max-height: calc(100% - 14px);
-  background-color: var(--ttd-lacquer-deep);
-  border: 2px solid var(--ttd-brass-bright);
-  border-radius: 5px;
-  box-shadow: inset 0 0 0 1px var(--ttd-brass-line), 0 16px 38px var(--ttd-shadow);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  z-index: 28;
-  pointer-events: auto;
-}
-
-.ttd-fight-log-scrim {
-  position: absolute;
-  inset: 0;
-  background-color: rgba(13, 8, 5, 0.55);
-  z-index: 29;
-  pointer-events: auto;
-}
-
-.ttd-fight-log-window {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: clamp(700px, 40vw, 780px);
-  max-width: calc(100% - 28px);
-  height: 78%;
-  min-height: 260px;
-  max-height: calc(100% - 18px);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  pointer-events: auto;
-}
-
 /* Post-fight Hint Callout */
 .ttd-fight-post-hint {
   position: absolute;
@@ -549,10 +504,6 @@
   .ttd-fight-stat-head {
     flex-direction: column;
     gap: 1px;
-  }
-
-  .ttd-fight-log-window {
-    width: clamp(430px, 56vw, 680px);
   }
 
   .ttd-fight-strip-scrim {
@@ -586,9 +537,5 @@
 
   .ttd-fight-sub-bar {
     height: 14px;
-  }
-
-  .ttd-fight-autopsy-card {
-    width: 460px;
   }
 }

@@ -176,10 +176,15 @@ export function observeDocumentA11yFlags(
 export const FIGHT_MODAL_BLOCKER_SELECTOR =
   '[role="dialog"]:not([aria-modal="false"]), [role="alertdialog"], [data-testid="settings-modal"], [data-testid="overlay-game_menu"], [data-testid="overlay-event_modal"]';
 
-/** Returns true when a modal/dialog sits above `FightScreen` so playback hotkeys stay scoped. */
-export function hasBlockingFightOverlay(): boolean {
+/**
+ * Returns true when a modal/dialog sits above `FightScreen` so playback hotkeys stay scoped.
+ * `ownDialogTestId` leaves out one dialog that handles keys itself (the prep overlay's `Enter`).
+ */
+export function hasBlockingFightOverlay(ownDialogTestId?: string): boolean {
   if (typeof document === "undefined") return false;
-  return document.querySelector(FIGHT_MODAL_BLOCKER_SELECTOR) !== null;
+  if (ownDialogTestId === undefined) return document.querySelector(FIGHT_MODAL_BLOCKER_SELECTOR) !== null;
+  return Array.from(document.querySelectorAll(FIGHT_MODAL_BLOCKER_SELECTOR))
+    .some((el) => el.getAttribute("data-testid") !== ownDialogTestId);
 }
 
 /**

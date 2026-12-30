@@ -11,7 +11,9 @@ import type { SupportedUiLocale } from "../../../l10n/ui_text.js";
 import { useActiveWindowTooltipRootKey } from "../../components/WindowTooltipPortal.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../components/use_tooltip_trigger.js";
 import { SYM_FORMATION_ICON, artIconUrl, prettySlug, type VerdictSummary } from "./fight_dashboard_data.js";
+import { formatMissedCastReason } from "./fight_autopsy_tables.js";
 import { trFight } from "./fight_l10n.js";
+import { filterMissedCastsForSide } from "./fight_verdict_data.js";
 
 const METRIC_GRID_STYLE: CSSProperties = {
   display: "grid",
@@ -31,26 +33,6 @@ const STAT_PLATE_STYLE: CSSProperties = {
   textAlign: "left",
   fontFamily: "var(--ttd-font-body)",
 };
-
-export function formatMissedCastReason(reason: string, lang: SupportedUiLocale): string {
-  const norm = reason.trim().toLowerCase();
-  if (norm === "no_qi" || norm === "low_qi" || norm === "insufficient_qi") {
-    return trFight(lang, "No Qi", "Thiếu linh lực", "灵力不足");
-  }
-  if (norm === "cooldown" || norm === "on_cooldown") {
-    return trFight(lang, "Cooldown", "Đang hồi chiêu", "冷却中");
-  }
-  if (norm === "stunned" || norm === "cc" || norm === "incapacitated") {
-    return trFight(lang, "Stunned", "Bị choáng", "受控无法施法");
-  }
-  if (norm === "silenced" || norm === "sealed") {
-    return trFight(lang, "Sealed", "Bị phong ấn", "被封印");
-  }
-  if (norm === "no_charges" || norm === "out_of_charges") {
-    return trFight(lang, "No Charges", "Hết lượt dùng", "次数耗尽");
-  }
-  return prettySlug(reason);
-}
 
 export type ExtendedMissedCastDto = MissedCastDto & {
   readonly reasons?: Readonly<Record<string, number>> | null;
@@ -120,6 +102,8 @@ export function groupMissedCasts(missedCasts: readonly ExtendedMissedCastDto[]):
 export interface AutopsyMetricGridProps {
   readonly verdict: VerdictSummary;
   readonly missedCasts: readonly ExtendedMissedCastDto[];
+  /** Side the metrics describe: only its missed casts are listed. */
+  readonly playerSide?: "A" | "B";
   readonly lang: SupportedUiLocale;
   readonly onSeekMs?: ((tMs: number) => void) | undefined;
   readonly onOpenFormationEditor?: (() => void) | undefined;
@@ -129,12 +113,13 @@ export interface AutopsyMetricGridProps {
 export function AutopsyMetricGrid({
   verdict,
   missedCasts,
+  playerSide = "A",
   lang,
   onSeekMs,
   onOpenFormationEditor,
 }: AutopsyMetricGridProps) {
   const activeTipKey = useActiveWindowTooltipRootKey();
-  const grouped = groupMissedCasts(missedCasts);
+  const grouped = groupMissedCasts(filterMissedCastsForSide(missedCasts, playerSide));
   const canSeekQi = verdict.firstQiDryMs !== null && onSeekMs !== undefined;
   const canSeekFatigue = verdict.firstFatigueMs !== null && onSeekMs !== undefined;
 
@@ -278,7 +263,7 @@ export function AutopsyMetricGrid({
                   }}
                   {...reasonTip}
                 >
-                  {formatMissedCastReason(mc.dominantReason, lang)} ×{mc.totalCount}
+                  {formatMissedCastReason(mc.dominantReason, lang)} ×{mc.reasonsBreakdown[0]?.count ?? mc.totalCount}
                   {extraReasons > 0 && (
                     <span
                       data-testid={`autopsy-missed-multi-${idx}`}

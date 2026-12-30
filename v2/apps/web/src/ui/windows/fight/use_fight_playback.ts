@@ -498,6 +498,7 @@ export function useFightPlayback(params: UseFightPlaybackParams): void {
         autopsyOpen,
         prepOpen,
         hasConfirmPrep: handleConfirmPrep !== undefined,
+        ...(prepOpen ? { blockingOverlay: hasBlockingFightOverlay("fight-prep-overlay") } : {}),
       });
       if (action === "none") {
         if (ev.key === " " && isEnded && !prepOpen && !logOpen && tab === "fight" && !hasBlockingFightOverlay() && !isFightDebugConsoleOpen()) {

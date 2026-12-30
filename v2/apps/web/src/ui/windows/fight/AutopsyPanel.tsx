@@ -4,7 +4,7 @@
  * Features `540px` (`460px` @720p) frame, 4 brass corner flourishes, `32x32` jade/vermilion
  * wax seals, `divider_brass_filigree.png`, 2x2 Turning-Point Metric Grid (`Qi Exhaustion`,
  * `Ward Qi Spent`, `Fatigue`, `Evades`), clickable `Missed-Cast Jump` rows on Tab 1,
- * full `BreakdownTable` on Tab 2, and `Open Fight Log (L)` + `Back to Map (Esc)` actions.
+ * per-source fight tables plus the host `BreakdownTable` totals on Tab 2, and `Open Fight Log (L)` + `Back to Map (Esc)` actions.
  */
 
 import { useMemo, useState, type CSSProperties } from "react";
@@ -13,7 +13,8 @@ import { L10nStore, type TranslationParams } from "../../../l10n/index.js";
 import { InlineSymbol } from "../../components/InlineSymbol.js";
 import { getWindowL10n, useWindowLocale } from "../../components/window_runtime.js";
 import { BreakdownTable } from "../../tooltip/BreakdownTable.js";
-import { AutopsyMetricGrid, formatMissedCastReason } from "./AutopsyMetricGrid.js";
+import { AutopsyMetricGrid } from "./AutopsyMetricGrid.js";
+import { AutopsyTelemetryTables } from "./AutopsyTelemetryTables.js";
 import {
   CORNER_FLOURISH_URL,
   SEAL_JADE_URL,
@@ -21,7 +22,6 @@ import {
   SYM_FORMATION_ICON,
   artIconUrl,
   buildVerdictSummary,
-  prettySlug,
 } from "./fight_dashboard_data.js";
 import { trFight } from "./fight_l10n.js";
 import { isFightDevMode } from "./fight_screen_helpers.js";
@@ -246,6 +246,7 @@ export function AutopsyPanel({
             <AutopsyMetricGrid
               verdict={verdict}
               missedCasts={playback.missed_casts}
+              playerSide={isPlayerA ? "A" : "B"}
               lang={lang}
               onSeekMs={onSeekMs}
               onOpenFormationEditor={onOpenFormationEditor}
@@ -266,60 +267,11 @@ export function AutopsyPanel({
               )}
             </div>
 
+            <AutopsyTelemetryTables playback={playback} playerSide={isPlayerA ? "A" : "B"} lang={lang} />
+
             {playback.autopsy.map((bd, i) => (
               <BreakdownTable key={`${bd.label_key}-${i}`} breakdown={bd} l10n={autopsyL10n} />
             ))}
-
-            <section>
-              <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-brass)", textTransform: "uppercase", marginBottom: 4 }}>
-                {trFight(lang, "Missed Casts", "Pháp Thuật Lỡ Nhịp", "未施展法术")} ({playback.missed_casts.length})
-              </div>
-              {playback.missed_casts.length === 0 ? (
-                <div style={{ color: "var(--ttd-bone-muted)", fontSize: "var(--ttd-text-xs)" }}>
-                  {trFight(lang, "None — all scheduled arts fired cleanly.", "Không có — mọi pháp thuật đều thi triển trơn tru.", "无——所有排程法术均顺利施展。")}
-                </div>
-              ) : (
-                <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-                  {playback.missed_casts.map((mc, idx) => (
-                    <div
-                      key={`${mc.side}-${mc.art_id}-${idx}`}
-                      style={{
-                        padding: "3px 6px",
-                        border: "1px solid var(--ttd-tile-edge)",
-                        borderRadius: 3,
-                        backgroundColor: "var(--ttd-rosewood)",
-                        fontSize: "var(--ttd-text-xs)",
-                        display: "flex",
-                        justifyContent: "space-between",
-                        gap: 6,
-                      }}
-                    >
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: 5, minWidth: 0 }}>
-                        <img
-                          src={artIconUrl(mc.art_id)}
-                          alt=""
-                          aria-hidden="true"
-                          width={16}
-                          height={16}
-                          decoding="sync"
-                          style={{ width: 16, height: 16, borderRadius: 2, objectFit: "cover", flexShrink: 0 }}
-                          onError={(ev) => {
-                            ev.currentTarget.src = SYM_FORMATION_ICON;
-                          }}
-                        />
-                        <strong style={{ color: mc.side === "A" ? "var(--ttd-player-wood)" : "var(--ttd-cinnabar-light)" }}>
-                          {mc.side === "A" ? sideAName : sideBName}
-                        </strong>{" "}
-                        · {prettySlug(mc.art_id)}
-                      </span>
-                      <span style={{ color: "var(--ttd-cinnabar-light)" }}>
-                        {formatMissedCastReason(mc.first_reason, lang)} ×{mc.count}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
 
             {isDevMode && (
               <section data-testid="autopsy-dev-cues">

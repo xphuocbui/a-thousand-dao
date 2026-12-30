@@ -22,7 +22,8 @@ const ELEMENT_CHANNEL_ICONS: Readonly<Record<string, string>> = {
   companion: "sym_beast", fatigue: "sym_warning", dot: "sym_dao_mark",
 };
 
-function prettyChannelSlug(raw: string): string {
+/** Title-cases an id or slug for display, keeping Vietnamese/Chinese text as it is. */
+export function prettyChannelSlug(raw: string): string {
   const cleaned = raw.trim();
   if (!cleaned) return "Unknown";
   const hasNonAscii = Array.from(cleaned).some((ch) => (ch.codePointAt(0) ?? 0) > 0x7f);
@@ -84,6 +85,14 @@ export interface VerdictSummary {
   readonly turningPoint: string;
 }
 
+/** Keeps only the missed casts of `side`, so an opponent's misses never read as the player's. */
+export function filterMissedCastsForSide<T extends { readonly side: string }>(
+  missedCasts: readonly T[],
+  side: "A" | "B",
+): readonly T[] {
+  return missedCasts.filter((mc) => mc.side === side);
+}
+
 /** Synthesizes v1-style numbered Verdict & Turning Points directly from live `FightPlaybackView`. */
 export function buildVerdictSummary(
   playback: FightPlaybackView | null,
@@ -125,8 +134,9 @@ export function buildVerdictSummary(
   let totalTaken = 0;
   let totalDealt = 0;
   let firstHeavyMs: number | null = null;
-  let firstQiDryMs: number | null = null;
-  let firstFatigueMs: number | null = null;
+  // Host telemetry is already per side; the row scan below only fills it in for playbacks without it.
+  let firstQiDryMs: number | null = playerLook.first_qi_dry_ms ?? null;
+  let firstFatigueMs: number | null = playerLook.first_fatigue_ms ?? null;
   let evadesPlayer = 0;
   let evadesFoe = 0;
   let lastFoeArtName = "";
@@ -135,7 +145,7 @@ export function buildVerdictSummary(
     if (row.kind === "evade") {
       if (row.side === playerSide) evadesPlayer += 1;
       else evadesFoe += 1;
-    } else if (row.kind === "fatigue" && firstFatigueMs === null) {
+    } else if (row.kind === "fatigue" && row.side === playerSide && firstFatigueMs === null) {
       firstFatigueMs = row.t_ms;
     }
     if (row.kind === "art" && row.side === foeSide) {
