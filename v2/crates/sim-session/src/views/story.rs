@@ -456,10 +456,14 @@ pub fn build_quests_state_for_locale(
 #[path = "story_news.rs"]
 mod story_news;
 pub use story_news::{
-    build_news_feed, build_news_feed_for, build_news_feed_for_data, build_news_feed_localized,
-    localized_event_text, localized_event_text_with_gd,
+    NewsFeedQuery, build_news_feed, build_news_feed_for, build_news_feed_for_data,
+    build_news_feed_localized, build_news_feed_query, localized_event_text,
+    localized_event_text_with_gd,
 };
-pub(crate) use story_news::{is_hidden_chronicle, localized_event_text_with_context};
+pub(crate) use story_news::{
+    event_importance_tier, is_hidden_chronicle, is_significant_news,
+    localized_event_text_with_context,
+};
 
 /// Builds live [`RelationshipsView`] centered on `person_id`.
 #[must_use]
@@ -497,7 +501,7 @@ pub fn build_relationships_with_data(
         };
     };
     let subject_person = db.people.get(pid);
-    let person_name = subject_person.map_or_else(String::new, |p| p.name.clone());
+    let person_name = subject_person.map_or_else(String::new, super::display_person_name);
     let is_notable = sim_world::ties::notable(db, pid);
     let actor_cap = if is_notable {
         tcfg.cap_notable
@@ -615,7 +619,14 @@ pub fn build_relationships_with_data(
                 .get("generation")
                 .and_then(Value::as_f64)
                 .unwrap_or(0.0);
-            tcfg.feud_weight.abs() * (1.0 + generation * 0.25)
+            let base_w = entry
+                .get("intensity")
+                .and_then(Value::as_f64)
+                .filter(|&v| v.is_finite() && v > 0.0)
+                .map_or(tcfg.feud_weight.abs(), |v| {
+                    v.clamp(tcfg.feud_weight.abs(), 100.0)
+                });
+            base_w * (1.0 + generation * 0.25)
         } else {
             0.0
         };
@@ -670,7 +681,7 @@ pub fn build_relationships_with_data(
         ties.push(TieRowDto {
             tie_id: tie.id.clone(),
             target_id: other_id.clone(),
-            target_name: other.map_or_else(|| other_id.clone(), |p| p.name.clone()),
+            target_name: other.map_or_else(|| other_id.clone(), super::display_person_name),
             target_realm_index: other.map_or(0, |p| p.realm_index as i32),
             category: category.to_owned(),
             pinned,

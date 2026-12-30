@@ -15,6 +15,7 @@ use crate::views::fight::build_fighter_look_with_context;
 use crate::views::fight::fight_compile::{
     CompileGraphs, compile_person_profile_with_env, get_or_compile_combat_env_arc,
 };
+use crate::views::fight::sfx_for_kind;
 
 fn find_descriptor(db: &WorldDb, clean_id: &str) -> Option<Value> {
     let obs = db.world.w_observer_state.as_ref()?;
@@ -200,17 +201,6 @@ fn log_kind_str(kind: LogKind) -> &'static str {
         LogKind::Evade => "evade",
         LogKind::Rhythm => "rhythm",
         LogKind::Miss => "miss",
-    }
-}
-
-fn sfx_for_kind(kind: LogKind) -> Option<&'static str> {
-    match kind {
-        LogKind::Art => Some("combat_art"),
-        LogKind::Hit | LogKind::Soul => Some("combat_hit"),
-        LogKind::Evade => Some("combat_evade"),
-        LogKind::Down | LogKind::Cull => Some("combat_ko"),
-        LogKind::TalWard => Some("combat_ward"),
-        _ => None,
     }
 }
 

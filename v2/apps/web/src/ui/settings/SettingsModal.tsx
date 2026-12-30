@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTransientFlag } from "../components/use_transient_flag.js";
 import { createPortal } from "react-dom";
 import type { SaveSlotsView, SettingsPatch, SettingsView, WorldSummaryView } from "@ttd/bridge-types";
+import { resetAudioDuckingPrefs } from "../../audio/audio_ducking.js";
 import { BUS_NAMES, playUiCue, type AudioBusEngine, type BusName } from "../../audio/index.js";
 import { PSEUDO_LOCALE, fold, trUiText, type L10nStore, type SupportedUiLocale } from "../../l10n/index.js";
 import { RosewoodModalFrame } from "../components/RosewoodModalFrame.js";
@@ -28,6 +29,7 @@ import {
 import { SettingsGameplaySection } from "./SettingsGameplaySection.js";
 import { SettingsAccessDisplaySection, SettingsRetreatSection } from "./SettingsRetreatSection.js";
 import { SettingsAlertMuteGrid } from "./SettingsAlertMuteGrid.js";
+import { SettingsAudioDuckingRows } from "./SettingsAudioDuckingRows.js";
 import { SettingsUiScaleCapNote } from "./SettingsDisplaySection.js";
 import { DEFAULT_GRANULAR_WAKE_PREFS, readGranularWakePrefs, saveGranularWakePrefs, type RetreatWakePrefsMap } from "../overlays/focus_comparison_helpers.js";
 import {
@@ -118,6 +120,7 @@ export function SettingsModal({
   const [windowMode, setWindowMode] = useState<DisplayWindowMode>(() => normalizeWindowMode(getCachedPersistedSettings().window_mode));
   const [copiedSeed, flashCopiedSeed] = useTransientFlag(1600);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [duckResetSeq, setDuckResetSeq] = useState(0);
   const saveSlotsQuery = useWindowQuery<SaveSlotsView & { readonly kind: "save_slots" }>(
     "settings_save_slots",
     { kind: "save_slots" },
@@ -277,6 +280,8 @@ export function SettingsModal({
       const v = bus === "Master" ? defaults.audio_master : bus === "Music" ? defaults.audio_music : bus === "Ambience" ? defaults.audio_ambience : bus === "SFX" ? defaults.audio_sfx : defaults.audio_ui;
       if (typeof v === "number") audioEngine.setBusVolumePct(bus, v);
     }
+    resetAudioDuckingPrefs(audioEngine);
+    setDuckResetSeq((n) => n + 1);
     onPatchSettings(defaults); emitSettingsUpdated(defaults);
     if (hasActiveWorld) {
       const reqSeq = ++wakeReqSeqRef.current;
@@ -291,7 +296,7 @@ export function SettingsModal({
   };
 
   const showLanguage = matches("language locale english vietnamese chinese pseudo ngon ngu tieng viet 语言 中文 notification mute advisory alert thong bao canh bao 通知 提醒");
-  const showAudio = matches("audio sound volume mute master music ambience sfx ui am thanh nhac nen hieu ung 音频 音效 音乐 音量 静音");
+  const showAudio = matches("audio sound volume mute master music ambience sfx ui am thanh nhac nen hieu ung 音频 音效 音乐 音量 静音 duck ducking lower music lowering strength giam nhac muc giam nhac 压低音乐 压低强度");
   const showTooltips = matches("tooltip delay lock warm grace depth timer middle click chu giai tre khoa 提示 延迟 锁定 深度");
   const showAccess = matches("accessibility reduced motion colorblind fighter style chibi scale display window fullscreen borderless hotkey hotkeys letter phim tat 快捷键 tro nang giam chuyen dong mu mau ti le man hinh 无障碍 减少动态 色盲 角色风格 缩放 窗口 全屏");
   const showGameplay = matches("gameplay combat fight speed auto pace spirit stone format graded plain hints quiet season toast modal vsync borders formation diagram outliner dau phap toc do linh thach goi y mua yen tinh 战斗 速度 灵石 提示 静季 垂直同步");
@@ -505,6 +510,7 @@ export function SettingsModal({
                       />
                     );
                   })}
+                  <SettingsAudioDuckingRows engine={audioEngine} disabled={busy} resetVersion={duckResetSeq} tx={tx} onOff={onOff} />
                 </section>
               )}
 

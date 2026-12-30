@@ -16,7 +16,7 @@ use super::market_eval::{
     v_appraised,
 };
 use super::outbound::{
-    is_destroyed, is_forbidden_manual_here, outbound_block, protected_item_ids,
+    is_destroyed, is_forbidden_manual_here, outbound_block, protected_item_ids_in_db,
     release_outbound_refs, validate_outbound_item,
 };
 use super::pavilion::{ManualLeakSpec, arm_manual_leak, transfer_or_merge_received};
@@ -72,7 +72,7 @@ pub fn npc_barter_items(db: &WorldDb, npc_id: PersonId) -> Vec<BarterCatalogEntr
         return Vec::new();
     };
     let att = barter_partner_attitude(npc);
-    let in_use = protected_item_ids(npc);
+    let in_use = protected_item_ids_in_db(db, npc);
     let owner_key = npc_id.to_string();
     let mut out = Vec::new();
     for &iid in db.items_by_owner(&owner_key) {
@@ -511,24 +511,58 @@ fn arm_leak_if_sect_manual(
     host_abs_season: Option<i64>,
 ) {
     let raw_abs = current_abs_season(db, host_abs_season);
-    let abs = if raw_abs < 4 { host_abs_season.filter(|&h| h >= 4).unwrap_or(raw_abs) } else { raw_abs }.max(0);
+    let abs = if raw_abs < 4 {
+        host_abs_season.filter(|&h| h >= 4).unwrap_or(raw_abs)
+    } else {
+        raw_abs
+    }
+    .max(0);
     let (year, season) = ((abs / 4) as i32, (abs % 4) as u32);
-    let buyer_sect = buyer.parse::<PersonId>().ok().and_then(|p| db.people.get(p)).and_then(|p| p.sect_id.as_deref());
+    let buyer_sect = buyer
+        .parse::<PersonId>()
+        .ok()
+        .and_then(|p| db.people.get(p))
+        .and_then(|p| p.sect_id.as_deref());
     let Some((owner, name, place)) = db.items.get(item_id).and_then(|it| {
-        if it.kind.as_deref() != Some("cong_phap") { return None; }
+        if it.kind.as_deref() != Some("cong_phap") {
+            return None;
+        }
         let owner = it.extras.get("sect_owner_id")?.as_str()?.to_owned();
-        if owner.is_empty() || buyer_sect == Some(owner.as_str()) { return None; }
-        let place = seller.parse::<PersonId>().ok().and_then(|p| db.people.get(p))?.location_id.clone()?;
+        if owner.is_empty() || buyer_sect == Some(owner.as_str()) {
+            return None;
+        }
+        let place = seller
+            .parse::<PersonId>()
+            .ok()
+            .and_then(|p| db.people.get(p))?
+            .location_id
+            .clone()?;
         // Match v1 `market_barter.gd:188,213`: leak fires iff outside owner's territory.
-        if is_forbidden_manual_here(db, it, &place) { return None; }
-        Some((owner, it.name.clone().unwrap_or_else(|| it.id.clone()), place))
+        if is_forbidden_manual_here(db, it, &place) {
+            return None;
+        }
+        Some((
+            owner,
+            it.name.clone().unwrap_or_else(|| it.id.clone()),
+            place,
+        ))
     }) else {
         return;
     };
-    arm_manual_leak(db, &ManualLeakSpec {
-        sect_owner_id: &owner, seller_id: seller, buyer_id: buyer, place_id: &place,
-        item_id: &item_id.to_string(), item_name: &name, year, season, channel: "barter",
-    });
+    arm_manual_leak(
+        db,
+        &ManualLeakSpec {
+            sect_owner_id: &owner,
+            seller_id: seller,
+            buyer_id: buyer,
+            place_id: &place,
+            item_id: &item_id.to_string(),
+            item_name: &name,
+            year,
+            season,
+            channel: "barter",
+        },
+    );
 }
 
 fn mark_market_bought_if_manual(item: Option<&mut ItemRecord>) {
@@ -724,32 +758,73 @@ mod tests {
     fn a_maj_1_sect_manual_leak_skips_same_sect_buyer_and_uses_host_clock() {
         let (mut db, pid, nid, _p_iid, n_iid) = make_barter_fixture();
         let l1 = sim_core::PlaceId::from_raw(1).expect("l1");
-        db.upsert_place(l1, sim_data::PlaceRecord {
-            id: l1.to_string(), name: "Neutral".to_owned(), sect_id: Some("s1".to_owned()),
-            ..sim_data::PlaceRecord::default()
-        });
+        db.upsert_place(
+            l1,
+            sim_data::PlaceRecord {
+                id: l1.to_string(),
+                name: "Neutral".to_owned(),
+                sect_id: Some("s1".to_owned()),
+                ..sim_data::PlaceRecord::default()
+            },
+        );
         let m1 = ItemId::from_raw(20).expect("i20");
         let mut manual = ItemRecord {
-            id: m1.to_string(), owner_id: Some(pid.to_string()), kind: Some("cong_phap".to_owned()),
-            name: Some("Sect Sutra".to_owned()), tier: Some(2), grade: Some(3), value: Some(500.0),
-            qty: Some(1.0), ..ItemRecord::default()
+            id: m1.to_string(),
+            owner_id: Some(pid.to_string()),
+            kind: Some("cong_phap".to_owned()),
+            name: Some("Sect Sutra".to_owned()),
+            tier: Some(2),
+            grade: Some(3),
+            value: Some(500.0),
+            qty: Some(1.0),
+            ..ItemRecord::default()
         };
-        manual.extras.insert("sect_owner_id".to_owned(), serde_json::json!("s99"));
+        manual
+            .extras
+            .insert("sect_owner_id".to_owned(), serde_json::json!("s99"));
         db.upsert_item(m1, manual.clone());
-        if let Some(npc) = db.people.get_mut(nid) { npc.sect_id = Some("s99".to_owned()); }
-        let opts = BarterEvalOptions { eval_overrides: None, host_abs_season: Some(802) };
-        let same = barter_commit_with_overrides(&mut db, pid, nid, &[m1], &[n_iid], BarterBoot::default(), opts);
+        if let Some(npc) = db.people.get_mut(nid) {
+            npc.sect_id = Some("s99".to_owned());
+        }
+        let opts = BarterEvalOptions {
+            eval_overrides: None,
+            host_abs_season: Some(802),
+        };
+        let same = barter_commit_with_overrides(
+            &mut db,
+            pid,
+            nid,
+            &[m1],
+            &[n_iid],
+            BarterBoot::default(),
+            opts,
+        );
         assert!(same.ok, "same-sect barter failed: {}", same.reason);
         assert!(db.world.extras.get("w_manual_leaks").is_none());
 
         let m2 = ItemId::from_raw(21).expect("i21");
         manual.id = m2.to_string();
         db.upsert_item(m2, manual);
-        if let Some(npc) = db.people.get_mut(nid) { npc.sect_id = Some("s2".to_owned()); }
-        let out = barter_commit_with_overrides(&mut db, pid, nid, &[m2], &[], BarterBoot::default(), opts);
+        if let Some(npc) = db.people.get_mut(nid) {
+            npc.sect_id = Some("s2".to_owned());
+        }
+        let out = barter_commit_with_overrides(
+            &mut db,
+            pid,
+            nid,
+            &[m2],
+            &[],
+            BarterBoot::default(),
+            opts,
+        );
         assert!(out.ok, "outsider barter failed: {}", out.reason);
-        let leaks = db.world.extras.get("w_manual_leaks")
-            .and_then(|r| r.get("leaks")).and_then(Value::as_array).expect("leaks");
+        let leaks = db
+            .world
+            .extras
+            .get("w_manual_leaks")
+            .and_then(|r| r.get("leaks"))
+            .and_then(Value::as_array)
+            .expect("leaks");
         assert_eq!(leaks.len(), 1);
         assert_eq!(leaks[0]["armed_year"], serde_json::json!(200));
         assert_eq!(leaks[0]["armed_season"], serde_json::json!(2));

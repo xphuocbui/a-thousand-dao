@@ -44,6 +44,7 @@ pub(crate) fn exec_explore_turn_verb(host: &mut SimHost) {
             it.lost = Some(false);
         }
         let _ = host.db.set_item_owner(iid, Some(pid.to_string()));
+        crate::codex_discovery::record_codex_item_ids(&mut host.session, &host.db, &[iid]);
         if let Some(eid) = EventId::from_u32(host.db.alloc_id("events")) {
             host.db.upsert_event(
                 eid,
@@ -153,11 +154,13 @@ pub(crate) fn exec_explore_turn_verb(host: &mut SimHost) {
         if let Value::Array(arr) = &mut clues {
             arr.push(json!({
                 "id": format!("clue_{}_{}_{}", host.year, host.season, slot),
+                "slot": slot,
                 "name": name,
                 "place_id": place_s,
             }));
         }
         host.session.knowledge.insert(k, clues);
+        crate::codex_discovery::note_secret(&mut host.session, &host.db, &slot, "seen");
         if let Some(eid) = EventId::from_u32(host.db.alloc_id("events")) {
             host.db.upsert_event(
                 eid,
@@ -217,7 +220,7 @@ pub(crate) fn exec_explore_turn_verb(host: &mut SimHost) {
                 iid,
                 ItemRecord {
                     id: iid.to_string(),
-                    template_id: Some(herb_id),
+                    template_id: Some(herb_id.clone()),
                     name: Some(name),
                     kind: Some("herb".to_owned()),
                     owner_id: Some(pid.to_string()),
@@ -227,6 +230,7 @@ pub(crate) fn exec_explore_turn_verb(host: &mut SimHost) {
                     ..ItemRecord::default()
                 },
             );
+            crate::codex_discovery::note_herb(&mut host.session, &host.db, &herb_id, "seen");
         }
     }
 }
@@ -625,7 +629,7 @@ pub(crate) fn exec_draw_talisman_turn_verb(
     raw_tpl: &str,
     manual_material_ids: Option<&[String]>,
     catalyst_id: Option<&str>,
-) -> Result<(), (&'static str, String)> {
+) -> Result<sim_api::CraftOutcomeDto, (&'static str, String)> {
     let DrawTalismanPlan {
         pid,
         pid_s,
@@ -671,10 +675,12 @@ pub(crate) fn exec_draw_talisman_turn_verb(
         .and_then(DataVal::as_bool)
         .unwrap_or(true);
     let mut out_qty = base_qty;
+    let mut crit_rolled = false;
     if succeeded && allows_bonus {
         out_qty += u32::from(is_calligrapher);
         out_qty += u32::from(roll_chance(host, p_altar));
-        out_qty += u32::from(roll_chance(host, p_crit));
+        crit_rolled = roll_chance(host, p_crit);
+        out_qty += u32::from(crit_rolled);
         out_qty = out_qty.min(headroom as u32).max(base_qty);
     }
     let ink_lt = (plan.cost_stones.max(0)) as f64;
@@ -689,6 +695,7 @@ pub(crate) fn exec_draw_talisman_turn_verb(
         };
         (ink_lt - (frac * ink_lt).floor()).max(1.0).min(ink_lt)
     };
+    let refund_lt = (ink_lt - net_burn).max(0.0);
     if net_burn > 0.0 {
         let _ = host.db.ledger.burn(
             &Holder::Player,
@@ -710,24 +717,29 @@ pub(crate) fn exec_draw_talisman_turn_verb(
         config_f64(&gd, "fail_xp_fraction", 0.5)
     };
     let xp_gain = (xp_src * xp_mult + 0.5).floor();
+    let old_lv =
+        crate::actions::refining::refining_outcomes::skill_level_of(&host.db, pid, "phu_luc");
     if let Some(p) = host.db.people.get_mut(pid) {
         award_phu_luc_xp(&gd, p, xp_gain);
     }
-
+    let new_lv =
+        crate::actions::refining::refining_outcomes::skill_level_of(&host.db, pid, "phu_luc");
+    let disp_name = if tdef.name.is_empty() {
+        tdef.name_en.clone()
+    } else {
+        tdef.name.clone()
+    };
+    let mut created_id: Option<String> = None;
     if succeeded && let Some(iid) = ItemId::from_u32(host.db.alloc_id("items")) {
         let unit_val = talisman_tier_value_gd(&gd, tpl_id, i64::from(out_tier), false)
             .map_or(10.0, |v| (v.max(1)) as f64);
-        let disp_name = if tdef.name.is_empty() {
-            tdef.name_en.clone()
-        } else {
-            tdef.name.clone()
-        };
+        created_id = Some(iid.to_string());
         host.db.upsert_item(
             iid,
             ItemRecord {
                 id: iid.to_string(),
                 template_id: Some(tpl_id.to_owned()),
-                name: Some(disp_name),
+                name: Some(disp_name.clone()),
                 kind: Some("talisman".to_owned()),
                 owner_id: Some(pid_s),
                 qty: Some(f64::from(out_qty)),
@@ -742,5 +754,22 @@ pub(crate) fn exec_draw_talisman_turn_verb(
         let abs_s = super::super::helpers::abs_season(host.year, host.season, spy);
         let _ = sim_story::quests::stages::on_item_crafted(&mut host.db, pid, iid, abs_s);
     }
-    Ok(())
+    Ok(
+        crate::actions::refining::refining_outcomes::make_draw_talisman_outcome(
+            crate::actions::refining::refining_outcomes::DrawTalismanOutcomeArgs {
+                succeeded,
+                crit: crit_rolled,
+                item_id: created_id,
+                item_name: disp_name,
+                tier: out_tier as i32,
+                qty: out_qty,
+                odds_pct: plan.breakdown.total,
+                net_burn_lt: net_burn,
+                refund_lt,
+                xp_gained: xp_gain,
+                old_skill_level: old_lv,
+                new_skill_level: new_lv,
+            },
+        ),
+    )
 }

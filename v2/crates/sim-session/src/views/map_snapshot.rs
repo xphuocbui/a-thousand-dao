@@ -4,9 +4,10 @@
 #[path = "map_outliner.rs"]
 mod map_outliner;
 
+use map_outliner::collect_arc_role_ids;
 pub(crate) use map_outliner::{
-    OutlinerCtx, non_empty_str, non_empty_value_str, parse_tile_value, resolve_outliner_entry,
-    resolve_player_and_abode_tiles,
+    OutlinerCtx, is_arc_closed, non_empty_str, non_empty_value_str, parse_tile_value,
+    resolve_outliner_entry, resolve_player_map_anchors,
 };
 
 use std::collections::BTreeMap;
@@ -618,10 +619,22 @@ pub(crate) fn build_traveler_clusters(
             .then(|| dest_str.and_then(|d| crate::views::place_name(db, Some(d))))
             .flatten();
         let eta_seasons = agency_vis
-            .then(|| travel.get("eta").or_else(|| travel.get("seasons_left")).and_then(Value::as_u64).map(|n| n as u32))
+            .then(|| {
+                travel
+                    .get("eta")
+                    .or_else(|| travel.get("seasons_left"))
+                    .and_then(Value::as_u64)
+                    .map(|n| n as u32)
+            })
             .flatten();
         let goal_label = agency_vis
-            .then(|| p.agent.as_ref().and_then(|a| a.get("goal").or_else(|| a.get("state"))).and_then(Value::as_str).map(str::to_owned))
+            .then(|| {
+                p.agent
+                    .as_ref()
+                    .and_then(|a| a.get("goal").or_else(|| a.get("state")))
+                    .and_then(Value::as_str)
+                    .map(str::to_owned)
+            })
             .flatten();
         let key = (tile[0], tile[1]);
         if let Some(c) = clusters.get_mut(&key) {
@@ -712,64 +725,4 @@ pub(crate) fn province_qi_and_market(
         }
     }
     (qi, has_mkt)
-}
-
-/// True when an NPC arc record is in any closed state, regardless of letter case.
-pub(crate) fn is_arc_closed(arc: &Value) -> bool {
-    arc.get("state")
-        .or_else(|| arc.get("status"))
-        .and_then(Value::as_str)
-        .is_some_and(|st| {
-            matches!(
-                st.to_ascii_lowercase().as_str(),
-                "closed" | "ended" | "resolved" | "fallback_resolved" | "cancelled"
-            )
-        })
-}
-
-fn collect_arc_role_ids(db: &WorldDb) -> OrdMap<&str, ()> {
-    let mut out = OrdMap::new();
-    let Some(w_arcs) = db.world.w_npc_arcs.as_ref() else {
-        return out;
-    };
-    fn push_id<'a>(dst: &mut OrdMap<&'a str, ()>, v: &'a Value) {
-        let s = v.get("pid").or_else(|| v.get("id")).unwrap_or(v).as_str();
-        if let Some(id) = non_empty_trim(s) {
-            dst.insert(id, ());
-        }
-    }
-    if let Some(arcs) = w_arcs.get("arcs").and_then(Value::as_array) {
-        for arc in arcs {
-            // Case-insensitive: `arcs.rs` writes `RESOLVED` / `FALLBACK_RESOLVED` (`RC15-5C-26`).
-            if is_arc_closed(arc) {
-                continue;
-            }
-            for field in ["lead_a", "lead_b"] {
-                if let Some(v) = arc.get(field) {
-                    push_id(&mut out, v);
-                }
-            }
-            if let Some(actors) = arc.get("actors").and_then(Value::as_array) {
-                for v in actors {
-                    push_id(&mut out, v);
-                }
-            }
-        }
-    }
-    if let Some(arcs) = w_arcs.get("active").and_then(Value::as_array) {
-        for arc in arcs {
-            let iter: Vec<&Value> = match arc.get("roles") {
-                Some(Value::Object(m)) => m
-                    .values()
-                    .flat_map(|v| v.as_array().map_or_else(|| vec![v], |a| a.iter().collect()))
-                    .collect(),
-                Some(Value::Array(a)) => a.iter().collect(),
-                _ => continue,
-            };
-            for v in iter {
-                push_id(&mut out, v);
-            }
-        }
-    }
-    out
 }

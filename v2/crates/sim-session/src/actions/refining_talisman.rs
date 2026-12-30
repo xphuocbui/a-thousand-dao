@@ -6,9 +6,8 @@ use sim_core::{OrdMap, PersonId};
 use sim_data::DataVal;
 use sim_rules::crafting::refinery::{
     OP_COMMISSION, OP_REATTUNE_ART, OP_TEMPER_A, OP_TEMPER_B, OP_TIER_RAISE, RefineRequest,
-    artifact_affix_count_for_grade, commission_success_chance, compute_fuel, grade_cap,
-    grade_power_mults_from_gd, required_v_struct, roll_weighted_affixes_gd, tier_raise_fuel_base,
-    tier_value_scales_from_gd,
+    commission_success_chance, compute_fuel, grade_cap, grade_power_mults_from_gd,
+    required_v_struct, tier_raise_fuel_base, tier_value_scales_from_gd,
 };
 
 #[path = "refining_talisman_guards.rs"]
@@ -24,60 +23,23 @@ pub(super) use refining_talisman_guards::{
 pub(crate) use refining_talisman_ops::auto_pick_tier_raise_materials;
 pub(super) use refining_talisman_ops::{
     auto_pick_structural_materials, catalyst_elements_for, consume_material_units,
-    grant_refining_xp_for_op, is_material_kind, material_rarity_val_elem, validate_materials,
+    grant_refining_xp_for_op, is_material_kind, material_rarity_val_elem, resolve_temper_lock,
+    roll_weighted_affixes_count_json, roll_weighted_affixes_json, validate_materials,
 };
 
-use crate::actions::{ActionCtx, ack, err};
+use crate::actions::{ActionCtx, err};
 
 use super::artifact_rarity;
 use super::refining_commission::{
     debit_commission_fee, masterwork_art_pool, masterwork_art_tag, masterwork_authored_art,
     validate_commission_seat,
 };
+use super::refining_outcomes::{RefiningAckArgs, ack_refining_result, rolled_stats_from_item};
 use super::refining_quotes::{
-    RefineReqInput, artifact_base_def, artifact_base_roles, artifact_base_value,
-    artifact_stats_and_value, debit_kiln_quote, furnace_level_for, make_refine_req,
-    quote_refine_req, refiner_info, required_khi_dao_level, resolve_custom_element_and_weights,
-    weighted_avg_rarity,
+    RefineReqInput, artifact_base_def, artifact_base_value, artifact_stats_and_value,
+    debit_kiln_quote, furnace_level_for, make_refine_req, quote_refine_req, refiner_info,
+    required_khi_dao_level, resolve_custom_element_and_weights, weighted_avg_rarity,
 };
-
-fn resolve_temper_lock(
-    old_affixes: &[Value],
-    extra_key: Option<&str>,
-) -> Result<Option<(usize, String)>, Box<Reply>> {
-    let Some(req_lock) = extra_key.map(str::trim).filter(|s| !s.is_empty()) else {
-        return Ok(None);
-    };
-    if old_affixes.len() <= 1 {
-        return Err(Box::new(err(
-            "cannot_lock_only_affix",
-            "Locking the only affix leaves nothing to re-roll.",
-        )));
-    }
-    if let Ok(idx) = req_lock.parse::<usize>() {
-        if idx < old_affixes.len() {
-            let aid = old_affixes[idx]
-                .get("id")
-                .and_then(Value::as_str)
-                .unwrap_or("")
-                .to_owned();
-            return Ok(Some((idx, aid)));
-        }
-        return Err(Box::new(err(
-            "invalid_lock_affix",
-            format!("lock_index {idx} out of range"),
-        )));
-    }
-    for (idx, a) in old_affixes.iter().enumerate() {
-        if a.get("id").and_then(Value::as_str) == Some(req_lock) {
-            return Ok(Some((idx, req_lock.to_owned())));
-        }
-    }
-    Err(Box::new(err(
-        "invalid_lock_affix",
-        format!("Affix '{req_lock}' is not present on item."),
-    )))
-}
 
 /// Handles personal `tier_raise`, commissioned `commission_tier_raise`, `temper_affixes`, and
 /// `elevate_grade` (`RC14-5A-04`, `RC14-5A-28`, `RC14-5A-42`, `RC14-5A-56`).
@@ -262,7 +224,7 @@ pub(crate) fn op_artifact_upgrade(
             )
         },
     );
-    let (odds, paid_total_lt) = if let Some(seat) = seat_opt {
+    let (odds, fuel_lt, fee_lt, paid_total_lt) = if let Some(seat) = seat_opt {
         let (fuel_base, fuel_total) = match ctx.game_data {
             Some(gd) => {
                 let scales = tier_value_scales_from_gd(gd);
@@ -286,19 +248,14 @@ pub(crate) fn op_artifact_upgrade(
             }
             None => (100 * (cur_tier.max(0) + 1), 150 * (cur_tier.max(0) + 1)),
         };
-        if let Some(reply) = debit_commission_fee(
-            ctx,
-            pid,
-            fuel_base,
-            (fuel_total - fuel_base).max(0),
-            seat.payee,
-        ) {
+        let comm_fee = (fuel_total - fuel_base).max(0);
+        if let Some(reply) = debit_commission_fee(ctx, pid, fuel_base, comm_fee, seat.payee) {
             return reply;
         }
         let od = ctx.game_data.map_or(65.0, |gd| {
             commission_success_chance(gd, target_tier_idx, seat.forge_level, rho).total
         });
-        (od, fuel_total)
+        (od, fuel_base as f64, comm_fee as f64, fuel_total)
     } else {
         let mut req = make_refine_req(
             ctx.game_data,
@@ -320,17 +277,41 @@ pub(crate) fn op_artifact_upgrade(
         if let Some(reply) = debit_kiln_quote(pid, quote, action, ctx) {
             return reply;
         }
-        (od, quote.total_lt)
+        (od, quote.fuel as f64, quote.gp_fee as f64, quote.total_lt)
     };
+    let old_lv = info.skill_lv as i32;
+    let item_name_snap = ctx.db.items.get(iid).and_then(|it| it.name.clone());
     consume_material_units(ctx, &vm.all_units);
     crate::actions::commit_season_budget(ctx, pid, next_season);
     if f64::from(ctx.rng.randf()) * 100.0 >= odds {
-        if !commission {
-            grant_refining_xp_for_op(ctx, pid, target_tier_idx, op_slug, false);
-        }
-        return ack(
-            action,
-            format!("{action} on {raw} failed (odds {odds:.1}%, paid {paid_total_lt} LT)"),
+        let xp_gained = if commission {
+            0.0
+        } else {
+            grant_refining_xp_for_op(ctx, pid, target_tier_idx, op_slug, false)
+        };
+        return ack_refining_result(
+            ctx.db,
+            ctx.game_data,
+            pid,
+            RefiningAckArgs {
+                action,
+                message: format!(
+                    "{action} on {raw} failed (odds {odds:.1}%, paid {paid_total_lt} LT)"
+                ),
+                succeeded: false,
+                crit: false,
+                safe_fail: true,
+                item_id: Some(raw),
+                item_name: item_name_snap,
+                tier: cur_tier as i32,
+                grade: Some(cur_grade as i32),
+                odds_pct: odds,
+                fuel_lt,
+                fee_lt,
+                xp_gained,
+                old_skill_level: old_lv,
+                rolled_stats: Vec::new(),
+            },
         );
     }
     if is_temper {
@@ -368,10 +349,35 @@ pub(crate) fn op_artifact_upgrade(
             it.extras
                 .insert("temper_count".to_owned(), json!(temper_count + 1));
         }
-        grant_refining_xp_for_op(ctx, pid, target_tier_idx, op_slug, true);
-        return ack(
-            action,
-            format!("{action} re-tempered {raw} (paid {paid_total_lt} LT, odds {odds:.1}%)"),
+        let xp_gained = grant_refining_xp_for_op(ctx, pid, target_tier_idx, op_slug, true);
+        let rolled = ctx
+            .db
+            .items
+            .get(iid)
+            .map_or_else(Vec::new, rolled_stats_from_item);
+        return ack_refining_result(
+            ctx.db,
+            ctx.game_data,
+            pid,
+            RefiningAckArgs {
+                action,
+                message: format!(
+                    "{action} re-tempered {raw} (paid {paid_total_lt} LT, odds {odds:.1}%)"
+                ),
+                succeeded: true,
+                crit: false,
+                safe_fail: false,
+                item_id: Some(raw),
+                item_name: item_name_snap,
+                tier: target_tier_idx as i32,
+                grade: Some(grade_idx as i32),
+                odds_pct: odds,
+                fuel_lt,
+                fee_lt,
+                xp_gained,
+                old_skill_level: old_lv,
+                rolled_stats: rolled,
+            },
         );
     }
     let next_grade = (cur_grade + 1).min(tier_grade_ceil) as usize;
@@ -492,12 +498,39 @@ pub(crate) fn op_artifact_upgrade(
             }
         }
     }
-    if !commission {
-        grant_refining_xp_for_op(ctx, pid, target_tier_idx, op_slug, true);
-    }
-    ack(
-        action,
-        format!("{action} applied to {raw} (paid {paid_total_lt} LT, odds {odds:.1}%)"),
+    let xp_gained = if commission {
+        0.0
+    } else {
+        grant_refining_xp_for_op(ctx, pid, target_tier_idx, op_slug, true)
+    };
+    let rolled = ctx
+        .db
+        .items
+        .get(iid)
+        .map_or_else(Vec::new, rolled_stats_from_item);
+    ack_refining_result(
+        ctx.db,
+        ctx.game_data,
+        pid,
+        RefiningAckArgs {
+            action,
+            message: format!(
+                "{action} applied to {raw} (paid {paid_total_lt} LT, odds {odds:.1}%)"
+            ),
+            succeeded: true,
+            crit: false,
+            safe_fail: false,
+            item_id: Some(raw),
+            item_name: item_name_snap,
+            tier: final_tier as i32,
+            grade: Some(final_grade as i32),
+            odds_pct: odds,
+            fuel_lt,
+            fee_lt,
+            xp_gained,
+            old_skill_level: old_lv,
+            rolled_stats: rolled,
+        },
     )
 }
 
@@ -636,16 +669,36 @@ pub(super) fn op_reattune_masterwork_art(
     if let Some(reply) = debit_kiln_quote(pid, quote, "reattune_masterwork_art", ctx) {
         return reply;
     }
+    let old_lv = info.skill_lv as i32;
+    let item_name_snap = ctx.db.items.get(iid).and_then(|it| it.name.clone());
     consume_material_units(ctx, &vm.all_units);
     crate::actions::commit_season_budget(ctx, pid, next_season);
     if f64::from(ctx.rng.randf()) * 100.0 >= odds {
-        grant_refining_xp_for_op(ctx, pid, tier_idx, OP_REATTUNE_ART, false);
-        return ack(
-            "reattune_masterwork_art",
-            format!(
-                "reattune on {raw} failed (odds {odds:.1}%, paid {} LT)",
-                quote.total_lt
-            ),
+        let xp_gained = grant_refining_xp_for_op(ctx, pid, tier_idx, OP_REATTUNE_ART, false);
+        return ack_refining_result(
+            ctx.db,
+            Some(gd),
+            pid,
+            RefiningAckArgs {
+                action: "reattune_masterwork_art",
+                message: format!(
+                    "reattune on {raw} failed (odds {odds:.1}%, paid {} LT)",
+                    quote.total_lt
+                ),
+                succeeded: false,
+                crit: false,
+                safe_fail: true,
+                item_id: Some(raw),
+                item_name: item_name_snap,
+                tier: tier_idx as i32,
+                grade: Some(grade_idx as i32),
+                odds_pct: odds,
+                fuel_lt: quote.fuel as f64,
+                fee_lt: quote.gp_fee as f64,
+                xp_gained,
+                old_skill_level: old_lv,
+                rolled_stats: Vec::new(),
+            },
         );
     }
     // RC15-5A-46: the new art is always rolled; it can never be chosen.
@@ -665,54 +718,30 @@ pub(super) fn op_reattune_masterwork_art(
         }
         it.arts = Some(Value::Array(arts));
     }
-    grant_refining_xp_for_op(ctx, pid, tier_idx, OP_REATTUNE_ART, true);
-    ack(
-        "reattune_masterwork_art",
-        format!(
-            "reattuned {raw} to {art_id} (odds {odds:.1}%, paid {} LT)",
-            quote.total_lt
-        ),
+    let xp_gained = grant_refining_xp_for_op(ctx, pid, tier_idx, OP_REATTUNE_ART, true);
+    ack_refining_result(
+        ctx.db,
+        Some(gd),
+        pid,
+        RefiningAckArgs {
+            action: "reattune_masterwork_art",
+            message: format!(
+                "reattuned {raw} to {art_id} (odds {odds:.1}%, paid {} LT)",
+                quote.total_lt
+            ),
+            succeeded: true,
+            crit: false,
+            safe_fail: false,
+            item_id: Some(raw),
+            item_name: item_name_snap,
+            tier: tier_idx as i32,
+            grade: Some(grade_idx as i32),
+            odds_pct: odds,
+            fuel_lt: quote.fuel as f64,
+            fee_lt: quote.gp_fee as f64,
+            xp_gained,
+            old_skill_level: old_lv,
+            rolled_stats: vec![format!("Art: {art_id}")],
+        },
     )
-}
-
-pub(super) fn roll_weighted_affixes_json(
-    ctx: &mut ActionCtx<'_>,
-    base_id: &str,
-    tier_idx: usize,
-    grade: usize,
-    element: &str,
-    affix_weights: &OrdMap<String, f64>,
-) -> Vec<Value> {
-    let Some(gd) = ctx.game_data else {
-        return Vec::new();
-    };
-    roll_weighted_affixes_count_json(
-        ctx,
-        base_id,
-        tier_idx,
-        artifact_affix_count_for_grade(gd, grade),
-        element,
-        affix_weights,
-    )
-}
-
-fn roll_weighted_affixes_count_json(
-    ctx: &mut ActionCtx<'_>,
-    base_id: &str,
-    tier_idx: usize,
-    count: usize,
-    element: &str,
-    affix_weights: &OrdMap<String, f64>,
-) -> Vec<Value> {
-    let Some(gd) = ctx.game_data else {
-        return Vec::new();
-    };
-    if count == 0 {
-        return Vec::new();
-    }
-    let roles = artifact_base_roles(gd, base_id);
-    roll_weighted_affixes_gd(gd, tier_idx.min(4), &roles, element, count, affix_weights, ctx.rng)
-        .into_iter()
-        .map(|a| json!({"id": a.id, "word": a.word, "stat": a.stat, "op": "add", "value": a.value, "scope": a.scope}))
-        .collect()
 }

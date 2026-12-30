@@ -59,9 +59,10 @@ fn tier1_unit_price(
     let base_sell = ((appraised as f64) * (2.0 - eff_markup).clamp(0.55, 0.95))
         .floor()
         .max(1.0);
-    let haggled = ctx.db.people.get(npc_id).is_some_and(|n| {
-        sim_story::interaction::is_npc_haggled_this_season(n, ctx.abs_season())
-    });
+    let haggled =
+        ctx.db.people.get(npc_id).is_some_and(|n| {
+            sim_story::interaction::is_npc_haggled_this_season(n, ctx.abs_season())
+        });
     if haggled {
         let q = sim_story::interaction::haggle_quote(&sim_story::interaction::HaggleQuoteReq {
             base_buy: base_buy.round().max(1.0) as i64,
@@ -123,7 +124,7 @@ pub(super) fn op_barter_tier1(
         .db
         .people
         .get(npc_id)
-        .map(sim_world::economy::outbound::protected_item_ids)
+        .map(|p| sim_world::economy::outbound::protected_item_ids_in_db(ctx.db, p))
         .unwrap_or_default();
     let npc_str = npc_id.to_string();
     let req_iid = item_raw.and_then(parse_item_id);
@@ -290,7 +291,10 @@ pub(super) fn op_barter_tier1_sell(
         return err("not_colocated", format!("{n_name} is not here."));
     }
     if n_att < -20 {
-        return err("hostile_npc", format!("{n_name} refuses to barter with you."));
+        return err(
+            "hostile_npc",
+            format!("{n_name} refuses to barter with you."),
+        );
     }
     let Some(iid) = item_raw.and_then(parse_item_id) else {
         return err("not_owned", "Specify a valid Tier-1 item to sell.");
@@ -682,6 +686,7 @@ pub(super) fn op_buy_shadow_lot(
             }
         }
         let _ = ctx.db.set_item_owner(iid, Some(pid.to_string()));
+        crate::codex_discovery::record_codex_item_ids(ctx.session, ctx.db, &[iid]);
     } else if let Some(n) = named_def {
         let tier0 = lot
             .get("tier")
@@ -691,6 +696,7 @@ pub(super) fn op_buy_shadow_lot(
         if let Some(iid) = ItemId::from_u32(ctx.db.alloc_id("items")) {
             let rec = build_shadow_named_item(ctx.game_data, iid, n, tier0, pid, cost, lot_maker);
             ctx.db.upsert_item(iid, rec);
+            crate::codex_discovery::record_codex_item_ids(ctx.session, ctx.db, &[iid]);
         }
     }
     let _ = apply_scandal_roll(ctx, pid, sov_key.as_deref(), base_risk, per_stack, heat_cap);

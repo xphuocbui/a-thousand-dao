@@ -618,6 +618,7 @@ pub fn learn_manual_cmd(manual_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
         if let Some(p) = ctx.db.people.get_mut(pid) {
             p.known_diagrams.push(Value::String(manual_id.to_owned()));
         }
+        crate::codex_discovery::note_recipe(ctx.session, ctx.db, manual_id);
         return ack(
             "sect_learn_manual",
             format!(
@@ -676,6 +677,7 @@ pub fn learn_manual_cmd(manual_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
         {
             rec.def = Some(std::sync::Arc::new(def));
         }
+        crate::codex_discovery::note_technique(ctx.session, ctx.db, manual_id);
         ack("sect_learn_manual", format!("learned {manual_id}"))
     } else {
         err(&res.code, res.detail)

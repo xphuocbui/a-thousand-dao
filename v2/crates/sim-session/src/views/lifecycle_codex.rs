@@ -1,18 +1,25 @@
-//! Real `CodexStateView` builder exposing ALL 10 books (`meta_codex.json`) and strictly
-//! earned achievements (`meta_achievements.json`) matching v1 `achievements.gd`.
+//! Real `CodexStateView` builder exposing ALL 10 books (`meta_codex.json`), account-level
+//! `ACCOUNT_CODEX_KEYS` carryover (`T-087`), 1-pass indexed discovery sets (`T-147`), and
+//! strictly earned achievements (`meta_achievements.json`) matching v1 `achievements.gd`.
 
+#[path = "lifecycle_codex_index.rs"]
+mod lifecycle_codex_index;
+
+use std::collections::BTreeSet;
+
+use lifecycle_codex_index::{CodexLookupSets, push_recipe_codex_entries};
 use serde_json::Value;
 use sim_api::{CodexAchievementDto, CodexEntryDto, CodexStateView, PastLifeDto};
 use sim_core::OrdMap;
 use sim_data::{DataVal, GameData, PersonRecord};
 use sim_state::{SessionState, WorldDb};
 
-use super::super::{Lang, extract_root_state, item_template_id, zh_name};
+use super::super::{Lang, extract_root_state};
 use super::lifecycle_achievements::{
     AchievementEvalCtx, achievement_unlocked_with_ctx, origin_is_unlocked,
     persisted_achievement_ids,
 };
-use super::lifecycle_extra::codex_achievement_eligibility;
+use super::lifecycle_extra::{codex_achievement_eligibility_dto, collect_hoa_than_root_tiers};
 use super::{json_str, len_u32, resolve_person_id};
 
 /// Builds live [`CodexStateView`] exposing ALL 10 books from `gd.meta_codex`, real discovery
@@ -27,7 +34,7 @@ pub fn build_codex_state(
 }
 
 /// Builds the codex like [`build_codex_state`] with summaries and masks in `locale`
-/// (`RC15-5C-29`, `RC15-5C-30`).
+/// (`RC15-5C-29`, `RC15-5C-30`, `T-087`, `T-147`).
 #[must_use]
 pub fn build_codex_state_with_locale(
     session: &SessionState,
@@ -151,8 +158,8 @@ pub fn build_codex_state_with_locale(
     // across all 50 catalog achievements (unioning live evaluation with persisted unlocks), while
     // retaining legacy `achievements: Vec<String>` (unlocked entries) for backwards compatibility.
     let mut unlocked_ids: OrdMap<String, ()> = OrdMap::new();
-    let persisted_set: Vec<String> = player
-        .map(|p| persisted_achievement_ids(p, session))
+    let persisted_set: BTreeSet<String> = player
+        .map(|p| persisted_achievement_ids(p, session).into_iter().collect())
         .unwrap_or_default();
     let mut achievements_total = 0_u32;
     let mut achievement_rows: Vec<CodexAchievementDto> = Vec::new();
@@ -162,15 +169,13 @@ pub fn build_codex_state_with_locale(
         let ach_ctx = AchievementEvalCtx::build(player, session, db, d);
         for (_, _, a) in d.meta_achievements.achievements.iter() {
             let unlocked = achievement_unlocked_with_ctx(a, player, session, db, d, &ach_ctx)
-                || persisted_set.iter().any(|pid| pid == &a.id);
+                || persisted_set.contains(&a.id);
             let loc_name = d
                 .l10n_str(locale, "meta_achievements", &a.id, "name")
                 .unwrap_or(a.name.as_str())
                 .to_owned();
             if unlocked {
                 unlocked_ids.insert(a.id.clone(), ());
-                // Keep legacy `achievements` on canonical catalog `a.name` for backwards
-                // compatibility while `achievement_rows[].name` carries localized titles (`RC17-5C-07`).
                 achievements.push(a.name.clone());
             }
             let loc_desc = d
@@ -218,7 +223,11 @@ pub fn build_codex_state_with_locale(
     let total_count = len_u32(entries.len());
     let discovered_count = len_u32(entries.iter().filter(|e| e.state != "unknown").count());
 
-    let (eligibility_ok, eligibility_reasons) = codex_achievement_eligibility(player, session, db);
+    let eligibility = codex_achievement_eligibility_dto(player, session, db, gd);
+    let hoa_than_root_tiers = collect_hoa_than_root_tiers(player, session, db);
+    let eligibility_ok = eligibility.can_earn_normal;
+    let eligibility_reasons =
+        (!eligibility.reasons.is_empty()).then(|| eligibility.reasons.clone());
     let karma_total = session
         .karma
         .clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32;
@@ -236,18 +245,9 @@ pub fn build_codex_state_with_locale(
         karma_total: Some(karma_total),
         playthrough_mode: Some(session.playthrough_mode.clone()),
         eligibility_ok: Some(eligibility_ok),
-        eligibility_reasons: (!eligibility_reasons.is_empty()).then_some(eligibility_reasons),
-    }
-}
-
-fn knowledge_has_key(session: &SessionState, bucket: &str, key: &str) -> bool {
-    let Some(val) = session.knowledge.get(bucket) else {
-        return false;
-    };
-    match val {
-        Value::Object(map) => map.get(key).is_some_and(|v| v != &Value::Bool(false)),
-        Value::Array(arr) => arr.iter().any(|v| v.as_str() == Some(key)),
-        _ => false,
+        eligibility_reasons,
+        eligibility: Some(eligibility),
+        hoa_than_root_tiers: Some(hoa_than_root_tiers),
     }
 }
 
@@ -258,238 +258,26 @@ fn push_codex_entries(
     player: Option<&PersonRecord>,
     entries: &mut Vec<CodexEntryDto>,
 ) {
-    let known_recipes = player
-        .and_then(|p| p.extras.get("known_recipes"))
-        .and_then(Value::as_array);
-    let owned_items: Vec<&sim_data::ItemRecord> = player.map_or_else(Vec::new, |p| {
-        db.items_by_owner(&p.id)
-            .iter()
-            .filter_map(|iid| db.items.get(*iid))
-            .filter(|it| crate::views::is_item_not_lost_or_destroyed(it))
-            .collect()
-    });
+    let idx = CodexLookupSets::build(session, db, player);
     let root = player.map(extract_root_state);
-    let found_secrets = session.knowledge.get("found");
+    let mask = lang.pick("???", "???", "？？？");
+    push_recipe_codex_entries(data, session, lang, &idx, entries);
 
-    let entry_state = |known: bool, seen_key: &str| -> &'static str {
-        if known {
-            "known"
-        } else if knowledge_has_key(session, "seen", seen_key) {
-            "seen"
-        } else {
-            "unknown"
-        }
-    };
-
-    for (_, key, r) in data.items_recipes.recipes.iter() {
-        let known = known_recipes.is_some_and(|arr| arr.iter().any(|v| v.as_str() == Some(key)))
-            || knowledge_has_key(session, "known", &format!("recipe:{key}"));
-        let state = entry_state(known, &format!("recipe:{key}"));
-        entries.push(CodexEntryDto {
-            entry_id: format!("recipe:{key}"),
-            book: "recipes".to_owned(),
-            title: r.name.clone(),
-            summary: r.desc.clone(),
-            state: state.to_owned(),
-        });
-    }
-    // Non-alchemy crafting catalogues: diagrams, talisman patterns, craftable blueprints (`RC505-P2-17`).
-    for (_, key, dg) in data.crafting_diagrams.diagrams.iter() {
-        let known = player.is_some_and(|p| {
-            p.known_diagrams.iter().any(|d| {
-                d.as_str() == Some(key) || d.get("id").and_then(Value::as_str) == Some(key)
-            })
-        }) || knowledge_has_key(session, "known", &format!("diagram:{key}"))
-            || knowledge_has_key(session, "known", &format!("recipe:{key}"));
-        let state = entry_state(known, &format!("diagram:{key}"));
-        let title = if let Some(zh) = zh_name(&dg.fields).filter(|_| lang == Lang::Zh) {
-            zh.to_owned()
-        } else if dg.name.is_empty() || (lang == Lang::Vi && !dg.name_vi.is_empty()) {
-            dg.name_vi.clone()
-        } else {
-            dg.name.clone()
-        };
-        entries.push(CodexEntryDto {
-            entry_id: format!("diagram:{key}"),
-            book: "recipes".to_owned(),
-            title,
-            summary: match lang {
-                Lang::Vi => format!("Trận đồ phẩm {}", dg.grade),
-                Lang::Zh => format!("{}品阵图", dg.grade),
-                Lang::En => format!("Grade {} formation diagram", dg.grade),
-            },
-            state: state.to_owned(),
-        });
-    }
-    for (_, key, tf) in data.crafting_talismans.talismans.iter() {
-        let known = player.is_some_and(|p| {
-            p.known_talisman_patterns
-                .iter()
-                .any(|v| v.as_str() == Some(key))
-        }) || knowledge_has_key(session, "known", &format!("talisman_pattern:{key}"))
-            || knowledge_has_key(session, "known", &format!("recipe:{key}"));
-        let state = entry_state(known, &format!("talisman_pattern:{key}"));
-        let title = if let Some(zh) = zh_name(&tf.fields).filter(|_| lang == Lang::Zh) {
-            zh.to_owned()
-        } else if tf.name_en.is_empty() || lang == Lang::Vi {
-            tf.name.clone()
-        } else {
-            tf.name_en.clone()
-        };
-        entries.push(CodexEntryDto {
-            entry_id: format!("talisman_pattern:{key}"),
-            book: "recipes".to_owned(),
-            title,
-            summary: tf
-                .fields
-                .get("desc")
-                .and_then(DataVal::as_str)
-                .unwrap_or(lang.pick("Talisman pattern", "Phù văn", "符箓图样"))
-                .to_owned(),
-            state: state.to_owned(),
-        });
-    }
-    // RC16-5C-11: populate the 3 missing v1 `BOOK_RECIPES` sources (`codex.gd:422-445`):
-    // `phu_bao_t{2..4}`, `crafting_formations`, and `items_artifacts.bases`.
-    let pb_min_r = data
-        .crafting_talismans
-        .config
-        .get("phu_bao")
-        .and_then(|v| v.get("min_realm"))
-        .and_then(DataVal::as_i64)
-        .unwrap_or(2);
-    let pb_count = data
-        .crafting_talismans
-        .config
-        .get("phu_bao_pattern_rarities")
-        .and_then(DataVal::as_list)
-        .map_or(3, <[DataVal]>::len);
-    for i in 0..pb_count {
-        let pb_tier = pb_min_r + i as i64;
-        let pb_pid = format!("phu_bao_t{pb_tier}");
-        let known =
-            player.is_some_and(|p| {
-                p.known_talisman_patterns
-                    .iter()
-                    .any(|v| v.as_str() == Some(pb_pid.as_str()))
-            }) || knowledge_has_key(session, "known", &format!("talisman_pattern:{pb_pid}"))
-                || knowledge_has_key(session, "known", &format!("recipe:{pb_pid}"))
-                || knowledge_has_key(session, "known", &pb_pid);
-        let state = entry_state(known, &format!("talisman_pattern:{pb_pid}"));
-        entries.push(CodexEntryDto {
-            entry_id: format!("talisman_pattern:{pb_pid}"),
-            book: "recipes".to_owned(),
-            title: match lang {
-                Lang::Vi => format!("Phù Bảo Đồ Phổ (T{pb_tier})"),
-                Lang::Zh => format!("符宝图谱 (T{pb_tier})"),
-                Lang::En => format!("Phu Bao Pattern (T{pb_tier})"),
-            },
-            summary: match lang {
-                Lang::Vi => format!("Đồ phổ phong ấn Phù Bảo bậc {pb_tier}."),
-                Lang::Zh => format!("第{pb_tier}阶符宝封印图谱。"),
-                Lang::En => format!("Talisman Treasure sealing pattern for Tier {pb_tier}."),
-            },
-            state: state.to_owned(),
-        });
-    }
-    for (_, key, fm) in data.crafting_formations.formations.iter() {
-        let known = player.is_some_and(|p| {
-            p.formations
-                .as_ref()
-                .and_then(Value::as_object)
-                .is_some_and(|m| m.contains_key(key))
-        }) || knowledge_has_key(session, "known", &format!("formation:{key}"))
-            || knowledge_has_key(session, "known", &format!("recipe:{key}"));
-        let state = entry_state(known, &format!("formation:{key}"));
-        entries.push(CodexEntryDto {
-            entry_id: format!("formation:{key}"),
-            book: "recipes".to_owned(),
-            title: if fm.name.is_empty() {
-                key.to_owned()
-            } else {
-                fm.name.clone()
-            },
-            summary: lang
-                .pick(
-                    "Abode formation blueprint.",
-                    "Trận pháp động phủ.",
-                    "洞府阵法图谱。",
-                )
-                .to_owned(),
-            state: state.to_owned(),
-        });
-    }
-    for base_val in &data.items_artifacts.bases {
-        let Some(bid) = base_val
-            .get("id")
-            .and_then(DataVal::as_str)
-            .filter(|s| !s.is_empty())
-        else {
-            continue;
-        };
-        let known = owned_items.iter().any(|o| o.base.as_deref() == Some(bid))
-            || knowledge_has_key(session, "known", &format!("artifact_base:{bid}"))
-            || knowledge_has_key(session, "known", &format!("recipe:{bid}"));
-        let state = entry_state(known, &format!("artifact_base:{bid}"));
-        entries.push(CodexEntryDto {
-            entry_id: format!("artifact_base:{bid}"),
-            book: "recipes".to_owned(),
-            title: base_val
-                .get("name")
-                .and_then(DataVal::as_str)
-                .filter(|s| !s.is_empty())
-                .unwrap_or(bid)
-                .to_owned(),
-            summary: base_val
-                .get("desc")
-                .and_then(DataVal::as_str)
-                .unwrap_or("")
-                .to_owned(),
-            state: state.to_owned(),
-        });
-    }
-    let rarity_offset = data
-        .items_artifacts
-        .named
-        .get("rarity_offset")
-        .and_then(DataVal::as_i64)
-        .unwrap_or(1);
-    let unique_rarity_min = data
-        .items_artifacts
-        .named
-        .get("unique_rarity_min")
-        .and_then(DataVal::as_i64)
-        .unwrap_or(5);
-    for (_, key, ni) in data.named_items.iter() {
-        let is_implicit_unique = (i64::from(ni.grade) + rarity_offset) >= unique_rarity_min;
-        let craftable = !ni.unique
-            && !is_implicit_unique
-            && (ni.sources.is_empty() || ni.sources.iter().any(|s| s.as_str() == Some("craft")));
-        if !craftable {
-            continue;
-        }
-        let known = player
-            .is_some_and(|p| p.known_blueprints.iter().any(|v| v.as_str() == Some(key)))
-            || knowledge_has_key(session, "known", &format!("blueprint:{key}"));
-        let state = entry_state(known, &format!("blueprint:{key}"));
-        entries.push(CodexEntryDto {
-            entry_id: format!("blueprint:{key}"),
-            book: "recipes".to_owned(),
-            title: ni.name.clone(),
-            summary: ni.lore.clone(),
-            state: state.to_owned(),
-        });
-    }
     for v in &data.character_elements.variants {
         let vid = v.get("id").and_then(DataVal::as_str).unwrap_or("");
         if !vid.is_empty() {
-            let known = root
-                .as_ref()
-                .is_some_and(|rt| rt.variants.contains_key(vid))
-                || knowledge_has_key(session, "known", &format!("variant:{vid}"));
-            let state = entry_state(known, &format!("variant:{vid}"));
+            let vk = format!("variant:{vid}");
+            let state = idx.resolve_state(
+                session,
+                "variants",
+                &[vid, &vk],
+                root.as_ref()
+                    .is_some_and(|rt| rt.variants.contains_key(vid)),
+                &[&vk],
+                false,
+            );
             entries.push(CodexEntryDto {
-                entry_id: format!("variant:{vid}"),
+                entry_id: vk,
                 book: "variants".to_owned(),
                 title: v
                     .get("name")
@@ -506,19 +294,25 @@ fn push_codex_entries(
         }
     }
     for (_, key, s) in data.world_history.tile_secrets.iter() {
-        let discovered = found_secrets.is_some_and(|v| match v {
-            Value::Object(m) => m.contains_key(key),
-            Value::Array(a) => a.iter().any(|e| e.as_str() == Some(key)),
-            _ => false,
-        }) || knowledge_has_key(session, "known", &format!("secret:{key}"));
-        let mask = lang.pick("???", "???", "？？？");
-        let (title, summary, state) = if discovered {
-            (s.name.clone(), s.lore.clone(), "known")
-        } else {
-            (mask.to_owned(), String::new(), "unknown")
+        let sk = format!("secret:{key}");
+        let state = idx.resolve_state(
+            session,
+            "secrets",
+            &[key, &sk],
+            idx.found_secrets.contains(key),
+            &[&sk],
+            idx.clue_secrets.contains(key),
+        );
+        let region_name = sim_core::RegionId::from_u32(s.region)
+            .and_then(|rid| db.regions.get(rid))
+            .map(|r| r.name.as_str());
+        let (title, summary) = match state {
+            "unknown" => (mask.to_owned(), String::new()),
+            "seen" => secret_rumor_display(&s.kind, region_name, lang),
+            _ => (s.name.clone(), s.lore.clone()),
         };
         entries.push(CodexEntryDto {
-            entry_id: format!("secret:{key}"),
+            entry_id: sk,
             book: "secrets".to_owned(),
             title,
             summary,
@@ -526,20 +320,30 @@ fn push_codex_entries(
         });
     }
     for (_, key, hs) in data.world_history.hidden_slots.iter() {
-        let discovered = found_secrets.is_some_and(|v| match v {
-            Value::Object(m) => m.contains_key(key),
-            Value::Array(a) => a.iter().any(|e| e.as_str() == Some(key)),
-            _ => false,
-        }) || knowledge_has_key(session, "known", &format!("hidden_slot:{key}"))
-            || knowledge_has_key(session, "known", &format!("secret:{key}"));
-        let mask = lang.pick("???", "???", "？？？");
-        let (title, summary, state) = if discovered {
-            (hs.name.clone(), hs.lore.clone(), "known")
-        } else {
-            (mask.to_owned(), String::new(), "unknown")
+        let hk = format!("hidden_slot:{key}");
+        let sk = format!("secret:{key}");
+        let state = idx.resolve_state(
+            session,
+            "secrets",
+            &[key, &hk, &sk],
+            idx.found_secrets.contains(key),
+            &[&hk, &sk],
+            idx.clue_secrets.contains(key),
+        );
+        let region_name = hs
+            .regions
+            .first()
+            .copied()
+            .and_then(sim_core::RegionId::from_u32)
+            .and_then(|rid| db.regions.get(rid))
+            .map(|r| r.name.as_str());
+        let (title, summary) = match state {
+            "unknown" => (mask.to_owned(), String::new()),
+            "seen" => secret_rumor_display(&hs.kind, region_name, lang),
+            _ => (hs.name.clone(), hs.lore.clone()),
         };
         entries.push(CodexEntryDto {
-            entry_id: format!("hidden_slot:{key}"),
+            entry_id: hk,
             book: "secrets".to_owned(),
             title,
             summary,
@@ -547,20 +351,22 @@ fn push_codex_entries(
         });
     }
     for (_, key, h) in data.world_history.people.iter() {
-        let met = db
-            .people
-            .iter()
-            .any(|(_, p)| p.cast_key.as_deref() == Some(key) && p.met_player == Some(true))
-            || knowledge_has_key(session, "known", &format!("cast:{key}"));
-        let state = entry_state(met, &format!("cast:{key}"));
-        let mask = lang.pick("???", "???", "？？？");
+        let ck = format!("cast:{key}");
+        let state = idx.resolve_state(
+            session,
+            "cast",
+            &[key, &ck],
+            idx.met_cast_keys.contains(key),
+            &[&ck],
+            false,
+        );
         let (title, summary) = if state == "unknown" {
             (mask.to_owned(), String::new())
         } else {
             (h.name.clone(), h.role.clone())
         };
         entries.push(CodexEntryDto {
-            entry_id: format!("cast:{key}"),
+            entry_id: ck,
             book: "cast".to_owned(),
             title,
             summary,
@@ -569,9 +375,14 @@ fn push_codex_entries(
     }
     for ev in &data.world_history.events {
         let hk = format!("history:{}", ev.id);
-        let known = knowledge_has_key(session, "known", &hk);
-        let state = entry_state(known, &hk);
-        let mask = lang.pick("???", "???", "？？？");
+        let state = idx.resolve_state(
+            session,
+            "history",
+            &[ev.id.as_str(), &hk],
+            idx.uncovered_history.contains(ev.id.as_str()),
+            &[&hk],
+            false,
+        );
         let (title, summary) = if state == "unknown" {
             (mask.to_owned(), String::new())
         } else {
@@ -593,18 +404,17 @@ fn push_codex_entries(
         });
     }
     for (_, key, t) in data.items_cong_phap.templates.iter() {
-        let known = player.is_some_and(|p| {
-            p.techniques.iter().any(|(tk, te)| {
-                tk == key
-                    || te
-                        .def
-                        .as_ref()
-                        .is_some_and(|d| d.tech_id == key || d.name == t.name)
-            })
-        }) || knowledge_has_key(session, "known", &format!("technique:{key}"));
-        let state = entry_state(known, &format!("technique:{key}"));
+        let tk = format!("technique:{key}");
+        let state = idx.resolve_state(
+            session,
+            "techniques",
+            &[key, &tk],
+            idx.known_tech_ids.contains(key) || idx.known_tech_names.contains(t.name.as_str()),
+            &[&tk],
+            false,
+        );
         entries.push(CodexEntryDto {
-            entry_id: format!("technique:{key}"),
+            entry_id: tk,
             book: "techniques".to_owned(),
             title: t.name.clone(),
             summary: format!(
@@ -617,15 +427,19 @@ fn push_codex_entries(
         });
     }
     for (_, key, it) in data.named_items.iter() {
-        let known = player
-            .is_some_and(|p| p.known_blueprints.iter().any(|v| v.as_str() == Some(key)))
-            || owned_items
-                .iter()
-                .any(|o| o.named.as_deref() == Some(key) || item_template_id(o) == Some(key))
-            || knowledge_has_key(session, "known", &format!("item:{key}"));
-        let state = entry_state(known, &format!("item:{key}"));
+        let ik = format!("item:{key}");
+        let state = idx.resolve_state(
+            session,
+            "items",
+            &[key, &ik],
+            idx.known_blueprints.contains(key)
+                || idx.owned_named.contains(key)
+                || idx.owned_templates.contains(key),
+            &[&ik],
+            false,
+        );
         entries.push(CodexEntryDto {
-            entry_id: format!("item:{key}"),
+            entry_id: ik,
             book: "items".to_owned(),
             title: it.name.clone(),
             summary: it.lore.clone(),
@@ -633,14 +447,18 @@ fn push_codex_entries(
         });
     }
     for (_, key, leg) in data.world_history.legendary_items.iter() {
-        let known = owned_items
-            .iter()
-            .any(|o| o.named.as_deref() == Some(key) || item_template_id(o) == Some(key))
-            || knowledge_has_key(session, "known", &format!("legendary:{key}"))
-            || knowledge_has_key(session, "known", &format!("item:{key}"));
-        let state = entry_state(known, &format!("legendary:{key}"));
+        let lk = format!("legendary:{key}");
+        let ik = format!("item:{key}");
+        let state = idx.resolve_state(
+            session,
+            "items",
+            &[key, &lk, &ik],
+            idx.owned_named.contains(key) || idx.owned_templates.contains(key),
+            &[&lk, &ik],
+            false,
+        );
         entries.push(CodexEntryDto {
-            entry_id: format!("legendary:{key}"),
+            entry_id: lk,
             book: "items".to_owned(),
             title: leg.name.clone(),
             summary: leg.story.clone(),
@@ -648,12 +466,18 @@ fn push_codex_entries(
         });
     }
     for (_, key, tr) in data.items_treasures.iter() {
-        let known = owned_items.iter().any(|o| item_template_id(o) == Some(key))
-            || knowledge_has_key(session, "known", &format!("treasure:{key}"))
-            || knowledge_has_key(session, "known", &format!("item:{key}"));
-        let state = entry_state(known, &format!("treasure:{key}"));
+        let tk = format!("treasure:{key}");
+        let ik = format!("item:{key}");
+        let state = idx.resolve_state(
+            session,
+            "items",
+            &[key, &tk, &ik],
+            idx.owned_templates.contains(key),
+            &[&tk, &ik],
+            false,
+        );
         entries.push(CodexEntryDto {
-            entry_id: format!("treasure:{key}"),
+            entry_id: tk,
             book: "items".to_owned(),
             title: tr.name.clone(),
             summary: tr.desc.clone(),
@@ -661,19 +485,18 @@ fn push_codex_entries(
         });
     }
     for (_, key, b) in data.world_history.beasts.iter() {
-        let known = player.is_some_and(|p| {
-            db.living().iter().any(|&bid| {
-                db.people.get(bid).is_some_and(|bp| {
-                    bp.is_beast
-                        && bp.owner_id.as_deref() == Some(p.id.as_str())
-                        && (bp.cast_key.as_deref() == Some(key)
-                            || bp.species.as_deref() == Some(b.species.as_str()))
-                })
-            })
-        }) || knowledge_has_key(session, "known", &format!("beast:{key}"));
-        let state = entry_state(known, &format!("beast:{key}"));
+        let bk = format!("beast:{key}");
+        let state = idx.resolve_state(
+            session,
+            "beasts",
+            &[key, &bk],
+            idx.owned_beast_cast_keys.contains(key)
+                || idx.owned_beast_species.contains(b.species.as_str()),
+            &[&bk],
+            false,
+        );
         entries.push(CodexEntryDto {
-            entry_id: format!("beast:{key}"),
+            entry_id: bk,
             book: "beasts".to_owned(),
             title: b.name_hv.clone(),
             summary: b.species.clone(),
@@ -687,23 +510,19 @@ fn push_codex_entries(
         .and_then(DataVal::as_map)
     {
         for (fkey, fval) in families.iter() {
-            let known = player.is_some_and(|p| {
-                db.living().iter().any(|&bid| {
-                    db.people.get(bid).is_some_and(|bp| {
-                        bp.is_beast
-                            && bp.owner_id.as_deref() == Some(p.id.as_str())
-                            && bp
-                                .family_id
-                                .as_deref()
-                                .or_else(|| bp.extras.get("family_id").and_then(Value::as_str))
-                                == Some(fkey.as_str())
-                    })
-                })
-            }) || knowledge_has_key(session, "known", &format!("beast_family:{fkey}"))
-                || knowledge_has_key(session, "known", &format!("beast:{fkey}"));
-            let state = entry_state(known, &format!("beast_family:{fkey}"));
+            let f_acc = format!("family:{fkey}");
+            let bfk = format!("beast_family:{fkey}");
+            let bk = format!("beast:{fkey}");
+            let state = idx.resolve_state(
+                session,
+                "beasts",
+                &[fkey.as_str(), &f_acc, &bfk],
+                idx.owned_beast_families.contains(fkey.as_str()),
+                &[&bfk, &bk],
+                false,
+            );
             entries.push(CodexEntryDto {
-                entry_id: format!("beast_family:{fkey}"),
+                entry_id: bfk,
                 book: "beasts".to_owned(),
                 title: fval
                     .get("name")
@@ -727,23 +546,18 @@ fn push_codex_entries(
         .and_then(DataVal::as_map)
     {
         for (skey, sval) in species.iter() {
-            let known = player.is_some_and(|p| {
-                p.insect_colonies
-                    .as_ref()
-                    .and_then(Value::as_array)
-                    .is_some_and(|cols| {
-                        cols.iter().any(|c| {
-                            c.get("species_id")
-                                .or_else(|| c.get("species"))
-                                .and_then(Value::as_str)
-                                == Some(skey.as_str())
-                        })
-                    })
-            }) || knowledge_has_key(session, "known", &format!("insect:{skey}"))
-                || knowledge_has_key(session, "known", &format!("beast:{skey}"));
-            let state = entry_state(known, &format!("insect:{skey}"));
+            let ik = format!("insect:{skey}");
+            let bk = format!("beast:{skey}");
+            let state = idx.resolve_state(
+                session,
+                "beasts",
+                &[skey.as_str(), &ik],
+                idx.owned_insect_species.contains(skey.as_str()),
+                &[&ik, &bk],
+                false,
+            );
             entries.push(CodexEntryDto {
-                entry_id: format!("insect:{skey}"),
+                entry_id: ik,
                 book: "beasts".to_owned(),
                 title: sval
                     .get("name")
@@ -761,18 +575,45 @@ fn push_codex_entries(
         }
     }
     for (_, key, h) in data.items_herbs.herbs.iter() {
-        let known = owned_items.iter().any(|o| {
-            o.kind.as_deref() == Some("herb")
-                && (item_template_id(o) == Some(key)
-                    || o.template.as_ref().and_then(Value::as_str) == Some(key))
-        }) || knowledge_has_key(session, "known", &format!("herb:{key}"));
-        let state = entry_state(known, &format!("herb:{key}"));
+        let hk = format!("herb:{key}");
+        let state = idx.resolve_state(
+            session,
+            "herbs",
+            &[key, &hk],
+            idx.owned_herbs.contains(key),
+            &[&hk],
+            false,
+        );
         entries.push(CodexEntryDto {
-            entry_id: format!("herb:{key}"),
+            entry_id: hk,
             book: "herbs".to_owned(),
             title: h.name.clone(),
             summary: h.desc.clone(),
             state: state.to_owned(),
         });
     }
+}
+
+/// Generic rumor-only title and description for `"seen"` secrets (never exposes authored name/lore,
+/// matching v1 `codex.gd:_secret_kind_label` & `_secret_fallback_desc`, `RC-W4R6-08`).
+fn secret_rumor_display(kind: &str, region_name: Option<&str>, lang: Lang) -> (String, String) {
+    let kind_label = match kind.trim().to_ascii_lowercase().as_str() {
+        "ancient_ruin" | "ruin" => lang.pick("Ancient Ruin", "Cổ Tích", "古迹"),
+        "secret_realm" | "realm" => lang.pick("Secret Realm", "Bí Cảnh", "秘境"),
+        "inheritance" | "legacy" => lang.pick("Inheritance Site", "Truyền Thừa Địa", "传承之地"),
+        "vein" | "spirit_vein" => lang.pick("Hidden Spirit Vein", "Ẩn Linh Mạch", "隐灵脉"),
+        "tomb" | "cavern" => lang.pick("Forgotten Cavern", "Cổ Động", "古洞府"),
+        _ => lang.pick("Rumored Secret", "Bí Mật Đồn Đại", "传闻秘地"),
+    };
+    let region_label = region_name
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| lang.pick("Unknown Region", "Vùng Chưa Rõ", "未知大域"));
+    let title = format!("{kind_label} — {region_label}");
+    let summary = match lang {
+        Lang::Vi => format!("Tin đồn về một {kind_label} ẩn khuất tại {region_label}."),
+        Lang::Zh => format!("传闻{region_label}暗藏一处{kind_label}，尚待查证。"),
+        Lang::En => format!("Rumors speak of a {kind_label} hidden somewhere in {region_label}."),
+    };
+    (title, summary)
 }

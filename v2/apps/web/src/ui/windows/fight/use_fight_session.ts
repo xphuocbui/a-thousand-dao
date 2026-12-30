@@ -212,7 +212,7 @@ export function useFightSession({
     return () => {
       cancelled = true;
       updateAudioShellContext({ inFight: false, inTribulation: false });
-      sfxRef.current?.stopAll();
+      sfxRef.current?.stopAllCues();
       sfxRef.current = null;
       getAudioRuntime().clearCombatSfxCache();
       const h = sessionRef.current;

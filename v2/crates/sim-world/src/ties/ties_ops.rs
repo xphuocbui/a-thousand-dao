@@ -178,12 +178,20 @@ fn tie_parts(cfg: &TiesConfig, db: &WorldDb, a: PersonId, b: PersonId, season: i
             best_pin = best_pin.max(cfg.pin_weight(k));
         }
     }
-    let has_feud = rec
+    let feud = rec
         .feud
         .as_ref()
         .and_then(Value::as_object)
-        .is_some_and(|m| m.contains_key(&a_s));
-    let feud = if has_feud { cfg.feud_weight } else { 0.0 };
+        .and_then(|m| m.get(&a_s))
+        .map_or(0.0, |entry| {
+            entry
+                .get("intensity")
+                .and_then(Value::as_f64)
+                .filter(|&v| v.is_finite() && v > 0.0)
+                .map_or(cfg.feud_weight, |v| {
+                    -(v.clamp(cfg.feud_weight.abs(), 100.0))
+                })
+        });
     let mut soft_term = 0.0;
     let mut soft_kind = "";
     if let Some(Value::Object(soft)) = rec.soft.as_ref() {

@@ -10,7 +10,9 @@ use sim_data::{DataVal, GameData, ItemRecord, PersonRecord};
 use sim_rules::crafting::talismans::round_half_up;
 use sim_state::WorldDb;
 
-use crate::actions::{ActionCtx, err, is_usable_craft_material, item_template_id, parse_item_id};
+use crate::actions::{
+    ActionCtx, ack, err, is_usable_craft_material, item_template_id, parse_item_id,
+};
 
 use super::refining_quotes::is_named_unique;
 use super::refining_talisman::{
@@ -130,19 +132,30 @@ pub(super) fn seat_talisman_hall_success(
         .unwrap_or(3.0)
 }
 
-pub(super) fn collect_known_art_ids(p: &PersonRecord) -> Vec<String> {
+/// Collects all unlocked combat art IDs from `p.techniques`, honoring legacy `td.level` and
+/// template-only `td.def == None` techniques (`RC-W4R7-03`).
+pub(crate) fn collect_known_art_ids(p: &PersonRecord, gd: &GameData) -> Vec<String> {
+    use crate::views::fight::fight_compile::fight_compile_extra::{
+        resolve_tech_template, tpl_abilities,
+    };
     let mut known = Vec::new();
-    for (_, td) in p.techniques.iter() {
-        let layer = td.layer.unwrap_or(1);
-        let Some(def) = td.def.as_deref() else {
-            continue;
-        };
-        for ab in &def.abilities {
-            if !ab.ability_id.is_empty()
-                && layer >= ab.unlock_layer.round() as i64
-                && !known.iter().any(|x| x == &ab.ability_id)
-            {
-                known.push(ab.ability_id.clone());
+    for (key, td) in p.techniques.iter() {
+        let layer = td.layer.or(td.level).unwrap_or(1);
+        if let Some(def) = td.def.as_deref() {
+            for ab in &def.abilities {
+                if !ab.ability_id.is_empty()
+                    && layer >= ab.unlock_layer.round() as i64
+                    && !known.iter().any(|x| x == &ab.ability_id)
+                {
+                    known.push(ab.ability_id.clone());
+                }
+            }
+        } else if let Some(tpl) = resolve_tech_template(gd, key, td) {
+            for (aid, ul) in tpl_abilities(tpl) {
+                if !aid.is_empty() && layer >= ul.round() as i64 && !known.iter().any(|x| x == &aid)
+                {
+                    known.push(aid);
+                }
             }
         }
     }
@@ -542,4 +555,25 @@ pub(super) fn resolve_sealing_materials(
         )));
     }
     Ok(taken.into_iter().collect())
+}
+
+pub(super) fn op_multi_continue(pid: PersonId, ctx: &mut ActionCtx<'_>) -> Reply {
+    let Some(p) = ctx.db.people.get_mut(pid) else {
+        return err("no_player", "character missing");
+    };
+    let raw = [p.sealing_job.as_ref(), p.extras.get("multi_job")]
+        .into_iter()
+        .flatten()
+        .find(|v| v.as_object().is_some_and(|m| !m.is_empty()));
+    let Some(mut job) = raw.and_then(Value::as_object).cloned() else {
+        return err("no_paused_job", "no paused multi-season job to continue");
+    };
+    if job.get("paused").and_then(Value::as_bool) != Some(true) {
+        return err("job_not_paused", "multi-season job is not paused");
+    }
+    job.insert("paused".to_owned(), Value::Bool(false));
+    let jv = Value::Object(job);
+    p.sealing_job = Some(jv.clone());
+    p.extras.insert("multi_job".to_owned(), jv);
+    ack("multi_continue", "resumed multi-season job".to_owned())
 }

@@ -58,6 +58,18 @@ export function inferDramaFamily(arc: ExtendedDramaArcDto): string {
   return "fate";
 }
 
+/** Drama arcs run through four stages (`observer_dashboard.arcs[].stage`, `1..=4`). */
+const ARC_STAGE_COUNT = 4;
+
+/** Stage filter key: the wire stage number, or `active` when the server sends none. */
+function arcStageKey(arc: ExtendedDramaArcDto): string {
+  return typeof arc.stage === "number" ? String(arc.stage) : "active";
+}
+
+function arcStageLabel(key: string, lang: UiLang): string {
+  return key === "active" ? humanizeSlug(key) : uiText(lang, `Stage ${key}`, `Giai đoạn ${key}`, `阶段 ${key}`);
+}
+
 /** Projects `observer_dashboard.arcs` + optional `world_legends.arcs` into deduplicated drama rows. */
 export function mergeLiveDramaArcs(
   observerData: ObserverDashboardView | null,
@@ -93,14 +105,14 @@ export function LegendsArcsTab({
   const allArcs = useMemo(() => mergeLiveDramaArcs(observerData, legendsArcs), [legendsArcs, observerData]);
   const families = useMemo(() => ["all", ...new Set(allArcs.map(inferDramaFamily))], [allArcs]);
   const stages = useMemo(
-    () => ["all", ...new Set(allArcs.map((a) => (a.stage ?? "active").trim().toLowerCase()))],
+    () => ["all", ...new Set(allArcs.map(arcStageKey).sort())],
     [allArcs],
   );
 
   const filteredArcs = useMemo(() => {
     const out = allArcs.filter((a) => {
       if (familyFilter !== "all" && inferDramaFamily(a) !== familyFilter) return false;
-      if (stageFilter !== "all" && (a.stage ?? "active").trim().toLowerCase() !== stageFilter) return false;
+      if (stageFilter !== "all" && arcStageKey(a) !== stageFilter) return false;
       if (searchFold.length > 0 && !fold(`${a.name} ${a.subtitle} ${a.lead_name ?? ""} ${inferDramaFamily(a)}`).includes(searchFold)) return false;
       return true;
     });
@@ -154,7 +166,7 @@ export function LegendsArcsTab({
             onChange={(ev) => setStageFilter(ev.target.value)}
             style={{ height: 26, padding: "1px 6px", borderRadius: 2, border: "1px solid var(--ttd-sepia-line)", backgroundColor: "var(--ttd-parchment-card)", color: "var(--ttd-ink-dark)", fontSize: "var(--ttd-text-xs)" }}
           >
-            {stages.map((st) => <option key={st} value={st}>{st === "all" ? uiText(lang, "All Stages", "Mọi giai đoạn", "全部阶段") : humanizeSlug(st)}</option>)}
+            {stages.map((st) => <option key={st} value={st}>{st === "all" ? uiText(lang, "All Stages", "Mọi giai đoạn", "全部阶段") : arcStageLabel(st, lang)}</option>)}
           </select>
           <select
             value={sortMode}
@@ -188,8 +200,8 @@ export function LegendsArcsTab({
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
           {filteredArcs.map((arc) => {
             const family = inferDramaFamily(arc);
-            const stageIdx = Math.max(1, arc.stage_index ?? (arc.star_level >= 2 ? 2 : 1));
-            const totalStages = Math.max(stageIdx, arc.total_stages ?? 3);
+            const stageIdx = Math.max(1, arc.stage ?? (arc.star_level >= 2 ? 2 : 1));
+            const totalStages = Math.max(stageIdx, arc.total_stages ?? ARC_STAGE_COUNT);
             const isWatched = watchedOverrides[arc.id] ?? arc.watched ?? false;
             const portrait = arc.lead_person_id
               ? resolvePortraitUrl({ person_id: arc.lead_person_id, name: arc.lead_name ?? arc.name, age: 30, realm_index: arc.lead_realm_index ?? 1, sect_id: null, sect_name: null }, manifest)
@@ -204,7 +216,7 @@ export function LegendsArcsTab({
                     <div style={{ display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                       <strong style={{ fontSize: "var(--ttd-text-compact)" }}>{arc.name}</strong>
                       <span style={PILL_BADGE_STYLE}>{humanizeSlug(family)}</span>
-                      <span style={PILL_BADGE_STYLE}>{humanizeSlug(arc.stage ?? "active")}</span>
+                      <span style={PILL_BADGE_STYLE}>{arcStageLabel(arcStageKey(arc), lang)}</span>
                     </div>
                     <button
                       type="button"

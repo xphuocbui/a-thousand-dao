@@ -1,5 +1,8 @@
 //! Tribulation execution and ascension orchestration for `turn_cult`.
 
+#[path = "turn_cult_trib_results.rs"]
+mod results;
+
 use serde_json::{Value, json};
 use sim_api::Reply;
 use sim_combat::compiler::{
@@ -273,6 +276,7 @@ pub(super) fn run_tribulation_step(
         .unwrap_or(step.sanctuary_m_eff_floor);
     let mut waves = Vec::with_capacity(drawn.len());
     let mut wave_raw_m_eff = Vec::with_capacity(drawn.len());
+    let mut wave_meta = Vec::with_capacity(drawn.len());
     for (idx, bdef) in drawn.iter().enumerate() {
         let (raw_m, _, _) = sim_combat::tribulation::effective_pool_mult(
             bdef.boss_pool_mult,
@@ -281,7 +285,7 @@ pub(super) fn run_tribulation_step(
             step.m_cap,
         );
         wave_raw_m_eff.push(raw_m);
-        let (m_eff, _, _) = effective_pool_mult_with_sanctuary(
+        let (m_eff, m_capped, _) = effective_pool_mult_with_sanctuary(
             bdef.boss_pool_mult,
             step.pool_ramp,
             idx + 1,
@@ -289,6 +293,7 @@ pub(super) fn run_tribulation_step(
             sanctuary_prep_mult,
             sanctuary_m_eff_floor,
         );
+        wave_meta.push((m_eff, m_capped));
         let kb = (*k).clone();
         let bp = match compile_tribulation_boss(
             bdef,
@@ -394,14 +399,18 @@ pub(super) fn run_tribulation_step(
         .and_then(DataVal::as_f64)
         .unwrap_or(step.sanctuary_rest_pulse_scale);
     let computed_bonus_pulses = sanctuary_bonus_rest_pulses(sanctuary_prep_mult, rest_scale);
-    let bonus_rest_pulses = person
-        .extras
-        .get("sanctuary_bonus_rest_pulses")
-        .or_else(|| person.extras.get("tribulation_bonus_rest_pulses"))
-        .and_then(Value::as_u64)
-        .map_or(computed_bonus_pulses, |v| {
-            (v as usize).max(computed_bonus_pulses)
-        });
+    let bonus_rest_pulses = if sanctuary_active {
+        person
+            .extras
+            .get("sanctuary_bonus_rest_pulses")
+            .or_else(|| person.extras.get("tribulation_bonus_rest_pulses"))
+            .and_then(Value::as_u64)
+            .map_or(computed_bonus_pulses, |v| {
+                (v as usize).max(computed_bonus_pulses)
+            })
+    } else {
+        0
+    };
 
     // RC5A-P1-16: compute `fight_stock_cap` from sheet `talisman_stock` (+ World in a Sleeve).
     let extra_stock = i64::from(has_held_effect(person, ctx, "World in a Sleeve"));
@@ -443,6 +452,7 @@ pub(super) fn run_tribulation_step(
         run_pb_charges: pb_charges_init,
         stock,
         run_remaining,
+        log_enabled: crate::views::fight::fight_sample_spar::is_recording_trib_playbacks(),
         ..TribulationRunParams::default()
     };
     let tk_res = if let Some(ref dp) = diag_pay {
@@ -570,24 +580,21 @@ pub(super) fn run_tribulation_step(
         ctx.db,
     );
 
-    let last_boss_id = if !tk_res.fatal_boss_id.is_empty() {
-        tk_res.fatal_boss_id.clone()
-    } else {
-        drawn.last().map(|b| b.id.clone()).unwrap_or_default()
-    };
-    // RC5A-P1-16: never emit an unstored `trib_*` replay_fight_id.
-    let summary = json!({
-        "step_id": step.id,
-        "survived": tk_res.survived,
-        "waves_cleared": tk_res.waves_cleared,
-        "wave_count": tk_res.wave_count,
-        "fatal_wave": tk_res.fatal_wave,
-        "fatal_boss_id": tk_res.fatal_boss_id,
-        "boss_id": last_boss_id,
-        "replay_fight_id": Value::Null,
-        "sanctuary_prep_mult": sanctuary_prep_mult,
-        "bonus_rest_pulses": bonus_rest_pulses,
-        "fight_stock_cap": fight_stock_cap,
+    let summary = results::build_summary_and_record_playbacks(results::TribResultBuildArgs {
+        tk_id,
+        person,
+        step,
+        drawn: &drawn,
+        waves: &waves,
+        wave_meta: &wave_meta,
+        player_prof: &hash_prof,
+        tk_res: &tk_res,
+        k: &k,
+        db: ctx.db,
+        gd,
+        sanctuary_prep_mult,
+        bonus_rest_pulses,
+        fight_stock_cap,
     });
     if !tk_res.survived {
         if let Some(p) = ctx.db.people.get_mut(pid) {

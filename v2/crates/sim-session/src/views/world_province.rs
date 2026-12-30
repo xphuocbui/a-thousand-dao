@@ -372,7 +372,12 @@ pub fn build_province_detail_for_data(
         if p.is_beast {
             continue;
         }
-        let Some(tr) = p.agent.as_ref().and_then(|a| a.get("travel")).and_then(Value::as_object) else {
+        let Some(tr) = p
+            .agent
+            .as_ref()
+            .and_then(|a| a.get("travel"))
+            .and_then(Value::as_object)
+        else {
             continue;
         };
         let dest = tr

@@ -22,6 +22,7 @@ import {
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
 import { iconSocketStyle, openFormationBoard, trChar } from "./character_helpers.js";
 import { CHAR_INSET_STYLE, CHAR_SUBHEAD_STYLE, CHAR_TILE_STYLE, charGaugeTroughStyle } from "./character_styles.js";
+import { isFormationLaid, nextLayMode, resolveCombatTalismanCap } from "./combat_loadout_wire.js";
 import { BrassDivider } from "./CharacterPortraitFrame.js";
 import { CharacterFormationPreviewSvg } from "./CharacterFormationPreviewSvg.js";
 import { CharacterGuardInspector, PhuBaoChargePips } from "./CharacterGuardInspector.js";
@@ -59,7 +60,7 @@ export function CharacterCombatFormationSection({
 
   const board = boardQuery.data;
   const isAmbush = preset === "ambush";
-  const layOn = !isAmbush && (board?.lay_mode ?? "auto") !== "save" && (board?.lay_mode ?? "auto") !== "off";
+  const layOn = !isAmbush && isFormationLaid(board?.lay_mode);
   const activeFuel = isAmbush ? 0 : Math.max(0, Math.round(board?.stone_fuel_cost ?? 0));
   const stones = Math.max(0, Math.round(data.balance_lt));
   const fuelShort = !isAmbush && activeFuel > stones;
@@ -70,6 +71,11 @@ export function CharacterCombatFormationSection({
   const slottedCombat = allTalismans.filter((t) => t.slotted && !t.is_phu_bao && t.use_kind === "combat");
   const slottedPhuBao = allTalismans.find((t) => t.slotted && t.is_phu_bao) ?? null;
   const spareCombat = allTalismans.filter((t) => !t.slotted && !t.reserved && !t.consigned && (t.is_phu_bao || t.use_kind === "combat"));
+
+  const talismanCap = resolveCombatTalismanCap(data);
+  // Only a server cap can refuse up front; an estimated one leaves the refusal to the server.
+  const pouchFull = talismanCap.authoritative && slottedCombat.length >= talismanCap.cap;
+  const pouchCount = `${slottedCombat.length}/${talismanCap.cap}`;
 
   const runCmd = async (
     cmd: Parameters<typeof dispatchWindowCommand>[0],
@@ -126,6 +132,8 @@ export function CharacterCombatFormationSection({
         <div style={{ display: "flex", gap: 4 }} role="tablist" aria-label="Formation presets">
           <button
             type="button"
+            role="tab"
+            aria-selected={preset === "foreseen"}
             className={`ttd-btn ttd-btn-compact ${preset === "foreseen" ? "ttd-btn-active" : ""}`}
             data-testid="char-combat-preset-foreseen"
             onClick={() => setPreset("foreseen")}
@@ -134,6 +142,8 @@ export function CharacterCombatFormationSection({
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={preset === "ambush"}
             className={`ttd-btn ttd-btn-compact ${preset === "ambush" ? "ttd-btn-active" : ""}`}
             data-testid="char-combat-preset-ambush"
             onClick={() => setPreset("ambush")}
@@ -354,16 +364,18 @@ export function CharacterCombatFormationSection({
             type="button"
             disabled={!data.is_player || locked || busy || isAmbush}
             data-testid="btn-lay-when-foreseen"
+            aria-pressed={layOn}
             onClick={() =>
               void runCmd({
                 kind: "set_diagram_lay",
                 preset_slot: preset,
-                lay_mode: layOn ? "save" : "always",
+                lay_mode: nextLayMode(layOn),
               })
             }
             style={{
               ...CHAR_TILE_STYLE,
               width: "100%",
+              fontFamily: "inherit",
               flexDirection: "column",
               gap: 3,
               padding: "6px 7px",
@@ -413,8 +425,8 @@ export function CharacterCombatFormationSection({
             <strong style={{ color: "var(--ttd-brass-bright)" }}>
               {trChar(lang, "TALISMAN POUCH (OUTSIDE FORMATION)", "TÚI PHÙ (NGOÀI TRẬN ĐỒ)", "斗法符囊（阵外专槽）")}
             </strong>
-            <span>
-              {trChar(lang, `Combat ${slottedCombat.length}/2 · Phù Bảo ${slottedPhuBao ? "1/1" : "0/1"}`, `Chiến phù ${slottedCombat.length}/2 · Phù Bảo ${slottedPhuBao ? "1/1" : "0/1"}`, `战斗符 ${slottedCombat.length}/2 · 符宝 ${slottedPhuBao ? "1/1" : "0/1"}`)}
+            <span data-testid="char-talisman-cap">
+              {trChar(lang, `Combat ${pouchCount} · Phù Bảo ${slottedPhuBao ? "1/1" : "0/1"}`, `Chiến phù ${pouchCount} · Phù Bảo ${slottedPhuBao ? "1/1" : "0/1"}`, `战斗符 ${pouchCount} · 符宝 ${slottedPhuBao ? "1/1" : "0/1"}`)}
             </span>
           </div>
 
@@ -489,7 +501,8 @@ export function CharacterCombatFormationSection({
                   key={t.item_id}
                   type="button"
                   className="ttd-wood-btn"
-                  disabled={locked || busy}
+                  disabled={locked || busy || (pouchFull && !t.is_phu_bao)}
+                  data-testid={`btn-slot-talisman-${t.item_id}`}
                   onClick={() => void runCmd({
                     kind: "craft_action",
                     action: "slot_talisman",

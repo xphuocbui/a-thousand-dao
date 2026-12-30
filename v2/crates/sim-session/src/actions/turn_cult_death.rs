@@ -63,7 +63,7 @@ pub(crate) fn settle_player_death_world_effects(args: PlayerDeathSettlement<'_>)
     let active_sect_info = db.people.get(pid).and_then(|p| {
         let sid = p.parsed_sect_id()?;
         let sect = db.sects.get(sid)?;
-        if sect.status.as_deref() != Some("active") {
+        if !sim_world::sects::is_sect_active(sect) {
             return None;
         }
         let was_leader = sect.leader_id.as_deref() == Some(pid_str.as_str());
@@ -88,7 +88,7 @@ pub(crate) fn settle_player_death_world_effects(args: PlayerDeathSettlement<'_>)
             }
         }
         let leader_missing = db.sects.get(sid).is_some_and(|s| {
-            s.status.as_deref() == Some("active")
+            sim_world::sects::is_sect_active(s)
                 && s.leader_id
                     .as_deref()
                     .is_none_or(|l| l.is_empty() || l == pid_str.as_str())

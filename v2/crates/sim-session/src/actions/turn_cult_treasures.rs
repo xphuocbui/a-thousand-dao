@@ -674,5 +674,13 @@ pub(super) fn apply_real_treasure_effect(
             map.insert(tpl_id.to_owned(), json!(used_so_far + 1));
         }
     }
+    let _ = crate::codex_discovery::record_codex_discovery(
+        ctx.session,
+        ctx.db,
+        "items",
+        tpl_id,
+        "known",
+    );
+    crate::codex_discovery::record_codex_player_variants(ctx.session, ctx.db);
     Ok(msg)
 }

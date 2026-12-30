@@ -326,6 +326,7 @@ pub fn register_lineage(db: &mut WorldDb, req: &RegisterLineageReq<'_>) -> Optio
             text: en,
             event_type: Some("lineage_founded".into()),
             kind: Some(kind),
+            news: Some(true),
             text_params: Some(tp),
             people: vec![f_str.into()],
             data: Some(d),

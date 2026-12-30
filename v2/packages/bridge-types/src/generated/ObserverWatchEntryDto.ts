@@ -35,4 +35,24 @@ portrait_path?: string | null,
 /**
  * Current location place ID when known (`IC-W16-M1-10`).
  */
-place_id?: string | null, };
+place_id?: string | null, 
+/**
+ * Realm index (`0..=4`) for watched cultivator Spotlight cards (`T-079`).
+ */
+realm_index?: number | null, 
+/**
+ * Cultivator age in years for watched Spotlight cards (`T-079`).
+ */
+age?: number | null, 
+/**
+ * Resolved affiliated sect display name when known (`T-079`).
+ */
+sect_name?: string | null, 
+/**
+ * Resolved visible place display name when known (`T-079`).
+ */
+place_name?: string | null, 
+/**
+ * Concise ambition, active arc, or current site micro-line for Spotlight cards (`T-079`).
+ */
+goal_line?: string | null, };

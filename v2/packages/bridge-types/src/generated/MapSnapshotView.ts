@@ -51,4 +51,32 @@ sect_labels: { [key in string]: string },
 /**
  * Resolved region display labels keyed by region ID (`"r1"` -> name).
  */
-region_labels: { [key in string]: string }, };
+region_labels: { [key in string]: string }, 
+/**
+ * Canonical place ID of the active player's cave abode when visible (`T-108`).
+ */
+abode_place_id?: string | null, 
+/**
+ * True resolved display name of the active player's cave abode (`T-108`).
+ */
+abode_place_name?: string | null, 
+/**
+ * Server route-graph travel ETA in seasons from the player's location to their abode (`T-108`).
+ */
+abode_eta_seasons?: number | null, 
+/**
+ * Canonical HQ place ID of the active player's sect when affiliated (`T-108`).
+ */
+sect_seat_place_id?: string | null, 
+/**
+ * Resolved display name of the active player's sect HQ (`T-108`).
+ */
+sect_seat_name?: string | null, 
+/**
+ * Continent grid tile `[x, y]` of the active player's sect HQ (`T-108`).
+ */
+sect_seat_tile?: [number, number] | null, 
+/**
+ * Server route-graph travel ETA in seasons from the player's location to their sect HQ (`T-108`).
+ */
+sect_seat_eta_seasons?: number | null, };

@@ -236,6 +236,7 @@ pub fn evaluate_and_record_achievements(
         || session.cheated
         || is_sandbox_latched(db)
         || matches!(session.playthrough_mode.as_str(), "observer" | "sandbox")
+        || session.playthrough_status == "observer"
     {
         return;
     }
@@ -312,6 +313,7 @@ pub(super) fn achievement_unlocked_with_ctx(
     if session.cheated
         || is_sandbox_latched(db)
         || matches!(session.playthrough_mode.as_str(), "observer" | "sandbox")
+        || session.playthrough_status == "observer"
         || p.birth_mode.as_deref() != Some("thien_dinh")
     {
         return false;

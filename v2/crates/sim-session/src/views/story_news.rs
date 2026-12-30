@@ -1,6 +1,9 @@
 //! Paginated localized `NewsView` builder split from `views/story.rs` (`<= 780` LOC,
-//! `RC16-5C-22` hidden-chronicle secrecy filter, `RC16-5C-26` `"personal"`/`"chronicles"` tabs).
+//! `RC16-5C-22` hidden-chronicle secrecy filter, `RC16-5C-26` `"personal"`/`"chronicles"` tabs,
+//! `T-084` significance filtering, reverse scan & single-RPC `category_counts`).
 
+#[path = "story_news_filter.rs"]
+mod story_news_filter;
 #[path = "story_news_l10n.rs"]
 mod story_news_l10n;
 
@@ -9,167 +12,36 @@ use std::collections::BTreeMap;
 use serde_json::Value;
 use sim_api::view_story::NewsRowMetaDto;
 use sim_api::{NewsRowDto, NewsView};
-use sim_core::PersonId;
+use sim_core::{OrdMap, PersonId, text_norm};
 use sim_data::GameData;
 use sim_state::WorldDb;
 
+use self::story_news_filter::{
+    classify_event_flags, flags_match_filter, is_personal_event, resolve_news_category,
+};
+pub(crate) use self::story_news_filter::{
+    event_importance_tier, is_hidden_chronicle, is_significant_news,
+};
 use super::super::{len_u32, resolve_portrait_path_with_data};
 
-/// Returns `true` when `ev` is an unrevealed secret/hidden chronicle that MUST never appear in
-/// `NewsView` (`event_engine.gd:1208-1211`, `game_query.gd:9419`, `RC16-5C-22`).
-#[must_use]
-pub(crate) fn is_hidden_chronicle(ev: &sim_data::EventRecord) -> bool {
-    let uncovered = ev
-        .data
-        .as_ref()
-        .and_then(|d| d.get("uncovered"))
-        .and_then(Value::as_bool)
-        == Some(true);
-    if uncovered {
-        return false;
-    }
-    if ev.event_type.as_deref() == Some("hidden") || ev.kind.as_deref() == Some("hidden") {
-        return true;
-    }
-    ev.data
-        .as_ref()
-        .and_then(|d| d.get("secret"))
-        .and_then(Value::as_bool)
-        == Some(true)
-}
-
-fn news_matches_category(
-    ev: &sim_data::EventRecord,
-    cat: &str,
-    filter: &str,
-    player_id: Option<&str>,
-) -> bool {
-    let low = cat.to_ascii_lowercase();
-    match filter {
-        "personal" => {
-            let explicit_personal = ev
-                .data
-                .as_ref()
-                .and_then(|d| d.get("category"))
-                .and_then(Value::as_str)
-                .is_some_and(|c| c.eq_ignore_ascii_case("personal"));
-            let involves_player = player_id.is_some_and(|pid| {
-                ev.people.iter().any(|v| v.as_str() == Some(pid))
-                    || ev
-                        .data
-                        .as_ref()
-                        .and_then(|d| d.get("person_id").or_else(|| d.get("actor_id")))
-                        .and_then(Value::as_str)
-                        == Some(pid)
-            });
-            let is_player_story = low == "story"
-                || low.starts_with("player_")
-                || (ev
-                    .data
-                    .as_ref()
-                    .and_then(|d| d.get("newsworthy"))
-                    .and_then(Value::as_bool)
-                    == Some(false)
-                    && ev
-                        .data
-                        .as_ref()
-                        .and_then(|d| d.get("divine"))
-                        .and_then(Value::as_bool)
-                        != Some(true));
-            explicit_personal || involves_player || is_player_story
-        }
-        "chronicles" | "chronicle" => ev.data.as_ref().is_some_and(|d| {
-            d.get("uncovered").and_then(Value::as_bool) == Some(true)
-                || d.get("authored").and_then(Value::as_bool) == Some(true)
-                || d.get("chronicle").and_then(Value::as_bool) == Some(true)
-                || d.get("tier").and_then(Value::as_str) == Some("landmark")
-        }),
-        "sects" | "sect" => {
-            low.contains("sect")
-                || low.contains("war")
-                || low.contains("truce")
-                || low.contains("pact")
-                || low.contains("hegemon")
-                || low.contains("ruin")
-                || low.contains("vassal")
-                || low.contains("diploma")
-        }
-        "cast" | "people" => {
-            low.contains("duel")
-                || low.contains("breakthrough")
-                || low.contains("death")
-                || low.contains("arc")
-                || low.contains("marriage")
-                || low.contains("disciple")
-                || low.contains("tribulation")
-                || low.contains("npc")
-                || low.contains("cast")
-        }
-        "divine" | "decree" => is_divine_event(ev, &low),
-        "world" => {
-            !is_divine_event(ev, &low)
-                && low != "story"
-                && !low.starts_with("player_")
-                && !low.starts_with("st_")
-                && !low.starts_with("ev_")
-                && (low.contains("era")
-                    || low.contains("calamit")
-                    || low.contains("tide")
-                    || low.contains("incursion")
-                    || low.contains("compact")
-                    || low.contains("evergreen")
-                    || low.contains("world")
-                    || low.contains("auction")
-                    || low.contains("market")
-                    || low.contains("trade")
-                    || low.contains("econ")
-                    || low.contains("relic")
-                    || low.contains("wonder")
-                    || low.contains("great_project")
-                    || low.contains("ruin")
-                    || low.contains("breakthrough")
-                    || low.contains("tribulation")
-                    || low.contains("tournament")
-                    || low.contains("hegemon")
-                    || ev.news == Some(true))
-        }
-        "eras" | "era" | "calamity" => {
-            low.contains("era")
-                || low.contains("calamit")
-                || low.contains("tide")
-                || low.contains("incursion")
-                || low.contains("compact")
-                || low.contains("evergreen")
-                || low.contains("world")
-        }
-        _ => low.contains(filter),
-    }
-}
-
-fn is_divine_event(ev: &sim_data::EventRecord, low: &str) -> bool {
-    let data_divine = ev.data.as_ref().is_some_and(|d| {
-        d.get("divine").and_then(Value::as_bool) == Some(true)
-            || d.get("cause_ref")
-                .and_then(Value::as_str)
-                .is_some_and(|s| s.starts_with("div:"))
-            || d.get("category")
-                .and_then(Value::as_str)
-                .is_some_and(|c| c.eq_ignore_ascii_case("divine"))
-    });
-    let et_divine = ev
-        .event_type
-        .as_deref()
-        .is_some_and(|s| s.starts_with("divine_") || s.starts_with("god_"));
-    let kind_divine = ev
-        .kind
-        .as_deref()
-        .is_some_and(|s| s.starts_with("divine_") || s.starts_with("god_"));
-    data_divine || et_divine || kind_divine || low.contains("divine") || low.contains("decree")
+/// Full query parameters for [`build_news_feed_query`] (`T-084`).
+#[derive(Debug, Clone, Default)]
+pub struct NewsFeedQuery<'a> {
+    pub category: Option<&'a str>,
+    pub offset: u32,
+    pub limit: u32,
+    pub locale: &'a str,
+    pub player_id: Option<&'a str>,
+    pub query: Option<&'a str>,
+    pub major_only: bool,
+    pub watched_only: bool,
+    pub watched_targets: Option<&'a OrdMap<String, String>>,
 }
 
 fn build_news_row_meta(
     ev: &sim_data::EventRecord,
     entity_ids: &[String],
+    importance_tier: u8,
     db: &WorldDb,
     gd: Option<&GameData>,
 ) -> NewsRowMetaDto {
@@ -209,6 +81,7 @@ fn build_news_row_meta(
         status,
         consequence,
         portrait_path,
+        importance_tier: Some(importance_tier),
     }
 }
 
@@ -257,10 +130,92 @@ pub fn build_news_feed_for_data(
     db: &WorldDb,
     gd: Option<&GameData>,
 ) -> NewsView {
-    let cat_filter = category
+    build_news_feed_query(
+        &NewsFeedQuery {
+            category,
+            offset,
+            limit,
+            locale,
+            player_id,
+            query: None,
+            major_only: false,
+            watched_only: false,
+            watched_targets: None,
+        },
+        db,
+        gd,
+    )
+}
+
+fn event_might_have_text(ev: &sim_data::EventRecord) -> bool {
+    if !ev.text.trim().is_empty()
+        || ev.text_key.is_some()
+        || ev.text_params.as_ref().is_some_and(|m| !m.is_empty())
+        || ev.event_type.as_deref() == Some("sect_treaty_signed")
+        || ev.kind.as_deref() == Some("sect_treaty_signed")
+    {
+        return true;
+    }
+    ev.data.as_ref().is_some_and(|d| {
+        d.get("text_key").is_some()
+            || d.get("text_en").is_some()
+            || d.get("text_vi").is_some()
+            || d.get("text_zh").is_some()
+            || d.get("text_zh_CN").is_some()
+            || d.get("l10n_id").is_some()
+            || d.get("narration").is_some()
+            || d.get("prose").is_some()
+    })
+}
+
+fn collect_entity_ids_and_labels(
+    ev: &sim_data::EventRecord,
+    db: &WorldDb,
+) -> (Vec<String>, BTreeMap<String, String>) {
+    let entity_ids: Vec<String> = ev
+        .people
+        .iter()
+        .filter_map(Value::as_str)
+        .map(str::to_owned)
+        .collect();
+    let mut entity_labels = BTreeMap::new();
+    for eid in &entity_ids {
+        if let Ok(pid) = eid.parse::<PersonId>()
+            && let Some(p) = db.people.get(pid)
+        {
+            entity_labels.insert(eid.clone(), p.name.clone());
+        } else if let Some(sn) = super::super::sect_name(db, Some(eid)) {
+            entity_labels.insert(eid.clone(), sn);
+        } else if let Some(pn) = super::super::place_name(db, Some(eid)) {
+            entity_labels.insert(eid.clone(), pn);
+        }
+    }
+    (entity_ids, entity_labels)
+}
+
+/// Builds paginated localized [`NewsView`] with single-RPC `category_counts`, non-personal
+/// `ev.news == true` significance gating, real `"world"` / `"major"` / `"watched"` filters,
+/// server-side search, and post-slice DTO materialization (`T-084`).
+#[must_use]
+pub fn build_news_feed_query(
+    params: &NewsFeedQuery<'_>,
+    db: &WorldDb,
+    gd: Option<&GameData>,
+) -> NewsView {
+    let cat_filter = params
+        .category
         .map(|s| s.trim().to_ascii_lowercase())
         .filter(|s| !s.is_empty() && s != "all");
-    let clean_pid = player_id.map(str::trim).filter(|s| !s.is_empty());
+    let clean_pid = params.player_id.map(str::trim).filter(|s| !s.is_empty());
+    let folded_query = params
+        .query
+        .map(|q| text_norm::fold(q.trim()))
+        .unwrap_or_default();
+    let locale = if params.locale.trim().is_empty() {
+        "en"
+    } else {
+        params.locale
+    };
 
     let last_seen_id = db
         .world
@@ -289,117 +244,197 @@ pub fn build_news_feed_for_data(
         .and_then(Value::as_i64)
         .map(|s| s.rem_euclid(4));
 
-    let all_events: Vec<_> = db.events.iter().collect();
+    let mut counts: BTreeMap<String, u32> = [
+        ("all", 0),
+        ("world", 0),
+        ("sects", 0),
+        ("cast", 0),
+        ("personal", 0),
+        ("chronicles", 0),
+        ("divine", 0),
+        ("major", 0),
+        ("watched", 0),
+        ("eras", 0),
+    ]
+    .into_iter()
+    .map(|(k, v)| (k.to_owned(), v))
+    .collect();
+    let bump = |map: &mut BTreeMap<String, u32>, key: &str| {
+        if let Some(slot) = map.get_mut(key) {
+            *slot = slot.saturating_add(1);
+        }
+    };
+
     let mut unread_ids: Vec<String> = Vec::new();
     let mut hit_seen = false;
-    let mut entries: Vec<(NewsRowDto, NewsRowMetaDto)> = all_events
-        .into_iter()
-        .rev()
-        .filter_map(|(_, ev)| {
-            if is_hidden_chronicle(ev) {
-                return None;
-            }
-            let cat = if is_divine_event(ev, ev.kind.as_deref().unwrap_or("")) {
-                "divine".to_owned()
-            } else if ev.event_type.as_deref() == Some("story")
-                || ev.kind.as_deref().is_some_and(|k| {
-                    k.as_bytes().get(..3).is_some_and(|p| {
-                        p.eq_ignore_ascii_case(b"st_") || p.eq_ignore_ascii_case(b"ev_")
-                    })
-                })
-            {
-                "story".to_owned()
-            } else {
-                ev.kind
-                    .clone()
-                    .or_else(|| ev.event_type.clone())
-                    .unwrap_or_else(|| "world".to_owned())
-            };
-            if let Some(ref filter) = cat_filter
-                && !news_matches_category(ev, &cat, filter, clean_pid)
-            {
-                return None;
-            }
-            let entity_ids: Vec<String> = ev
-                .people
-                .iter()
-                .filter_map(Value::as_str)
-                .map(str::to_owned)
-                .collect();
-            let mut entity_labels = BTreeMap::new();
-            for eid in &entity_ids {
-                if let Ok(pid) = eid.parse::<PersonId>()
-                    && let Some(p) = db.people.get(pid)
-                {
-                    entity_labels.insert(eid.clone(), p.name.clone());
-                } else if let Some(sn) = super::super::sect_name(db, Some(eid)) {
-                    entity_labels.insert(eid.clone(), sn);
-                } else if let Some(pn) = super::super::place_name(db, Some(eid)) {
-                    entity_labels.insert(eid.clone(), pn);
-                }
-            }
+    struct Candidate<'a> {
+        ev: &'a sim_data::EventRecord,
+        cat: String,
+        tier: u8,
+        pre_text: Option<String>,
+        pre_entities: Option<(Vec<String>, BTreeMap<String, String>)>,
+    }
+    let mut matched: Vec<Candidate<'_>> = Vec::new();
+
+    for (_, ev) in db.events.iter().rev() {
+        // Flip the watermark before any category/major/watched filter can skip `last_seen_id`
+        // (`RC-W4R2-05`).
+        if !hit_seen && last_seen_id.is_some_and(|seen| ev.id == seen) {
+            hit_seen = true;
+        }
+        if is_hidden_chronicle(ev) || !event_might_have_text(ev) {
+            continue;
+        }
+        let cat = resolve_news_category(ev);
+        let low = cat.to_ascii_lowercase();
+        let personal = is_personal_event(ev, &low, clean_pid);
+        if !personal && !is_significant_news(ev, Some(db)) {
+            continue;
+        }
+        let flags = classify_event_flags(ev, &cat, clean_pid, params.watched_targets, db);
+
+        let mut pre_text = None;
+        let mut pre_entities = None;
+        if !folded_query.is_empty() {
             let text_markup = localized_event_text_with_context(ev, locale, gd, Some(db));
             if text_markup.trim().is_empty() {
-                return None;
+                continue;
             }
-            let is_unread = if let Some(seen) = last_seen_id {
-                if ev.id == seen {
-                    hit_seen = true;
-                }
-                !hit_seen
-            } else if ev
+            let (entity_ids, entity_labels) = collect_entity_ids_and_labels(ev, db);
+            let headline = ev
                 .data
                 .as_ref()
-                .and_then(|d| d.get("unread"))
-                .and_then(Value::as_bool)
-                == Some(true)
-            {
-                true
-            } else {
-                clock_year.is_some_and(|cy| ev.year == cy)
-                    && clock_season.is_none_or(|cs| ev.season.rem_euclid(4) == cs)
-            };
-            if is_unread && unread_ids.len() < 128 {
-                unread_ids.push(ev.id.clone());
+                .and_then(|d| d.get("headline").or_else(|| d.get("title")))
+                .and_then(Value::as_str)
+                .unwrap_or("");
+            let hit = text_norm::fold(&text_markup).contains(&folded_query)
+                || text_norm::fold(headline).contains(&folded_query)
+                || text_norm::fold(&cat).contains(&folded_query)
+                || entity_ids
+                    .iter()
+                    .any(|e| text_norm::fold(e).contains(&folded_query))
+                || entity_labels
+                    .values()
+                    .any(|lbl| text_norm::fold(lbl).contains(&folded_query));
+            if !hit {
+                continue;
             }
-            let meta = build_news_row_meta(ev, &entity_ids, db, gd);
-            Some((
-                NewsRowDto {
-                    id: ev.id.clone(),
-                    year: ev.year as i32,
-                    season: ev.season.max(0) as u32,
-                    category: cat,
-                    text_markup,
-                    entity_ids,
-                    entity_labels,
-                },
-                meta,
-            ))
-        })
-        .collect();
+            pre_text = Some(text_markup);
+            pre_entities = Some((entity_ids, entity_labels));
+        } else if ev.text.trim().is_empty() {
+            let text_markup = localized_event_text_with_context(ev, locale, gd, Some(db));
+            if text_markup.trim().is_empty() {
+                continue;
+            }
+            pre_text = Some(text_markup);
+        }
 
-    let total = len_u32(entries.len());
-    let applied_limit = limit.clamp(1, 500);
-    entries = entries
-        .into_iter()
-        .skip(offset as usize)
-        .take(applied_limit as usize)
-        .collect();
-    let mut rows = Vec::with_capacity(entries.len());
+        // Single-RPC category counts over all eligible (and search-matching) news events.
+        bump(&mut counts, "all");
+        if flags.world {
+            bump(&mut counts, "world");
+        }
+        if flags.sects {
+            bump(&mut counts, "sects");
+        }
+        if flags.cast {
+            bump(&mut counts, "cast");
+        }
+        if flags.personal {
+            bump(&mut counts, "personal");
+        }
+        if flags.chronicles {
+            bump(&mut counts, "chronicles");
+        }
+        if flags.divine {
+            bump(&mut counts, "divine");
+        }
+        if flags.major {
+            bump(&mut counts, "major");
+        }
+        if flags.watched {
+            bump(&mut counts, "watched");
+        }
+        if flags.eras {
+            bump(&mut counts, "eras");
+        }
+
+        if let Some(ref filter) = cat_filter
+            && !flags_match_filter(&flags, &cat, filter)
+        {
+            continue;
+        }
+        if params.major_only && !flags.major {
+            continue;
+        }
+        if params.watched_only && !flags.watched {
+            continue;
+        }
+
+        let is_unread = if last_seen_id.is_some() {
+            !hit_seen
+        } else if ev
+            .data
+            .as_ref()
+            .and_then(|d| d.get("unread"))
+            .and_then(Value::as_bool)
+            == Some(true)
+        {
+            true
+        } else {
+            clock_year.is_some_and(|cy| ev.year == cy)
+                && clock_season.is_none_or(|cs| ev.season.rem_euclid(4) == cs)
+        };
+        if is_unread && unread_ids.len() < 128 {
+            unread_ids.push(ev.id.clone());
+        }
+
+        matched.push(Candidate {
+            ev,
+            cat,
+            tier: flags.tier,
+            pre_text,
+            pre_entities,
+        });
+    }
+
+    let total = len_u32(matched.len());
+    let applied_limit = params.limit.clamp(1, 500);
+    let mut rows = Vec::with_capacity(applied_limit.min(total) as usize);
     let mut row_meta = BTreeMap::new();
-    for (row, meta) in entries {
-        row_meta.insert(row.id.clone(), meta);
-        rows.push(row);
+    for cand in matched
+        .into_iter()
+        .skip(params.offset as usize)
+        .take(applied_limit as usize)
+    {
+        let text_markup = cand
+            .pre_text
+            .unwrap_or_else(|| localized_event_text_with_context(cand.ev, locale, gd, Some(db)));
+        let (entity_ids, entity_labels) = cand
+            .pre_entities
+            .unwrap_or_else(|| collect_entity_ids_and_labels(cand.ev, db));
+        let meta = build_news_row_meta(cand.ev, &entity_ids, cand.tier, db, gd);
+        row_meta.insert(cand.ev.id.clone(), meta);
+        rows.push(NewsRowDto {
+            id: cand.ev.id.clone(),
+            year: cand.ev.year as i32,
+            season: cand.ev.season.max(0) as u32,
+            category: cand.cat,
+            text_markup,
+            entity_ids,
+            entity_labels,
+        });
     }
 
     NewsView {
-        category: category.map(str::to_owned),
-        offset,
+        category: params.category.map(str::to_owned),
+        offset: params.offset,
         limit: applied_limit,
         total,
         rows,
         unread_ids: Some(unread_ids),
         row_meta: Some(row_meta),
+        category_counts: Some(counts),
     }
 }
 

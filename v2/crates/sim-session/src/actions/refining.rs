@@ -2,17 +2,17 @@
 
 use serde_json::Value;
 use sim_api::Reply;
-use sim_core::{GodotPcg32, ItemId, PersonId};
+use sim_core::{ItemId, PersonId};
 use sim_data::{DataVal, GameData, ItemRecord};
-use sim_rules::crafting::refinery::{
-    OP_CUSTOM, OP_NAMED, grade_cap, grade_heat, grade_probs_pre_crit, required_v_struct,
-};
+use sim_rules::crafting::refinery::{OP_CUSTOM, OP_NAMED, required_v_struct};
 
-use crate::actions::{ActionCtx, ack, err};
+use crate::actions::{ActionCtx, err};
 use crate::views::resolve_person_id;
 
 #[path = "refining_commission.rs"]
 mod refining_commission;
+#[path = "refining_outcomes.rs"]
+pub(crate) mod refining_outcomes;
 #[path = "refining_quotes.rs"]
 mod refining_quotes;
 #[path = "refining_rollover.rs"]
@@ -26,6 +26,7 @@ mod refining_shared;
 #[path = "refining_talisman.rs"]
 mod refining_talisman;
 use refining_commission::{masterwork_art_tag, masterwork_authored_art};
+use refining_outcomes::{CustomGradeInput, roll_custom_grade};
 pub use refining_quotes::add_skill_xp;
 use refining_quotes::{
     RefineReqInput, artifact_base_def, artifact_stats_and_value, furnace_level_for,
@@ -35,9 +36,9 @@ use refining_quotes::{
 pub(crate) use refining_quotes::{active_dan_lo_terms, debit_kiln_quote, home_work_eff_level};
 pub(crate) use refining_rollover::check_refining_season_budget;
 pub(crate) use refining_sealing::cancel_sealing_job_inner;
-use refining_sealing::{
-    op_cancel_sealing_job, op_multi_begin, op_multi_continue, op_multi_end, op_multi_step,
-};
+use refining_sealing::{op_cancel_sealing_job, op_multi_begin, op_multi_end, op_multi_step};
+pub(crate) use refining_sealing_mats::collect_known_art_ids;
+use refining_sealing_mats::op_multi_continue;
 use refining_shared::{can_converge_variant, structural_element_shares};
 pub(crate) use refining_shared::{hydrate_named_item_fields, origin_market_of_materials};
 pub(crate) use refining_talisman::{
@@ -214,81 +215,6 @@ pub(super) fn artifact_rarity(gd: Option<&GameData>, grade: usize) -> i64 {
     (grade as i64 + offset).clamp(1, max_r)
 }
 
-struct CustomGradeInput {
-    tier_idx: usize,
-    skill_lv: i64,
-    avg_rarity: f64,
-    rho: f64,
-    refine_grade_chance: f64,
-    furn_lv: i64,
-    gp_heat_bonus: f64,
-    khi_van: f64,
-    forge_scarred: bool,
-    heavens_craftsmanship: bool,
-}
-
-fn roll_custom_grade(gd: &GameData, rng: &mut GodotPcg32, i: &CustomGradeInput) -> usize {
-    let max_g = gd.items_artifacts.grades.len().saturating_sub(1).min(4);
-    let cap = grade_cap(
-        gd,
-        i.tier_idx,
-        i.skill_lv,
-        i.avg_rarity,
-        i.refine_grade_chance,
-    )
-    .min(max_g);
-    let heat = grade_heat(
-        gd,
-        i.tier_idx,
-        i.rho,
-        i.avg_rarity,
-        i.refine_grade_chance,
-        i.furn_lv,
-        i.gp_heat_bonus,
-    );
-    let probs = grade_probs_pre_crit(gd, cap, heat, i.forge_scarred);
-    let u_grade = f64::from(rng.randf());
-    let (mut g_pre, mut cum, mut last_pos) = (cap, 0.0, 0_usize);
-    for (g, &p) in probs.iter().enumerate() {
-        if p > 0.0 {
-            last_pos = g;
-        }
-        cum += p;
-        if u_grade < cum {
-            g_pre = g;
-            break;
-        }
-    }
-    if g_pre >= probs.len() || probs[g_pre] <= 0.0 {
-        g_pre = last_pos;
-    }
-    if i.forge_scarred && g_pre == 0 {
-        g_pre = 1.min(cap);
-    }
-    let crit_k = gd
-        .crafting_refining
-        .config
-        .get("crit_per_khi_van")
-        .and_then(DataVal::as_f64)
-        .unwrap_or(0.0015);
-    let crit_cap = gd
-        .crafting_refining
-        .config
-        .get("crit_cap")
-        .and_then(DataVal::as_f64)
-        .unwrap_or(0.5);
-    let p_crit = (i.khi_van.max(0.0) * crit_k).clamp(0.0, crit_cap);
-    let mut final_g = if p_crit > 0.0 && f64::from(rng.randf()) < p_crit {
-        (g_pre + 1).min(max_g)
-    } else {
-        g_pre
-    };
-    if i.heavens_craftsmanship {
-        final_g = (final_g + 1).min(max_g);
-    }
-    final_g
-}
-
 fn op_custom_forge(
     pid: PersonId,
     args: &RefiningArgs<'_>,
@@ -405,20 +331,39 @@ fn op_custom_forge(
     let origin_market = origin_market_of_materials(ctx.db, &vm.structural);
     consume_material_units(ctx, &vm.all_units);
     crate::actions::commit_season_budget(ctx, pid, next_season);
+    let old_lv = info.skill_lv as i32;
     if f64::from(ctx.rng.randf()) * 100.0 >= odds {
-        grant_refining_xp_for_op(ctx, pid, tier_idx, OP_CUSTOM, false);
-        return ack(
-            "custom_forge",
-            format!(
-                "forging {base_id} T{tier} failed (odds {odds:.1}%, paid {} LT)",
-                quote.total_lt
-            ),
+        let xp_gained = grant_refining_xp_for_op(ctx, pid, tier_idx, OP_CUSTOM, false);
+        return refining_outcomes::ack_refining_result(
+            ctx.db,
+            ctx.game_data,
+            pid,
+            refining_outcomes::RefiningAckArgs {
+                action: "custom_forge",
+                message: format!(
+                    "forging {base_id} T{tier} failed (odds {odds:.1}%, paid {} LT)",
+                    quote.total_lt
+                ),
+                succeeded: false,
+                crit: false,
+                safe_fail: false,
+                item_id: None,
+                item_name: None,
+                tier: tier_idx as i32,
+                grade: None,
+                odds_pct: odds,
+                fuel_lt: quote.fuel as f64,
+                fee_lt: quote.gp_fee as f64,
+                xp_gained,
+                old_skill_level: old_lv,
+                rolled_stats: Vec::new(),
+            },
         );
     }
     let Some(iid) = ItemId::from_u32(ctx.db.alloc_id("items")) else {
         return err("alloc_failed", "item ID allocation failed");
     };
-    let final_grade = ctx.game_data.map_or(0_usize, |gd| {
+    let (final_grade, crit) = ctx.game_data.map_or((0_usize, false), |gd| {
         roll_custom_grade(
             gd,
             ctx.rng,
@@ -471,39 +416,63 @@ fn op_custom_forge(
         .filter(|s| !s.is_empty() && *s != "bound:personal")
         .map(|s| s.chars().take(40).collect::<String>())
         .unwrap_or_else(|| format!("Forged {base_id} T{tier}"));
-    ctx.db.upsert_item(
-        iid,
-        ItemRecord {
-            id: iid.to_string(),
-            template_id: Some(base_id.to_owned()),
-            base: Some(base_id.to_owned()),
-            name: Some(item_name),
-            kind: Some("artifact".to_owned()),
-            owner_id: Some(pid.to_string()),
-            maker_id: Some(pid.to_string()),
-            bound: is_bound.then_some(true),
-            element: (!chosen_elem.is_empty()).then_some(chosen_elem),
-            tier: Some(tier_idx as i64),
-            grade: Some(final_grade as i64),
-            rarity: Some(artifact_rarity(ctx.game_data, final_grade)),
-            attack: (atk > 0.0).then_some(atk),
-            defense: (def > 0.0).then_some(def),
-            affixes: (!rolled_mods.is_empty()).then_some(Value::Array(rolled_mods)),
-            arts: mw_arts,
-            qty: Some(1.0),
-            value: Some(value),
-            origin_market,
-            ..ItemRecord::default()
-        },
+    let rec = ItemRecord {
+        id: iid.to_string(),
+        template_id: Some(base_id.to_owned()),
+        base: Some(base_id.to_owned()),
+        name: Some(item_name.clone()),
+        kind: Some("artifact".to_owned()),
+        owner_id: Some(pid.to_string()),
+        maker_id: Some(pid.to_string()),
+        bound: is_bound.then_some(true),
+        element: (!chosen_elem.is_empty()).then_some(chosen_elem),
+        tier: Some(tier_idx as i64),
+        grade: Some(final_grade as i64),
+        rarity: Some(artifact_rarity(ctx.game_data, final_grade)),
+        attack: (atk > 0.0).then_some(atk),
+        defense: (def > 0.0).then_some(def),
+        affixes: (!rolled_mods.is_empty()).then_some(Value::Array(rolled_mods)),
+        arts: mw_arts,
+        qty: Some(1.0),
+        value: Some(value),
+        origin_market,
+        ..ItemRecord::default()
+    };
+    let rolled_stats = refining_outcomes::rolled_stats_from_item(&rec);
+    ctx.db.upsert_item(iid, rec);
+    let xp_gained = grant_refining_xp_for_op(ctx, pid, tier_idx, OP_CUSTOM, true);
+    let _ = crate::codex_discovery::record_codex_discovery(
+        ctx.session,
+        ctx.db,
+        "recipes",
+        base_id,
+        "known",
     );
-    grant_refining_xp_for_op(ctx, pid, tier_idx, OP_CUSTOM, true);
     let _ = sim_story::quests::stages::on_item_crafted(ctx.db, pid, iid, ctx.abs_season());
-    ack(
-        "custom_forge",
-        format!(
-            "forged {iid} ({base_id} T{tier} G{final_grade}, paid {} LT, odds {odds:.1}%)",
-            quote.total_lt
-        ),
+    refining_outcomes::ack_refining_result(
+        ctx.db,
+        ctx.game_data,
+        pid,
+        refining_outcomes::RefiningAckArgs {
+            action: "custom_forge",
+            message: format!(
+                "forged {iid} ({base_id} T{tier} G{final_grade}, paid {} LT, odds {odds:.1}%)",
+                quote.total_lt
+            ),
+            succeeded: true,
+            crit,
+            safe_fail: false,
+            item_id: Some(iid.to_string()),
+            item_name: Some(item_name),
+            tier: tier_idx as i32,
+            grade: Some(final_grade as i32),
+            odds_pct: odds,
+            fuel_lt: quote.fuel as f64,
+            fee_lt: quote.gp_fee as f64,
+            xp_gained,
+            old_skill_level: old_lv,
+            rolled_stats,
+        },
     )
 }
 
@@ -632,14 +601,33 @@ fn op_named_forge(
     let origin_market = origin_market_of_materials(ctx.db, &vm.structural);
     consume_material_units(ctx, &vm.all_units);
     crate::actions::commit_season_budget(ctx, pid, next_season);
+    let old_lv = info.skill_lv as i32;
     if f64::from(ctx.rng.randf()) * 100.0 >= odds {
-        grant_refining_xp_for_op(ctx, pid, tier_idx, OP_NAMED, false);
-        return ack(
-            "named_forge",
-            format!(
-                "forging named {tpl} failed (odds {odds:.1}%, paid {} LT)",
-                quote.total_lt
-            ),
+        let xp_gained = grant_refining_xp_for_op(ctx, pid, tier_idx, OP_NAMED, false);
+        return refining_outcomes::ack_refining_result(
+            ctx.db,
+            Some(gd),
+            pid,
+            refining_outcomes::RefiningAckArgs {
+                action: "named_forge",
+                message: format!(
+                    "forging named {tpl} failed (odds {odds:.1}%, paid {} LT)",
+                    quote.total_lt
+                ),
+                succeeded: false,
+                crit: false,
+                safe_fail: false,
+                item_id: None,
+                item_name: Some(ndef.name.clone()),
+                tier: tier_idx as i32,
+                grade: Some(grade as i32),
+                odds_pct: odds,
+                fuel_lt: quote.fuel as f64,
+                fee_lt: quote.gp_fee as f64,
+                xp_gained,
+                old_skill_level: old_lv,
+                rolled_stats: Vec::new(),
+            },
         );
     }
     let Some(iid) = ItemId::from_u32(ctx.db.alloc_id("items")) else {
@@ -663,15 +651,44 @@ fn op_named_forge(
     };
     hydrate_named_item_fields(&mut rec, ndef);
     rec.base = Some(base_id.to_owned());
+    let item_name = rec.name.clone().unwrap_or_else(|| tpl.to_owned());
+    let rolled_stats = refining_outcomes::rolled_stats_from_item(&rec);
     ctx.db.upsert_item(iid, rec);
-    grant_refining_xp_for_op(ctx, pid, tier_idx, OP_NAMED, true);
+    let _ = crate::codex_discovery::record_codex_discovery(
+        ctx.session,
+        ctx.db,
+        "recipes",
+        tpl,
+        "known",
+    );
+    let _ =
+        crate::codex_discovery::record_codex_discovery(ctx.session, ctx.db, "items", tpl, "known");
+    let xp_gained = grant_refining_xp_for_op(ctx, pid, tier_idx, OP_NAMED, true);
     let _ = sim_story::quests::stages::on_item_crafted(ctx.db, pid, iid, ctx.abs_season());
-    ack(
-        "named_forge",
-        format!(
-            "forged bound named artifact {iid} ({tpl}, consumed {} mat)",
-            vm.all_units.len()
-        ),
+    refining_outcomes::ack_refining_result(
+        ctx.db,
+        Some(gd),
+        pid,
+        refining_outcomes::RefiningAckArgs {
+            action: "named_forge",
+            message: format!(
+                "forged bound named artifact {iid} ({tpl}, consumed {} mat)",
+                vm.all_units.len()
+            ),
+            succeeded: true,
+            crit: false,
+            safe_fail: false,
+            item_id: Some(iid.to_string()),
+            item_name: Some(item_name),
+            tier: tier_idx as i32,
+            grade: Some(grade as i32),
+            odds_pct: odds,
+            fuel_lt: quote.fuel as f64,
+            fee_lt: quote.gp_fee as f64,
+            xp_gained,
+            old_skill_level: old_lv,
+            rolled_stats,
+        },
     )
 }
 

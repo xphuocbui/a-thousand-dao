@@ -420,6 +420,9 @@ pub fn succeed_life_cmd_full(opts: &SucceedLifeOpts<'_>, ctx: &mut ActionCtx<'_>
         "name": prev_name, "realm": prev_realm, "age": prev_age,
         "death_cause": prev_cause, "origin": prev_origin,
     }));
+    // Flush predecessor's per-life secrets into account Codex BEFORE switching `player_id` and
+    // zeroing `k_new_this_life` so `can_write_codex` checks `old_pid` (`RC-W4R6-04`).
+    crate::codex_discovery::record_codex_knowledge_secrets(ctx.session, ctx.db);
     *ctx.observer_mode = false;
     ctx.session.playthrough_mode = "continue".to_owned();
     ctx.session.playthrough_status = "active".to_owned();
@@ -474,6 +477,7 @@ pub fn succeed_life_cmd_full(opts: &SucceedLifeOpts<'_>, ctx: &mut ActionCtx<'_>
                 .insert("extra_perk_picks".to_owned(), json!(extra_perk_cnt));
         }
     }
+    crate::codex_discovery::record_codex_player_variants(ctx.session, ctx.db);
     ctx.session.epitaph.clear();
     ctx.session.last_death.clear();
     ctx.session.pending_event = Value::Null;

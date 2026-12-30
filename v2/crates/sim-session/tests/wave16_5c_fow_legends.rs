@@ -338,6 +338,7 @@ fn rc16_5c_08_and_27_mortal_fow_finder_dashboard_outliner_and_self() -> TestRes 
         location_filter: None,
         in_active_drama: None,
         trait_filter: None,
+        ..CharacterFinderQuery::default()
     };
     let finder_mortal_all =
         build_character_finder_for(&q_all, &db, Some(&session), false, Some(&gd));

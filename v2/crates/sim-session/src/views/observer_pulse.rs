@@ -4,8 +4,6 @@
 //! true event `year`, `season`, `event_type`, `sect_id`, and `place_id` alongside localized
 //! headline text so the frontend World Pulse coalescer never relies on today's clock date.
 
-use std::collections::VecDeque;
-
 use serde_json::Value;
 use sim_api::ObserverPulseEntryDto;
 use sim_core::{PlaceId, SectId};
@@ -13,7 +11,7 @@ use sim_data::{EventRecord, GameData};
 use sim_state::{SessionState, WorldDb, parse_prefixed_id};
 
 use super::is_place_visible;
-use super::story::{is_hidden_chronicle, localized_event_text_with_context};
+use super::story::{is_hidden_chronicle, is_significant_news, localized_event_text_with_context};
 
 const FALL_CASCADE_EVENT_TYPES: [&str; 4] = [
     "sect_fallen",
@@ -205,7 +203,9 @@ fn extract_sect_id(
     None
 }
 
-/// Collects the rolling 12-item newest-first `(recent_headlines, recent_pulse_entries)` pair.
+/// Collects the rolling 12-item newest-first `(recent_headlines, recent_pulse_entries)` pair
+/// via reverse scan over `db.events`, filtering non-personal Pulse rows on `is_significant_news`
+/// (`ev.news == true` / macro / divine; never mundane `news: false` noise, `T-084`).
 #[must_use]
 pub(crate) fn collect_recent_pulse(
     db: &WorldDb,
@@ -213,9 +213,9 @@ pub(crate) fn collect_recent_pulse(
     gd: Option<&GameData>,
     mortal_session: Option<&SessionState>,
 ) -> (Vec<String>, Vec<ObserverPulseEntryDto>) {
-    let mut ring: VecDeque<ObserverPulseEntryDto> = VecDeque::with_capacity(13);
-    for (_, ev) in db.events.iter() {
-        if is_hidden_chronicle(ev) {
+    let mut entries: Vec<ObserverPulseEntryDto> = Vec::with_capacity(12);
+    for (_, ev) in db.events.iter().rev() {
+        if is_hidden_chronicle(ev) || !is_significant_news(ev, Some(db)) {
             continue;
         }
         let headline = localized_event_text_with_context(ev, locale, gd, Some(db));
@@ -227,10 +227,7 @@ pub(crate) fn collect_recent_pulse(
         let sect_id = extract_sect_id(ev, &event_type, place_id.as_deref(), db);
         let year = u32::try_from(ev.year.max(0)).unwrap_or(u32::MAX);
         let season = ev.season.rem_euclid(4) as u8;
-        if ring.len() == 12 {
-            ring.pop_front();
-        }
-        ring.push_back(ObserverPulseEntryDto {
+        entries.push(ObserverPulseEntryDto {
             headline,
             event_type,
             sect_id,
@@ -238,8 +235,10 @@ pub(crate) fn collect_recent_pulse(
             year,
             season,
         });
+        if entries.len() == 12 {
+            break;
+        }
     }
-    let entries: Vec<ObserverPulseEntryDto> = ring.into_iter().rev().collect();
     let headlines: Vec<String> = entries.iter().map(|e| e.headline.clone()).collect();
     (headlines, entries)
 }

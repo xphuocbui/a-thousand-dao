@@ -11,6 +11,9 @@ import { resetWindowRuntimeState } from "../components/window_runtime.js";
 import { makeWireEnvelope, parseWireReply } from "../shell/shared_session.js";
 import { clearTooltipItemCardRegistry } from "../tooltip/tooltip_item_card.js";
 import type { LiveWorldSaveMeta } from "./web_autosave_helpers.js";
+import { clearRegisteredWorldCaches } from "./world_cache_registry.js";
+
+export { registerWorldModuleCacheClearer } from "./world_cache_registry.js";
 
 /**
  * `switch` = a different world was installed (New Game / Load / Import / crash restart).
@@ -26,8 +29,10 @@ export function worldResetScopeFor(kind: Command["kind"]): WorldResetScope {
   return WORLD_SWITCH_COMMANDS.has(kind) ? "switch" : "lifecycle";
 }
 
-/** Clears view, window-runtime, and item hover-card module caches of the previous world. */
+/** Clears view, window-runtime, item hover-card and registered screen caches of the previous world. */
 export function resetWorldModuleCaches(): void {
+  // First, so a screen reloading on the new world epoch does not lose what it just started to load.
+  clearRegisteredWorldCaches();
   clearViewCache();
   resetWindowRuntimeState();
   clearTooltipItemCardRegistry();

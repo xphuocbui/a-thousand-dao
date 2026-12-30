@@ -1,11 +1,11 @@
 /**
- * Live hover/pinned floating card state, instant frame-0 node preview, sequence-guarded
+ * Live hover/pinned floating card state, instant frame-0 node preview, debounced, LRU-cached and sequence-guarded
  * Rust `DaoDoNodeDetail` / `DaoDoClusterMastery` fetching, and hover route preview hook
  * extracted from `DaoDoScreen.tsx` (`<= 600` LOC hygiene).
  */
 
 import { warnBackgroundFailure } from "../../components/mutation_feedback.js";
-import { useCallback, useMemo, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
 import type {
   DaoDoClusterMasteryView,
   DaoDoNodeDetailView,
@@ -13,6 +13,8 @@ import type {
   DaoWayGraphNodeDto,
   DaoWayGraphView,
 } from "@ttd/bridge-types";
+import type { PortGameClient } from "../../../client/port_protocol.js";
+import { viewRevisionDeps } from "../../../client/use_view_revisions.js";
 import { trUiText, type SupportedUiLocale } from "../../../l10n/ui_text.js";
 import { computeShortestPath } from "../../../render/dao_do/grid_picker.js";
 import {
@@ -24,15 +26,68 @@ import {
   type DaoPickResult,
   type GraphScenePayload,
 } from "../../../render/dao_do/types.js";
+import { windowRevisionKey } from "../../components/window_channels.js";
 import { getWindowL10n } from "../../components/window_runtime.js";
+import { registerWorldModuleCacheClearer } from "../../hud/world_cache_registry.js";
 import type { DaoTabId } from "./DaoDoToolbar.js";
 import type { DaoHoverCardMode } from "./DaoNodeHoverCard.js";
 import {
+  activeWireLocale,
   fetchDaoClusterMastery,
   fetchDaoNodeDetail,
+  getDaoCommandSeq,
   type DaoBootstrapBundle,
   type DaoUiCatalogs,
 } from "./dao_data_client.js";
+import { localizeClusterMastery, localizeNodeDetail } from "./dao_locale_overlay.js";
+import { HoverDebouncer, LruCache, objectIdentityId } from "./dao_session_cache.js";
+
+/** Pointer rest time before a hover asks the host, so sweeping across marks sends one request. */
+export const DAO_HOVER_DEBOUNCE_MS = 50;
+export const DAO_NODE_DETAIL_CACHE_CAPACITY = 128;
+
+/** Host replies as sent (base language), shared by every Dao Do open; bounded and keyed by revision. */
+const nodeDetailCache = new LruCache<DaoDoNodeDetailView>(DAO_NODE_DETAIL_CACHE_CAPACITY);
+const nodeDetailFlights = new Map<string, Promise<DaoDoNodeDetailView>>();
+
+export function clearDaoNodeDetailCache(): void {
+  nodeDetailCache.clear();
+  nodeDetailFlights.clear();
+}
+registerWorldModuleCacheClearer(clearDaoNodeDetailCache);
+
+export function daoNodeDetailCacheSize(): number {
+  return nodeDetailCache.size;
+}
+
+/** Everything a node detail depends on: host, commands sent, world and sim revision, locale, person, route and node. */
+function nodeDetailKey(client: PortGameClient, nodeId: number, pendingNodes: readonly number[], personId: string | null): string {
+  const revision = windowRevisionKey(viewRevisionDeps("dao_do_node_detail"));
+  return [
+    objectIdentityId(client), getDaoCommandSeq(), revision, activeWireLocale(), personId ?? "", pendingNodes.join(","), nodeId,
+  ].join("|");
+}
+
+/** Fetches one node detail into the cache; a request already on its way for the same key is joined. */
+function loadNodeDetail(
+  key: string,
+  client: PortGameClient,
+  nodeId: number,
+  pendingNodes: readonly number[],
+  personId: string | null,
+): Promise<DaoDoNodeDetailView> {
+  const existing = nodeDetailFlights.get(key);
+  if (existing !== undefined) return existing;
+  const flight = fetchDaoNodeDetail(client, nodeId, pendingNodes, personId)
+    .then((detail) => {
+      // A flight dropped by `clearDaoNodeDetailCache` must not refill the cache of the next world.
+      if (nodeDetailFlights.get(key) === flight) nodeDetailCache.set(key, detail);
+      return detail;
+    })
+    .finally(() => { if (nodeDetailFlights.get(key) === flight) nodeDetailFlights.delete(key); });
+  nodeDetailFlights.set(key, flight);
+  return flight;
+}
 
 function kindCodeToStr(kc: number): string {
   if (kc === NODE_KIND_START) return "start";
@@ -161,8 +216,25 @@ export function useDaoHoverCard(args: UseDaoHoverCardArgs): DaoHoverCardControll
   cardPinnedRef.current = cardPinned;
   /** Mark reached with Shift+Arrow that Enter would plan; any other hover, selection or clear drops it. */
   const steppedNodeRef = useRef<number | null>(null);
+  /** One timer for marks and clusters: the pointer rests on at most one of them. */
+  const [hoverDebounce] = useState(() => new HoverDebouncer(DAO_HOVER_DEBOUNCE_MS));
+  // Refs only: this also runs on unmount. The bumped sequences make replies already on their way inert.
+  useEffect(() => () => {
+    hoverDebounce.cancel();
+    nodeDetailReqSeqRef.current += 1;
+    masteryReqSeqRef.current += 1;
+    lastFetchedNodeIdRef.current = null;
+    lastFetchedClusterIdRef.current = null;
+  }, [activeTab, hoverDebounce, locale, subjectPersonId]);
+  // A tab or person set from outside (glimpse, deep link) must not keep the previous graph's card and route.
+  useEffect(() => {
+    setHoverNodeDetail(null);
+    setHoverMasteryDetail(null);
+    setHoverRoute((route) => (route.length > 0 ? [] : route));
+  }, [activeTab, subjectPersonId]);
 
   const clearHoverCard = useCallback(() => {
+    hoverDebounce.cancel();
     steppedNodeRef.current = null;
     nodeDetailReqSeqRef.current += 1;
     masteryReqSeqRef.current += 1;
@@ -175,13 +247,26 @@ export function useDaoHoverCard(args: UseDaoHoverCardArgs): DaoHoverCardControll
     setHoverNodeDetail(null);
     setHoverMasteryDetail(null);
     setHoverRoute([]);
-  }, [setSelectedNodeId]);
+  }, [hoverDebounce, setSelectedNodeId]);
 
+  /** Shows `rawId`: from the cache at once, else a preview plus a request (debounced for hovers, not for clicks). */
   const requestMainNodeDetail = useCallback(
-    (rawId: number, pendingForQuery: readonly number[], syncHoverRoute: boolean) => {
+    (rawId: number, pendingForQuery: readonly number[], isHover: boolean) => {
+      hoverDebounce.cancel();
       const b = bundleRef.current;
       const mp = mainPayloadRef.current;
       if (b === null || mp === null) return;
+      const seq = ++nodeDetailReqSeqRef.current;
+      const showDetail = (detail: DaoDoNodeDetailView, catalogs: DaoUiCatalogs): void => {
+        if (seq !== nodeDetailReqSeqRef.current) return;
+        setHoverNodeDetail(localizeNodeDetail(detail, catalogs));
+        if (isHover) setHoverRoute(!detail.open && detail.ok ? detail.route : []);
+      };
+      const cached = nodeDetailCache.get(nodeDetailKey(b.client, rawId, pendingForQuery, subjectPersonId));
+      if (cached !== undefined) {
+        showDetail(cached, b.catalogs);
+        return;
+      }
       const chaosOpen = daoState?.chaos_gate_open ?? false;
       const plannedSet = new Set<number>(pendingForQuery);
       const instantRoute =
@@ -192,17 +277,25 @@ export function useDaoHoverCard(args: UseDaoHoverCardArgs): DaoHoverCardControll
         mp, b.catalogs, rawId, openSet, plannedSet, instantRoute, chaosOpen,
       );
       if (preview !== null) setHoverNodeDetail(preview);
-      if (syncHoverRoute) setHoverRoute(instantRoute);
-      const seq = ++nodeDetailReqSeqRef.current;
-      void fetchDaoNodeDetail(b.client, rawId, pendingForQuery, subjectPersonId)
-        .then((detail) => {
-          if (seq !== nodeDetailReqSeqRef.current) return;
-          setHoverNodeDetail(detail);
-          if (syncHoverRoute) setHoverRoute(!detail.open && detail.ok ? detail.route : []);
-        })
-        .catch((err: unknown) => warnBackgroundFailure("dao_node_detail", err));
+      if (isHover) setHoverRoute(instantRoute);
+      // Runs after the debounce: the client, revision or locale may have changed since, so read them again.
+      const send = (): void => {
+        const live = bundleRef.current;
+        if (live === null || seq !== nodeDetailReqSeqRef.current) return;
+        const key = nodeDetailKey(live.client, rawId, pendingForQuery, subjectPersonId);
+        const ready = nodeDetailCache.get(key);
+        if (ready !== undefined) {
+          showDetail(ready, live.catalogs);
+          return;
+        }
+        void loadNodeDetail(key, live.client, rawId, pendingForQuery, subjectPersonId)
+          .then((detail) => showDetail(detail, live.catalogs))
+          .catch((err: unknown) => warnBackgroundFailure("dao_node_detail", err));
+      };
+      if (isHover) hoverDebounce.schedule(send);
+      else send();
     },
-    [bundleRef, daoState?.chaos_gate_open, mainPayloadRef, openSet, subjectPersonId],
+    [bundleRef, daoState?.chaos_gate_open, hoverDebounce, mainPayloadRef, openSet, subjectPersonId],
   );
 
   const requestClusterMasteryCard = useCallback(
@@ -210,23 +303,27 @@ export function useDaoHoverCard(args: UseDaoHoverCardArgs): DaoHoverCardControll
       const b = bundleRef.current;
       if (b === null) return;
       const seq = ++masteryReqSeqRef.current;
-      void fetchDaoClusterMastery(b.client, clusterId, plannedRoute, subjectPersonId)
-        .then((dto) => {
-          if (seq !== masteryReqSeqRef.current) return;
-          setHoverMasteryDetail(dto.valid ? dto : null);
-        })
-        .catch((err: unknown) => warnBackgroundFailure("dao_cluster_mastery", err));
+      hoverDebounce.schedule(() => {
+        void fetchDaoClusterMastery(b.client, clusterId, plannedRoute, subjectPersonId)
+          .then((dto) => {
+            if (seq !== masteryReqSeqRef.current) return;
+            setHoverMasteryDetail(dto.valid ? localizeClusterMastery(dto, b.catalogs.overlay) : null);
+          })
+          .catch((err: unknown) => warnBackgroundFailure("dao_cluster_mastery", err));
+      });
     },
-    [bundleRef, plannedRoute, subjectPersonId],
+    [bundleRef, hoverDebounce, plannedRoute, subjectPersonId],
   );
 
   const handleSelectNode = useCallback(
     (rawId: number, sx: number, sy: number) => {
       const l10n = getWindowL10n();
+      hoverDebounce.cancel();
       steppedNodeRef.current = null;
       setCardAnchor({ x: sx, y: sy });
       setCardPinned(true);
       setSelectedNodeId(rawId);
+      masteryReqSeqRef.current += 1;
       setHoverMasteryDetail(null);
       lastFetchedClusterIdRef.current = null;
       if (activeTab === "the_way") {
@@ -263,7 +360,7 @@ export function useDaoHoverCard(args: UseDaoHoverCardArgs): DaoHoverCardControll
       lastFetchedNodeIdRef.current = rawId;
       requestMainNodeDetail(rawId, nextPlan, false);
     },
-    [activeTab, daoState?.chaos_gate_open, locale, mainPayloadRef, openSet, plannedRoute, requestMainNodeDetail, setPlannedRoute, setSelectedNodeId, setSelectedWayNodeId, setStatusMsg],
+    [activeTab, daoState?.chaos_gate_open, hoverDebounce, locale, mainPayloadRef, openSet, plannedRoute, requestMainNodeDetail, setPlannedRoute, setSelectedNodeId, setSelectedWayNodeId, setStatusMsg],
   );
 
   const handleHoverNode = useCallback(
@@ -272,6 +369,7 @@ export function useDaoHoverCard(args: UseDaoHoverCardArgs): DaoHoverCardControll
       setCardPinned(false);
       setHoverNodeId(rawId);
       setCardAnchor({ x: sx, y: sy });
+      masteryReqSeqRef.current += 1;
       setHoverMasteryDetail(null);
       lastFetchedClusterIdRef.current = null;
       if (activeTab === "dao_do") {
@@ -320,6 +418,7 @@ export function useDaoHoverCard(args: UseDaoHoverCardArgs): DaoHoverCardControll
       }
       if (pick.nodeRawId !== null) {
         setCardAnchor({ x: sx, y: sy });
+        masteryReqSeqRef.current += 1;
         setHoverMasteryDetail(null);
         lastFetchedClusterIdRef.current = null;
         if (pick.nodeRawId !== lastFetchedNodeIdRef.current) {
@@ -337,6 +436,7 @@ export function useDaoHoverCard(args: UseDaoHoverCardArgs): DaoHoverCardControll
           requestClusterMasteryCard(pick.clusterId);
         }
       } else {
+        hoverDebounce.cancel();
         nodeDetailReqSeqRef.current += 1;
         masteryReqSeqRef.current += 1;
         lastFetchedNodeIdRef.current = null;
@@ -346,7 +446,7 @@ export function useDaoHoverCard(args: UseDaoHoverCardArgs): DaoHoverCardControll
         setHoverRoute([]);
       }
     },
-    [activeTab, openSet, plannedRoute, requestClusterMasteryCard, requestMainNodeDetail, wayPayloadRef],
+    [activeTab, hoverDebounce, openSet, plannedRoute, requestClusterMasteryCard, requestMainNodeDetail, wayPayloadRef],
   );
 
   const hoverWayNode = useMemo(() => {

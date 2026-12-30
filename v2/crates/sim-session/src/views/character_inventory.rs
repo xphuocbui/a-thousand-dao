@@ -120,14 +120,13 @@ pub fn build_inventory_with_graphs_for_locale(
 
     let mut material_count = 0_u32;
     let mut pill_count = 0_u32;
-    let mut item_by_id: OrdMap<String, ItemRecord> = OrdMap::new();
-    let mut cards = Vec::new();
+    let mut item_by_id: OrdMap<&str, &ItemRecord> = OrdMap::new();
     let folded_query = filter.map(text_norm::fold).filter(|s| !s.is_empty());
     let cat_filter = category
         .map(|s| s.trim().to_ascii_lowercase())
         .filter(|s| !s.is_empty() && s != "all");
 
-    let owned_all: Vec<ItemRecord> = db
+    let owned_all: Vec<&ItemRecord> = db
         .items_by_owner(&person.id)
         .iter()
         .filter_map(|&iid| db.items.get(iid))
@@ -135,12 +134,12 @@ pub fn build_inventory_with_graphs_for_locale(
             it.extras.get("destroyed_year").is_none_or(Value::is_null)
                 && !sim_world::economy::outbound::is_planted_herb(it)
         })
-        .cloned()
         .collect();
     // RC15-5C-20: lost items never contribute to the compiled sheet; cards still list them
     // flagged `lost: true` (`IC-W15-M4-01`).
     let sheet_items: Vec<ItemRecord> = owned_all
         .iter()
+        .copied()
         .filter(|it| is_item_not_lost_or_destroyed(it))
         .cloned()
         .collect();
@@ -169,19 +168,11 @@ pub fn build_inventory_with_graphs_for_locale(
             .count(),
     );
 
-    // RC17-5C-08 (`IC-W17-M3-02`): mark equipped manuals (`main_tech`/`second_tech`/`aux_tech`)
-    // and slotted talismans / Phù Bảo while keeping `overflow`/`controlled` strictly gated on
-    // artifact `equip_slots` (`slot_map`).
-    let mut eq_tech_ids: Vec<&str> = Vec::new();
-    for opt in [person.main_tech.as_deref(), person.second_tech.as_deref()] {
-        if let Some(tid) = opt.map(str::trim).filter(|s| !s.is_empty()) {
-            eq_tech_ids.push(tid);
-        }
-    }
-    for tid in &person.aux_tech {
-        let t = tid.trim();
-        if !t.is_empty() {
-            eq_tech_ids.push(t);
+    // RC17-5C-08 / RC-W4R4-05: share one authoritative equipped-manual resolution with
+    // `sim-world::economy::outbound` while keeping `overflow`/`controlled` gated on `slot_map`.
+    for mid in sim_world::economy::outbound::equipped_manual_item_ids(db, person) {
+        if !item_to_slot.contains_key(&mid) {
+            item_to_slot.insert(mid, "manual".to_owned());
         }
     }
     let slotted_pb_id = person
@@ -226,16 +217,6 @@ pub fn build_inventory_with_graphs_for_locale(
         if item_to_slot.contains_key(&it.id) {
             continue;
         }
-        let is_eq_manual = it
-            .tech_id
-            .as_deref()
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-            .is_some_and(|tid| eq_tech_ids.contains(&tid));
-        if is_eq_manual {
-            item_to_slot.insert(it.id.clone(), "manual".to_owned());
-            continue;
-        }
         let is_slotted_pb = slotted_pb_id == Some(it.id.as_str());
         let is_slotted_tal = slotted_tal_ids.iter().any(|&id| id == it.id)
             || item_template_id(it).is_some_and(|tpl| {
@@ -251,10 +232,13 @@ pub fn build_inventory_with_graphs_for_locale(
         }
     }
 
-    for it in &owned_all {
-        item_by_id.insert(it.id.clone(), it.clone());
-        let kind = it.kind.clone().unwrap_or_else(|| "misc".to_owned());
-        let k_low = kind.to_ascii_lowercase();
+    // Pass 1: count materials/pills, index borrowed `&ItemRecord`s, and collect matching refs
+    // BEFORE pagination so expensive `ItemCardDto` materialization only runs on the visible page (`T-147`).
+    let mut matched: Vec<&ItemRecord> = Vec::new();
+    for &it in &owned_all {
+        item_by_id.insert(it.id.as_str(), it);
+        let kind_str = it.kind.as_deref().unwrap_or("misc");
+        let k_low = kind_str.to_ascii_lowercase();
         let is_material = matches!(
             k_low.as_str(),
             "material" | "ore" | "spirit_ore" | "mineral" | "beast_mat"
@@ -291,13 +275,32 @@ pub fn build_inventory_with_graphs_for_locale(
                 continue;
             }
         }
-        let name = it.name.clone().unwrap_or_else(|| it.id.clone());
         if let Some(ref q) = folded_query {
-            let hay = text_norm::fold(&format!("{name} {kind} {}", it.id));
+            let name_str = it.name.as_deref().unwrap_or(it.id.as_str());
+            let hay = text_norm::fold(&format!("{name_str} {kind_str} {}", it.id));
             if !hay.contains(q) {
                 continue;
             }
         }
+        matched.push(it);
+    }
+
+    let total = len_u32(matched.len());
+    let applied_limit = limit.clamp(1, 500);
+    let mut page: Vec<ItemCardDto> = Vec::with_capacity(
+        matched
+            .len()
+            .saturating_sub(offset as usize)
+            .min(applied_limit as usize),
+    );
+    for it in matched
+        .into_iter()
+        .skip(offset as usize)
+        .take(applied_limit as usize)
+    {
+        let kind = it.kind.clone().unwrap_or_else(|| "misc".to_owned());
+        let k_low = kind.to_ascii_lowercase();
+        let name = it.name.clone().unwrap_or_else(|| it.id.clone());
         let eq_slot = item_to_slot.get(&it.id).cloned();
         let is_eq = eq_slot.is_some();
         let is_artifact_eq = slot_map.values().any(|v| v == &it.id);
@@ -334,6 +337,7 @@ pub fn build_inventory_with_graphs_for_locale(
         ) || it.extras.get("is_beast").and_then(Value::as_bool)
             == Some(true);
         let outbound_ok = !is_living_companion
+            && !is_eq
             && !consigned
             && !it
                 .owner_id
@@ -448,7 +452,7 @@ pub fn build_inventory_with_graphs_for_locale(
                 forbidden_here,
             },
         );
-        cards.push(ItemCardDto {
+        page.push(ItemCardDto {
             id: it.id.clone(),
             name,
             kind,
@@ -506,14 +510,6 @@ pub fn build_inventory_with_graphs_for_locale(
             resource_kind: item_extras.resource_kind,
         });
     }
-
-    let total = len_u32(cards.len());
-    let applied_limit = limit.clamp(1, 500);
-    let page: Vec<ItemCardDto> = cards
-        .into_iter()
-        .skip(offset as usize)
-        .take(applied_limit as usize)
-        .collect();
 
     let ctrl_used_opt = ctrl.map(|c| c.used.as_slice());
     let set_bonuses = build_set_bonuses(gd, &slot_map, ctrl_used_opt, &item_by_id);

@@ -378,6 +378,7 @@ pub(super) fn op_hatch_egg(
             .and_then(DataVal::as_f64)
             .unwrap_or(40.0);
         award_ngu_thu_xp(ctx, pid, hatch_xp);
+        crate::codex_discovery::note_beast(ctx.session, ctx.db, "insect", &species_id);
         return ack("hatch_insect", format!("hatched brood {egg_id}"));
     }
 
@@ -524,7 +525,7 @@ pub(super) fn op_hatch_egg(
         loyalty: Some(hatch_loy),
         bond_years: Some(0.0),
         active_in_combat: Some(hatch_active),
-        family_id: Some(family_id),
+        family_id: Some(family_id.clone()),
         linh_can: Some(linh_can_val.clone()),
         root: Some(linh_can_val),
         combat: Some(json!({ "strikes": elem, "power_share": base_share })),
@@ -535,6 +536,7 @@ pub(super) fn op_hatch_egg(
         sync_mount_maturation(gd, &mut beast);
     }
     ctx.db.upsert_person(bid, beast);
+    crate::codex_discovery::note_beast(ctx.session, ctx.db, "family", &family_id);
     if let Some(p) = ctx.db.people.get_mut(pid) {
         p.beasts.push(Value::String(bid.to_string()));
     }

@@ -15,12 +15,14 @@ pub use crate::view_common::{
 };
 use crate::view_craft_abode::{
     AbodeDetailView, AuctionDetailView, BarterAppraisalView, BarterDetailView, BeastsDetailView,
-    EconomyDetailView, PlaceDetailView, RefiningDetailView, TalismanDetailView,
+    CraftOutcomeDto, EconomyDetailView, PlaceDetailView, RefiningDetailView, TalismanDetailView,
+    TurnLoopReceiptDto,
 };
 use crate::view_dao::{
     DaoDoClusterMasteryView, DaoDoNodeDetailView, DaoDoTopologyView, DaoDoView, DaoWayGraphView,
 };
 use crate::view_fight::{CombatBenchmarkView, FightPlaybackView, FormationBoardView};
+use crate::view_hud::PlayerHudSummaryView;
 use crate::view_lifecycle::{
     CodexStateView, PendingModalView, SaveSlotsView, SuccessionDetailView, TitleStateView,
     TribulationDetailView,
@@ -68,6 +70,13 @@ pub enum ViewReq {
     /// Returns full live character inspection sheet with 8-phase `StatSheet` rows.
     CharacterDetail {
         /// Optional target person ID (defaults to active player).
+        person_id: Option<String>,
+    },
+    /// Returns lightweight player HUD vitals without full stat breakdowns or preflight (`T-147`).
+    PlayerHudSummary {
+        /// Optional target person ID (defaults to active player).
+        #[serde(default)]
+        #[ts(optional = nullable)]
         person_id: Option<String>,
     },
     /// Returns paginated inventory items, control/overflow flags, and set bonuses.
@@ -151,6 +160,30 @@ pub enum ViewReq {
         offset: u32,
         /// Maximum rows to return.
         limit: u32,
+        /// Optional folded text search query (`T-082`).
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        query: Option<String>,
+        /// Optional sort key (`"rating"`, `"matches"`, `"age"`, `"name"`, `"realm"`, `"delta"`).
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        sort_by: Option<String>,
+        /// Optional sort direction (`"asc"` or `"desc"`).
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        sort_dir: Option<String>,
+        /// Restrict results to cultivators known to the active mortal player when true.
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        known_only: Option<bool>,
+        /// Optional exact visible place/location ID filter.
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        location_filter: Option<String>,
+        /// Optional explicit subject person ID for `subject_rank` / Jump-to-Me (defaults to player).
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        subject_id: Option<String>,
     },
     /// Returns regional market prices, showcase lots, auctions, and player balance.
     MarketDetail {
@@ -161,12 +194,25 @@ pub enum ViewReq {
     QuestsState,
     /// Returns paginated Tier-2 localized news/chronicle rows.
     NewsFeed {
-        /// Optional category filter.
+        /// Optional category filter (`"all"`, `"world"`, `"sects"`, `"cast"`, `"personal"`,
+        /// `"chronicles"`, `"divine"`, `"major"`, `"watched"`).
         category: Option<String>,
         /// Zero-based offset.
         offset: u32,
         /// Maximum rows to return.
         limit: u32,
+        /// Optional server-side folded search text across all matching news pages (`T-084`).
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        query: Option<String>,
+        /// Restrict results to major (`importance_tier >= 3`) events when true (`T-084`).
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        major_only: Option<bool>,
+        /// Restrict results to events involving watched entities when true (`T-084`).
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        watched_only: Option<bool>,
     },
     /// Returns pinned and soft relationships centered on `person_id`.
     Relationships {
@@ -261,6 +307,18 @@ pub enum ViewReq {
         #[serde(default)]
         #[ts(optional = nullable)]
         trait_filter: Option<String>,
+        /// Optional server-side sort key (`"rating"`, `"rising"`, `"age"`, `"memories"`, `"name"`, `"realm"`).
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        sort_by: Option<String>,
+        /// Optional server-side sort direction (`"asc"` or `"desc"`).
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        sort_dir: Option<String>,
+        /// Restrict results to cultivators known to the active mortal player when true (`T-082`).
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        known_only: Option<bool>,
     },
     /// Returns live mirror-fight appraisal for a proposed peer-to-peer barter.
     BarterAppraise {
@@ -360,6 +418,14 @@ pub enum Reply {
         /// Observer auto-pause events triggered during this season (`IC-W16-M1-05`).
         #[serde(default)]
         observer_pause_events: Vec<ObserverPauseEventDto>,
+        /// Structured multi-season turn-verb stop receipt (`T-058`).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional = nullable)]
+        turn_receipt: Option<TurnLoopReceiptDto>,
+        /// Optional structured talisman draw outcome for `TurnVerb::DrawTalisman` (`T-048`).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional = nullable)]
+        craft_outcome: Option<CraftOutcomeDto>,
     },
     /// Current persisted frontend preferences.
     FrontendState {
@@ -383,6 +449,10 @@ pub enum Reply {
         state_hash: U64Str,
         /// Audio cues emitted by the action.
         audio_cues: Vec<AudioCue>,
+        /// Optional structured crafting/refining/sealing outcome (`T-048`).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional = nullable)]
+        craft_outcome: Option<CraftOutcomeDto>,
     },
     /// Real live world summary telemetry.
     WorldSummary(WorldSummaryView),
@@ -396,6 +466,8 @@ pub enum Reply {
     Settings(SettingsView),
     /// Full live character sheet.
     CharacterDetail(Box<CharacterView>),
+    /// Lightweight player HUD vitals snapshot (`T-147`).
+    PlayerHudSummary(Box<PlayerHudSummaryView>),
     /// Full live paginated inventory.
     Inventory(InventoryView),
     /// Live Dao Do progression state.

@@ -280,6 +280,7 @@ fn rc14_5c_18_hydrated_cross_crate_dto_fields_and_pavilion_terms() {
             EventId::from_u32(i).expect("eid"),
             EventRecord {
                 id: format!("e{i}"),
+                news: Some(true),
                 text: format!("Headline {i}"),
                 ..EventRecord::default()
             },

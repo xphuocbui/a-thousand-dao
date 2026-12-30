@@ -3,7 +3,7 @@
 //! split from `views/character.rs` to keep every file `<= 780` LOC.
 
 use serde_json::Value;
-use sim_api::{CharacterTieSummaryDto, CongPhapSlotDto, StatSheetRowDto};
+use sim_api::{CharacterTieSummaryDto, CombatSustainDto, CongPhapSlotDto, StatSheetRowDto};
 use sim_core::{Breakdown, PersonId, gmath};
 use sim_data::{DataVal, GameData, PersonRecord};
 use sim_rules::character::{LinhCan, StatSheet};
@@ -312,7 +312,6 @@ pub(super) struct CharacterProfileExtras {
     pub(super) phu_dao_level: u32,
     pub(super) tran_dao_level: u32,
     pub(super) linh_thuc_level: u32,
-    pub(super) burn_life_available: bool,
 }
 
 fn skill_level(person: &PersonRecord, primary: &str, alias: &str) -> u32 {
@@ -470,18 +469,6 @@ pub(super) fn resolve_character_profile_extras(
         .map(str::to_owned);
     let dao_lineage_renown = lineage_obj.and_then(|o| o.get("renown").and_then(Value::as_f64));
 
-    let cap_used = |k: &str| {
-        person
-            .cap_used
-            .as_ref()
-            .and_then(Value::as_object)
-            .and_then(|m| m.get(k))
-            .and_then(Value::as_bool)
-            == Some(true)
-    };
-    let burn_life_available =
-        person_capabilities(person).contains(&23) && !cap_used("22") && !cap_used("23");
-
     CharacterProfileExtras {
         provisional,
         social_status,
@@ -506,7 +493,6 @@ pub(super) fn resolve_character_profile_extras(
         phu_dao_level: skill_level(person, "phu_dao", "talisman"),
         tran_dao_level: skill_level(person, "tran_dao", "formation"),
         linh_thuc_level: skill_level(person, "linh_thuc", "herbology"),
-        burn_life_available,
     }
 }
 
@@ -542,10 +528,13 @@ fn resolve_social_status(person: &PersonRecord, db: &WorldDb) -> Option<String> 
 }
 
 /// Scalar vitals/slotting inputs for [`append_extra_stat_rows`].
-pub(super) struct ExtraStatMetrics {
+pub(super) struct ExtraStatMetrics<'a> {
     pub(super) hp_ratio: f64,
     pub(super) ll_max: f64,
     pub(super) slotted_arts: u32,
+    pub(super) combat_sustain: Option<&'a CombatSustainDto>,
+    pub(super) combat_talisman_cap: u32,
+    pub(super) burn_life_available: bool,
 }
 
 /// Appends missing derived/telemetry `StatSheetRowDto` rows expected by v2 Character & HUD views.
@@ -555,12 +544,15 @@ pub(super) fn append_extra_stat_rows(
     person: &PersonRecord,
     sheet: &StatSheet,
     extras: &CharacterProfileExtras,
-    metrics: ExtraStatMetrics,
+    metrics: ExtraStatMetrics<'_>,
 ) {
     let ExtraStatMetrics {
         hp_ratio,
         ll_max,
         slotted_arts,
+        combat_sustain,
+        combat_talisman_cap,
+        burn_life_available,
     } = metrics;
     let push_if_missing =
         |dst: &mut Vec<StatSheetRowDto>, key: &str, label: &str, unit: &str, val: f64| {
@@ -579,11 +571,11 @@ pub(super) fn append_extra_stat_rows(
         };
 
     let regen_inc = sheet.total("linh_luc_regen_inc_pct") + sheet.total("linh_luc_regen_pct");
-    let qi_regen_per_s =
+    let fallback_qi_regen =
         (ll_max * 0.04 * (1.0 + regen_inc / 100.0) + sheet.total("linh_luc_regen")).max(0.0);
-    let qi_cost_red = sheet.total("art_cost_pct") + sheet.total("qi_cost_reduction_pct");
-    let qi_burn_per_s =
-        ((f64::from(slotted_arts) * 1.8) * (1.0 - qi_cost_red / 100.0).max(0.1)).max(0.0);
+    let fallback_cost_red = sheet.total("art_cost_pct") + sheet.total("qi_cost_reduction_pct");
+    let fallback_qi_burn =
+        ((f64::from(slotted_arts) * 1.8) * (1.0 - fallback_cost_red / 100.0).max(0.1)).max(0.0);
     let diag_reserve = person
         .diagram
         .as_ref()
@@ -591,6 +583,20 @@ pub(super) fn append_extra_stat_rows(
         .and_then(|id| gd.crafting_diagrams.diagrams.get_by_key(id))
         .map(|def| diagram_reserve_share(def, sheet.total("reserve_eff_pct")) * 100.0)
         .unwrap_or(0.0);
+    let (qi_regen_per_s, qi_burn_per_s, qi_cost_red, qi_reserved_pct) = match combat_sustain {
+        Some(cs) => (
+            cs.qi_regen_per_s,
+            cs.qi_burn_per_s,
+            cs.cost_red_pct,
+            cs.reserved_pct,
+        ),
+        None => (
+            fallback_qi_regen,
+            fallback_qi_burn,
+            fallback_cost_red,
+            diag_reserve + sheet.total("qi_reserved_pct"),
+        ),
+    };
     let crit_mult_pct = if sheet.total("crit_damage_pct").abs() > 1e-9 {
         sheet.total("crit_damage_pct")
     } else {
@@ -632,8 +638,22 @@ pub(super) fn append_extra_stat_rows(
         "qi_reserved_pct",
         "Qi Reserved",
         "pct",
-        diag_reserve + sheet.total("qi_reserved_pct"),
+        qi_reserved_pct,
     );
+    push_if_missing(
+        rows,
+        "combat_talisman_cap",
+        "Combat Talisman Cap",
+        "flat",
+        f64::from(combat_talisman_cap),
+    );
+    if let Some(cs) = combat_sustain {
+        for layer in &cs.layers {
+            let key = format!("damage_layer_{}", layer.layer.to_ascii_lowercase());
+            let label = format!("Damage Layer {}", layer.layer);
+            push_if_missing(rows, &key, &label, "flat", layer.value);
+        }
+    }
     push_if_missing(
         rows,
         "crit_mult_pct",
@@ -681,7 +701,7 @@ pub(super) fn append_extra_stat_rows(
         "burn_life_available",
         "Burn Life Available",
         "flag",
-        if extras.burn_life_available { 1.0 } else { 0.0 },
+        if burn_life_available { 1.0 } else { 0.0 },
     );
     if let Some(contrib) = extras.sect_contribution {
         push_if_missing(

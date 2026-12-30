@@ -293,11 +293,14 @@ pub(crate) fn extract_carryover_profile(session: &SessionState, db: &WorldDb) ->
                 .collect()
         })
         .unwrap_or_default();
-    if let Ok(pid) = session.player_id.parse::<PersonId>()
-        && let Some(arr) = db
-            .people
-            .get(pid)
-            .and_then(|p| p.extras.get("achievements_unlocked"))
+    if session.playthrough_status != "observer"
+        && session.playthrough_mode != "observer"
+        && let Ok(pid) = session.player_id.parse::<PersonId>()
+        && let Some(p) = db.people.get(pid)
+        && p.birth_mode.as_deref() == Some("thien_dinh")
+        && let Some(arr) = p
+            .extras
+            .get("achievements_unlocked")
             .and_then(Value::as_array)
     {
         for id in arr.iter().filter_map(Value::as_str) {

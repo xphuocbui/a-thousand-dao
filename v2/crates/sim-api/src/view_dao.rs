@@ -31,6 +31,10 @@ pub struct DaoMasterySlotDto {
     pub active_mastery_id: Option<String>,
     /// Allocated node count inside the cluster.
     pub open_nodes_in_cluster: u32,
+    /// True when at least one notable in this cluster is allocated (authoritative unlock check).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub unlocked: bool,
 }
 
 /// Node inside a Dao Do side-tree template.
@@ -234,6 +238,26 @@ pub struct DaoDoView {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub resumed: Option<bool>,
+    /// Linh Thach fee to unallocate one Dao Do mark at the character's current realm.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub respec_unit_cost_lt: Option<u32>,
+    /// Linh Thach fee to unallocate one side-tree rank at the character's current realm.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub side_tree_respec_cost_lt: Option<u32>,
+    /// Multiplier applied to Dao Do node respec cost for within-Way leaf respec (default `2`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub way_respec_mult: Option<u32>,
+    /// Linh Thach fee to unallocate one within-Way leaf node (`way_respec_mult * respec_unit_cost_lt`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub way_respec_cost_lt: Option<u32>,
+    /// Linh Thach fee to reallocate one Cluster Mastery slot at the character's current realm.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub mastery_reallocate_cost_lt: Option<u32>,
 }
 
 /// Columnar static topology for all 8,066 Dao Do v5 nodes, 8,933 edges, and cluster hulls.

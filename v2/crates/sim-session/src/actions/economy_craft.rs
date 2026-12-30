@@ -12,7 +12,7 @@ use sim_rules::crafting::herbs::{
 };
 use sim_rules::crafting::refinery::KilnQuote;
 
-use crate::actions::{ActionCtx, ack, err, parse_item_id};
+use crate::actions::{ActionCtx, err, parse_item_id};
 
 pub(super) fn handle_craft(
     pid: sim_core::PersonId,
@@ -361,7 +361,9 @@ pub(super) fn handle_craft(
     let mut succeeded = 0_u32;
     let mut total_pills = 0_u32;
     let mut mutated_count = 0_u32;
-    let mut last_quality = 0_usize;
+    let mut best_success_quality: Option<usize> = None;
+    let mut any_crit = false;
+    let mut last_item_id: Option<String> = None;
     let mut outputs_by_quality: std::collections::BTreeMap<usize, (u32, Option<String>)> =
         std::collections::BTreeMap::new();
     for (idx, (_, need_tot, put_tot)) in brew_plans.iter().enumerate() {
@@ -379,13 +381,15 @@ pub(super) fn handle_craft(
             }
         }
         pill_quality = pill_quality.min(3);
-        last_quality = pill_quality;
         let roll = f64::from(ctx.rng.randf()) * 100.0;
         if roll < odds {
             succeeded += 1;
+            best_success_quality =
+                Some(best_success_quality.map_or(pill_quality, |prev| prev.max(pill_quality)));
             let mut amount = base_yield_each;
             if crit_prob > 0.0 && f64::from(ctx.rng.randf()) < crit_prob {
                 amount = amount.saturating_add(cfg.crit_extra_yield);
+                any_crit = true;
             }
             total_pills = total_pills.saturating_add(amount);
             let om = brew_origins.get(idx).cloned().flatten();
@@ -401,6 +405,7 @@ pub(super) fn handle_craft(
         }
         let unit_val = (r_def.price.max(1.0) * (1.0 + 0.5 * (pill_quality as f64))).round();
         if let Some(iid) = sim_core::ItemId::from_u32(ctx.db.alloc_id("items")) {
+            last_item_id = Some(iid.to_string());
             ctx.db.upsert_item(
                 iid,
                 sim_data::ItemRecord {
@@ -419,6 +424,7 @@ pub(super) fn handle_craft(
             );
             let _ = sim_story::quests::stages::on_item_crafted(ctx.db, pid, iid, ctx.abs_season());
         }
+        crate::codex_discovery::note_recipe(ctx.session, ctx.db, recipe_id);
     }
     let mutated_origin = brew_origins.into_iter().flatten().next();
     if mutated_count > 0
@@ -469,15 +475,57 @@ pub(super) fn handle_craft(
     let base_xp = r_def.xp.max(1.0);
     let xp_gain = f64::from(succeeded) * base_xp
         + f64::from(qty.saturating_sub(succeeded)) * base_xp * fail_frac;
+    let old_lv = skill_lv as i32;
     if let Some(p) = ctx.db.people.get_mut(pid) {
         crate::actions::refining::add_skill_xp(p, "dan_dao", xp_gain, xp_per_lv, max_lv);
     }
-    ack(
+    let new_lv =
+        crate::actions::refining::refining_outcomes::skill_level_of(ctx.db, pid, "dan_dao");
+    let mut rolled_stats = Vec::new();
+    if let Some(q) = best_success_quality {
+        rolled_stats.push(format!("Quality Q{q}"));
+        rolled_stats.push(format!("Yield {total_pills} pill(s)"));
+    }
+    if mutated_count > 0 {
+        rolled_stats.push(format!("Mutated: {mutated_count}x {mutated_id}"));
+    }
+    let outcome = crate::actions::refining::refining_outcomes::make_craft_outcome(
+        crate::actions::refining::refining_outcomes::CraftOutcomeSpec {
+            outcome: if succeeded == 0 {
+                "cracked_billet"
+            } else if any_crit {
+                "crit"
+            } else {
+                "success"
+            },
+            succeeded: succeeded > 0,
+            crit: any_crit,
+            safe_fail: false,
+            op: "alchemy_craft",
+            item_id: last_item_id,
+            item_name: Some(r_def.name.clone()),
+            tier: Some(recipe.tier.saturating_sub(1) as i32),
+            grade: best_success_quality.map(|q| q as i32),
+            qty: total_pills,
+            odds_pct: odds,
+            fuel_lt: total_fuel as f64,
+            fee_lt: total_gp_fee as f64,
+            refund_lt: 0.0,
+            xp_gained: xp_gain,
+            old_skill_level: old_lv,
+            new_skill_level: new_lv,
+            rolled_stats,
+            exhaustion_seasons: 0,
+        },
+    );
+    let msg_q = best_success_quality.unwrap_or(0);
+    crate::actions::refining::refining_outcomes::ack_with_craft(
         "craft",
         format!(
-            "crafted {succeeded}/{qty}x {} ({total_pills} pills q={last_quality}, odds {odds:.1}%, paid {} LT)",
+            "crafted {succeeded}/{qty}x {} ({total_pills} pills q={msg_q}, odds {odds:.1}%, paid {} LT)",
             r_def.name, kiln_quote.total_lt
         ),
+        outcome,
     )
 }
 

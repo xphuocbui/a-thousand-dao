@@ -5,9 +5,12 @@
 
 import { useEffect, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
 import type { FightPlaybackView } from "@ttd/bridge-types";
-import { dispatchCombatRowAudio } from "../../../audio/combat_cues.js";
+import { crossesTribulationPhase2, dispatchCombatRowAudio, playOnImpact } from "../../../audio/combat_cues.js";
+import { isTribulationFight } from "../../../audio/combat_row_state.js";
 import type { CombatSfxMixer } from "../../../audio/sfx_mixer.js";
 import type { FightScene } from "../../../render/fight/fight_scene.js";
+import { computeRowFlashOnsets } from "../../../render/fight/vfx_flash_admission.js";
+import { loadVfxRecipes, type VfxRecipesBundle } from "../../../render/fight/vfx_recipes_loader.js";
 import {
   shouldSuppressHotkey,
   type FocusElementLike,
@@ -53,6 +56,49 @@ export function computeEffectivePlaybackSpeed(
   if (!playing) return 1;
   const prod = speed * currentPaceMult;
   return Number.isFinite(prod) && prod > 0 ? prod : 1;
+}
+
+export interface FightAudioWindow {
+  readonly mixer: CombatSfxMixer;
+  readonly playback: FightPlaybackView;
+  /** `null` until loaded: cues then play on their rows. */
+  readonly recipes: VfxRecipesBundle | null;
+  /** Fight time this tick covers: rows in `(fromMs, toMs]`, plus rows at `0` on the opening tick. */
+  readonly fromMs: number;
+  readonly toMs: number;
+  readonly lastRowIndex: number;
+  readonly onGameSfx: (cue: string, opts?: { pitchMult?: number; volumeOffsetDb?: number }) => void;
+}
+
+/** Adds the host's `is_tribulation`/`boss_id` look fields, which the VFX check does not read. */
+const isTribulationAudio = (pb: FightPlaybackView): boolean => isTribulationPlayback(pb) || isTribulationFight(pb);
+
+/**
+ * Plays one playback tick of combat audio and returns the last row index handled.
+ *
+ * Impact cues wait for the same `impactDelayMs` the VFX uses, counted in fight time, so they fire only as
+ * this window advances: a pause holds them and 0.5x-4x or auto-pace moves them with the picture.
+ */
+export function playFightAudioWindow(win: FightAudioWindow): number {
+  const { mixer, playback, recipes, fromMs, toMs, onGameSfx } = win;
+  const isTrib = isTribulationAudio(playback);
+  const opening = fromMs === 0 && win.lastRowIndex < 0;
+  let lastRowIndex = win.lastRowIndex;
+  for (const row of playback.log_rows) {
+    if (row.t_ms > toMs || (opening ? row.t_ms < 0 : row.t_ms <= fromMs) || row.index <= lastRowIndex) continue;
+    lastRowIndex = row.index;
+    mixer.advanceDelayedCues(row.t_ms);
+    // The clock stops at `duration_ms`, so a last blow is heard there at the latest.
+    const delayMs = Math.min(computeRowFlashOnsets(recipes, row, isTrib).impactDelayMs, playback.duration_ms - row.t_ms);
+    dispatchCombatRowAudio(mixer, row, playback, onGameSfx, delayMs);
+    if (isTrib && crossesTribulationPhase2(mixer, playback)) {
+      // The boss wakes on the blow that lands, after its hit cue. An `art` row's impact is on the other side.
+      const landsLater = row.kind === "hit" || row.kind === "soul";
+      playOnImpact(mixer, row, landsLater ? delayMs : 0, () => mixer.playTribulationTransition("trib_phase2_manifest"));
+    }
+  }
+  mixer.advanceDelayedCues(toMs);
+  return lastRowIndex;
 }
 
 /** Live ref-backed state snapshot evaluated synchronously on `ttd:fight-esc` (`W22-WEB-P1-04`). */
@@ -246,6 +292,8 @@ export interface UseFightPlaybackParams {
   readonly handleToggleAutoPace: () => void;
   readonly handleToggleMute: () => void;
   readonly handleConfirmPrep?: () => void;
+  /** Recipes the stage is drawing with (Debug Console fights extend them); the shared bundle is used without it. */
+  readonly getVfxRecipes?: () => VfxRecipesBundle | null;
 }
 
 /** Runs the 33 ms Fight playback loop, wall-clock flash-speed sync, and scoped hotkeys. */
@@ -287,6 +335,7 @@ export function useFightPlayback(params: UseFightPlaybackParams): void {
     handleToggleAutoPace,
     handleToggleMute,
     handleConfirmPrep,
+    getVfxRecipes,
   } = params;
 
   const logOpenRef = useRef(logOpen);
@@ -307,22 +356,27 @@ export function useFightPlayback(params: UseFightPlaybackParams): void {
     sfxRef.current?.setSpeed(eff);
   }, [autoPace, fightSceneRef, playbackRef, playing, setPaceMult, sfxRef, speed, tab, tMsRef]);
 
+  const getVfxRecipesRef = useRef(getVfxRecipes);
+  getVfxRecipesRef.current = getVfxRecipes;
+  const vfxRecipesRef = useRef<VfxRecipesBundle | null>(null);
+  useEffect(() => {
+    void loadVfxRecipes().then((r) => { vfxRecipesRef.current = r; }, () => undefined);
+  }, []);
+  // `useFightSession` clears `sfxRef` before this cleanup runs, so leaving the fight needs its own handle.
+  const lastMixerRef = useRef<CombatSfxMixer | null>(null);
+  useEffect(() => () => lastMixerRef.current?.stopAllCues(), []);
+
   // 33 ms playback clock driving time progression, audio row cues, and wall-clock `setPlaybackSpeed`.
   useEffect(() => {
     let last = performance.now();
     let lastReportedPace = 1.0;
-    let phase2SfxPlayed = false;
-    let lastPbId: string | null = playbackRef.current?.fight_id ?? null;
     const timer = window.setInterval(() => {
       const now = performance.now();
       const dtSec = Math.min(0.1, Math.max(0.005, (now - last) / 1000));
       last = now;
       const pb = playbackRef.current;
-      if (pb !== null && pb.fight_id !== lastPbId) {
-        lastPbId = pb.fight_id;
-        phase2SfxPlayed = false;
-      }
       if (hasBlockingFightOverlay()) return;
+      if (sfxRef.current !== null) lastMixerRef.current = sfxRef.current;
       sfxRef.current?.step(dtSec);
       if (!playingRef.current || pb === null || tabRef.current !== "fight") return;
       const curMs = tMsRef.current;
@@ -337,26 +391,12 @@ export function useFightPlayback(params: UseFightPlaybackParams): void {
       const nextMs = Math.min(pb.duration_ms, curMs + dtSec * 1000 * speedRef.current * paceMult);
       if (nextMs !== curMs) {
         const mixer = sfxRef.current;
-        const isTrib = isTribulationPlayback(pb);
-        const includeZero = curMs === 0 && lastAudioRowRef.current < 0;
-        for (const row of pb.log_rows) {
-          const inWindow = includeZero
-            ? row.t_ms >= 0 && row.t_ms <= nextMs
-            : row.t_ms > curMs && row.t_ms <= nextMs;
-          if (inWindow && row.index > lastAudioRowRef.current) {
-            lastAudioRowRef.current = row.index;
-            if (mixer !== null) {
-              if (
-                isTrib &&
-                !phase2SfxPlayed &&
-                (row.kind === "phase" || row.kind === "phase2" || row.name.toLowerCase().includes("phase 2") || row.name.toLowerCase().includes("giai đoạn 2"))
-              ) {
-                phase2SfxPlayed = true;
-                mixer.playTribulationTransition("trib_phase2_manifest");
-              }
-              dispatchCombatRowAudio(mixer, row, pb, playSfxIfUnmuted);
-            }
-          }
+        const isTrib = isTribulationAudio(pb);
+        if (mixer !== null) {
+          lastAudioRowRef.current = playFightAudioWindow({
+            mixer, playback: pb, recipes: getVfxRecipesRef.current?.() ?? vfxRecipesRef.current, fromMs: curMs, toMs: nextMs,
+            lastRowIndex: lastAudioRowRef.current, onGameSfx: playSfxIfUnmuted,
+          });
         }
         tMsRef.current = nextMs;
         fightSceneRef.current?.setTimeMs(nextMs);

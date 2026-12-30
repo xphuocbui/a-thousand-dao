@@ -69,7 +69,7 @@ export const EXCLUDED_ASSET_FILES = new Set([
   "data/combat_rating_workers.json",
 ]);
 
-/** Exact 56 Tier-2 `l10n/` overlays: 32 loaded by Rust `Tier2L10nStore`+`DialogueOverlays` + 24 live browser UI overlays. */
+/** Exact 71 Tier-2 `l10n/` overlays: 32 loaded by Rust `Tier2L10nStore`+`DialogueOverlays` + 39 live browser UI overlays. */
 export const KEPT_TIER2_L10N_FILES = new Set([
   "data/l10n/en/meta_achievements.json",
   "data/l10n/en/meta_codex.json",
@@ -93,6 +93,11 @@ export const KEPT_TIER2_L10N_FILES = new Set([
   "data/l10n/en/items_treasures.json",
   "data/l10n/en/items_cong_phap.json",
   "data/l10n/en/world_provinces.json",
+  "data/l10n/en/dao.json",
+  "data/l10n/en/dao_do_map.json",
+  "data/l10n/en/dao_do_masteries.json",
+  "data/l10n/en/dao_do_capabilities.json",
+  "data/l10n/en/dao_do_side_trees.json",
   "data/l10n/zh_CN/meta_achievements.json",
   "data/l10n/zh_CN/character_attributes.json",
   "data/l10n/zh_CN/events_stories.json",
@@ -113,6 +118,11 @@ export const KEPT_TIER2_L10N_FILES = new Set([
   "data/l10n/zh_CN/items_treasures.json",
   "data/l10n/zh_CN/items_cong_phap.json",
   "data/l10n/zh_CN/world_provinces.json",
+  "data/l10n/zh_CN/dao.json",
+  "data/l10n/zh_CN/dao_do_map.json",
+  "data/l10n/zh_CN/dao_do_masteries.json",
+  "data/l10n/zh_CN/dao_do_capabilities.json",
+  "data/l10n/zh_CN/dao_do_side_trees.json",
   "data/l10n/vi/meta_achievements.json",
   "data/l10n/vi/meta_codex.json",
   "data/l10n/vi/character_attributes.json",
@@ -127,6 +137,11 @@ export const KEPT_TIER2_L10N_FILES = new Set([
   "data/l10n/vi/items_treasures.json",
   "data/l10n/vi/items_cong_phap.json",
   "data/l10n/vi/world_provinces.json",
+  "data/l10n/vi/dao.json",
+  "data/l10n/vi/dao_do_map.json",
+  "data/l10n/vi/dao_do_masteries.json",
+  "data/l10n/vi/dao_do_capabilities.json",
+  "data/l10n/vi/dao_do_side_trees.json",
 ]);
 
 const EXCLUDED_WEB_DIST_RE =

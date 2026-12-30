@@ -6,6 +6,8 @@ pub mod fight_compile;
 mod fight_look;
 #[path = "fight_prep_view.rs"]
 mod fight_prep_view;
+#[path = "fight_sample_spar.rs"]
+pub(crate) mod fight_sample_spar;
 
 pub(crate) use fight_look::{build_fighter_look_with_context, build_fighter_look_with_profile};
 
@@ -18,11 +20,10 @@ pub use fight_compile::{
 
 use sim_api::{
     DiagramArtPoolDto, DiagramSlotDto, DiagramSummaryDto, FightPlaybackView, FormationBoardView,
-    LogRowDto, MissedCastDto, U64Str,
 };
 use sim_combat::engine::run_fight;
-use sim_combat::types::{FightOptions, LogKind, Setup, SideEnd};
-use sim_core::{Breakdown, IdKey, OrdMap, PersonId};
+use sim_combat::types::{FightOptions, LogKind, Setup};
+use sim_core::{IdKey, PersonId};
 use sim_data::{GameData, ItemRecord, PersonRecord};
 use sim_rules::dao::way::DaoWayCatalog;
 use sim_state::{SessionState, WorldDb};
@@ -256,6 +257,18 @@ pub fn run_live_practice_fight(
     )
 }
 
+/// Options for [`run_live_practice_fight_with_opts`] (keeps arg count lean, zero `#[allow]`).
+pub(crate) struct PracticeFightOpts<'a> {
+    pub fight_id: String,
+    pub opponent_id: Option<&'a str>,
+    pub exclude_consumables: Option<bool>,
+    pub seed: u64,
+    pub session: &'a SessionState,
+    pub db: &'a WorldDb,
+    pub gd: &'a GameData,
+    pub graphs: CompileGraphs<'a>,
+}
+
 /// Executes a deterministic practice duel reusing caller-provided cached Dao/Mastery/Way graphs
 /// while keeping `COMBAT_ENV_CACHE` warm across successive duels.
 pub fn run_live_practice_fight_with_graphs(
@@ -267,6 +280,32 @@ pub fn run_live_practice_fight_with_graphs(
     gd: &GameData,
     graphs: CompileGraphs<'_>,
 ) -> Result<FightPlaybackView, String> {
+    run_live_practice_fight_with_opts(PracticeFightOpts {
+        fight_id,
+        opponent_id,
+        exclude_consumables: None,
+        seed,
+        session,
+        db,
+        gd,
+        graphs,
+    })
+}
+
+/// Executes a deterministic practice duel with explicit symmetric `exclude_consumables` (`T-011`, `RC-W4R5-08`).
+pub(crate) fn run_live_practice_fight_with_opts(
+    opts: PracticeFightOpts<'_>,
+) -> Result<FightPlaybackView, String> {
+    let PracticeFightOpts {
+        fight_id,
+        opponent_id,
+        exclude_consumables,
+        seed,
+        session,
+        db,
+        gd,
+        graphs,
+    } = opts;
     let a_id = resolve_person_id(None, session, db)
         .or_else(|| db.living().first().copied())
         .ok_or("no active fighter A in WorldDb")?;
@@ -275,8 +314,21 @@ pub fn run_live_practice_fight_with_graphs(
     let b_rec = db.people.get(b_id).ok_or("fighter B missing")?;
 
     let (k, lib) = get_or_compile_combat_env_arc(gd)?;
-    let pa = compile_person_profile_with_env(a_rec, db, gd, &k, &lib, graphs)?;
-    let pb = compile_person_profile_with_env(b_rec, db, gd, &k, &lib, graphs)?;
+    let compile_ctx = match exclude_consumables {
+        Some(true) => FightCompileContext {
+            situation: Some("foreseen"),
+            for_ranking: true,
+            ..FightCompileContext::default()
+        },
+        Some(false) => FightCompileContext {
+            situation: Some("foreseen"),
+            force_allow_consumables: true,
+            ..FightCompileContext::default()
+        },
+        None => FightCompileContext::default(),
+    };
+    let pa = compile_person_profile_with_ctx(a_rec, db, gd, &k, &lib, graphs, compile_ctx)?;
+    let pb = compile_person_profile_with_ctx(b_rec, db, gd, &k, &lib, graphs, compile_ctx)?;
     let opt = FightOptions {
         fixed_order: true,
         log_enabled: true,
@@ -284,83 +336,21 @@ pub fn run_live_practice_fight_with_graphs(
         setup: Setup::default(),
     };
     let res = run_fight(&pa, &pb, &k, seed, &opt);
-
-    let mut vfx_set: OrdMap<String, ()> = OrdMap::new();
-    let mut sfx_set: OrdMap<String, ()> = OrdMap::new();
-    let log_rows: Vec<LogRowDto> = res
-        .log
-        .iter()
-        .enumerate()
-        .map(|(idx, row)| {
-            let kind = log_kind_str(row.kind);
-            let vfx_recipe_key =
-                if !row.name.is_empty() && gd.vfx_recipes.get_by_key(&row.name).is_some() {
-                    vfx_set.insert(row.name.clone(), ());
-                    Some(row.name.clone())
-                } else {
-                    None
-                };
-            let sfx_cue_key = sfx_for_kind(row.kind).map(|s| {
-                sfx_set.insert(s.to_owned(), ());
-                s.to_owned()
-            });
-            LogRowDto {
-                index: len_u32(idx),
-                t_ms: row.t as i32,
-                kind: kind.to_owned(),
-                side: row.side.to_string(),
-                other: row.other.map(|c| c.to_string()),
-                hit_kind: row.hit_kind.clone(),
-                name: row.name.clone(),
-                values: row.v[..row.nv].to_vec(),
-                vfx_recipe_key,
-                sfx_cue_key,
-            }
-        })
-        .collect();
-
-    let missed_casts = collect_missed_casts("A", &res.a_end)
-        .into_iter()
-        .chain(collect_missed_casts("B", &res.b_end))
-        .collect();
-
-    // RC17-5C-05 (`IC-W17-M3-04`): keep `autopsy.len() == 2` containing strictly `dealt`
-    // (`side_a`/`side_b` `FighterLookDto` already carry `ward_paid` and `healed`).
-    let mut bd_a = Breakdown::new("fight.side_a.dealt");
-    bd_a.base("dealt", res.a_end.dealt);
-    let mut bd_b = Breakdown::new("fight.side_b.dealt");
-    bd_b.base("dealt", res.b_end.dealt);
-
-    Ok(FightPlaybackView {
-        fight_id,
-        seed: U64Str::from_u64(seed),
-        win_code: res.win_code().to_owned(),
-        ending: res.ending,
-        duration_ms: res.t_ms as i32,
-        side_a: Box::new(build_fighter_look_with_profile(
-            "A",
+    Ok(fight_sample_spar::build_playback_from_result(
+        fight_sample_spar::PlaybackBuildArgs {
+            fight_id,
+            seed,
             a_rec,
-            &res.a_end,
-            db,
-            Some(gd),
-            None,
-            Some((&pa, &k)),
-        )),
-        side_b: Box::new(build_fighter_look_with_profile(
-            "B",
             b_rec,
-            &res.b_end,
+            pa: &pa,
+            pb: &pb,
+            k: &k,
+            res: &res,
             db,
-            Some(gd),
-            None,
-            Some((&pb, &k)),
-        )),
-        log_rows,
-        autopsy: vec![bd_a, bd_b],
-        missed_casts,
-        vfx_recipe_keys: vfx_set.keys().cloned().collect(),
-        sfx_cue_keys: sfx_set.keys().cloned().collect(),
-    })
+            gd,
+            tribulation_boss_id: None,
+        },
+    ))
 }
 
 fn resolve_opponent(requested: Option<&str>, a_id: PersonId, db: &WorldDb) -> Option<PersonId> {
@@ -412,28 +402,6 @@ fn resolve_opponent(requested: Option<&str>, a_id: PersonId, db: &WorldDb) -> Op
         }
     }
     db.living().iter().copied().find(|&id| id != a_id)
-}
-
-fn collect_missed_casts(side: &str, end: &SideEnd) -> Vec<MissedCastDto> {
-    end.art_misses
-        .iter()
-        .map(|(_, entry)| {
-            let by_reason: std::collections::BTreeMap<String, u32> = entry
-                .by_reason
-                .iter()
-                .filter(|(_, v)| **v > 0)
-                .map(|(k, v)| (k.clone(), *v as u32))
-                .collect();
-            MissedCastDto {
-                side: side.to_owned(),
-                art_id: entry.art_id.clone(),
-                first_reason: entry.first_reason.clone(),
-                first_t_ms: entry.first_t_ms as i32,
-                count: entry.by_reason.values().copied().sum::<i32>().max(0) as u32,
-                by_reason: (!by_reason.is_empty()).then_some(by_reason),
-            }
-        })
-        .collect()
 }
 
 fn compute_formation_node_warnings(
@@ -632,46 +600,13 @@ fn build_art_pool(
         .collect()
 }
 
-fn log_kind_str(kind: LogKind) -> &'static str {
+/// Maps a combat [`LogKind`] strictly to a canonical cue in [`sim_api::AudioCue::VALID_SFX_CUES`]
+/// (or `None` when `audio_config.json` defines no dedicated cue for that event, `T-021`).
+#[must_use]
+pub(crate) fn sfx_for_kind(kind: LogKind) -> Option<&'static str> {
     match kind {
-        LogKind::Pulse => "pulse",
-        LogKind::Art => "art",
-        LogKind::Hit => "hit",
-        LogKind::Tick => "tick",
-        LogKind::QiTick => "qi_tick",
-        LogKind::Stacks => "stacks",
-        LogKind::Status => "status",
-        LogKind::Soul => "soul",
-        LogKind::Cleanse => "cleanse",
-        LogKind::Effect => "effect",
-        LogKind::Bank => "bank",
-        LogKind::Cull => "cull",
-        LogKind::Down => "down",
-        LogKind::Escape => "escape",
-        LogKind::Step => "step",
-        LogKind::Movement => "movement",
-        LogKind::Meter => "meter",
-        LogKind::Empower => "empower",
-        LogKind::Reflect => "reflect",
-        LogKind::Return => "return",
-        LogKind::Feed => "feed",
-        LogKind::TalWard => "tal_ward",
-        LogKind::PbStart => "pb_start",
-        LogKind::PbInterrupt => "pb_interrupt",
-        LogKind::Fatigue => "fatigue",
-        LogKind::Evade => "evade",
-        LogKind::Rhythm => "rhythm",
-        LogKind::Miss => "miss",
-    }
-}
-
-fn sfx_for_kind(kind: LogKind) -> Option<&'static str> {
-    match kind {
-        LogKind::Art => Some("combat_art"),
         LogKind::Hit | LogKind::Soul => Some("combat_hit"),
-        LogKind::Evade => Some("combat_evade"),
-        LogKind::Down | LogKind::Cull => Some("combat_ko"),
-        LogKind::TalWard => Some("combat_ward"),
+        LogKind::Down | LogKind::Cull => Some("combat_crit"),
         _ => None,
     }
 }
@@ -679,3 +614,68 @@ fn sfx_for_kind(kind: LogKind) -> Option<&'static str> {
 #[cfg(test)]
 #[path = "fight_w13_tests.rs"]
 mod fight_w13_tests;
+
+#[cfg(test)]
+mod t021_sfx_cue_tests {
+    use sim_api::AudioCue;
+    use sim_combat::types::LogKind;
+
+    use super::sfx_for_kind;
+
+    const ALL_LOG_KINDS: [LogKind; 28] = [
+        LogKind::Pulse,
+        LogKind::Art,
+        LogKind::Hit,
+        LogKind::Tick,
+        LogKind::QiTick,
+        LogKind::Stacks,
+        LogKind::Status,
+        LogKind::Soul,
+        LogKind::Cleanse,
+        LogKind::Effect,
+        LogKind::Bank,
+        LogKind::Cull,
+        LogKind::Down,
+        LogKind::Reflect,
+        LogKind::Return,
+        LogKind::Escape,
+        LogKind::Step,
+        LogKind::Empower,
+        LogKind::Feed,
+        LogKind::Movement,
+        LogKind::Meter,
+        LogKind::TalWard,
+        LogKind::PbStart,
+        LogKind::PbInterrupt,
+        LogKind::Fatigue,
+        LogKind::Evade,
+        LogKind::Rhythm,
+        LogKind::Miss,
+    ];
+
+    #[test]
+    fn sfx_for_kind_maps_strictly_to_valid_audio_cues() {
+        for kind in ALL_LOG_KINDS {
+            if let Some(cue) = sfx_for_kind(kind) {
+                assert!(
+                    AudioCue::VALID_SFX_CUES.contains(&cue),
+                    "sfx_for_kind({kind:?}) returned '{cue}' which is not in AudioCue::VALID_SFX_CUES"
+                );
+                assert!(
+                    AudioCue::Sfx {
+                        cue_id: cue.to_owned()
+                    }
+                    .is_known_cue(),
+                    "AudioCue::Sfx('{cue}') failed is_known_cue()"
+                );
+            }
+        }
+        assert_eq!(sfx_for_kind(LogKind::Hit), Some("combat_hit"));
+        assert_eq!(sfx_for_kind(LogKind::Soul), Some("combat_hit"));
+        assert_eq!(sfx_for_kind(LogKind::Down), Some("combat_crit"));
+        assert_eq!(sfx_for_kind(LogKind::Cull), Some("combat_crit"));
+        assert_eq!(sfx_for_kind(LogKind::Art), None);
+        assert_eq!(sfx_for_kind(LogKind::Evade), None);
+        assert_eq!(sfx_for_kind(LogKind::TalWard), None);
+    }
+}

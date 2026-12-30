@@ -10,51 +10,28 @@ import { useEffect, useMemo, useState } from "react";
 import type { InventoryView } from "@ttd/bridge-types";
 import { fetchWindowView, useWindowLocale } from "../../components/window_runtime.js";
 import type { ExtendedItemCardDto } from "./SuccessionHeirGrid.js";
+import { heirloomBlock, type HeirloomBlock } from "./succession_estate.js";
 
 export interface UseSuccessionInventoryResult {
   readonly allInvItems: readonly ExtendedItemCardDto[];
   readonly transferableHeirlooms: readonly ExtendedItemCardDto[];
+  readonly blockedHeirlooms: readonly BlockedHeirloom[];
   readonly lockFlagsVerified: boolean;
   readonly invPageError: string | null;
 }
 
-const BREAKTHROUGH_TEMPLATE_TOKENS = [
-  "truc_co_dan",
-  "ngung_nguyen_dan",
-  "hoa_anh_dan",
-  "hoa_than_dan",
-  "pha_canh",
-  "breakthrough",
-] as const;
+/** An item the settlement refuses, with the reason shown to the player. */
+export interface BlockedHeirloom {
+  readonly item: ExtendedItemCardDto;
+  readonly block: HeirloomBlock;
+}
 
-/**
- * Matches Rust `sim-story/src/succession/estate.rs:83-102` (`RC8C-P2-13`, `RC15-8C-P1-06`, `IC-W15-M4-01`):
- * excludes `bound`, `lost`, `consigned`, `is_bt`/breakthrough items, `planted` herbs,
- * and `cong_phap`/`manual` items whose `tier > heirRealmIndex + 1`,
- * while permitting `reserved` and `is_natal` items.
- */
+/** True when `sim-story/src/succession/estate.rs` can pass `it` on; `reserved` and `is_natal` items can. */
 export function isEstateTransferableHeirloom(
   it: ExtendedItemCardDto,
   heirRealmIndex: number | null = null,
 ): boolean {
-  if (it.bound || it.consigned || it.lost === true || it.planted === true || it.is_bt === true) {
-    return false;
-  }
-  const tpl = `${it.template_id ?? ""} ${it.kind}`.toLowerCase();
-  if (BREAKTHROUGH_TEMPLATE_TOKENS.some((tok) => tpl.includes(tok))) {
-    return false;
-  }
-  const kindLow = it.kind.trim().toLowerCase();
-  if (
-    (kindLow === "cong_phap" || kindLow === "manual") &&
-    heirRealmIndex !== null &&
-    typeof it.tier === "number" &&
-    Number.isFinite(it.tier) &&
-    it.tier > heirRealmIndex + 1
-  ) {
-    return false;
-  }
-  return true;
+  return heirloomBlock(it, heirRealmIndex) === null;
 }
 
 /** Paginates inventory beyond 500 items and filters estate-transferable heirloom previews. */
@@ -112,14 +89,21 @@ export function useSuccessionInventory(
       ),
     [allInvItems],
   );
-  const transferableHeirlooms = useMemo(
-    () => allInvItems.filter((it) => isEstateTransferableHeirloom(it, heirRealmIndex)),
-    [allInvItems, heirRealmIndex],
-  );
+  const { transferableHeirlooms, blockedHeirlooms } = useMemo(() => {
+    const transferable: ExtendedItemCardDto[] = [];
+    const blocked: BlockedHeirloom[] = [];
+    for (const item of allInvItems) {
+      const block = heirloomBlock(item, heirRealmIndex);
+      if (block === null) transferable.push(item);
+      else blocked.push({ item, block });
+    }
+    return { transferableHeirlooms: transferable, blockedHeirlooms: blocked };
+  }, [allInvItems, heirRealmIndex]);
 
   return {
     allInvItems,
     transferableHeirlooms,
+    blockedHeirlooms,
     lockFlagsVerified: hasItemLockFlags || allInvItems.length === 0,
     invPageError,
   };

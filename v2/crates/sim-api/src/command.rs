@@ -107,10 +107,18 @@ pub enum Command {
         verb: TurnVerb,
         count: u32,
         target_id: Option<String>,
-        #[serde(default)] #[ts(optional = nullable)] route_posture: Option<String>,
-        #[serde(default)] #[ts(optional = nullable)] travel_talismans: Option<Vec<String>>,
-        #[serde(default)] #[ts(optional = nullable)] manual_material_ids: Option<Vec<String>>,
-        #[serde(default)] #[ts(optional = nullable)] catalyst_id: Option<String>,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        route_posture: Option<String>,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        travel_talismans: Option<Vec<String>>,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        manual_material_ids: Option<Vec<String>>,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        catalyst_id: Option<String>,
     },
     /// Switches between mortal play and observer mode (or detaches player).
     SetObserverMode {
@@ -209,12 +217,24 @@ pub enum Command {
         wake_on_event: bool,
         wake_on_season_cap: bool,
         max_seasons: u32,
-        #[serde(default)] #[ts(optional = nullable)] wake_quest_deadline: Option<bool>,
-        #[serde(default)] #[ts(optional = nullable)] wake_heart_demon: Option<bool>,
-        #[serde(default)] #[ts(optional = nullable)] wake_watched_auction: Option<bool>,
-        #[serde(default)] #[ts(optional = nullable)] wake_upkeep_shortfall: Option<bool>,
-        #[serde(default)] #[ts(optional = nullable)] wake_open_secret_realm: Option<bool>,
-        #[serde(default)] #[ts(optional = nullable)] wake_ripe_herb: Option<bool>,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        wake_quest_deadline: Option<bool>,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        wake_heart_demon: Option<bool>,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        wake_watched_auction: Option<bool>,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        wake_upkeep_shortfall: Option<bool>,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        wake_open_secret_realm: Option<bool>,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        wake_ripe_herb: Option<bool>,
     },
 
     // --- Dao Do / Masteries / Side-Trees / 301-Way ---
@@ -223,10 +243,15 @@ pub enum Command {
     /// Allocates an ordered plan of Dao Do node IDs (and optional atomic mastery picks).
     DaoAllocatePlan {
         node_ids: Vec<u32>,
-        #[serde(default)] #[ts(optional = nullable)] mastery_picks: Option<Vec<DaoMasteryPick>>,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        mastery_picks: Option<Vec<DaoMasteryPick>>,
     },
     /// Respecs a subtree rooted at `root_node_id`.
-    DaoRespecSubtree { root_node_id: u32, pay_with_pill: bool },
+    DaoRespecSubtree {
+        root_node_id: u32,
+        pay_with_pill: bool,
+    },
     /// Selects a Cluster Mastery option on `cluster_id`.
     DaoApplyMastery { cluster_id: u32, mastery_id: String },
     /// Clears the active Cluster Mastery on `cluster_id`.
@@ -239,13 +264,21 @@ pub enum Command {
     /// Invests one rank into a Side-Tree node.
     SideTreeApply { tree_id: String, node_id: String },
     /// Refunds one rank from a Side-Tree node.
-    SideTreeUnallocate { tree_id: String, node_id: String, pay_with_pill: bool },
+    SideTreeUnallocate {
+        tree_id: String,
+        node_id: String,
+        pay_with_pill: bool,
+    },
     /// Glimpses a new 301-Way offer slot.
     WayGlimpse { slot_index: u32 },
     /// Allocates a node inside an unlocked Dao Way.
     WayApply { way_id: String, node_id: u32 },
     /// Refunds a node inside an unlocked Dao Way.
-    WayUnallocate { way_id: String, node_id: u32, pay_with_pill: bool },
+    WayUnallocate {
+        way_id: String,
+        node_id: u32,
+        pay_with_pill: bool,
+    },
 
     // --- Fight Playback / Formation Board ---
     /// Sets the active formation diagram for a preset slot.
@@ -300,6 +333,14 @@ pub enum Command {
         opponent_id: Option<String>,
         /// Deterministic fight seed encoded as decimal `U64Str`.
         seed: U64Str,
+        /// Optional reference opponent tier (`"typical"` or `"top_end"`) for Sample Spar (`T-011`).
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        opponent_tier: Option<String>,
+        /// Optional consumable exclusion override (`true` = pure arena, `false` = zero-consume prep sandbox; `T-011`).
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        exclude_consumables: Option<bool>,
     },
 
     // --- Sects / Provinces / Rankings ---
@@ -344,7 +385,10 @@ pub enum Command {
     /// Promotes an existing colocated disciple to a legal adopted child-heir (`IC-W16-M1-02`).
     AdoptDiscipleAsChild { person_id: String },
     /// Dispatches a disciple on an errand.
-    DispatchDiscipleErrand { disciple_id: String, errand_kind: String },
+    DispatchDiscipleErrand {
+        disciple_id: String,
+        errand_kind: String,
+    },
 
     // --- Market / Auctions / Crafting ---
     /// Executes a bulk commodity trade in a regional market.
@@ -434,7 +478,9 @@ pub enum Command {
     /// Collects settled items and refunds from the auction claim box.
     CollectClaimBox {
         auction_id: Option<String>,
-        #[serde(default)] #[ts(optional = nullable)] item_ids: Option<Vec<String>>,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        item_ids: Option<Vec<String>>,
     },
     /// Performs a crafting, refining, alchemy, or talisman action.
     CraftAction {
@@ -449,8 +495,12 @@ pub enum Command {
     ResolveEventChoice {
         event_id: String,
         choice_id: String,
-        #[serde(default)] #[ts(optional = nullable)] use_check_talisman: Option<bool>,
-        #[serde(default)] #[ts(optional = nullable)] prep_preset: Option<String>,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        use_check_talisman: Option<bool>,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        prep_preset: Option<String>,
     },
     /// Resolves post-fight mercy/execute choice.
     ChooseMercy { fight_id: String, action: String },
@@ -459,27 +509,57 @@ pub enum Command {
     /// Accepts, delivers, advances, declines, or abandons a quest.
     QuestAction { quest_id: String, action: String },
     /// Executes a social interaction verb with an NPC.
-    InteractNpc { target_id: String, verb: String, note: Option<String> },
+    InteractNpc {
+        target_id: String,
+        verb: String,
+        note: Option<String>,
+    },
     /// Starts or ends co-residing with a Dao Lu partner.
     CoResideDaoLu { target_id: String, enable: bool },
     /// Calls a sworn sibling for assistance.
     CallSwornSiblingHelp { target_id: String, reason: String },
     /// Contributes to or manages a provincial Great Project.
-    GreatProjectAction { project_id: String, action: String, amount_lt: f64 },
+    GreatProjectAction {
+        project_id: String,
+        action: String,
+        amount_lt: f64,
+    },
     /// Transitions life to an heir or reincarnates after death.
     SucceedLife {
         heir_id: Option<String>,
-        #[serde(default)] #[ts(optional = nullable)] inherit_abode: Option<bool>,
-        #[serde(default)] #[ts(optional = nullable)] reattune_abode: Option<bool>,
-        #[serde(default)] #[ts(optional = nullable)] priority_item_ids: Option<Vec<String>>,
-        #[serde(default)] #[ts(optional = nullable)] extra_perks: Option<u32>,
-        #[serde(default)] #[ts(optional = nullable)] rebirth_name: Option<String>,
-        #[serde(default)] #[ts(optional = nullable)] rebirth_gender: Option<String>,
-        #[serde(default)] #[ts(optional = nullable)] rebirth_birth_mode: Option<String>,
-        #[serde(default)] #[ts(optional = nullable)] rebirth_origin_id: Option<String>,
-        #[serde(default, alias = "thien_phu")] #[ts(optional = nullable)] rebirth_custom_talents: Option<Box<BTreeMap<String, f64>>>,
-        #[serde(default, alias = "purities")] #[ts(optional = nullable)] rebirth_custom_purities: Option<Box<BTreeMap<String, f64>>>,
-        #[serde(default, alias = "variants")] #[ts(optional = nullable)] rebirth_custom_variants: Option<Box<Vec<String>>>,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        inherit_abode: Option<bool>,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        reattune_abode: Option<bool>,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        priority_item_ids: Option<Vec<String>>,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        extra_perks: Option<u32>,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        rebirth_name: Option<String>,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        rebirth_gender: Option<String>,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        rebirth_birth_mode: Option<String>,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        rebirth_origin_id: Option<String>,
+        #[serde(default, alias = "thien_phu")]
+        #[ts(optional = nullable)]
+        rebirth_custom_talents: Option<Box<BTreeMap<String, f64>>>,
+        #[serde(default, alias = "purities")]
+        #[ts(optional = nullable)]
+        rebirth_custom_purities: Option<Box<BTreeMap<String, f64>>>,
+        #[serde(default, alias = "variants")]
+        #[ts(optional = nullable)]
+        rebirth_custom_variants: Option<Box<Vec<String>>>,
     },
 
     // --- Wave 4 Title / New Game / Save Slots / Life End ---
@@ -518,10 +598,18 @@ pub enum Command {
         #[ts(optional = nullable)]
         fighter_preset: Option<String>,
         /// Optional verified youth type portrait key matching the chosen preset (e.g. `"m_youth_minor_chinh_low_0"`).
-        #[serde(default)] #[ts(optional = nullable)] portrait_key: Option<String>,
-        #[serde(default, alias = "thien_phu")] #[ts(optional = nullable)] custom_talents: Option<Box<BTreeMap<String, f64>>>,
-        #[serde(default, alias = "purities")] #[ts(optional = nullable)] custom_purities: Option<Box<BTreeMap<String, f64>>>,
-        #[serde(default, alias = "variants")] #[ts(optional = nullable)] custom_variants: Option<Box<Vec<String>>>,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        portrait_key: Option<String>,
+        #[serde(default, alias = "thien_phu")]
+        #[ts(optional = nullable)]
+        custom_talents: Option<Box<BTreeMap<String, f64>>>,
+        #[serde(default, alias = "purities")]
+        #[ts(optional = nullable)]
+        custom_purities: Option<Box<BTreeMap<String, f64>>>,
+        #[serde(default, alias = "variants")]
+        #[ts(optional = nullable)]
+        custom_variants: Option<Box<Vec<String>>>,
     },
     /// Requests emitting a `TTD2` snapshot for persistence into `slot_id`.
     SaveToSlot {
@@ -564,8 +652,12 @@ pub enum Command {
         tier: Option<u32>,
         material_ids: Vec<String>,
         extra_key: Option<String>,
-        #[serde(default)] #[ts(optional = nullable)] variant_elem: Option<String>,
-        #[serde(default)] #[ts(optional = nullable)] bound: Option<bool>,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        variant_elem: Option<String>,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        bound: Option<bool>,
     },
     /// Executes a talisman or Phu Bao workshop operation.
     TalismanOp {
@@ -599,7 +691,9 @@ pub enum Command {
         auction_id: String,
         lot_id: Option<String>,
         bid_lt: Option<f64>,
-        #[serde(default)] #[ts(optional = nullable)] watch: Option<bool>,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        watch: Option<bool>,
     },
     /// Executes miscellaneous loadout, sect-lever, travel, clue, or Great Project actions.
     WorldMiscOp {
@@ -621,7 +715,9 @@ pub enum Command {
         amount: Option<f64>,
         text: Option<String>,
         flag: Option<bool>,
-        #[serde(default)] #[ts(optional = nullable)] params: Option<BTreeMap<String, String>>,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        params: Option<BTreeMap<String, String>>,
     },
     /// Triggers one of the 10 curated narrative story seeds.
     RunStorySeed {

@@ -233,6 +233,13 @@ export function formatScaledModLine(
   return attach(`${fmtSigned(mod.value, 2)} ${humanizeSlug(key)}`);
 }
 
+/** Name of a stat key without a value (`khi_huyet_pct` -> `Max Health`), for theme pills. */
+export function formatDaoStatName(statKey: string, locale: SupportedUiLocale = "en"): string {
+  const key = statKey.trim().toLowerCase();
+  const spec = STAT_SPECS[key];
+  return spec !== undefined ? trUiText(locale, spec.en, spec.vi, spec.zh) : humanizeSlug(key.replace(/_pct$/, ""));
+}
+
 /** Resolves bracketed raw scope tokens (`[hoa]`, `[physical>fire]`) in pre-formatted text lines. */
 export function formatStatTextLine(rawLine: string, locale: SupportedUiLocale = "en"): string {
   if (!rawLine.includes("[")) return rawLine;

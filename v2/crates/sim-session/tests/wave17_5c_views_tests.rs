@@ -5,7 +5,7 @@ use std::sync::{Arc, OnceLock};
 
 use serde_json::{Value, json};
 use sim_api::{Command, PendingModalPayload, Reply, SettingsView, U64Str, ViewReq, WireRequest};
-use sim_core::{ItemId, OrdMap, PersonId, PlaceId, SectId};
+use sim_core::{EventId, ItemId, OrdMap, PersonId, PlaceId, SectId};
 use sim_data::{
     DataVal, FsAssetSource, GameData, GreatProjectRecord, ItemRecord, PersonRecord, PlaceRecord,
     SectRecord, SkillEntryRecord,
@@ -24,7 +24,7 @@ use sim_session::views::lifecycle::{
 };
 use sim_session::views::observer_god::{ObserverDashboardParams, build_observer_dashboard_for};
 use sim_session::views::story::{
-    build_news_feed_for, build_quests_state_for_locale, build_wiki_index,
+    build_news_feed_for, build_quests_state_for_locale, build_wiki_index, localized_event_text,
 };
 use sim_session::views::tooltips::build_tooltip_detail_for;
 use sim_session::views::world::build_market_detail_for_locale;
@@ -181,20 +181,43 @@ fn rc17_5c_02_news_and_observer_expand_tk_prose_and_filter_hidden_chronicles() -
             .all(|r| !r.text_markup.trim().is_empty()),
         "NewsView VI must contain 0 empty rows"
     );
-    let e2789_en = news_en
+    // `T-084` / `RC-W4R2-10`: `e2789` (`history.tie_end.evicted`, `data.news == ""`,
+    // `bio_visible: false`) is non-significant noise and MUST be excluded from NewsView,
+    // while significant hydrated `text_key` prose (e.g. `e2638`) appears localized in NewsView
+    // and `e2789` itself still localizes cleanly via `localized_event_text`.
+    assert!(
+        !news_en.rows.iter().any(|r| r.id == "e2789"),
+        "non-significant e2789 (data.news == \"\") must be filtered out of EN NewsView"
+    );
+    assert!(
+        !news_vi.rows.iter().any(|r| r.id == "e2789"),
+        "non-significant e2789 (data.news == \"\") must be filtered out of VI NewsView"
+    );
+    let e2638_en = news_en
         .rows
         .iter()
-        .find(|r| r.id == "e2789")
-        .ok_or("e2789 missing from EN NewsView")?;
-    assert!(e2789_en.text_markup.contains("Tô Bình Chu"));
-    assert!(e2789_en.text_markup.contains("Phùng Lục Ý"));
-    let e2789_vi = news_vi
+        .find(|r| r.id == "e2638")
+        .ok_or("significant e2638 missing from EN NewsView")?;
+    assert!(e2638_en.text_markup.contains("Phan Thịnh"));
+    assert!(e2638_en.text_markup.contains("Khuyết Lạc Vụ"));
+    let e2638_vi = news_vi
         .rows
         .iter()
-        .find(|r| r.id == "e2789")
-        .ok_or("e2789 missing from VI NewsView")?;
-    assert!(e2789_vi.text_markup.contains("Tô Bình Chu"));
-    assert_ne!(e2789_en.text_markup, e2789_vi.text_markup);
+        .find(|r| r.id == "e2638")
+        .ok_or("significant e2638 missing from VI NewsView")?;
+    assert!(e2638_vi.text_markup.contains("Phan Thịnh"));
+    assert_ne!(e2638_en.text_markup, e2638_vi.text_markup);
+
+    let e2789_ev = db
+        .events
+        .get(EventId::from_u32(2789).ok_or("e2789 id")?)
+        .ok_or("e2789 missing from y200 db.events")?;
+    let e2789_en_txt = localized_event_text(e2789_ev, "en");
+    let e2789_vi_txt = localized_event_text(e2789_ev, "vi");
+    assert!(e2789_en_txt.contains("Tô Bình Chu"));
+    assert!(e2789_en_txt.contains("Phùng Lục Ý"));
+    assert!(e2789_vi_txt.contains("Tô Bình Chu"));
+    assert_ne!(e2789_en_txt, e2789_vi_txt);
 
     let hidden_texts: Vec<String> = db
         .events
@@ -370,6 +393,8 @@ fn rc17_5c_05_fight_autopsy_dealt_excludes_ward_paid_and_healed() -> TestRes {
         Command::RunPracticeFight {
             opponent_id: None,
             seed: U64Str::from_u64(42),
+            opponent_tier: None,
+            exclude_consumables: None,
         },
     )?;
     let fp = match reply {

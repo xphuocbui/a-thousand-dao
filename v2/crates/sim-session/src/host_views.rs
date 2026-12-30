@@ -10,7 +10,7 @@ use crate::views::map_snapshot::{
     OutlinerCtx, TravelerClusterParams, build_all_place_tiles, build_localized_map_labels,
     build_traveler_clusters, diplomatic_tier_for_sect, filter_visible_place_tiles, non_empty_str,
     non_empty_value_str, parse_tile_value, province_qi_and_market, resolve_outliner_entry,
-    resolve_player_and_abode_tiles,
+    resolve_player_map_anchors,
 };
 pub use crate::views::tooltips::build_tooltip_detail;
 use crate::views::{is_truce_active, resolve_clock_abs_season};
@@ -140,8 +140,8 @@ pub fn build_map_snapshot_with_watched(params: &MapSnapshotParams<'_>) -> MapSna
         place_tiles: &place_tiles,
     });
 
-    let (player_tile, abode_tile) =
-        resolve_player_and_abode_tiles(session, db, &all_place_tiles, &place_tiles);
+    let anchors =
+        resolve_player_map_anchors(session, db, game_data, &all_place_tiles, &place_tiles);
     let outliner_items = frontend
         .outliner_pins
         .iter()
@@ -156,6 +156,7 @@ pub fn build_map_snapshot_with_watched(params: &MapSnapshotParams<'_>) -> MapSna
                     session,
                     is_observer,
                     locale,
+                    anchors: &anchors,
                 },
             )
         })
@@ -170,11 +171,18 @@ pub fn build_map_snapshot_with_watched(params: &MapSnapshotParams<'_>) -> MapSna
         provinces,
         places,
         travelers,
-        player_tile,
-        abode_tile,
+        player_tile: anchors.player_tile,
+        abode_tile: anchors.abode_tile,
         outliner_items,
         sect_labels,
         region_labels,
+        abode_place_id: anchors.abode_place_id,
+        abode_place_name: anchors.abode_place_name,
+        abode_eta_seasons: anchors.abode_eta_seasons,
+        sect_seat_place_id: anchors.sect_seat_place_id,
+        sect_seat_name: anchors.sect_seat_name,
+        sect_seat_tile: anchors.sect_seat_tile,
+        sect_seat_eta_seasons: anchors.sect_seat_eta_seasons,
     }
 }
 

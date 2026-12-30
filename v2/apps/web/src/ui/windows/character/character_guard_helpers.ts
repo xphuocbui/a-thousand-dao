@@ -40,11 +40,11 @@ export const GUARD_PRESET_SPECS: readonly GuardPresetSpec[] = [
   },
   {
     id: "low_power",
-    en: "High Power (Qi >= 40%)",
-    vi: "Linh lực dồi dào (>= 40%)",
-    zh: "高灵力（>= 40%）",
-    ruleExpr: "qi_ge_40",
-    predicates: [{ read: "own.qi_share", op: ">=", value: 0.4 }],
+    en: "Low Power (Qi <= 50%)",
+    vi: "Linh lực thấp (<= 50%)",
+    zh: "低灵力（<= 50%）",
+    ruleExpr: "own.qi_share<=0.50",
+    predicates: [{ read: "own.qi_share", op: "<=", value: 0.5 }],
   },
   {
     id: "mid_fight",

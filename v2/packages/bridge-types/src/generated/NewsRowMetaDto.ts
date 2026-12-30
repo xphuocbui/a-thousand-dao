@@ -23,4 +23,8 @@ consequence?: string | null,
 /**
  * Resolved portrait asset path of the primary actor when available.
  */
-portrait_path?: string | null, };
+portrait_path?: string | null, 
+/**
+ * Chronicle significance tier (`1..=4`, where `>= 3` is Major).
+ */
+importance_tier?: number | null, };

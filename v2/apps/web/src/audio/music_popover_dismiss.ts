@@ -17,6 +17,18 @@ import {
 export const MUSIC_POPOVER_ESC_ID = "music-volume-popover";
 export const MUSIC_POPOVER_ESC_ZRANK = 34;
 
+/** The popover's own buttons open a tooltip after 300 ms of hover; that must not count as being covered. */
+const COVER_CHECK = { ignoreTooltips: true } as const;
+
+/** Tooltip cards portal to `document.body`, so a click on one lands outside the popover it describes. */
+function isInsideTooltip(target: EventTarget | null): boolean {
+  type Closest = { closest?: (selector: string) => unknown };
+  const node = target as (Closest & { parentElement?: Closest | null }) | null;
+  // A text node has no `closest`; its parent element does.
+  const el = typeof node?.closest === "function" ? node : node?.parentElement;
+  return typeof el?.closest === "function" && Boolean(el.closest('[data-testid="tooltip-layer"]'));
+}
+
 export interface MusicPopoverDismissOptions {
   readonly onClose: () => void;
   readonly isInsidePopover?: (target: EventTarget | null) => boolean;
@@ -31,7 +43,7 @@ export function bindMusicVolumePopoverDismiss(opts: MusicPopoverDismissOptions):
   if (typeof window === "undefined" || typeof document === "undefined") {
     return () => {};
   }
-  if (isCoveredByHigherSurface()) {
+  if (isCoveredByHigherSurface(COVER_CHECK)) {
     opts.onClose();
     return () => {};
   }
@@ -59,14 +71,14 @@ export function bindMusicVolumePopoverDismiss(opts: MusicPopoverDismissOptions):
   };
 
   const onPointerDown = (ev: PointerEvent): void => {
-    if (opts.isInsidePopover?.(ev.target) === true) return;
+    if (opts.isInsidePopover?.(ev.target) === true || isInsideTooltip(ev.target)) return;
     opts.onClose();
   };
 
   let observer: MutationObserver | null = null;
   if (typeof MutationObserver === "function" && document.body !== null) {
     observer = new MutationObserver(() => {
-      if (isCoveredByHigherSurface()) opts.onClose();
+      if (isCoveredByHigherSurface(COVER_CHECK)) opts.onClose();
     });
     observer.observe(document.body, {
       childList: true,

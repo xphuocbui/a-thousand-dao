@@ -93,7 +93,7 @@ pub(super) fn variant_constituents(gd: &GameData, element: &str) -> Vec<String> 
 }
 
 /// Matching-element purity `Elem_match` including variant constituent roots (`talismans.gd:263-270`).
-pub(super) fn element_match_purity(gd: &GameData, lc: &LinhCan, element: &str) -> f64 {
+pub(crate) fn element_match_purity(gd: &GameData, lc: &LinhCan, element: &str) -> f64 {
     if element.is_empty() {
         return 0.0;
     }
@@ -423,71 +423,87 @@ pub(super) fn pick_talisman_inputs_with_manual(
         return smart_pick_talisman_inputs(db, gd, owner, req_v, min_rarity, tpl_elem);
     }
 
-    let validate_avail = |raw: &str| -> Result<(ItemId, &sim_data::ItemRecord), (&'static str, String)> {
-        let Some(iid) = sim_state::parse_prefixed_id::<ItemId>("i", raw) else {
-            return Err(("invalid_material", format!("Unknown item '{raw}'.")));
+    let validate_avail =
+        |raw: &str| -> Result<(ItemId, &sim_data::ItemRecord), (&'static str, String)> {
+            let Some(iid) = sim_state::parse_prefixed_id::<ItemId>("i", raw) else {
+                return Err(("invalid_material", format!("Unknown item '{raw}'.")));
+            };
+            let Some(it) = db.items.get(iid) else {
+                return Err(("invalid_material", format!("Unknown item '{raw}'.")));
+            };
+            if it.owner_id.as_deref() != Some(owner)
+                || it.bound == Some(true)
+                || it.reserved == Some(true)
+                || it.consigned == Some(true)
+                || it.lost == Some(true)
+                || it
+                    .extras
+                    .get("destroyed_year")
+                    .is_some_and(|v| !v.is_null())
+                || it.qty.unwrap_or(0.0) <= 0.0
+            {
+                return Err((
+                    "invalid_material",
+                    format!("Item '{raw}' is not available."),
+                ));
+            }
+            Ok((iid, it))
         };
-        let Some(it) = db.items.get(iid) else {
-            return Err(("invalid_material", format!("Unknown item '{raw}'.")));
-        };
-        if it.owner_id.as_deref() != Some(owner)
-            || it.bound == Some(true)
-            || it.reserved == Some(true)
-            || it.consigned == Some(true)
-            || it.lost == Some(true)
-            || it.extras.get("destroyed_year").is_some_and(|v| !v.is_null())
-            || it.qty.unwrap_or(0.0) <= 0.0
-        {
-            return Err(("invalid_material", format!("Item '{raw}' is not available.")));
-        }
-        Ok((iid, it))
-    };
 
-    let item_elems = |it: &sim_data::ItemRecord, kind: &str, tpl_key: Option<&str>| -> Vec<String> {
-        let mut elems = Vec::new();
-        if let Some(el) = it.element.as_deref().filter(|s| !s.is_empty()) {
-            elems.push(el.to_owned());
-        }
-        if let Some(arr) = it.elements.as_ref().and_then(Value::as_array) {
-            for v in arr {
-                if let Some(s) = v.as_str().filter(|s| !s.is_empty()) {
-                    elems.push(s.to_owned());
+    let item_elems =
+        |it: &sim_data::ItemRecord, kind: &str, tpl_key: Option<&str>| -> Vec<String> {
+            let mut elems = Vec::new();
+            if let Some(el) = it.element.as_deref().filter(|s| !s.is_empty()) {
+                elems.push(el.to_owned());
+            }
+            if let Some(arr) = it.elements.as_ref().and_then(Value::as_array) {
+                for v in arr {
+                    if let Some(s) = v.as_str().filter(|s| !s.is_empty()) {
+                        elems.push(s.to_owned());
+                    }
                 }
             }
-        }
-        if kind == "material" {
-            if let Some(md) = tpl_key.and_then(|k| gd.items_materials.get_by_key(k))
-                && !md.element.is_empty()
+            if kind == "material" {
+                if let Some(md) = tpl_key.and_then(|k| gd.items_materials.get_by_key(k))
+                    && !md.element.is_empty()
+                {
+                    elems.push(md.element.clone());
+                }
+            } else if kind == "herb"
+                && let Some(hd) = tpl_key.and_then(|k| gd.items_herbs.herbs.get_by_key(k))
             {
-                elems.push(md.element.clone());
+                if !hd.element.is_empty() {
+                    elems.push(hd.element.clone());
+                }
+                elems.extend(hd.elements.iter().cloned());
             }
-        } else if kind == "herb"
-            && let Some(hd) = tpl_key.and_then(|k| gd.items_herbs.herbs.get_by_key(k))
-        {
-            if !hd.element.is_empty() {
-                elems.push(hd.element.clone());
-            }
-            elems.extend(hd.elements.iter().cloned());
-        }
-        elems
-    };
+            elems
+        };
 
     // 1. Validate explicit catalyst if provided.
     let explicit_cat: Option<(ItemId, f64, f64)> = if let Some(cid_s) = cat_raw {
-        let (ciid, cit) = validate_avail(cid_s)
-            .map_err(|(_, m)| ("invalid_catalyst", m))?;
+        let (ciid, cit) = validate_avail(cid_s).map_err(|(_, m)| ("invalid_catalyst", m))?;
         let ckind = cit.kind.as_deref().unwrap_or("");
         let ctpl = cit
             .template_id
             .as_deref()
             .filter(|s| !s.is_empty())
-            .or_else(|| cit.template.as_ref().and_then(Value::as_str).filter(|s| !s.is_empty()));
+            .or_else(|| {
+                cit.template
+                    .as_ref()
+                    .and_then(Value::as_str)
+                    .filter(|s| !s.is_empty())
+            });
         if ctpl == Some("linh_thach_khoang")
             || (ckind == "herb"
-                && crate::ticker::helpers::herb_growth::parse_plot_index(cit.plot.as_ref()).is_some())
+                && crate::ticker::helpers::herb_growth::parse_plot_index(cit.plot.as_ref())
+                    .is_some())
             || !matches!(ckind, "material" | "herb")
         {
-            return Err(("invalid_catalyst", format!("Item '{cid_s}' cannot serve as a catalyst.")));
+            return Err((
+                "invalid_catalyst",
+                format!("Item '{cid_s}' cannot serve as a catalyst."),
+            ));
         }
         let celems = item_elems(cit, ckind, ctpl);
         if !tpl_elem.is_empty() && !input_matches_element(gd, &celems, tpl_elem) {
@@ -501,9 +517,11 @@ pub(super) fn pick_talisman_inputs_with_manual(
             .or(cit.value)
             .or_else(|| {
                 if ckind == "material" {
-                    ctpl.and_then(|k| gd.items_materials.get_by_key(k)).map(|m| m.base_value)
+                    ctpl.and_then(|k| gd.items_materials.get_by_key(k))
+                        .map(|m| m.base_value)
                 } else {
-                    ctpl.and_then(|k| gd.items_herbs.herbs.get_by_key(k)).map(|h| h.base_value)
+                    ctpl.and_then(|k| gd.items_herbs.herbs.get_by_key(k))
+                        .map(|h| h.base_value)
                 }
             })
             .unwrap_or(1.0)
@@ -525,7 +543,10 @@ pub(super) fn pick_talisman_inputs_with_manual(
                 .sum();
             let avail_qty = db.items.get(ciid).and_then(|i| i.qty).unwrap_or(0.0);
             if used_on_cat + cq > avail_qty + 1e-9 {
-                return Err(("insufficient_materials", "Selected catalyst stack lacks enough quantity.".to_owned()));
+                return Err((
+                    "insufficient_materials",
+                    "Selected catalyst stack lacks enough quantity.".to_owned(),
+                ));
             }
             auto.catalyst = Some((ciid, cq, cv));
         }
@@ -541,15 +562,26 @@ pub(super) fn pick_talisman_inputs_with_manual(
         }
         let (iid, it) = validate_avail(raw)?;
         if it.kind.as_deref() != Some("material") {
-            return Err(("invalid_material", format!("Item '{raw}' is not a crafting material.")));
+            return Err((
+                "invalid_material",
+                format!("Item '{raw}' is not a crafting material."),
+            ));
         }
         let tpl_key = it
             .template_id
             .as_deref()
             .filter(|s| !s.is_empty())
-            .or_else(|| it.template.as_ref().and_then(Value::as_str).filter(|s| !s.is_empty()));
+            .or_else(|| {
+                it.template
+                    .as_ref()
+                    .and_then(Value::as_str)
+                    .filter(|s| !s.is_empty())
+            });
         if tpl_key == Some("linh_thach_khoang") {
-            return Err(("invalid_material", "Linh Thạch Khoáng cannot be used as talisman substrate.".to_owned()));
+            return Err((
+                "invalid_material",
+                "Linh Thạch Khoáng cannot be used as talisman substrate.".to_owned(),
+            ));
         }
         let mat_def = tpl_key.and_then(|k| gd.items_materials.get_by_key(k));
         let rar = it
@@ -601,7 +633,9 @@ pub(super) fn pick_talisman_inputs_with_manual(
     if covered + 1e-9 < req_v {
         return Err((
             "insufficient_materials",
-            format!("Selected materials cover {covered:.0} / {req_v:.0} LT (rarity >= {min_rarity})."),
+            format!(
+                "Selected materials cover {covered:.0} / {req_v:.0} LT (rarity >= {min_rarity})."
+            ),
         ));
     }
     let mut final_cat = explicit_cat;

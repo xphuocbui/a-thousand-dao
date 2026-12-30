@@ -260,7 +260,7 @@ pub fn effective_difficulty(gd: &GameData, tier: usize, op: &str, grade: usize) 
 #[must_use]
 pub fn rho_bonus_pp(gd: &GameData, op: &str, rho: f64) -> f64 {
     let applies = matches!(op, OP_NAMED | OP_TIER_RAISE | OP_COMMISSION | OP_TEMPER_B);
-    if !applies || rho.is_nan() || rho <= 1.0 {
+    if !applies || !rho.is_finite() || rho <= 1.0 {
         return 0.0;
     }
     (ref_f64(gd, "rho_bonus_k", 8.0) * gmath::ln(rho)).min(ref_f64(gd, "rho_bonus_cap", 15.0))
@@ -332,34 +332,46 @@ fn success_chance_core(gd: &GameData, req: &RefineRequest) -> Breakdown {
         "luyen_khi_level",
         (req.skill_level.max(0) as f64) * ref_f64(gd, "success_per_level", 6.0),
     );
+    let fin_nonneg = |v: f64| if v.is_finite() { v.max(0.0) } else { 0.0 };
     b.add(
         "kim_purity",
-        req.kim_purity.max(0.0) * ref_f64(gd, "kim_success_per_purity", 0.25),
+        fin_nonneg(req.kim_purity) * ref_f64(gd, "kim_success_per_purity", 0.25),
     );
     b.add(
         "hoa_purity",
-        req.hoa_purity.max(0.0) * ref_f64(gd, "hoa_success_per_purity", 0.08),
+        fin_nonneg(req.hoa_purity) * ref_f64(gd, "hoa_success_per_purity", 0.08),
     );
     b.add(
         "ngo_tinh",
-        req.ngo_tinh.max(0.0) * ref_f64(gd, "ngo_tinh_per_point", 0.1),
+        fin_nonneg(req.ngo_tinh) * ref_f64(gd, "ngo_tinh_per_point", 0.1),
     );
     let rho_bonus = rho_bonus_pp(gd, &req.op, req.rho);
     if rho_bonus > 0.0 {
         b.add("rho_bonus", rho_bonus);
     }
-    let gp_div = if req.op != OP_COMMISSION {
+    let gp_div = if req.op != OP_COMMISSION && req.gp_craft_divider_pts.is_finite() {
         req.gp_craft_divider_pts.max(0.0)
     } else {
         0.0
     };
-    let rs = (req.refining_success
+    let stat_rs = if req.refining_success.is_finite() {
+        req.refining_success
+    } else {
+        0.0
+    };
+    let rs_raw = stat_rs
         + (req.furnace_level_eff.max(0) as f64) * ref_f64(gd, "furnace_success_per_level", 4.0)
-        + gp_div)
-        .max(0.0);
+        + gp_div;
+    let rs = if rs_raw.is_finite() {
+        rs_raw.max(0.0)
+    } else {
+        0.0
+    };
     if rs > 0.0 {
         let fail = (100.0 - b.total).max(0.0);
-        b.add("refining_success_divider", fail - fail / (1.0 + rs / 100.0));
+        if fail.is_finite() {
+            b.add("refining_success_divider", fail - fail / (1.0 + rs / 100.0));
+        }
     }
     b.clamp_to(
         ref_f64(gd, "min_success", 5.0),
@@ -618,7 +630,7 @@ pub fn plan_refine(gd: &GameData, req: &RefineRequest) -> CraftPlan {
 }
 
 pub(crate) fn effective_avg_rarity(gd: &GameData, req: &RefineRequest) -> f64 {
-    if req.avg_rarity > 0.0 {
+    if req.avg_rarity.is_finite() && req.avg_rarity > 0.0 {
         req.avg_rarity
     } else {
         let mins = ref_f64_vec(gd, "min_rarity", &[1.0, 2.0, 3.0, 4.0, 4.0]);

@@ -89,7 +89,10 @@ fn w28_divine_checkpoint_commands_and_god_mode_state_roundtrip() {
 #[test]
 fn w28_character_finder_economy_annual_series_and_new_views_roundtrip() {
     let legacy_cf = MiniVal::Map(vec![
-        ("kind".to_owned(), MiniVal::Str("character_finder".to_owned())),
+        (
+            "kind".to_owned(),
+            MiniVal::Str("character_finder".to_owned()),
+        ),
         ("query".to_owned(), MiniVal::Str("han".to_owned())),
         ("realm_filter".to_owned(), MiniVal::Null),
         ("sect_filter".to_owned(), MiniVal::Null),
@@ -110,6 +113,9 @@ fn w28_character_finder_economy_annual_series_and_new_views_roundtrip() {
             location_filter: None,
             in_active_drama: None,
             trait_filter: None,
+            sort_by: None,
+            sort_dir: None,
+            known_only: None,
         }
     );
 
@@ -124,6 +130,9 @@ fn w28_character_finder_economy_annual_series_and_new_views_roundtrip() {
         location_filter: None,
         in_active_drama: Some(true),
         trait_filter: Some("kiem_dao".to_owned()),
+        sort_by: Some("rising".to_owned()),
+        sort_dir: Some("desc".to_owned()),
+        known_only: Some(true),
     };
     assert_eq!(from_mini::<ViewReq>(to_mini(&full_cf)), full_cf);
 
@@ -338,5 +347,83 @@ fn w28_ts_exports_and_view_common_invariants() {
                 );
             }
         }
+    }
+}
+
+#[test]
+fn rc_w4r8_01_dao_mastery_slot_unlocked_is_ts_optional_non_null_and_serde_default_false() {
+    use crate::view_dao::{DaoDoView, DaoMasterySlotDto};
+
+    // 1. TS binding contract (NON-TAUTOLOGICAL: FAILS on unpatched tree where `unlocked: boolean,` is emitted):
+    //    - Must be optional (`unlocked?: boolean,`) so existing TS fixtures omitting `unlocked` compile.
+    //    - Must NOT be required (`unlocked: boolean`).
+    //    - Must NOT be nullable (`unlocked?: boolean | null`), proving bare `bool` + `#[ts(optional = nullable)]`.
+    let slot_ts = export_ts_string::<DaoMasterySlotDto>();
+    assert!(
+        slot_ts.contains("unlocked?: boolean,"),
+        "DaoMasterySlotDto.unlocked must export as optional non-null `unlocked?: boolean,`, got:\n{slot_ts}"
+    );
+    assert!(
+        !slot_ts.contains("unlocked: boolean"),
+        "DaoMasterySlotDto.unlocked must not be required in TS:\n{slot_ts}"
+    );
+    assert!(
+        !slot_ts.contains("unlocked?: boolean | null"),
+        "DaoMasterySlotDto.unlocked must not allow `null` in TS:\n{slot_ts}"
+    );
+    assert!(
+        !slot_ts.contains("bigint") && !slot_ts.contains(": any") && !slot_ts.contains(": unknown")
+    );
+
+    // 2. Additive wire deserialization: legacy 4-field payload omitting `unlocked` decodes to `false`.
+    let legacy_slot = MiniVal::Map(vec![
+        ("cluster_id".to_owned(), MiniVal::Uint(3)),
+        (
+            "group_id".to_owned(),
+            MiniVal::Str("fire_offense".to_owned()),
+        ),
+        (
+            "active_mastery_id".to_owned(),
+            MiniVal::Str("fire_cluster_amp".to_owned()),
+        ),
+        ("open_nodes_in_cluster".to_owned(), MiniVal::Uint(2)),
+    ]);
+    let mut decoded: DaoMasterySlotDto = from_mini(legacy_slot);
+    assert_eq!(decoded.cluster_id, 3);
+    assert_eq!(decoded.group_id, "fire_offense");
+    assert_eq!(
+        decoded.active_mastery_id.as_deref(),
+        Some("fire_cluster_amp")
+    );
+    assert_eq!(decoded.open_nodes_in_cluster, 2);
+    assert!(
+        !decoded.unlocked,
+        "missing `unlocked` must deserialize to `false` via #[serde(default)]"
+    );
+
+    // 3. Wire serialization contract: Rust always emits explicit `"unlocked": false/true`
+    //    (blocks broken `skip_serializing_if` workarounds).
+    let wire_false = to_mini(&decoded);
+    assert_eq!(wire_false.get("unlocked"), Some(&MiniVal::Bool(false)));
+    assert_eq!(from_mini::<DaoMasterySlotDto>(wire_false), decoded);
+
+    decoded.unlocked = true;
+    let wire_true = to_mini(&decoded);
+    assert_eq!(wire_true.get("unlocked"), Some(&MiniVal::Bool(true)));
+    assert_eq!(from_mini::<DaoMasterySlotDto>(wire_true), decoded);
+
+    // 4. Companion guard on all 5 T-033 additive respec cost fields on `DaoDoView`.
+    let dao_ts = export_ts_string::<DaoDoView>();
+    for field in [
+        "respec_unit_cost_lt?: number | null,",
+        "side_tree_respec_cost_lt?: number | null,",
+        "way_respec_mult?: number | null,",
+        "way_respec_cost_lt?: number | null,",
+        "mastery_reallocate_cost_lt?: number | null,",
+    ] {
+        assert!(
+            dao_ts.contains(field),
+            "DaoDoView TS binding missing additive optional field `{field}`:\n{dao_ts}"
+        );
     }
 }

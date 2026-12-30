@@ -116,13 +116,37 @@ pub(super) fn consume_god_mode_player_flags(
     }
 }
 
-/// Appends a deduplicated Thiên Đạo Journal milestone into `w_observer_state["milestones"]`
-/// (`RC16-5B-19`, `IC-W16-M3-INT-03`).
-pub(crate) fn unlock_observer_milestone(db: &mut WorldDb, milestone_id: &str) {
+/// Appends a deduplicated Thiên Đạo Journal milestone with explicit unlock calendar metadata
+/// (`RC16-5B-19`, `IC-W16-M3-INT-03`, `T-079`). Preserves `w_observer_state["milestones"]` as
+/// plain string IDs for save/test compatibility and freezes `unlocked_year` on first unlock so it
+/// never ticks forward.
+pub(crate) fn unlock_observer_milestone_at(
+    db: &mut WorldDb,
+    milestone_id: &str,
+    year: Option<i32>,
+    season: Option<u32>,
+    summary: Option<&str>,
+) {
     let clean = milestone_id.trim();
     if clean.is_empty() {
         return;
     }
+    let resolved_year = year.or_else(|| {
+        db.world
+            .w_clock
+            .as_ref()
+            .and_then(|c| c.get("year").or_else(|| c.get("kd_year")))
+            .and_then(Value::as_i64)
+            .map(|y| y as i32)
+    });
+    let resolved_season = season.or_else(|| {
+        db.world
+            .w_clock
+            .as_ref()
+            .and_then(|c| c.get("season_i").or_else(|| c.get("season")))
+            .and_then(Value::as_i64)
+            .map(|s| s.rem_euclid(4) as u32)
+    });
     let obs = db.world.w_observer_state.get_or_insert_with(OrdMap::new);
     obs.insert(
         "id".to_owned(),
@@ -133,18 +157,47 @@ pub(crate) fn unlock_observer_milestone(db: &mut WorldDb, milestone_id: &str) {
         .and_then(Value::as_array)
         .cloned()
         .unwrap_or_default();
-    if !list.iter().any(|v| v.as_str() == Some(clean)) {
+    let was_present = list
+        .iter()
+        .any(|v| v.as_str() == Some(clean) || v.get("id").and_then(Value::as_str) == Some(clean));
+    if !was_present {
         list.push(Value::String(clean.to_owned()));
         obs.insert("milestones".to_owned(), Value::Array(list));
+    }
+    let mut records = obs
+        .get("milestone_records")
+        .and_then(Value::as_object)
+        .cloned()
+        .unwrap_or_default();
+    let already_stamped = records
+        .get(clean)
+        .and_then(|v| v.get("unlocked_year"))
+        .and_then(Value::as_i64)
+        .is_some();
+    if !was_present && !already_stamped {
+        let mut entry = serde_json::Map::new();
+        entry.insert("id".to_owned(), Value::String(clean.to_owned()));
+        if let Some(y) = resolved_year {
+            entry.insert("unlocked_year".to_owned(), json!(y));
+        }
+        if let Some(s) = resolved_season {
+            entry.insert("unlocked_season".to_owned(), json!(s));
+        }
+        if let Some(sum) = summary.map(str::trim).filter(|s| !s.is_empty()) {
+            entry.insert("summary".to_owned(), Value::String(sum.to_owned()));
+        }
+        records.insert(clean.to_owned(), Value::Object(entry));
+        obs.insert("milestone_records".to_owned(), Value::Object(records));
     }
 }
 
 /// Evaluates seasonal observer milestones (`first_century_watched`, `witnessed_ascension`,
-/// `chronicled_artifact`) over newly logged events (`RC16-5B-19`).
-pub(super) fn evaluate_observer_milestones_tick(
+/// `chronicled_artifact`) over newly logged events (`RC16-5B-19`, `RC-W4R4-07`).
+pub(crate) fn evaluate_observer_milestones_tick(
     db: &mut WorldDb,
     prev_event_max: u32,
     cur_year: i32,
+    cur_season: u32,
 ) {
     let start_year = db
         .world
@@ -154,7 +207,13 @@ pub(super) fn evaluate_observer_milestones_tick(
         .and_then(Value::as_i64)
         .unwrap_or(1200) as i32;
     if cur_year.saturating_sub(start_year) >= 100 {
-        unlock_observer_milestone(db, "first_century_watched");
+        unlock_observer_milestone_at(
+            db,
+            "first_century_watched",
+            Some(cur_year),
+            Some(cur_season),
+            None,
+        );
     }
     let next_max = db.events.next_id();
     let mut saw_ascension = false;
@@ -171,23 +230,25 @@ pub(super) fn evaluate_observer_milestones_tick(
             .as_deref()
             .or(ev.kind.as_deref())
             .unwrap_or("");
-        if matches!(et, "ht_ascended" | "player_ascended")
-            || (matches!(
-                et,
-                "tick_breakthrough"
-                    | "realm_breakthrough"
-                    | "breakthrough"
-                    | "tribulation_breakthrough"
-            ) && ev
-                .data
-                .as_ref()
-                .and_then(|d| {
-                    d.get("to_realm")
-                        .or_else(|| d.get("realm_index"))
-                        .or_else(|| d.get("new_realm"))
-                        .and_then(Value::as_i64)
-                })
-                .is_some_and(|r| r >= 4))
+        if matches!(
+            et,
+            "ht_ascended" | "player_ascended" | "tribulation_ascension"
+        ) || (matches!(
+            et,
+            "tick_breakthrough"
+                | "realm_breakthrough"
+                | "breakthrough"
+                | "tribulation_breakthrough"
+        ) && ev
+            .data
+            .as_ref()
+            .and_then(|d| {
+                d.get("to_realm")
+                    .or_else(|| d.get("realm_index"))
+                    .or_else(|| d.get("new_realm"))
+                    .and_then(Value::as_i64)
+            })
+            .is_some_and(|r| r >= 4))
         {
             saw_ascension = true;
         }
@@ -207,10 +268,22 @@ pub(super) fn evaluate_observer_milestones_tick(
         }
     }
     if saw_ascension {
-        unlock_observer_milestone(db, "witnessed_ascension");
+        unlock_observer_milestone_at(
+            db,
+            "witnessed_ascension",
+            Some(cur_year),
+            Some(cur_season),
+            None,
+        );
     }
     if saw_artifact {
-        unlock_observer_milestone(db, "chronicled_artifact");
+        unlock_observer_milestone_at(
+            db,
+            "chronicled_artifact",
+            Some(cur_year),
+            Some(cur_season),
+            None,
+        );
     }
 }
 
@@ -407,5 +480,104 @@ pub(crate) fn release_possessed_npc_arcs(
                 ag.remove("arc_id");
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod rc_w4r4_07_tests {
+    use super::*;
+    use sim_data::EventRecord;
+
+    /// Mandatory 1:1 regression test for `RC-W4R4-07`:
+    /// 1. `evaluate_observer_milestones_tick` stamps explicit `cur_season` even when `w_clock == None`
+    ///    and catches `"tribulation_ascension"` events for `"witnessed_ascension"`.
+    /// 2. Legacy unstamped milestones in `w_observer_state["milestones"]` are never retroactively
+    ///    stamped with a fabricated later year on repeat trigger.
+    #[test]
+    fn rc_w4r4_07_tick_milestones_stamp_explicit_season_catch_tribulation_ascension_and_keep_legacy_unstamped()
+     {
+        let mut db = WorldDb::new();
+        db.world.w_clock = None;
+        let mut meta = OrdMap::new();
+        meta.insert("start_year".to_owned(), json!(1200));
+        db.world.w_meta = Some(meta);
+
+        let prev_max = db.events.next_id();
+        let eid = sim_core::EventId::from_u32(db.events.next_id()).expect("alloc event id");
+        db.events.insert(
+            eid,
+            EventRecord {
+                id: eid.to_string(),
+                event_type: Some("tribulation_ascension".to_owned()),
+                year: 1305,
+                season: 2,
+                text: "Immortal ascended.".to_owned(),
+                ..EventRecord::default()
+            },
+        );
+
+        evaluate_observer_milestones_tick(&mut db, prev_max, 1305, 2);
+        let obs = db
+            .world
+            .w_observer_state
+            .as_ref()
+            .expect("w_observer_state");
+        let records = obs
+            .get("milestone_records")
+            .and_then(Value::as_object)
+            .expect("milestone_records");
+        for mid in ["first_century_watched", "witnessed_ascension"] {
+            let rec = records
+                .get(mid)
+                .unwrap_or_else(|| panic!("missing stamped milestone '{mid}'"));
+            assert_eq!(rec.get("unlocked_year").and_then(Value::as_i64), Some(1305));
+            assert_eq!(rec.get("unlocked_season").and_then(Value::as_i64), Some(2));
+        }
+
+        // Part B: legacy unstamped milestone in `milestones` must stay unstamped on repeat trigger.
+        let mut legacy_obs = OrdMap::new();
+        legacy_obs.insert(
+            "milestones".to_owned(),
+            json!(["first_divine_intervention"]),
+        );
+        db.world.w_observer_state = Some(legacy_obs);
+        unlock_observer_milestone_at(
+            &mut db,
+            "first_divine_intervention",
+            Some(1350),
+            Some(3),
+            None,
+        );
+        let obs2 = db.world.w_observer_state.as_ref().expect("legacy obs");
+        let has_fabricated = obs2
+            .get("milestone_records")
+            .and_then(Value::as_object)
+            .is_some_and(|m| m.contains_key("first_divine_intervention"));
+        assert!(
+            !has_fabricated,
+            "legacy unstamped milestone must never be retroactively stamped with fabricated year"
+        );
+        let dash = crate::views::observer_god::build_observer_dashboard(
+            &crate::views::observer_god::ObserverDashboardParams {
+                year: 1350,
+                season: 3,
+                observer_mode: true,
+                sandbox_enabled: true,
+                storyteller_preset: "standard",
+                locale: "en",
+                watched_targets: &OrdMap::new(),
+                pinned_replays: &[],
+                db: &db,
+            },
+        );
+        let entry = dash
+            .milestone_entries
+            .as_ref()
+            .and_then(|v| v.iter().find(|e| e.id == "first_divine_intervention"))
+            .expect("legacy milestone present in milestone_entries");
+        assert_eq!(
+            entry.unlocked_year, None,
+            "legacy unstamped milestone must project unlocked_year == None"
+        );
     }
 }

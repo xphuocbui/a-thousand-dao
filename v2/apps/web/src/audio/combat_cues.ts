@@ -14,8 +14,10 @@ import {
   isCritRow,
   isPhuBaoHitRow,
   isRefusedDeathRow,
+  isTribulationFight,
   parseWardRaiseTag,
   postMitigationDamage,
+  tribulationBossSide,
   type SimLogKind,
 } from "./combat_row_state.js";
 import type { GameSfxCueKey } from "./ui_cues.js";
@@ -241,6 +243,8 @@ export interface CombatAudioSink {
   playTribulationStrike(bossId?: string): unknown;
   playPbStart(artId?: string): unknown;
   playPbInterrupt(artId?: string): unknown;
+  /** Holds a cue until fight time `dueMs`; sinks without it play delayed cues at once. */
+  scheduleCue?(dueMs: number, fire: () => void): void;
 }
 
 const trackerBySink = new WeakMap<CombatAudioSink, CombatRowTracker>();
@@ -267,6 +271,12 @@ export function resetCombatAudioState(sink: CombatAudioSink, playback?: FightPla
   }
 }
 
+/** True once per tribulation fight, on the row that takes the boss to `<= 50%` HP. Call after dispatching `row`. */
+export function crossesTribulationPhase2(sink: CombatAudioSink, playback: FightPlaybackView): boolean {
+  return isTribulationFight(playback) &&
+    getTrackerForSink(sink, playback).checkBossPhase2Once(tribulationBossSide(playback));
+}
+
 /** Silently replays prior rows up to `tMs` so scrubbing keeps ward/HP/climax audio in sync (RC507-P1-16). */
 export function syncCombatAudioStateToTime(
   sink: CombatAudioSink,
@@ -283,7 +293,8 @@ export function syncCombatAudioStateToTime(
 
 /**
  * Collects occurring SFX stems referenced by a fight playback payload within `FIGHT_PRELOAD_MAX_BYTES`
- * (`<= 4.2 MiB` @ 48 kHz; RC07-P1-18). Omits non-occurring mechanic & late-phase tribulation stems.
+ * (`<= 4.2 MiB` @ 48 kHz; RC07-P1-18). Mechanic stems and the phase-2 manifest
+ * are listed only when this fight's rows trigger them.
  * Uses `sfx/<cue>` keys to match `AudioCueRouter` lookup (zero double-fetch).
  */
 export function collectFightPreloadStems(
@@ -292,11 +303,7 @@ export function collectFightPreloadStems(
   options?: { readonly isTribulation?: boolean; readonly maxBytes?: number },
 ): string[] {
   const maxBytes = options?.maxBytes ?? FIGHT_PRELOAD_MAX_BYTES;
-  const isTrib =
-    options?.isTribulation === true ||
-    playback.side_b.person_id?.startsWith("tk_") === true ||
-    playback.side_b.name.startsWith("tk_") === true ||
-    playback.log_rows.some((r) => r.name === "tribulation_strike" || r.vfx_recipe_key === "tribulation_strike");
+  const isTrib = options?.isTribulation === true || isTribulationFight(playback);
   const out = new Set<string>();
   let bytesUsed = 0;
   const tryAdd = (stem: string): void => {
@@ -310,14 +317,22 @@ export function collectFightPreloadStems(
   // Drop one-shot opening horns from fixed preload so occurring art/ward stems fit (RC507-P2-07).
   for (const s of ["sfx/combat_hit", "sfx/combat_crit"]) tryAdd(s);
   if (isTrib) {
-    for (const s of ["sfx/tribulation_wave", ...TRIBULATION_OPENING_STEMS]) tryAdd(s);
+    // `trib_wave_reveal` belongs to the Tribulation window; no fight row plays it.
+    for (const s of ["sfx/tribulation_wave", resolveTribulationTransitionSpec("trib_cloud_strike_impact").stem]) tryAdd(s);
   } else {
     tryAdd("sfx/combat_win");
     tryAdd("sfx/combat_loss");
   }
   for (const s of CINEMA_OPENING_STEMS) tryAdd(s);
 
+  const scan = new CombatRowTracker();
+  scan.reset(playback);
   for (const row of playback.log_rows) {
+    if (scan.applyDipperRow(row)) tryAdd(resolveMechanicCueSpec("dipper_7")?.stem ?? "");
+    scan.updateHpQi(row);
+    if (isTrib && scan.checkBossPhase2Once(tribulationBossSide(playback))) {
+      tryAdd(resolveTribulationTransitionSpec("trib_phase2_manifest").stem);
+    }
     if (row.kind === "down" && isRefusedDeathRow(row)) {
       const refStem = MECHANIC_CUE_SPECS["death_refusal_trigger"]?.stem;
       if (refStem !== undefined) tryAdd(refStem);
@@ -357,30 +372,42 @@ export function collectFightPreloadStems(
   return [...out];
 }
 
+/** Plays `fire` on the row's visible impact beat, or at once when the beat is on the row itself. */
+export function playOnImpact(mixer: CombatAudioSink, row: LogRowDto, delayMs: number, fire: () => void): void {
+  const dueMs = row.t_ms + delayMs;
+  if (delayMs > 0 && Number.isFinite(dueMs) && mixer.scheduleCue !== undefined) mixer.scheduleCue(dueMs, fire);
+  else fire();
+}
+
 function dispatchWardFromHit(
   mixer: CombatAudioSink,
   tracker: CombatRowTracker,
   targetSide: "A" | "B",
   row: LogRowDto,
+  impactDelayMs: number,
 ): void {
-  const outcome = tracker.consumeHitWard(targetSide, row);
-  if (outcome.event === "shatter") {
-    mixer.playWardEvent(outcome.wardId || row.name, "shatter");
-  } else if (outcome.event === "absorb") {
-    mixer.playWardEvent(outcome.wardId || row.name, "absorb");
-  }
+  // Ward state moves with the row; only the sound waits.
+  const { event, wardId } = tracker.consumeHitWard(targetSide, row);
+  if (event === "none") return;
+  // Same rule as `scanFightTimeline`: a partial absorb without its own recipe ripples at once.
+  const delayMs = event === "absorb" && row.vfx_recipe_key === null ? 0 : impactDelayMs;
+  playOnImpact(mixer, row, delayMs, () => mixer.playWardEvent(wardId || row.name, event));
 }
 
 /**
  * Dispatches real layered combat audio for any canonical Rust `sim-combat` `LogRowDto`.
  * Uses post-mitigation damage, `values[6]` crit flag, `hit_kind` companion/phu_bao,
  * tracked ward raise/absorb/shatter, refused-death distinction, and silent `status`.
+ *
+ * `impactDelayMs` (fight time, from the row's VFX recipe) holds hit/crit/soul/companion/ward cues for the
+ * visible impact. Layered art recipes start on the row: their layers carry their own authored delays.
  */
 export function dispatchCombatRowAudio(
   mixer: CombatAudioSink,
   row: LogRowDto,
   playback: FightPlaybackView,
   onGameSfx?: (cue: GameSfxCueKey | string, opts?: { pitchMult?: number; volumeOffsetDb?: number }) => void,
+  impactDelayMs: number = 0,
 ): void {
   const tracker = getTrackerForSink(mixer, playback);
   const actorSide: "A" | "B" = row.side === "B" ? "B" : "A";
@@ -425,13 +452,14 @@ export function dispatchCombatRowAudio(
     }
     case "hit": {
       if (isCompanionHitRow(row)) {
-        mixer.playCompanionStrike(row.name, nameLow.includes("swarm") || nameLow.includes("colony"));
-        dispatchWardFromHit(mixer, tracker, targetSide, row);
+        const isSwarm = nameLow.includes("swarm") || nameLow.includes("colony");
+        playOnImpact(mixer, row, impactDelayMs, () => mixer.playCompanionStrike(row.name, isSwarm));
+        dispatchWardFromHit(mixer, tracker, targetSide, row, impactDelayMs);
         break;
       }
       if (row.name === "tribulation_strike" || rowKey === "tribulation_strike" || nameLow.startsWith("tk_")) {
         mixer.playTribulationStrike(tribBossId);
-        dispatchWardFromHit(mixer, tracker, targetSide, row);
+        dispatchWardFromHit(mixer, tracker, targetSide, row, impactDelayMs);
         break;
       }
       const heavy = dmg >= Math.max(15, target.hp_max * 0.15);
@@ -447,20 +475,20 @@ export function dispatchCombatRowAudio(
           element: pbRec?.element || normalizeAudioElement(actor.element),
         });
       }
-      if (crit) {
-        onGameSfx?.("combat_crit", { pitchMult: heavy ? 0.96 : 1.0, volumeOffsetDb: heavy ? 1.5 : 0 });
-      } else {
-        onGameSfx?.("combat_hit", { pitchMult: heavy ? 0.88 : 1.0, volumeOffsetDb: heavy ? 2.0 : -1.0 });
-      }
+      playOnImpact(mixer, row, impactDelayMs, () => {
+        if (crit) onGameSfx?.("combat_crit", { pitchMult: heavy ? 0.96 : 1.0, volumeOffsetDb: heavy ? 1.5 : 0 });
+        else onGameSfx?.("combat_hit", { pitchMult: heavy ? 0.88 : 1.0, volumeOffsetDb: heavy ? 2.0 : -1.0 });
+      });
       if (heavy && !isPhuBaoHitRow(row)) {
         mixer.playArt(rowKey || "heavy_hit", { tier: 2, element: normalizeAudioElement(actor.element) });
       }
-      dispatchWardFromHit(mixer, tracker, targetSide, row);
+      dispatchWardFromHit(mixer, tracker, targetSide, row, impactDelayMs);
       break;
     }
     case "soul": {
       const heavy = dmg >= Math.max(15, target.hp_max * 0.15);
-      onGameSfx?.("combat_hit", { pitchMult: heavy ? 0.88 : 1.0, volumeOffsetDb: heavy ? 2.0 : -1.0 });
+      playOnImpact(mixer, row, impactDelayMs, () =>
+        onGameSfx?.("combat_hit", { pitchMult: heavy ? 0.88 : 1.0, volumeOffsetDb: heavy ? 2.0 : -1.0 }));
       if (heavy) {
         mixer.playArt(rowKey || "heavy_hit", { tier: 2, element: "soul" });
       }
@@ -544,6 +572,7 @@ export function dispatchCombatRowAudio(
     }
   }
 
+  if (tracker.applyDipperRow(row)) mixer.playMechanicCue("dipper_7");
   tracker.updateHpQi(row);
   if (kind !== "down" && kind !== "cull" && tracker.checkClimaxOnce()) {
     mixer.playCinemaCue("climax_pulse");

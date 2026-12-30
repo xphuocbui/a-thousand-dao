@@ -28,7 +28,7 @@ use super::goods::{
 use super::market_eval::{
     cargo_capacity, cargo_weight, is_non_fungible, item_base_value, item_weight_unit,
 };
-use super::outbound::{outbound_block, protected_item_ids, validate_outbound_item};
+use super::outbound::{outbound_block, protected_item_ids_in_db, validate_outbound_item};
 use super::world_economy::kind_of_class;
 
 /// Market field holding workshop (crafted) classes.
@@ -705,7 +705,7 @@ fn resolve_sell_lots(
     let (protected, is_player) = db
         .people
         .get(seller_id)
-        .map(|p| (protected_item_ids(p), p.is_player))
+        .map(|p| (protected_item_ids_in_db(db, p), p.is_player))
         .unwrap_or_default();
     let mut rem = want_qty;
     let mut takes = Vec::new();

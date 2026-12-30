@@ -161,6 +161,7 @@ impl SimHost {
                     message: format!("loaded {count} JSON stem(s)"),
                     state_hash: sim_api::U64Str::from_u64(self.sim_hash()),
                     audio_cues: Vec::new(),
+                    craft_outcome: None,
                 }
             }
             Err(e) => io_err("data_load_failed", e.to_string()),

@@ -91,16 +91,13 @@ export interface LegendLineageDto {
   readonly sect_name?: string | null;
 }
 
+/** Adds unsent extras to the wire arc; `stage` (`1..=4`), `family` and `watched` come from the DTO (`T-079`). */
 export interface ExtendedDramaArcDto extends ObserverWatchlistItemDto {
-  readonly family?: string | null;
-  readonly stage?: string | null;
-  readonly stage_index?: number | null;
   readonly total_stages?: number | null;
   readonly start_year?: number | null;
   readonly lead_person_id?: string | null;
   readonly lead_name?: string | null;
   readonly lead_realm_index?: number | null;
-  readonly watched?: boolean | null;
 }
 
 export type ExtendedWorldLegendsView = Omit<

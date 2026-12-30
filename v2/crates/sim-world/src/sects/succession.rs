@@ -5,7 +5,7 @@ use sim_core::{EventId, PersonId, SectId, SimError, SimResult};
 use sim_data::EventRecord;
 use sim_state::{Holder, MarketKey, MoneyCause, WorldDb};
 
-use crate::sects::members::sync_rank_transition;
+use crate::sects::members::{detach_member, sync_rank_transition};
 
 #[path = "succession_cfg.rs"]
 mod cfg;
@@ -31,11 +31,7 @@ fn dissolve_minor_sect(db: &mut WorldDb, sect_id: SectId, year: i32, season: u32
         .as_deref()
         .and_then(|l| l.parse::<SectId>().ok())
         .filter(|&lid| {
-            lid != sect_id
-                && db
-                    .sects
-                    .get(lid)
-                    .is_some_and(|ls| ls.status.as_deref() == Some("active"))
+            lid != sect_id && db.sects.get(lid).is_some_and(crate::sects::is_sect_active)
         });
     let dest_sid_s = active_lord.map(|l| l.to_string());
 
@@ -196,7 +192,30 @@ pub fn force_succession(
     season: u32,
 ) -> SimResult<Option<PersonId>> {
     let cfg = current_cfg();
-    force_succession_with_cfg(db, sect_id, new_leader, cause, year, season, &cfg)
+    force_succession_from_with_cfg(db, sect_id, new_leader, None, cause, (year, season), &cfg)
+}
+
+/// Forces leadership transition on `sect_id` preserving explicit `previous_leader` provenance
+/// even when `sect.leader_id` was already cleared by [`detach_member`] (`T-066`).
+pub fn force_succession_from(
+    db: &mut WorldDb,
+    sect_id: SectId,
+    new_leader: Option<PersonId>,
+    previous_leader: Option<PersonId>,
+    cause: &str,
+    year: i32,
+    season: u32,
+) -> SimResult<Option<PersonId>> {
+    let cfg = current_cfg();
+    force_succession_from_with_cfg(
+        db,
+        sect_id,
+        new_leader,
+        previous_leader,
+        cause,
+        (year, season),
+        &cfg,
+    )
 }
 
 /// Forces leadership transition on `sect_id` using an explicit [`SuccessionConfig`],
@@ -210,9 +229,24 @@ pub fn force_succession_with_cfg(
     season: u32,
     cfg: &SuccessionConfig,
 ) -> SimResult<Option<PersonId>> {
-    let Some((sect_status, old_leader)) = db.sects.get(sect_id).map(|s| {
+    force_succession_from_with_cfg(db, sect_id, new_leader, None, cause, (year, season), cfg)
+}
+
+/// Forces leadership transition on `sect_id` with explicit [`SuccessionConfig`] and optional
+/// `previous_leader` provenance (`T-066`, `RC6-03-P1-15`).
+pub fn force_succession_from_with_cfg(
+    db: &mut WorldDb,
+    sect_id: SectId,
+    new_leader: Option<PersonId>,
+    previous_leader: Option<PersonId>,
+    cause: &str,
+    when: (i32, u32),
+    cfg: &SuccessionConfig,
+) -> SimResult<Option<PersonId>> {
+    let (year, season) = when;
+    let Some((sect_active, sect_leader)) = db.sects.get(sect_id).map(|s| {
         (
-            s.status.clone(),
+            crate::sects::is_sect_active(s),
             s.leader_id
                 .as_deref()
                 .and_then(|l| l.parse::<PersonId>().ok()),
@@ -223,7 +257,8 @@ pub fn force_succession_with_cfg(
             id: sect_id.to_string(),
         });
     };
-    if sect_status.as_deref() != Some("active") {
+    let old_leader = previous_leader.or(sect_leader);
+    if !sect_active {
         return Err(SimError::Invariant {
             reason: format!("sect {sect_id} is not active"),
         });
@@ -274,27 +309,29 @@ pub fn force_succession_with_cfg(
         let mut vacate_prev: Option<SectId> = None;
         if let Some(prev) = prev_sect
             && prev != sect_id
-            && let Some(ps) = db.sects.get_mut(prev)
         {
-            ps.members.retain(|m| m != &next_s);
-            if ps.leader_id.as_deref() == Some(next_s.as_str()) {
-                ps.leader_id = None;
+            let out = detach_member(db, prev, next, Some((sect_id, "tong_chu")), false)?;
+            if out.was_leader && out.sect_active {
                 vacate_prev = Some(prev);
             }
+        } else {
+            sync_rank_transition(db, next, Some(sect_id), Some("tong_chu"))?;
+            if let Some(sect) = db.sects.get_mut(sect_id)
+                && !sect.members.contains(&next_s)
+            {
+                sect.members.push(next_s);
+            }
         }
-        sync_rank_transition(db, next, Some(sect_id), Some("tong_chu"))?;
-        if let Some(sect) = db.sects.get_mut(sect_id)
-            && !sect.members.contains(&next_s)
-        {
-            sect.members.push(next_s);
-        }
-        if let Some(prev) = vacate_prev
-            && db
-                .sects
-                .get(prev)
-                .is_some_and(|s| s.status.as_deref() == Some("active"))
-        {
-            let _ = force_succession_with_cfg(db, prev, None, "leader_left", year, season, cfg);
+        if let Some(prev) = vacate_prev {
+            let _ = force_succession_from_with_cfg(
+                db,
+                prev,
+                None,
+                Some(next),
+                "leader_left",
+                (year, season),
+                cfg,
+            );
         }
     }
     if let Some(sect) = db.sects.get_mut(sect_id) {

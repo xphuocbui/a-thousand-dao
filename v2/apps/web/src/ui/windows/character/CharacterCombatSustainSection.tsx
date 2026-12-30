@@ -22,8 +22,10 @@ import {
   type WindowCommandResult,
 } from "../../components/index.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
-import { findStatTotal, trChar } from "./character_helpers.js";
+import { trChar } from "./character_helpers.js";
 import { CHAR_INSET_STYLE, CHAR_SUBHEAD_STYLE, CHAR_TILE_STYLE } from "./character_styles.js";
+import { buildSampleSparCommand, type SparTier } from "./combat_loadout_wire.js";
+import { computeSustainTelemetry, type SustainTelemetrySnapshot } from "./combat_sustain_telemetry.js";
 import { BrassDivider } from "./CharacterPortraitFrame.js";
 
 export interface WilsonBucketResult {
@@ -57,104 +59,7 @@ export function computeWilsonCi95(wins: number, draws: number, total: number): W
   };
 }
 
-export interface SustainTelemetrySnapshot {
-  readonly qiRegenPerS: number;
-  readonly qiBurnPerS: number;
-  readonly netQiPerS: number;
-  readonly dryAtS: number | null;
-  readonly sustainable: boolean;
-  readonly artSpeedPct: number;
-  readonly caps: readonly {
-    readonly id: string;
-    readonly en: string;
-    readonly vi: string;
-    readonly zh: string;
-    readonly valuePct: number;
-    readonly capPct: number;
-    readonly capped: boolean;
-    readonly signed?: boolean;
-  }[];
-  readonly layers: readonly {
-    readonly layer: string;
-    readonly value: number;
-    readonly softCap: number | null;
-    readonly cap: number;
-    readonly pastSoft: boolean;
-    readonly capped: boolean;
-  }[];
-}
-
-/** Computes live Sustain & Cap Telemetry snapshot from `CharacterView.stats` and realm curves. */
-export function computeSustainTelemetry(data: CharacterView): SustainTelemetrySnapshot {
-  const qiMax = Math.max(20, findStatTotal(data, "linh_luc_max") ?? 60);
-  const qiRegenPerS = Math.max(
-    0,
-    findStatTotal(data, "qi_regen_per_s") ?? findStatTotal(data, "linh_luc_regen") ?? Number((qiMax * 0.045).toFixed(2)),
-  );
-  const slotted = Math.max(1, data.formation.slotted_arts || data.plain_arts.length || 1);
-  const costRedPct = findStatTotal(data, "qi_cost_reduction_pct") ?? findStatTotal(data, "cost_reduction_pct") ?? 0;
-  const qiBurnPerS = Math.max(
-    0,
-    findStatTotal(data, "qi_burn_per_s") ?? Number(((slotted * 2.2) * Math.max(0.5, 1 - costRedPct / 100)).toFixed(2)),
-  );
-  const netQiPerS = qiRegenPerS - qiBurnPerS;
-  const sustainable = netQiPerS >= -0.01;
-  const dryAtS = sustainable ? null : Math.max(1, qiMax / Math.max(0.1, -netQiPerS));
-
-  const artSpeedPct = findStatTotal(data, "art_speed_pct") ?? findStatTotal(data, "cast_speed_pct") ?? 0;
-  const evadePct = findStatTotal(data, "evade_pct") ?? findStatTotal(data, "dodge_pct") ?? 0;
-  const critPct = findStatTotal(data, "crit_pct") ?? findStatTotal(data, "crit_chance_pct") ?? 0;
-  const piercePct = findStatTotal(data, "pierce_pct") ?? findStatTotal(data, "penetration_pct") ?? 0;
-  const reservedPct = findStatTotal(data, "qi_reserved_pct") ?? 0;
-
-  const caps = [
-    { id: "cost_red", en: "Cost Red", vi: "Giảm hao", zh: "减耗", valuePct: costRedPct, capPct: 50, capped: costRedPct >= 50, signed: true },
-    { id: "evade", en: "Evade", vi: "Né tránh", zh: "闪避", valuePct: evadePct, capPct: 60, capped: evadePct >= 60 },
-    { id: "crit", en: "Crit", vi: "Bạo kích", zh: "暴击", valuePct: critPct, capPct: 75, capped: critPct >= 75 },
-    { id: "pierce", en: "Pierce", vi: "Xuyên giáp", zh: "穿透", valuePct: piercePct, capPct: 65, capped: piercePct >= 65 },
-    { id: "reserved", en: "Reserved", vi: "Dự trữ", zh: "预留", valuePct: reservedPct, capPct: 50, capped: reservedPct >= 50 },
-  ] as const;
-
-  const l1 = findStatTotal(data, "attack_pct") ?? findStatTotal(data, "damage_pct") ?? 0;
-  const l2 = findStatTotal(data, "element_damage_pct") ?? findStatTotal(data, "element_affinity_pct") ?? 0;
-  // Rust emits crit_mult_pct = 150.0 + crit_damage_bonus_pct; L3 layer cap (250) tracks bonus above base.
-  const rawCritMult = findStatTotal(data, "crit_mult_pct");
-  const l3 =
-    rawCritMult !== null
-      ? Math.max(0, rawCritMult - 150)
-      : Math.max(0, findStatTotal(data, "crit_damage_pct") ?? findStatTotal(data, "crit_dmg_pct") ?? 0);
-  const l4 = findStatTotal(data, "final_damage_pct") ?? 0;
-  const l5 = findStatTotal(data, "true_damage_pct") ?? 0;
-
-  const mkLayer = (layer: string, value: number, softCap: number | null, cap: number) => ({
-    layer,
-    value,
-    softCap,
-    cap,
-    pastSoft: softCap !== null && value > softCap && value < cap,
-    capped: value >= cap,
-  });
-
-  // Matches v1 assets/data/combat_engine.json layer_caps [400, 300, 250, 150, 100] & l1_soft [200, 0.5].
-  const layers = [
-    mkLayer("L1", l1, 200, 400),
-    mkLayer("L2", l2, null, 300),
-    mkLayer("L3", l3, null, 250),
-    mkLayer("L4", l4, null, 150),
-    mkLayer("L5", l5, null, 100),
-  ] as const;
-
-  return {
-    qiRegenPerS,
-    qiBurnPerS,
-    netQiPerS,
-    dryAtS,
-    sustainable,
-    artSpeedPct,
-    caps,
-    layers,
-  };
-}
+export { computeSustainTelemetry, type SustainTelemetrySnapshot };
 
 export interface CharacterCombatSustainSectionProps {
   readonly data: CharacterView;
@@ -251,16 +156,12 @@ export function CharacterCombatSustainSection({
     </div>
   );
 
-  const runSampleSpar = async (tier: "typical" | "top_end"): Promise<void> => {
+  const runSampleSpar = async (tier: SparTier): Promise<void> => {
     if (locked || sparBusy !== null || !data.is_player) return;
     setSparBusy(tier);
     setSparStatus(null);
     const seedNum = fnv1a32(`${data.person_id}:${tier}:${practicePrepMode ? "prep" : "arena"}:${data.level}`);
-    const res = await dispatchWindowCommand({
-      kind: "run_practice_fight",
-      opponent_id: null,
-      seed: String(seedNum === 0 ? 1 : seedNum),
-    });
+    const res = await dispatchWindowCommand(buildSampleSparCommand(tier, practicePrepMode, seedNum));
     setSparBusy(null);
     setSparStatus(res);
     playUiCue(res.ok ? "button_click" : "refusal");

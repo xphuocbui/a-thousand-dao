@@ -184,9 +184,9 @@ export function SuccessionHeirsSection({
         <div style={NOTICE_STYLE} data-testid="succession-no-heirs">
           {uiText(
             lang,
-            "No eligible children or disciples found. Detach to Observer mode to continue watching the realm, or end this playthrough to start anew.",
-            "Chưa có con cháu hoặc đệ tử hợp lệ. Có thể chuyển sang Quan Sát hoặc kết thúc kiếp này.",
-            "暂无符合条件的子女或弟子。可转为观察模式继续观世，或结束本局开启新世。",
+            "No eligible children or disciples. Begin a rebirth, detach to Observer mode, or end this playthrough.",
+            "Chưa có con cháu hoặc đệ tử hợp lệ. Có thể luân hồi, chuyển sang Quan Sát hoặc kết thúc lượt chơi này.",
+            "暂无符合条件的子女或弟子。可转世重生、转为观察模式，或结束本局。",
           )}
         </div>
       ) : (
@@ -216,7 +216,7 @@ export function SuccessionHeirsSection({
             const tipLines: string[] = [
               `${humanizeSlug(heir.relation)} · ${formatRealm(heir.realm_index, lang)} (${formatNum(heir.age, 0)} ${uiText(lang, "yr", "tuổi", "岁")})`,
               `${uiText(lang, "Sect", "Tông môn", "宗门")}: ${heir.sect_name ?? uiText(lang, "Rogue Cultivator (Tán Tu)", "Tán Tu", "散修")}`,
-              `${uiText(lang, "Estate", "Di sản", "家产")}: ${formatLt(heir.estate_lt)}${heirCost !== null ? ` · ${uiText(lang, "Karma", "Nghiệp", "业力")} ${heirCost}` : ""}`,
+              `${uiText(lang, "Receives after tax", "Nhận sau thuế", "税后所得")}: ${formatLt(heir.estate_lt)}${heirCost !== null ? ` · ${uiText(lang, "Karma", "Nghiệp", "业力")} ${heirCost}` : ""}`,
             ];
             if (rootText) tipLines.push(`${uiText(lang, "Spiritual Roots", "Linh Căn", "灵根")}: ${rootText}`);
             if (heir.dao_way) tipLines.push(`${uiText(lang, "Dao Way", "Đạo Lộ", "大道")}: ${humanizeSlug(heir.dao_way)}`);
@@ -234,7 +234,7 @@ export function SuccessionHeirsSection({
               inlineFallback: buildInlineTooltip(
                 heir.person_id,
                 heir.name,
-                tipLines.join("\n"),
+                tipLines.join(" · "),
                 `${humanizeSlug(heir.relation)} · ${formatRealm(heir.realm_index, lang)}`,
               ),
             });
@@ -302,7 +302,9 @@ export function SuccessionHeirsSection({
                     {heir.sect_name !== null ? ` · ${heir.sect_name}` : ""}
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", fontSize: "var(--ttd-text-xs)" }}>
-                    <span style={{ color: "var(--ttd-ink-gilt)", fontWeight: 600 }}>{formatLt(heir.estate_lt)}</span>
+                    <span style={{ color: "var(--ttd-ink-gilt)", fontWeight: 600 }}>
+                      {uiText(lang, `Receives ${formatLt(heir.estate_lt)}`, `Nhận ${formatLt(heir.estate_lt)}`, `所得 ${formatLt(heir.estate_lt)}`)}
+                    </span>
                     {heirCost !== null && (
                       <span
                         data-testid={`heir-karma-cost-${heir.person_id}`}
@@ -319,8 +321,9 @@ export function SuccessionHeirsSection({
                   <div style={FILTER_ROW_STYLE}>
                     <button
                       type="button"
+                      aria-pressed={selected}
                       className={`ttd-v1-tab ${selected ? "ttd-v1-tab-active" : ""}`}
-                      style={{ minHeight: 26, padding: "2px 10px" }}
+                      style={{ minHeight: 26, padding: "2px 10px", fontSize: "var(--ttd-text-xs)" }}
                       data-testid={`heir-select-${heir.person_id}`}
                       onClick={() => onSelectHeir(heir.person_id)}
                     >

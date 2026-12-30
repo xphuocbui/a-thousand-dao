@@ -22,11 +22,12 @@ pub fn fuel_cut_with_bonus(
     furnace_level: i64,
     gp_unbound_raw_bonus: f64,
 ) -> f64 {
-    let raw = hoa_purity.max(0.0) * ref_f64(gd, "hoa_fuel_cut_per_purity", 0.003)
+    let fin_nonneg = |v: f64| if v.is_finite() { v.max(0.0) } else { 0.0 };
+    let raw = fin_nonneg(hoa_purity) * ref_f64(gd, "hoa_fuel_cut_per_purity", 0.003)
         + (furnace_level.max(0) as f64) * ref_f64(gd, "furnace_fuel_cut_per_level", 0.03)
-        + gp_unbound_raw_bonus.max(0.0);
+        + fin_nonneg(gp_unbound_raw_bonus);
     let half = ref_f64(gd, "fuel_cut_half", 0.3);
-    if raw <= 0.0 || half <= 0.0 {
+    if !raw.is_finite() || !half.is_finite() || raw <= 0.0 || half <= 0.0 {
         return 0.0;
     }
     ref_f64(gd, "fuel_cut_asym", 0.4) * (raw / (raw + half))
@@ -64,11 +65,23 @@ pub fn grade_cap(
     };
     let per_grade = (ref_f64(gd, "levels_per_grade", 2.0) as i64).max(1);
     let per_cap = ref_f64(gd, "points_per_grade_cap", 10.0).max(1.0);
-    let cap = 1
-        + skill_level.max(0) / per_grade
-        + gmath::floori(avg_rarity - min_rarity(gd, tier) + 0.5)
-        + gmath::floori(refine_grade_chance.max(0.0) / per_cap);
-    cap.clamp(0, grades_max.min(tier.min(4) as i64 + 2)) as usize
+    let max_cap = grades_max.min(tier.min(4) as i64 + 2);
+    let base_cap = 1 + skill_level.max(0) / per_grade;
+    let avg_r = if avg_rarity.is_finite() {
+        avg_rarity
+    } else {
+        min_rarity(gd, tier)
+    };
+    let rarity_delta = (avg_r - min_rarity(gd, tier) + 0.5).clamp(-1e9, 1e9);
+    let mod_delta = if refine_grade_chance.is_finite() {
+        (refine_grade_chance.max(0.0) / per_cap).clamp(0.0, 1e9)
+    } else {
+        0.0
+    };
+    let cap = base_cap
+        .saturating_add(gmath::floori(rarity_delta))
+        .saturating_add(gmath::floori(mod_delta));
+    cap.clamp(0, max_cap) as usize
 }
 
 /// F3 continuous grade heat (`>= 1.0`) for custom forging.
@@ -82,11 +95,20 @@ pub fn grade_heat(
     furnace_level: i64,
     gp_heat_bonus: f64,
 ) -> f64 {
-    1.0 + ref_f64(gd, "rho_grade_k", 0.65) * gmath::ln(rho.max(1.0))
-        + ref_f64(gd, "rarity_heat_k", 0.25) * (avg_rarity - min_rarity(gd, tier)).max(0.0)
-        + ref_f64(gd, "grade_mod_k", 0.025) * refine_grade_chance.max(0.0)
+    let fin_nonneg = |v: f64| if v.is_finite() { v.max(0.0) } else { 0.0 };
+    let rho_s = if rho.is_finite() { rho.max(1.0) } else { 1.0 };
+    let avg_r = if avg_rarity.is_finite() {
+        avg_rarity
+    } else {
+        min_rarity(gd, tier)
+    };
+    let heat = 1.0
+        + ref_f64(gd, "rho_grade_k", 0.65) * gmath::ln(rho_s)
+        + ref_f64(gd, "rarity_heat_k", 0.25) * (avg_r - min_rarity(gd, tier)).max(0.0)
+        + ref_f64(gd, "grade_mod_k", 0.025) * fin_nonneg(refine_grade_chance)
         + (furnace_level.max(0) as f64) * ref_f64(gd, "furnace_grade_heat", 0.08)
-        + gp_heat_bonus.max(0.0)
+        + fin_nonneg(gp_heat_bonus);
+    if heat.is_finite() { heat.max(1.0) } else { 1.0 }
 }
 
 /// F3 pre-crit grade probabilities for grades `0..=cap` at heat `heat`.
@@ -365,11 +387,7 @@ pub(super) fn compute_fuel_kiln(
 
 fn custom_fuel(gd: &GameData, req: &RefineRequest, gp_fuel_mult: f64, use_gp_kiln: bool) -> i64 {
     let scaled_value = req.base_value * req.tier_value_scales[req.tier.min(4)];
-    let avg_rarity = if req.avg_rarity > 0.0 {
-        req.avg_rarity
-    } else {
-        min_rarity(gd, req.tier)
-    };
+    let avg_rarity = super::refinery::effective_avg_rarity(gd, req);
     let (heat_bonus, raw_bonus) = if use_gp_kiln {
         (req.gp_grade_heat_bonus, req.gp_unbound_raw_bonus)
     } else {

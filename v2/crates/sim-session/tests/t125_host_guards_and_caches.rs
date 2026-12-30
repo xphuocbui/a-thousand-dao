@@ -235,6 +235,8 @@ fn t125_practice_fight_enforces_guards_strict_seed_target_and_post_ok_seq() -> R
             Command::RunPracticeFight {
                 opponent_id: opp.map(str::to_owned),
                 seed: U64Str(seed.to_owned()),
+                opponent_tier: None,
+                exclude_consumables: None,
             },
         )
     };
@@ -717,6 +719,8 @@ fn t125_canonical_modal_blocker_codes_match_web_and_l10n_contract() -> Res {
                     Command::RunPracticeFight {
                         opponent_id: None,
                         seed: U64Str("42".to_owned()),
+                        opponent_tier: None,
+                        exclude_consumables: None,
                     },
                 ),
             ),

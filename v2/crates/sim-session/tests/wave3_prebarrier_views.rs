@@ -125,6 +125,8 @@ fn all_wave3a_live_views_and_practice_fight_run_on_real_y200()
         Command::RunPracticeFight {
             opponent_id: None,
             seed: U64Str::from_u64(42),
+            opponent_tier: None,
+            exclude_consumables: None,
         },
     )? {
         Reply::FightPlayback(fp) => {
@@ -169,6 +171,12 @@ fn all_wave3a_live_views_and_practice_fight_run_on_real_y200()
             realm_filter: None,
             offset: 0,
             limit: 10,
+            query: None,
+            sort_by: None,
+            sort_dir: None,
+            known_only: None,
+            location_filter: None,
+            subject_id: None,
         },
     )? {
         Reply::Rankings(r) => {
@@ -194,6 +202,9 @@ fn all_wave3a_live_views_and_practice_fight_run_on_real_y200()
             category: None,
             offset: 0,
             limit: 10,
+            query: None,
+            major_only: None,
+            watched_only: None,
         },
     )? {
         Reply::NewsFeed(n) => assert!(n.total > 0),

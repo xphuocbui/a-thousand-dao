@@ -27,6 +27,10 @@ pub(crate) const RETREAT_WAKE_KEYS: [&str; 6] = [
 #[derive(Debug, Clone, Copy, Default)]
 pub(crate) struct RetreatWakeSignals {
     pub(crate) prev_tam_ma: f64,
+    pub(crate) prev_vitality: f64,
+    pub(crate) prev_injured_seasons: i64,
+    pub(crate) prev_injured_this_season: bool,
+    pub(crate) hit_pinnacle: bool,
     pub(crate) known_death_occurred: bool,
     pub(crate) upkeep_shortfall: bool,
 }
@@ -267,24 +271,101 @@ fn has_unpaid_home_abode_work(db: &WorldDb, pid: PersonId, pid_s: &str) -> bool 
         })
 }
 
-/// Evaluates all 6 granular retreat auto-wake keys (`quest_deadline`, `heart_demon`,
-/// `watched_auction`, `upkeep_shortfall`, `open_secret_realm`, `ripe_herb`) plus `on_known_death`
-/// wake when a known NPC dies while `wake_on_event` is active.
-pub(crate) fn check_granular_retreat_wake(
+fn is_low_lifespan_warning(host: &SimHost, pid: PersonId) -> bool {
+    let Some(p) = host.db.people.get(pid) else {
+        return false;
+    };
+    let max_life = match host.game_data.as_deref() {
+        Some(gd) => {
+            let graphs = super::runtime::runtime_graphs(&host.ticker_rt);
+            let sheet =
+                crate::views::fight::fight_compile::build_full_sheet(p, &host.db, gd, graphs);
+            sim_rules::character::rules::lifespan_max(p, gd, &sheet)
+                .total
+                .max(0.0)
+        }
+        None => 120.0,
+    };
+    if max_life <= 0.0 || !max_life.is_finite() {
+        return false;
+    }
+    let remaining = (max_life - p.age).max(0.0);
+    remaining <= 5.0 || (remaining / max_life) <= 0.10
+}
+
+fn is_critical_health_or_injury(
+    host: &SimHost,
+    pid: PersonId,
+    signals: RetreatWakeSignals,
+) -> bool {
+    let Some(p) = host.db.people.get(pid) else {
+        return false;
+    };
+    let cur_inj = p.injured_seasons.unwrap_or(0);
+    let cur_inj_flag = p.injured_this_season == Some(true);
+    p.vitality <= 0.35
+        || cur_inj > signals.prev_injured_seasons
+        || (cur_inj_flag && (!signals.prev_injured_this_season || p.vitality <= 0.50))
+        || (signals.prev_vitality > 0.0
+            && p.vitality + 1e-6 < signals.prev_vitality
+            && p.vitality <= 0.70)
+}
+
+fn is_at_breakthrough_bottleneck(host: &SimHost, pid: PersonId, hit_pinnacle: bool) -> bool {
+    if hit_pinnacle {
+        return true;
+    }
+    let (Some(gd), Some(p)) = (host.game_data.as_deref(), host.db.people.get(pid)) else {
+        return false;
+    };
+    sim_rules::cultivation::ladder::at_bottleneck(p, gd)
+}
+
+/// Returns `true` when `target_id` is one of the canonical open-mode Cultivate sentinels (`T-058`).
+#[must_use]
+pub(crate) fn is_open_cultivate_sentinel(target_id: Option<&str>) -> bool {
+    target_id.is_some_and(|t| {
+        matches!(
+            t.trim(),
+            "until_something_matters" | "until_event" | "until_wake" | "open"
+        )
+    })
+}
+
+/// Evaluates all wake stops for multi-season `Cultivate` ("Cultivate Until Something Matters",
+/// `T-058`), `ClosedDoor`, and `RetreatUntilRipe`, returning the canonical stop-reason slug when
+/// the loop should halt (`"breakthrough_bottleneck"`, `"critical_health"`, `"low_lifespan"`,
+/// `"known_death"`, `"quest_deadline"`, `"heart_demon"`, `"watched_auction"`,
+/// `"upkeep_shortfall"`, `"open_secret_realm"`, or `"ripe_herb"`).
+pub(crate) fn evaluate_wake_stop_reason(
     host: &SimHost,
     pid: PersonId,
     verb: sim_api::TurnVerb,
     target_id: Option<&str>,
     signals: RetreatWakeSignals,
-) -> bool {
+) -> Option<&'static str> {
+    let is_cultivate = matches!(verb, sim_api::TurnVerb::Cultivate);
+    let is_open_sentinel = is_cultivate && is_open_cultivate_sentinel(target_id);
     let prefs = &host.session.retreat_wake_prefs;
     let master = resolve_retreat_wake_master(prefs);
     let enabled = |k: &str| prefs.get(k).copied().unwrap_or(master);
     let cur_abs = i64::from(host.year) * 4 + i64::from(host.season);
     let pid_s = pid.to_string();
 
-    if signals.known_death_occurred && master {
-        return true;
+    // T-058 core safety & progression stops: strictly scoped to `TurnVerb::Cultivate` so
+    // `RetreatUntilRipe` and `ClosedDoor` never abort early at bottleneck or while healing.
+    if is_cultivate && is_at_breakthrough_bottleneck(host, pid, signals.hit_pinnacle) {
+        return Some("breakthrough_bottleneck");
+    }
+    if is_cultivate && is_critical_health_or_injury(host, pid, signals) {
+        return Some("critical_health");
+    }
+    if is_cultivate && is_low_lifespan_warning(host, pid) {
+        return Some("low_lifespan");
+    }
+
+    if signals.known_death_occurred && (is_cultivate || master) {
+        return Some("known_death");
     }
 
     if enabled("quest_deadline")
@@ -306,7 +387,7 @@ pub(crate) fn check_granular_retreat_wake(
                 && dl.is_some_and(|d| d >= cur_abs && d - cur_abs <= 2)
         })
     {
-        return true;
+        return Some("quest_deadline");
     }
     if enabled("heart_demon") {
         let hd_thresh = host
@@ -324,7 +405,7 @@ pub(crate) fn check_granular_retreat_wake(
             p.tam_ma >= hd_thresh
                 && (signals.prev_tam_ma < hd_thresh || p.tam_ma > signals.prev_tam_ma)
         }) {
-            return true;
+            return Some("heart_demon");
         }
     }
     if enabled("watched_auction") {
@@ -353,7 +434,7 @@ pub(crate) fn check_granular_retreat_wake(
             }
         });
         if open_watched {
-            return true;
+            return Some("watched_auction");
         }
     }
     if enabled("upkeep_shortfall")
@@ -365,7 +446,7 @@ pub(crate) fn check_granular_retreat_wake(
                 .is_some_and(|p| p.abode_unpaid.unwrap_or(0) > 0)
             || has_unpaid_home_abode_work(&host.db, pid, &pid_s))
     {
-        return true;
+        return Some("upkeep_shortfall");
     }
     if enabled("open_secret_realm")
         && host.db.places.values().any(|pl| {
@@ -393,9 +474,14 @@ pub(crate) fn check_granular_retreat_wake(
                 )
         })
     {
-        return true;
+        return Some("open_secret_realm");
     }
-    if enabled("ripe_herb")
+    let ripe_enabled = if is_open_sentinel {
+        prefs.get("ripe_herb").copied().unwrap_or(true)
+    } else {
+        enabled("ripe_herb")
+    };
+    if ripe_enabled
         && player_has_ripe_herb(
             host,
             matches!(verb, sim_api::TurnVerb::RetreatUntilRipe)
@@ -403,9 +489,21 @@ pub(crate) fn check_granular_retreat_wake(
                 .flatten(),
         )
     {
-        return true;
+        return Some("ripe_herb");
     }
-    false
+    None
+}
+
+/// Evaluates all retreat / cultivate auto-wake triggers (`T-057`, `T-058`).
+#[cfg(test)]
+pub(crate) fn check_granular_retreat_wake(
+    host: &SimHost,
+    pid: PersonId,
+    verb: sim_api::TurnVerb,
+    target_id: Option<&str>,
+    signals: RetreatWakeSignals,
+) -> bool {
+    evaluate_wake_stop_reason(host, pid, verb, target_id, signals).is_some()
 }
 
 #[cfg(test)]

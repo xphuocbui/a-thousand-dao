@@ -681,6 +681,7 @@ pub(crate) fn ack(action: &str, message: String) -> Reply {
         audio_cues: vec![AudioCue::UiClick {
             cue_id: "button_click".to_owned(),
         }],
+        craft_outcome: None,
     }
 }
 

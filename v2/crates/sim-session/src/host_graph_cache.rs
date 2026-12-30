@@ -5,6 +5,7 @@
 use std::sync::{Arc, OnceLock};
 
 use serde_json::Value;
+use sim_api::DaoDoTopologyView;
 use sim_core::{OrdMap, PersonId};
 use sim_data::{GameData, PersonRecord};
 use sim_rules::character::stat_sheet::HallStatDef;
@@ -30,6 +31,7 @@ pub struct HostGraphCache {
     game_data: Option<Arc<GameData>>,
     dao_graph: Option<Arc<DaoDoGraph>>,
     mastery_index: Option<Arc<MasteryIndex>>,
+    dao_topology: OnceLock<Option<Arc<DaoDoTopologyView>>>,
     way_catalog: OnceLock<Option<Arc<DaoWayCatalog>>>,
     build_gen: OnceLock<Option<Arc<BuildGenCache>>>,
     equip_config: OnceLock<Option<Arc<EquipConfig>>>,
@@ -61,6 +63,7 @@ impl HostGraphCache {
             game_data: Some(data),
             dao_graph,
             mastery_index,
+            dao_topology: OnceLock::new(),
             way_catalog: OnceLock::new(),
             build_gen: OnceLock::new(),
             equip_config: OnceLock::new(),
@@ -100,6 +103,7 @@ impl HostGraphCache {
             game_data: None,
             dao_graph,
             mastery_index,
+            dao_topology: OnceLock::new(),
             way_catalog: OnceLock::new(),
             build_gen,
             equip_config,
@@ -133,6 +137,27 @@ impl HostGraphCache {
     #[must_use]
     pub fn mastery_index(&self) -> Option<&MasteryIndex> {
         self.mastery_index.as_deref()
+    }
+
+    /// Returns `true` once the lazy immutable [`DaoDoTopologyView`] has been materialized (`T-035`).
+    #[must_use]
+    pub fn dao_topology_loaded(&self) -> bool {
+        self.dao_topology.get().is_some_and(Option::is_some)
+    }
+
+    /// Lazily builds and caches the immutable [`DaoDoTopologyView`] (8,066 nodes / 8,933 edges)
+    /// once per attached `GameData`. Automatically invalidated when `SimHost::attach_game_data`
+    /// replaces this [`HostGraphCache`] (`T-035`).
+    #[must_use]
+    pub fn dao_topology(&self) -> Option<Arc<DaoDoTopologyView>> {
+        self.dao_topology
+            .get_or_init(|| {
+                let gd = self.game_data.as_deref()?;
+                (!gd.dao_do_map.nodes.is_empty())
+                    .then(|| Arc::new(crate::views::dao::build_dao_do_topology(gd)))
+            })
+            .as_ref()
+            .map(Arc::clone)
     }
 
     /// Returns `true` once the lazy 301-Way `DaoWayCatalog` has been materialized.

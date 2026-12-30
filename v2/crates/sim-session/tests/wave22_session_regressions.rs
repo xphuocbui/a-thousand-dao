@@ -396,9 +396,9 @@ fn p1_s3_event_waiting_emits_readable_prose_while_keeping_wire_code() {
                 target_id: None,
                 route_posture: None,
                 travel_talismans: None,
-            manual_material_ids: None,
-            catalyst_id: None,
-},
+                manual_material_ids: None,
+                catalyst_id: None,
+            },
         ),
         ("leave_sect", Command::LeaveSect { desert: false }),
         ("meditate_heart_demon", Command::MeditateHeartDemon),
@@ -669,20 +669,51 @@ fn p1_s5_barter_default_partner_ranks_tier1_capable_peers_first() {
     let explicit_view = build_barter_detail_for(Some("p2"), host.session(), host.db());
     assert_eq!(explicit_view.partner_id.as_deref(), Some("p2"));
 
-    // Live Y200 check at starting place `l51`: default open lands on Tier-1-capable `p5350`
-    // ahead of Tier-2-only `p581` (and `p909`, whose talisman is protected in `talisman_pouch`),
-    // and `barter_tier1` succeeds immediately against the default partner.
+    // Live Y200 check at starting place `l51`:
+    // Under `RC-W4R4-05`, `p5350`'s equipped `main_tech` manual (`i16268`), `aux_tech` manual
+    // (`i16269`), and equipped weapon (`i16270`) are all properly protected so raw `p5350` has no
+    // unprotected Tier-1 fungible stock. Giving `p5350` one genuine unprotected Tier-1 herb must
+    // rank `p5350` first ahead of Tier-2-only `p581` (and `p909`, whose talisman is protected in
+    // `talisman_pouch`) and make `barter_tier1` succeed immediately against the default partner.
     let mut y200 = load_y200_host();
+    let _ = y200.db_mut().ledger.mint(
+        &Holder::Player,
+        500.0,
+        &MoneyCause::Custom("w22_barter_funds".to_owned()),
+    );
+    let raw_p5350 = cmd(
+        &mut y200,
+        Command::AuctionExtraOp {
+            op: "barter_tier1".to_owned(),
+            auction_id: "p5350".to_owned(),
+            lot_id: None,
+            bid_lt: Some(1.0),
+            watch: None,
+        },
+    );
+    assert!(
+        matches!(raw_p5350, Reply::Error { ref error } if error.code == "no_barter_stock"),
+        "raw p5350 only holds protected equipped weapon/manuals (RC-W4R4-05), got {raw_p5350:?}"
+    );
+    let t1_herb_id = ItemId::from_raw(999_001).expect("i999001");
+    y200.db_mut().upsert_item(
+        t1_herb_id,
+        ItemRecord {
+            id: t1_herb_id.to_string(),
+            owner_id: Some("p5350".to_owned()),
+            kind: Some("herb".to_owned()),
+            template_id: Some("linh_thao_kim".to_owned()),
+            tier: Some(0),
+            qty: Some(2.0),
+            value: Some(12.0),
+            ..ItemRecord::default()
+        },
+    );
     let live_view = build_barter_detail_for(None, y200.session(), y200.db());
     assert_eq!(
         live_view.partner_id.as_deref(),
         Some("p5350"),
         "starting place l51 should default to Tier-1-capable p5350 ahead of p581"
-    );
-    let _ = y200.db_mut().ledger.mint(
-        &Holder::Player,
-        500.0,
-        &MoneyCause::Custom("w22_barter_funds".to_owned()),
     );
     let barter_ok = cmd(
         &mut y200,
@@ -698,6 +729,35 @@ fn p1_s5_barter_default_partner_ranks_tier1_capable_peers_first() {
         matches!(barter_ok, Reply::ActionAck { .. }),
         "barter_tier1 against default partner must succeed, got {barter_ok:?}"
     );
+    let barter_p581_raw = cmd(
+        &mut y200,
+        Command::AuctionExtraOp {
+            op: "barter_tier1".to_owned(),
+            auction_id: "p581".to_owned(),
+            lot_id: None,
+            bid_lt: Some(1.0),
+            watch: None,
+        },
+    );
+    assert!(
+        matches!(barter_p581_raw, Reply::Error { ref error } if error.code == "no_barter_stock"),
+        "raw p581 only holds protected equipped gear and manuals (RC-W4R4-05), got {barter_p581_raw:?}"
+    );
+    // An unequipped Tier-2 artifact on p581 must still report `not_tier1` (never sell as Tier-1).
+    let t2_art_id = ItemId::from_raw(999_002).expect("i999002");
+    y200.db_mut().upsert_item(
+        t2_art_id,
+        ItemRecord {
+            id: t2_art_id.to_string(),
+            owner_id: Some("p581".to_owned()),
+            kind: Some("artifact".to_owned()),
+            tier: Some(2),
+            grade: Some(2),
+            value: Some(400.0),
+            qty: Some(1.0),
+            ..ItemRecord::default()
+        },
+    );
     let barter_p581 = cmd(
         &mut y200,
         Command::AuctionExtraOp {
@@ -710,7 +770,7 @@ fn p1_s5_barter_default_partner_ranks_tier1_capable_peers_first() {
     );
     assert!(
         matches!(barter_p581, Reply::Error { ref error } if error.code == "not_tier1"),
-        "p581 should still report not_tier1, got {barter_p581:?}"
+        "p581 with unequipped Tier-2 artifact should report not_tier1, got {barter_p581:?}"
     );
     let barter_p909 = cmd(
         &mut y200,

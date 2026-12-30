@@ -9,6 +9,7 @@ import type { CharacterFinderView } from "./CharacterFinderView.js";
 import type { CharacterView } from "./CharacterView.js";
 import type { CodexStateView } from "./CodexStateView.js";
 import type { CombatBenchmarkView } from "./CombatBenchmarkView.js";
+import type { CraftOutcomeDto } from "./CraftOutcomeDto.js";
 import type { DaoDoClusterMasteryView } from "./DaoDoClusterMasteryView.js";
 import type { DaoDoNodeDetailView } from "./DaoDoNodeDetailView.js";
 import type { DaoDoTopologyView } from "./DaoDoTopologyView.js";
@@ -29,6 +30,7 @@ import type { ObserverPauseEventDto } from "./ObserverPauseEventDto.js";
 import type { PendingBlockerDto } from "./PendingBlockerDto.js";
 import type { PendingModalView } from "./PendingModalView.js";
 import type { PlaceDetailView } from "./PlaceDetailView.js";
+import type { PlayerHudSummaryView } from "./PlayerHudSummaryView.js";
 import type { ProvinceDetailView } from "./ProvinceDetailView.js";
 import type { ProvinceListView } from "./ProvinceListView.js";
 import type { QuestsView } from "./QuestsView.js";
@@ -43,6 +45,7 @@ import type { TalismanDetailView } from "./TalismanDetailView.js";
 import type { TitleStateView } from "./TitleStateView.js";
 import type { TooltipView } from "./TooltipView.js";
 import type { TribulationDetailView } from "./TribulationDetailView.js";
+import type { TurnLoopReceiptDto } from "./TurnLoopReceiptDto.js";
 import type { U64Str } from "./U64Str.js";
 import type { WikiView } from "./WikiView.js";
 import type { WireError } from "./WireError.js";
@@ -120,7 +123,15 @@ audio_cues: Array<AudioCue>,
 /**
  * Observer auto-pause events triggered during this season (`IC-W16-M1-05`).
  */
-observer_pause_events: Array<ObserverPauseEventDto>, } | { "kind": "frontend_state", 
+observer_pause_events: Array<ObserverPauseEventDto>, 
+/**
+ * Structured multi-season turn-verb stop receipt (`T-058`).
+ */
+turn_receipt?: TurnLoopReceiptDto | null, 
+/**
+ * Optional structured talisman draw outcome for `TurnVerb::DrawTalisman` (`T-048`).
+ */
+craft_outcome?: CraftOutcomeDto | null, } | { "kind": "frontend_state", 
 /**
  * Validated ADR-0007 preference block.
  */
@@ -148,7 +159,11 @@ state_hash: U64Str,
 /**
  * Audio cues emitted by the action.
  */
-audio_cues: Array<AudioCue>, } | { "kind": "world_summary" } & WorldSummaryView | { "kind": "province_list" } & ProvinceListView | { "kind": "map_snapshot" } & MapSnapshotView | { "kind": "tooltip_detail" } & TooltipView | { "kind": "settings" } & SettingsView | { "kind": "character_detail" } & CharacterView | { "kind": "inventory" } & InventoryView | { "kind": "dao_do_state" } & DaoDoView | { "kind": "dao_do_topology" } & DaoDoTopologyView | { "kind": "dao_do_node_detail" } & DaoDoNodeDetailView | { "kind": "dao_do_cluster_mastery" } & DaoDoClusterMasteryView | { "kind": "dao_way_graph" } & DaoWayGraphView | { "kind": "formation_board" } & FormationBoardView | { "kind": "fight_playback" } & FightPlaybackView | { "kind": "sect_detail" } & SectView | { "kind": "province_detail" } & ProvinceDetailView | { "kind": "rankings" } & RankingsView | { "kind": "market_detail" } & MarketView | { "kind": "quests_state" } & QuestsView | { "kind": "news_feed" } & NewsView | { "kind": "relationships" } & RelationshipsView | { "kind": "wiki_index" } & WikiView | { "kind": "title_state" } & TitleStateView | { "kind": "save_slots" } & SaveSlotsView | { "kind": "succession_detail" } & SuccessionDetailView | { "kind": "tribulation_detail" } & TribulationDetailView | { "kind": "codex_state" } & CodexStateView | { "kind": "pending_modal" } & PendingModalView | { "kind": "abode_detail" } & AbodeDetailView | { "kind": "auction_detail" } & AuctionDetailView | { "kind": "refining_detail" } & RefiningDetailView | { "kind": "talisman_detail" } & TalismanDetailView | { "kind": "beasts_detail" } & BeastsDetailView | { "kind": "barter_detail" } & BarterDetailView | { "kind": "barter_appraisal" } & BarterAppraisalView | { "kind": "combat_benchmark" } & CombatBenchmarkView | { "kind": "economy_detail" } & EconomyDetailView | { "kind": "place_detail" } & PlaceDetailView | { "kind": "character_finder" } & CharacterFinderView | { "kind": "world_legends" } & WorldLegendsView | { "kind": "observer_dashboard" } & ObserverDashboardView | { "kind": "god_mode_state" } & GodModeStateView | { "kind": "sim_fault", 
+audio_cues: Array<AudioCue>, 
+/**
+ * Optional structured crafting/refining/sealing outcome (`T-048`).
+ */
+craft_outcome?: CraftOutcomeDto | null, } | { "kind": "world_summary" } & WorldSummaryView | { "kind": "province_list" } & ProvinceListView | { "kind": "map_snapshot" } & MapSnapshotView | { "kind": "tooltip_detail" } & TooltipView | { "kind": "settings" } & SettingsView | { "kind": "character_detail" } & CharacterView | { "kind": "player_hud_summary" } & PlayerHudSummaryView | { "kind": "inventory" } & InventoryView | { "kind": "dao_do_state" } & DaoDoView | { "kind": "dao_do_topology" } & DaoDoTopologyView | { "kind": "dao_do_node_detail" } & DaoDoNodeDetailView | { "kind": "dao_do_cluster_mastery" } & DaoDoClusterMasteryView | { "kind": "dao_way_graph" } & DaoWayGraphView | { "kind": "formation_board" } & FormationBoardView | { "kind": "fight_playback" } & FightPlaybackView | { "kind": "sect_detail" } & SectView | { "kind": "province_detail" } & ProvinceDetailView | { "kind": "rankings" } & RankingsView | { "kind": "market_detail" } & MarketView | { "kind": "quests_state" } & QuestsView | { "kind": "news_feed" } & NewsView | { "kind": "relationships" } & RelationshipsView | { "kind": "wiki_index" } & WikiView | { "kind": "title_state" } & TitleStateView | { "kind": "save_slots" } & SaveSlotsView | { "kind": "succession_detail" } & SuccessionDetailView | { "kind": "tribulation_detail" } & TribulationDetailView | { "kind": "codex_state" } & CodexStateView | { "kind": "pending_modal" } & PendingModalView | { "kind": "abode_detail" } & AbodeDetailView | { "kind": "auction_detail" } & AuctionDetailView | { "kind": "refining_detail" } & RefiningDetailView | { "kind": "talisman_detail" } & TalismanDetailView | { "kind": "beasts_detail" } & BeastsDetailView | { "kind": "barter_detail" } & BarterDetailView | { "kind": "barter_appraisal" } & BarterAppraisalView | { "kind": "combat_benchmark" } & CombatBenchmarkView | { "kind": "economy_detail" } & EconomyDetailView | { "kind": "place_detail" } & PlaceDetailView | { "kind": "character_finder" } & CharacterFinderView | { "kind": "world_legends" } & WorldLegendsView | { "kind": "observer_dashboard" } & ObserverDashboardView | { "kind": "god_mode_state" } & GodModeStateView | { "kind": "sim_fault", 
 /**
  * Sanitized fault reason.
  */

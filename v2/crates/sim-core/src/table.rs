@@ -266,7 +266,7 @@ impl<Id: IdKey, T> Table<Id, T> {
     }
 
     /// Iterates live `(id, &value)` pairs in exact insertion order.
-    pub fn iter(&self) -> impl Iterator<Item = (Id, &T)> {
+    pub fn iter(&self) -> impl DoubleEndedIterator<Item = (Id, &T)> {
         self.keys
             .iter()
             .copied()
@@ -275,7 +275,7 @@ impl<Id: IdKey, T> Table<Id, T> {
     }
 
     /// Iterates live `(id, &mut value)` pairs in exact insertion order.
-    pub fn iter_mut(&mut self) -> impl Iterator<Item = (Id, &mut T)> {
+    pub fn iter_mut(&mut self) -> impl DoubleEndedIterator<Item = (Id, &mut T)> {
         self.keys
             .iter()
             .copied()

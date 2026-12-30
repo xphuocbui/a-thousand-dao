@@ -625,8 +625,8 @@ fn settle_single_fight_talismans(
     let (off_iid, def_iid) = (off_res.as_ref().map(|x| x.1), def_res.as_ref().map(|x| x.1));
     let (offense_prep, defense_prep) = (off_res.map(|x| x.0), def_res.map(|x| x.0));
     let pb_opt = db.people.get(pid).and_then(|p| {
-        let pb_id = p.slotted_phu_bao.as_ref()?.get("item_id")?.as_str().filter(|s| !s.is_empty())?;
-        let iid = parse_item_id(pb_id)?;
+        let pb_id = p.slotted_phu_bao.as_ref()?.get("item_id")?.as_str()?;
+        let iid = (!pb_id.is_empty()).then(|| parse_item_id(pb_id))??;
         let it = db.items.get(iid)?;
         if is_free_stock(it, &p_str) && it.is_phu_bao == Some(true) {
             Some((iid, it.charges.unwrap_or(0.0).max(0.0) as i32))
@@ -766,8 +766,7 @@ pub(super) fn apply_spar_loss(db: &mut WorldDb, gd: &GameData, loser: PersonId) 
         .session_actions
         .sections
         .get("mission")
-        .and_then(|m| m.get("injury_khi_huyet_loss_pct"))
-        .and_then(DataVal::as_f64)
+        .and_then(|m| m.get("injury_khi_huyet_loss_pct")?.as_f64())
         .unwrap_or(20.0);
     if let Some(p) = db.people.get_mut(loser) {
         let floor = vitality_floor(gd).min(p.vitality);

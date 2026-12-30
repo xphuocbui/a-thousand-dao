@@ -76,8 +76,17 @@ pub fn s7a_money(
     try_s7a_money(db, cfg, year, season, prov_cache).unwrap_or_default()
 }
 
-/// Sparse prior fields recorded for NPCs who desert in Stage 2 so `try_s7a_money` can roll back.
-pub(super) type DesertionPrior = (PersonId, Option<SectId>, Option<String>, Option<bool>);
+/// Sparse prior fields recorded for NPCs who desert in Stage 2 so `try_s7a_money` can roll back
+/// without leaking per-person detachment history (`RC-W4R3-11`).
+pub(super) struct DesertionPrior {
+    pub(super) pid: PersonId,
+    pub(super) prev_sect: Option<SectId>,
+    pub(super) prev_rank: Option<String>,
+    pub(super) prev_deserted: Option<bool>,
+    pub(super) prev_last_sect_id: Option<String>,
+    pub(super) prev_last_sect_rank: Option<String>,
+    pub(super) prev_authored_rank: Option<String>,
+}
 
 /// Lightweight transactional rollback snapshot covering every `WorldDb` slice mutated by
 /// [`try_s7a_money`] (avoids cloning `people`/`items`/`ties`/`places`).
@@ -126,11 +135,14 @@ impl S7aMoneySnapshot {
             }
             db.events.rewind_next_id(self.prev_events_next_id);
         }
-        for (pid, prev_sect, prev_rank, prev_deserted) in self.desertion_priors {
-            let _ = db.set_person_sect(pid, prev_sect);
-            if let Some(p) = db.people.get_mut(pid) {
-                p.sect_rank = prev_rank;
-                p.deserted = prev_deserted;
+        for prior in self.desertion_priors {
+            let _ = db.set_person_sect(prior.pid, prior.prev_sect);
+            if let Some(p) = db.people.get_mut(prior.pid) {
+                p.sect_rank = prior.prev_rank;
+                p.deserted = prior.prev_deserted;
+                p.last_sect_id = prior.prev_last_sect_id;
+                p.last_sect_rank = prior.prev_last_sect_rank;
+                p.authored_rank = prior.prev_authored_rank;
             }
         }
         for (pid, prev_prov, prev_stone_boost) in self.basket_priors {

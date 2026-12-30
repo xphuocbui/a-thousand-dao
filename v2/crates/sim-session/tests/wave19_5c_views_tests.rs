@@ -20,7 +20,7 @@ use sim_session::views::lifecycle::{
     build_pending_modal_with_locale, build_tribulation_detail_localized,
 };
 use sim_session::views::observer_god::build_world_legends_for;
-use sim_session::views::story::build_news_feed_for_data;
+use sim_session::views::story::{build_news_feed_for_data, localized_event_text_with_gd};
 use sim_session::views::world::build_market_detail_for_locale;
 use sim_state::{Holder, MoneyCause, SessionState, WorldDb, import_godot_json_save};
 
@@ -362,41 +362,45 @@ fn rc19_5c_04_news_view_en_localizes_sect_treaty_signed_and_sect_works_on_y200()
         build_news_feed_for_data(None, 0, 500, "zh_CN", Some("p5267"), host.db(), Some(&gd));
     let feed_vi = build_news_feed_for_data(None, 0, 500, "vi", Some("p5267"), host.db(), Some(&gd));
 
-    // Check `history.sect_works` (`e2348` / `e2349` on y200).
-    for id in ["e2348", "e2349"] {
-        let row_en = feed_en
-            .rows
-            .iter()
-            .find(|r| r.id == id)
-            .ok_or_else(|| format!("missing {id} in EN feed"))?;
+    // `T-084` / `RC-W4R2-10`: `history.sect_works` (`e2348` / `e2349` on y200, `news: None`)
+    // are routine non-significant sect-works chatter and MUST be excluded from NewsView, while
+    // retaining full EN/ZH/VI localization coverage via `localized_event_text_with_gd`.
+    for (id, raw_id) in [("e2348", 2348_u32), ("e2349", 2349_u32)] {
         assert!(
-            row_en.text_markup.contains("Spirit fields"),
-            "{id} EN must localize work slug to 'Spirit fields', got: {}",
-            row_en.text_markup
+            !feed_en.rows.iter().any(|r| r.id == id),
+            "routine sect_works {id} must be filtered out of EN NewsView"
         );
         assert!(
-            !row_en.text_markup.contains("Linh điền"),
-            "{id} EN leaked raw VI 'Linh điền': {}",
-            row_en.text_markup
+            !feed_zh.rows.iter().any(|r| r.id == id),
+            "routine sect_works {id} must be filtered out of ZH NewsView"
+        );
+        assert!(
+            !feed_vi.rows.iter().any(|r| r.id == id),
+            "routine sect_works {id} must be filtered out of VI NewsView"
+        );
+        let ev = host
+            .db()
+            .events
+            .get(EventId::from_u32(raw_id).ok_or("sect_works eid")?)
+            .ok_or_else(|| format!("missing {id} in y200 db.events"))?;
+        let en_txt = localized_event_text_with_gd(ev, "en", Some(&gd));
+        assert!(
+            en_txt.contains("Spirit fields"),
+            "{id} EN must localize work slug to 'Spirit fields', got: {en_txt}"
+        );
+        assert!(
+            !en_txt.contains("Linh điền"),
+            "{id} EN leaked raw VI 'Linh điền': {en_txt}"
         );
 
-        let row_zh = feed_zh
-            .rows
-            .iter()
-            .find(|r| r.id == id)
-            .ok_or_else(|| format!("missing {id} in ZH feed"))?;
+        let zh_txt = localized_event_text_with_gd(ev, "zh_CN", Some(&gd));
         assert!(
-            row_zh.text_markup.contains("灵田"),
-            "{id} ZH must localize work slug to '灵田', got: {}",
-            row_zh.text_markup
+            zh_txt.contains("灵田"),
+            "{id} ZH must localize work slug to '灵田', got: {zh_txt}"
         );
 
-        let row_vi = feed_vi
-            .rows
-            .iter()
-            .find(|r| r.id == id)
-            .ok_or_else(|| format!("missing {id} in VI feed"))?;
-        assert!(row_vi.text_markup.contains("Linh điền"));
+        let vi_txt = localized_event_text_with_gd(ev, "vi", Some(&gd));
+        assert!(vi_txt.contains("Linh điền"));
     }
 
     // Check all `sect_treaty_signed` events on y200 (`e1212`..`e1240`) across pagination.
@@ -456,6 +460,8 @@ fn rc19_5c_05_tribulation_view_and_modal_localize_steps_bosses_and_rewards_en_vi
         );
     }
     let hash_before = host.sim_hash();
+    let saved_pending_trib = host.session().pending_tribulation_reward.clone();
+    let saved_extras = host.db().people.get(pid).map(|p| p.extras.clone());
 
     let en_r2 = build_tribulation_detail_localized(host.session(), host.db(), Some(&gd), "en");
     let vi_r2 = build_tribulation_detail_localized(host.session(), host.db(), Some(&gd), "vi");
@@ -512,6 +518,9 @@ fn rc19_5c_05_tribulation_view_and_modal_localize_steps_bosses_and_rewards_en_vi
         r_vi.summary
     );
 
+    // Realm-2 localized views are strictly read-only.
+    assert_eq!(host.sim_hash(), hash_before);
+
     // Realm 4 Ascension step (unrevealed boss) must never leak VI step name into EN.
     if let Some(p) = host.db_mut().people.get_mut(pid) {
         p.realm_index = 4;
@@ -558,18 +567,13 @@ fn rc19_5c_05_tribulation_view_and_modal_localize_steps_bosses_and_rewards_en_vi
         other => return Err(format!("expected TribulationReward VI, got {other:?}")),
     }
 
-    // ADR-0007 purity: view-only localization never mutates WorldDb or SessionState.
-    host.session_mut().pending_tribulation_reward = Value::Null;
+    // ADR-0007 purity: restore test mutations exactly and verify views never mutated state.
+    host.session_mut().pending_tribulation_reward = saved_pending_trib;
     if let Some(p) = host.db_mut().people.get_mut(pid) {
         p.realm_index = 2;
-        p.extras.insert(
-            "last_tribulation_result".to_owned(),
-            json!({
-                "step_id": "ket_dan_to_nguyen_anh",
-                "from_realm": 2,
-                "boss_id": "tk_na_canh_loi_chuy",
-            }),
-        );
+        if let Some(orig_extras) = saved_extras {
+            p.extras = orig_extras;
+        }
     }
     assert_eq!(host.sim_hash(), hash_before);
     Ok(())

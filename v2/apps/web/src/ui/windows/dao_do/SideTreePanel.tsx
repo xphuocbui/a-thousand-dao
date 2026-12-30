@@ -24,8 +24,10 @@ import {
 import { InlineSymbol } from "../../components/InlineSymbol.js";
 import { getWindowL10n, useWindowLocale } from "../../components/window_runtime.js";
 import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
+import { formatElementName } from "./dao_card_format.js";
 import { resolveSideTreeRespecCostLt } from "./dao_catalog_extras.js";
 import type { SideTreeCatalogEntry } from "./dao_data_client.js";
+import { formatSideTreeKind } from "./dao_filters.js";
 import {
   buildDecoratedSideNodeModLines,
   canPlanSideTreeNode,
@@ -68,11 +70,17 @@ export function SideTreePanel({
   const [armedRefundNode, setArmedRefundNode] = useState<string | null>(null);
   const useCb = isDocumentColorblind();
 
+  const kindLine = (kind: string, element: string): string =>
+    [formatSideTreeKind(kind, locale), formatElementName(element, locale)].filter((part) => part.length > 0).join(" · ");
+  const nodeCountText = (count: number): string =>
+    trUiText(locale, `${count} nodes`, `${count} nút`, `${count} 个节点`, l10n);
+
   const filteredCatalog = useMemo(() => {
     const q = foldedQuery.trim();
     if (q.length === 0) return catalog;
-    return catalog.filter((t) => fold(`${t.title} ${t.subtitle} ${t.id} ${t.element}`).includes(q));
-  }, [catalog, foldedQuery]);
+    return catalog.filter((t) =>
+      fold(`${t.title} ${t.subtitle} ${t.id} ${t.element} ${formatElementName(t.element, locale)} ${formatSideTreeKind(t.kind, locale)}`).includes(q));
+  }, [catalog, foldedQuery, locale]);
 
   const activeTree: DaoSideTreeDto | null =
     selectedTreeId !== null
@@ -256,7 +264,13 @@ export function SideTreePanel({
                           {tree.title}
                         </div>
                         <div className="dao-muted">
-                          {tree.kind} · {tree.points_spent} pts ({tree.free_spent} free{freeLeft > 0 ? `, ${freeLeft} left` : ""})
+                          {formatSideTreeKind(tree.kind, locale)} · {trUiText(
+                            locale,
+                            `${tree.points_spent} pts (${tree.free_spent} free${freeLeft > 0 ? `, ${freeLeft} left` : ""})`,
+                            `${tree.points_spent} điểm (${tree.free_spent} miễn phí${freeLeft > 0 ? `, còn ${freeLeft}` : ""})`,
+                            `${tree.points_spent} 点（${tree.free_spent} 免费${freeLeft > 0 ? `，剩余 ${freeLeft}` : ""}）`,
+                            l10n,
+                          )}
                         </div>
                       </div>
                     </div>
@@ -301,7 +315,7 @@ export function SideTreePanel({
                           {tpl.title}
                         </div>
                         <div className="dao-muted">
-                          {tpl.kind} {tpl.element ? `· ${tpl.element}` : ""} · {tpl.nodeCount} nodes
+                          {kindLine(tpl.kind, tpl.element)} · {nodeCountText(tpl.nodeCount)}
                         </div>
                       </div>
                     </div>
@@ -326,7 +340,13 @@ export function SideTreePanel({
                   <div>
                     <h3 className="dao-card-title" style={{ margin: 0 }}>{activeTree.title}</h3>
                     <div className="dao-muted">
-                      {activeTree.kind} · {activeTree.points_spent} pts spent ({activeTree.free_spent} free · {Math.max(0, activeTree.free_remaining ?? 0)} free left)
+                      {formatSideTreeKind(activeTree.kind, locale)} · {trUiText(
+                        locale,
+                        `${activeTree.points_spent} pts spent (${activeTree.free_spent} free · ${Math.max(0, activeTree.free_remaining ?? 0)} free left)`,
+                        `Đã dùng ${activeTree.points_spent} điểm (${activeTree.free_spent} miễn phí · còn ${Math.max(0, activeTree.free_remaining ?? 0)} miễn phí)`,
+                        `已用 ${activeTree.points_spent} 点（${activeTree.free_spent} 免费 · 剩余 ${Math.max(0, activeTree.free_remaining ?? 0)} 免费）`,
+                        l10n,
+                      )}
                     </div>
                   </div>
                 </div>
@@ -514,7 +534,7 @@ export function SideTreePanel({
                   <div className="dao-row" style={{ gap: 8 }}>
                     <img src={resolveElementIcon(activeTemplate.element, useCb)} alt="" aria-hidden="true" width={26} height={26} style={{ objectFit: "contain" }} />
                     <span className="dao-muted">
-                      {activeTemplate.kind} {activeTemplate.element ? `· ${activeTemplate.element}` : ""} ·{" "}
+                      {kindLine(activeTemplate.kind, activeTemplate.element)} ·{" "}
                       {trUiText(locale, `${activeTemplate.nodeCount} authored nodes`, `${activeTemplate.nodeCount} nút`, `${activeTemplate.nodeCount} 个节点`, l10n)}
                     </span>
                   </div>

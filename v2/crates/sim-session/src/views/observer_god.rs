@@ -2,32 +2,38 @@
 
 #[path = "observer_finder_helpers.rs"]
 mod observer_finder_helpers;
+#[path = "observer_flashpoints.rs"]
+pub(crate) mod observer_flashpoints;
 #[path = "observer_god_helpers.rs"]
 mod observer_god_helpers;
 #[path = "observer_legends_helpers.rs"]
 mod observer_legends_helpers;
 #[path = "observer_relics_helpers.rs"]
 mod observer_relics_helpers;
+#[path = "observer_spotlight_helpers.rs"]
+mod observer_spotlight_helpers;
 
 pub use self::observer_finder_helpers::{
     CharacterFinderQuery, build_character_finder, build_character_finder_filtered,
     build_character_finder_for,
 };
+pub use self::observer_god_helpers::{
+    GodModeStateParams, build_god_mode_state, build_god_mode_state_at, build_god_mode_state_for,
+};
 
 use serde_json::Value;
 use sim_api::{
-    EraTimelineEntryDto, GodModeStateView, GreatPowerLegendDto, LegendPersonDto,
-    ObserverDashboardView, ObserverWatchEntryDto, WorldLegendsView,
+    EraTimelineEntryDto, GreatPowerLegendDto, LegendPersonDto, ObserverDashboardView,
+    ObserverWatchEntryDto, WorldLegendsView,
 };
-use sim_core::{OrdMap, PersonId, PlaceId, SectId};
+use sim_core::{IdKey, OrdMap, PersonId, PlaceId, SectId};
 use sim_data::GameData;
 use sim_state::{Holder, SessionState, WorldDb, parse_prefixed_id};
 
-use crate::god_mode::{GOD_MODE_OPS, story_seed_catalog_localized};
-
+use self::observer_flashpoints::collect_opening_flashpoints;
 use self::observer_god_helpers::{
-    collect_legend_wars, collect_observer_arcs, collect_observer_memorials, era_label, era_summary,
-    structured_era_rows,
+    WATCHED_DRAMA_CAP, collect_legend_wars, collect_observer_arcs, collect_observer_memorials,
+    era_label, era_summary, structured_era_rows,
 };
 pub(crate) use self::observer_legends_helpers::extract_annual_series;
 use self::observer_legends_helpers::{
@@ -35,11 +41,14 @@ use self::observer_legends_helpers::{
     extract_era_modifiers, extract_sect_tenures, resolve_active_era_info,
 };
 use self::observer_relics_helpers::collect_legend_relics;
+use self::observer_spotlight_helpers::{
+    collect_observer_milestones, format_watch_person_detail, sanitize_census_display_name,
+};
 use super::map_snapshot::can_see_npc_agency;
 use super::observer_pulse::collect_recent_pulse;
 use super::{
-    Lang, is_place_visible, len_u32, resolve_abs_season, resolve_clock_abs_season,
-    resolve_portrait_path_with_data,
+    Lang, is_place_visible, len_u32, place_name, resolve_abs_season, resolve_clock_abs_season,
+    resolve_portrait_path_with_data, sect_name,
 };
 
 /// Builds live [`WorldLegendsView`] over `WorldDb::sects`, `WorldDb::people`, and dynamic eras.
@@ -80,14 +89,19 @@ pub fn build_world_legends_for(
             None => s.hegemony_rank.is_some_and(|r| (1..=7).contains(&r)),
         };
         if is_great {
-            let (power_score, reg_count) = sim_story::agency::dynamic_ages::compute_power_score(db, sid);
+            let (power_score, reg_count) =
+                sim_story::agency::dynamic_ages::compute_power_score(db, sid);
             let regions = len_u32(reg_count.max(s.regions.len()));
             let treasury = db.ledger.balance(&Holder::Sect(sid)).max(0.0);
             let tenures = extract_sect_tenures(db, s, year);
+            let explicit_rank = s
+                .hegemony_rank
+                .filter(|&r| r > 0 && r < 99)
+                .map_or(0, |r| r as i32);
             great_powers.push(GreatPowerLegendDto {
                 sect_id: s.id.clone(),
                 name: s.name.clone(),
-                hegemony_rank: s.hegemony_rank.unwrap_or(99) as i32,
+                hegemony_rank: explicit_rank,
                 status: status.clone(),
                 member_count: len_u32(db.by_sect(sid).len()),
                 alignment: s.alignment.clone().unwrap_or_else(|| "neutral".to_owned()),
@@ -101,11 +115,41 @@ pub fn build_world_legends_for(
             });
         }
     }
+    // T-084/T-075: assign dense 1..=N ranks to active great powers (ordered by explicit positive
+    // rank, then power_score desc, then sect_id asc) and 0 (sorted after active) to fallen powers;
+    // zero `#99` sentinels anywhere.
     great_powers.sort_by(|a, b| {
-        a.hegemony_rank
-            .cmp(&b.hegemony_rank)
+        let a_active = a.status != "fallen" && a.fell_year.is_none();
+        let b_active = b.status != "fallen" && b.fell_year.is_none();
+        let a_key = if a.hegemony_rank > 0 {
+            a.hegemony_rank
+        } else {
+            i32::MAX
+        };
+        let b_key = if b.hegemony_rank > 0 {
+            b.hegemony_rank
+        } else {
+            i32::MAX
+        };
+        b_active
+            .cmp(&a_active)
+            .then_with(|| a_key.cmp(&b_key))
+            .then_with(|| {
+                b.power_score
+                    .unwrap_or(0.0)
+                    .total_cmp(&a.power_score.unwrap_or(0.0))
+            })
             .then_with(|| a.sect_id.cmp(&b.sect_id))
     });
+    let mut dense_rank: i32 = 0;
+    for gp in &mut great_powers {
+        if gp.status != "fallen" && gp.fell_year.is_none() {
+            dense_rank += 1;
+            gp.hegemony_rank = dense_rank;
+        } else {
+            gp.hegemony_rank = 0;
+        }
+    }
 
     let mut ranked: Vec<(i64, i64, LegendPersonDto)> = db
         .people
@@ -119,7 +163,7 @@ pub fn build_world_legends_for(
                 p.level,
                 LegendPersonDto {
                     person_id: id.to_string(),
-                    name: p.name.clone(),
+                    name: crate::views::display_person_name(p),
                     realm_index: p.realm_index as i32,
                     death_year: p.death_year.map(|y| y as i32),
                     epitaph: p
@@ -316,7 +360,15 @@ pub fn build_world_legends_for(
     let landmarks = collect_legend_landmarks(db);
     let top_lineages = collect_top_lineages(db);
     let mortal_sess = session.filter(|_| !is_observer);
-    let arcs = collect_observer_arcs(db, db.world.w_observer_state.as_ref(), mortal_sess, None);
+    let empty_watched: OrdMap<String, String> = OrdMap::new();
+    let arcs = collect_observer_arcs(
+        db,
+        db.world.w_observer_state.as_ref(),
+        &empty_watched,
+        mortal_sess,
+        None,
+        lang,
+    );
 
     WorldLegendsView {
         year,
@@ -428,6 +480,19 @@ pub fn build_observer_dashboard_with_gd(
         }
     }
 
+    let arcs = collect_observer_arcs(db, obs_state, &merged_watched, mortal_session, gd, lang);
+    let mut person_arc_label: OrdMap<String, String> = OrdMap::new();
+    for arc in &arcs {
+        if let Some(pids) = arc.participant_ids.as_ref() {
+            let lbl = format!("{} · {}", arc.name, arc.subtitle);
+            for pid_s in pids {
+                if !person_arc_label.contains_key(pid_s) {
+                    person_arc_label.insert(pid_s.clone(), lbl.clone());
+                }
+            }
+        }
+    }
+
     let watched: Vec<ObserverWatchEntryDto> = merged_watched
         .iter()
         .map(|(target_id, target_kind)| {
@@ -438,14 +503,19 @@ pub fn build_observer_dashboard_with_gd(
                         .or_else(|| v.as_str().and_then(|s| s.parse::<u64>().ok()))
                 })
                 .map_or(Some(2_u8), |n| Some(n.clamp(1, 2) as u8));
+            let mut realm_index = None;
+            let mut age = None;
+            let mut s_name = None;
+            let mut p_name = None;
+            let mut goal_line = None;
             let (label, detail, alive, portrait_path, place_id) = match target_kind.as_str() {
                 "person" | "npc" => target_id
                     .parse::<PersonId>()
                     .ok()
-                    .and_then(|pid| db.people.get(pid))
+                    .and_then(|pid| db.people.get(pid).map(|p| (pid, p)))
                     .map_or_else(
                         || (target_id.clone(), "missing".to_owned(), None, None, None),
-                        |p| {
+                        |(pid, p)| {
                             let seen = observer_mode
                                 || mortal_session.is_none_or(|sess| {
                                     can_see_npc_agency(p, sess, db, gd, abs_season)
@@ -461,9 +531,22 @@ pub fn build_observer_dashboard_with_gd(
                                                 is_place_visible(pl, mortal_session, db, false)
                                             })
                                 });
+                                realm_index = Some(p.realm_index as i32);
+                                age = Some(p.age);
+                                s_name = sect_name(db, p.sect_id.as_deref());
+                                p_name = place_name(db, visible_place);
+                                let arc_lbl = person_arc_label.get(target_id).map(String::as_str);
+                                let (rich_detail, rich_goal) = format_watch_person_detail(
+                                    p,
+                                    db,
+                                    lang,
+                                    p_name.as_deref(),
+                                    arc_lbl,
+                                );
+                                goal_line = rich_goal;
                                 (
-                                    p.name.clone(),
-                                    if p.alive { "alive" } else { "fallen" }.to_owned(),
+                                    sanitize_census_display_name(&p.name, pid.get()),
+                                    rich_detail,
                                     Some(p.alive),
                                     resolve_portrait_path_with_data(p, db, gd),
                                     visible_place.map(str::to_owned),
@@ -478,6 +561,7 @@ pub fn build_observer_dashboard_with_gd(
                     .map_or_else(
                         || (target_id.clone(), "missing".to_owned(), None, None, None),
                         |s| {
+                            p_name = place_name(db, s.hq_place_id.as_deref());
                             (
                                 s.name.clone(),
                                 s.status.clone().unwrap_or_else(|| "active".to_owned()),
@@ -495,6 +579,7 @@ pub fn build_observer_dashboard_with_gd(
                             if !observer_mode && !is_place_visible(pl, mortal_session, db, false) {
                                 (mask.to_owned(), "unknown".to_owned(), None, None, None)
                             } else {
+                                p_name = Some(pl.name.clone());
                                 (
                                     pl.name.clone(),
                                     pl.kind.clone().unwrap_or_else(|| "site".to_owned()),
@@ -517,6 +602,7 @@ pub fn build_observer_dashboard_with_gd(
                             } else {
                                 a.place_name.clone()
                             };
+                            p_name = Some(label.clone());
                             (
                                 label,
                                 a.status.clone(),
@@ -541,6 +627,11 @@ pub fn build_observer_dashboard_with_gd(
                 star_level,
                 portrait_path,
                 place_id,
+                realm_index,
+                age,
+                sect_name: s_name,
+                place_name: p_name,
+                goal_line,
             }
         })
         .collect();
@@ -551,27 +642,9 @@ pub fn build_observer_dashboard_with_gd(
     let (recent_headlines, recent_pulse_entries) =
         collect_recent_pulse(db, locale, gd, mortal_session);
 
-    let milestones: Vec<String> = obs_state
-        .and_then(|m| {
-            m.get("milestones")
-                .or_else(|| m.get("observer_milestones"))
-                .and_then(Value::as_array)
-        })
-        .map(|arr| {
-            arr.iter()
-                .filter_map(|v| {
-                    v.as_str()
-                        .or_else(|| v.get("id").and_then(Value::as_str))
-                        .map(str::trim)
-                        .filter(|s| !s.is_empty())
-                        .map(str::to_owned)
-                })
-                .collect()
-        })
-        .unwrap_or_default();
-
-    let arcs = collect_observer_arcs(db, obs_state, mortal_session, gd);
-    let memorials = collect_observer_memorials(db, obs_state, &merged_watched);
+    let (milestones, milestone_entries) = collect_observer_milestones(obs_state);
+    let opening_flashpoints = collect_opening_flashpoints(year, season, lang, db, observer_mode);
+    let memorials = collect_observer_memorials(db, obs_state, &merged_watched, gd, lang);
     let active_war_count = len_u32(
         collect_legend_wars(year, abs_season, db)
             .iter()
@@ -579,6 +652,13 @@ pub fn build_observer_dashboard_with_gd(
             .count(),
     );
     let active_drama_count = len_u32(arcs.len());
+    let watched_drama_cap = gd
+        .and_then(|d| d.observer_mode.caps.get("watchlist_arcs"))
+        .and_then(sim_data::DataVal::as_i64)
+        .filter(|&v| v > 0)
+        .map_or(WATCHED_DRAMA_CAP, |v| v.min(i64::from(u32::MAX)) as u32);
+    let watched_drama_count =
+        len_u32(arcs.iter().filter(|a| a.watched == Some(true)).count()).min(watched_drama_cap);
     let active_market_count = len_u32(db.markets.keys().filter(|k| k.starts_with("mk:")).count());
 
     let mut all_pinned: Vec<String> = pinned_replays.to_vec();
@@ -633,104 +713,9 @@ pub fn build_observer_dashboard_with_gd(
         decree_count: Some(tel.decree_count),
         prior_hosts: Some(tel.prior_hosts),
         ripple_log: Some(tel.ripple_log),
-    }
-}
-
-/// Builds live [`GodModeStateView`] surfacing all 27 ops, 10 story seeds, and multi-slot
-/// divine checkpoint metadata (`IC-W16-M1-04`, `IC-W16-M3-INT-03`, Wave 28).
-#[must_use]
-pub fn build_god_mode_state(
-    host_uid: u64,
-    storyteller_preset: &str,
-    override_count: usize,
-    session: &SessionState,
-) -> GodModeStateView {
-    let year = session
-        .year
-        .clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32;
-    let season = u32::try_from(session.season.max(0)).unwrap_or(0);
-    build_god_mode_state_at(
-        host_uid,
-        year,
-        season,
-        storyteller_preset,
-        override_count,
-        session,
-        None,
-    )
-}
-
-/// Parameter bundle for localized [`build_god_mode_state_for`] (`T-125`, `RC-055`).
-pub struct GodModeStateParams<'a> {
-    pub host_uid: u64,
-    pub year: i32,
-    pub season: u32,
-    pub storyteller_preset: &'a str,
-    pub override_count: usize,
-    pub session: &'a SessionState,
-    pub db: Option<&'a WorldDb>,
-    pub locale: &'a str,
-}
-
-/// Builds live [`GodModeStateView`] using explicit host `(year, season)` so cooldown matches
-/// `checkpoint_cooldown_remaining` identically (`A#14`).
-#[must_use]
-pub fn build_god_mode_state_at(
-    host_uid: u64,
-    year: i32,
-    season: u32,
-    storyteller_preset: &str,
-    override_count: usize,
-    session: &SessionState,
-    db: Option<&WorldDb>,
-) -> GodModeStateView {
-    build_god_mode_state_for(&GodModeStateParams {
-        host_uid,
-        year,
-        season,
-        storyteller_preset,
-        override_count,
-        session,
-        db,
-        locale: "en",
-    })
-}
-
-/// Builds live localized [`GodModeStateView`] honoring `locale` for story seed titles/summaries
-/// (`T-125`, `RC-055`).
-#[must_use]
-pub fn build_god_mode_state_for(params: &GodModeStateParams<'_>) -> GodModeStateView {
-    let checkpoints =
-        crate::god_mode::list_divine_checkpoints_for(params.host_uid, params.session);
-    let newest = checkpoints.first();
-    let cur_abs_season = params
-        .year
-        .saturating_mul(4)
-        .saturating_add(i32::try_from(params.season).unwrap_or(0));
-    let cooldown = crate::god_mode::checkpoint_cooldown_remaining_for(
-        params.host_uid,
-        params.session,
-        cur_abs_season,
-    );
-    let sandbox_enabled = params.db.map_or_else(
-        || params.session.playthrough_mode == "sandbox",
-        |world| crate::god_mode::is_sandbox_authorized(params.session, world),
-    );
-    GodModeStateView {
-        sandbox_enabled,
-        has_divine_checkpoint: newest.is_some(),
-        storyteller_preset: params.storyteller_preset.to_owned(),
-        override_count: len_u32(params.override_count),
-        supported_ops: GOD_MODE_OPS.iter().map(|&s| s.to_owned()).collect(),
-        story_seeds: story_seed_catalog_localized(params.locale),
-        last_op_summary: crate::god_mode::last_op_summary(params.session),
-        checkpoint_year: newest.map(|c| c.year),
-        checkpoint_decree: newest.map(|c| c.decree_label.clone()),
-        checkpoints: Some(checkpoints),
-        max_checkpoint_slots: Some(crate::god_mode::MAX_DIVINE_CHECKPOINT_SLOTS as u8),
-        checkpoint_cooldown_seasons: Some(cooldown),
-        checkpoint_min_interval_seasons: Some(
-            crate::god_mode::DIVINE_CHECKPOINT_MIN_INTERVAL_SEASONS as u32,
-        ),
+        milestone_entries: Some(milestone_entries),
+        opening_flashpoints: Some(opening_flashpoints),
+        watched_drama_count: Some(watched_drama_count),
+        watched_drama_cap: Some(watched_drama_cap),
     }
 }

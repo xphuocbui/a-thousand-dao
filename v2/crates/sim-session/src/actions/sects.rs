@@ -2,8 +2,9 @@
 
 use sim_api::Reply;
 use sim_world::sects::members::{
-    adopt_disciple, atone_sect_expulsion, disciple_errand_params, is_at_sect_seat_or_hall,
-    join_sect, leave_sect, promote_member, promotion_step_from_gd, standing_key,
+    adopt_disciple, atone_sect_expulsion_with_gd, disciple_errand_params, is_at_sect_seat_or_hall,
+    join_sect_with_cfg, leave_sect, lookup_standing, members_config_for, promote_member,
+    promotion_step_from_gd, standing_key,
 };
 use sim_world::sects::succession::{challenge_sect_head_with_duel, claim_sect_succession};
 
@@ -14,10 +15,10 @@ use crate::views::resolve_person_id;
 mod sects_politics;
 #[path = "sects_shop.rs"]
 mod sects_shop;
-pub use sects_politics::{diplomacy_cmd, lever_cmd};
 pub(crate) use sects_politics::{
     compute_treasury_copay_lt, pick_sect_starter_companion, player_diplo_costs,
 };
+pub use sects_politics::{diplomacy_cmd, lever_cmd};
 pub(crate) use sects_shop::pavilion_diagram_terms;
 pub use sects_shop::{buy_item_cmd, learn_manual_cmd};
 
@@ -28,28 +29,8 @@ pub fn join_sect_cmd(sect_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
     let Some(sid) = parse_sect_id(sect_id) else {
         return err("unknown_sect", "You cannot join: there is no such sect.");
     };
-    let Some(sect_hq) = ctx
-        .db
-        .sects
-        .get(sid)
-        .filter(|s| s.status.as_deref() == Some("active"))
-        .map(|s| s.hq_place_id.clone())
-    else {
-        return err("sect_inactive", "You cannot join: this sect is not active.");
-    };
-    if let Some(p) = ctx.db.people.get(pid) {
-        if p.parsed_sect_id().is_some() {
-            return err("already_in_sect", "You already belong to a sect.");
-        }
-        let loc = p.location_id.as_deref().unwrap_or("");
-        if sect_hq.is_some() && !is_at_sect_seat_or_hall(ctx.db, sid, loc) {
-            return err(
-                "not_at_sect",
-                "You must travel to the sect's headquarters or hall to join.",
-            );
-        }
-    }
-    match join_sect(ctx.db, sid, pid, "ngoai_mon") {
+    let mcfg = members_config_for(ctx.game_data);
+    match join_sect_with_cfg(ctx.db, &mcfg, sid, pid, "ngoai_mon") {
         Ok(res) if res.ok => ack("join_sect", format!("joined {sect_id}")),
         Ok(res) => err(&res.code, res.detail),
         Err(e) => err("sect_error", e.to_string()),
@@ -211,10 +192,7 @@ pub fn atone_cmd(sect_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
                 ((base * mult).round().max(1.0), cd)
             })
     };
-    let unlock_s = ctx
-        .db
-        .standing
-        .get(&key)
+    let unlock_s = lookup_standing(ctx.db, sid, pid)
         .and_then(|s| {
             s.extras
                 .get("atonement_unlock_season")
@@ -222,7 +200,8 @@ pub fn atone_cmd(sect_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
                 .filter(|&v| v > 0)
                 .or_else(|| {
                     s.extras
-                        .get("expelled_at_season")
+                        .get("expulsion_season")
+                        .or_else(|| s.extras.get("expelled_at_season"))
                         .and_then(serde_json::Value::as_i64)
                         .map(|exp_s| exp_s + cd_seasons)
                 })
@@ -237,7 +216,7 @@ pub fn atone_cmd(sect_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
             ),
         );
     }
-    match atone_sect_expulsion(ctx.db, sid, pid, stone_cost) {
+    match atone_sect_expulsion_with_gd(ctx.db, ctx.game_data, sid, pid, stone_cost) {
         Ok(res) if res.ok => ack("atone_sect_expulsion", format!("atoned with {sect_id}")),
         Ok(res) => err(&res.code, res.detail),
         Err(e) => err("sect_error", e.to_string()),
@@ -279,7 +258,7 @@ fn validate_sect_seat_claim(
     let Some(sect) = ctx.db.sects.get(own_sid) else {
         return Err(Box::new(err("unknown_sect", "sect missing")));
     };
-    if sect.status.as_deref() != Some("active") {
+    if !sim_world::sects::is_sect_active(sect) {
         return Err(Box::new(err(
             "sect_fallen",
             "Cannot claim a fallen or inactive sect.",

@@ -213,29 +213,8 @@ pub(super) fn breakthrough_protector(
     db: &WorldDb,
     person: &PersonRecord,
 ) -> Option<sim_rules::cultivation::attempt::ProtectorMitigation> {
-    let loc = person.location_id.as_deref().filter(|s| !s.is_empty())?;
-    let pid = person.id.parse::<PersonId>().ok()?;
-    let has_prot = db.ties_by_person(pid).iter().any(|&tid| {
-        let Some(tie) = db.ties.get(tid) else {
-            return false;
-        };
-        let is_bond = tie
-            .pin
-            .as_ref()
-            .and_then(Value::as_object)
-            .is_some_and(|p| p.contains_key("su_do") || p.contains_key("dao_lu"));
-        if !is_bond {
-            return false;
-        }
-        let other = if tie.a == person.id { &tie.b } else { &tie.a };
-        other
-            .parse::<PersonId>()
-            .ok()
-            .and_then(|oid| db.people.get(oid))
-            .is_some_and(|o| o.alive && o.location_id.as_deref() == Some(loc))
-    });
-    has_prot
-        .then(|| sim_rules::cultivation::attempt::ProtectorMitigation::from_reductions(0.30, 0.30))
+    crate::views::character::character_combat_extra::find_colocated_protector(person, db)
+        .map(|_| sim_rules::cultivation::attempt::ProtectorMitigation::from_reductions(0.30, 0.30))
 }
 
 /// Auto-picks the best owned breakthrough pill matching the next realm's `item_tag`.
@@ -635,9 +614,13 @@ pub fn set_retreat_wake_prefs_ex<const N: usize>(
         let all_six_explicit = ALL_WAKE_KEYS
             .iter()
             .all(|k| granular.iter().any(|(gk, gv)| gk == k && gv.is_some()));
-        let any_six_on = ALL_WAKE_KEYS
-            .iter()
-            .any(|k| ctx.session.retreat_wake_prefs.get(*k).copied().unwrap_or(false));
+        let any_six_on = ALL_WAKE_KEYS.iter().any(|k| {
+            ctx.session
+                .retreat_wake_prefs
+                .get(*k)
+                .copied()
+                .unwrap_or(false)
+        });
         let eff_event = if all_six_explicit {
             any_six_on
         } else {
@@ -724,13 +707,20 @@ pub(crate) fn focus_rollover_opted_in(
 
 /// Consumes any one-shot rollover confirmation flag on `person`, returning `true` if removed.
 pub(crate) fn consume_focus_rollover_once(person: &mut PersonRecord) -> bool {
-    person.extras.shift_remove(FOCUS_ROLLOVER_ONCE_KEY).is_some()
+    person
+        .extras
+        .shift_remove(FOCUS_ROLLOVER_ONCE_KEY)
+        .is_some()
 }
 
 /// Evaluates whether `cost` fits in the current season, refuses, or rolls into the next season.
 #[must_use]
 pub fn evaluate_focus_rollover(spent: f64, cost: f64, opt_in: bool) -> FocusBudgetDecision {
-    let clamped = if spent.is_finite() { spent.clamp(0.0, 1.0) } else { 1.0 };
+    let clamped = if spent.is_finite() {
+        spent.clamp(0.0, 1.0)
+    } else {
+        1.0
+    };
     let remaining_fraction = (1.0 - clamped).clamp(0.0, 1.0);
     if clamped + cost <= 1.0 + 1e-9 {
         return FocusBudgetDecision::Fits {
@@ -746,16 +736,22 @@ pub fn evaluate_focus_rollover(spent: f64, cost: f64, opt_in: bool) -> FocusBudg
 
 /// Updates the persistent next-season focus-rollover opt-in flag (`T-050`).
 pub fn set_focus_rollover_opt_in(enabled: bool, ctx: &mut ActionCtx<'_>) -> Reply {
-    ctx.session.retreat_wake_prefs.insert(FOCUS_ROLLOVER_PREF_KEY.to_owned(), enabled);
+    ctx.session
+        .retreat_wake_prefs
+        .insert(FOCUS_ROLLOVER_PREF_KEY.to_owned(), enabled);
     if let Some(pid) = crate::actions::strict_player_id(ctx)
         && let Some(p) = ctx.db.people.get_mut(pid)
     {
-        p.extras.insert(FOCUS_ROLLOVER_EXTRA_KEY.to_owned(), Value::Bool(enabled));
+        p.extras
+            .insert(FOCUS_ROLLOVER_EXTRA_KEY.to_owned(), Value::Bool(enabled));
         if !enabled {
             p.extras.shift_remove(FOCUS_ROLLOVER_ONCE_KEY);
         }
     }
-    ack("set_focus_rollover_opt_in", format!("focus_rollover={enabled}"))
+    ack(
+        "set_focus_rollover_opt_in",
+        format!("focus_rollover={enabled}"),
+    )
 }
 
 /// Sets or clears the one-shot next-season focus-rollover confirmation flag (`T-050`).
@@ -765,10 +761,14 @@ pub fn set_focus_rollover_once(enabled: bool, ctx: &mut ActionCtx<'_>) -> Reply 
     };
     if let Some(p) = ctx.db.people.get_mut(pid) {
         if enabled {
-            p.extras.insert(FOCUS_ROLLOVER_ONCE_KEY.to_owned(), Value::Bool(true));
+            p.extras
+                .insert(FOCUS_ROLLOVER_ONCE_KEY.to_owned(), Value::Bool(true));
         } else {
             p.extras.shift_remove(FOCUS_ROLLOVER_ONCE_KEY);
         }
     }
-    ack("set_focus_rollover_opt_in", format!("focus_rollover_once={enabled}"))
+    ack(
+        "set_focus_rollover_opt_in",
+        format!("focus_rollover_once={enabled}"),
+    )
 }

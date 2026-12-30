@@ -2,7 +2,6 @@
 
 use serde_json::Value;
 use sim_api::Reply;
-use sim_state::MarketKey;
 use sim_world::auctions::{
     auction_bid, auction_enter, auction_leave, auction_pass, cancel_consignment, collect_claim_box,
     consign_auction_item,
@@ -182,6 +181,7 @@ pub fn market_buy_showcase(market_id: &str, item_id: &str, ctx: &mut ActionCtx<'
     }
     let out = buy_showcase(ctx.db, pid, &place_id, iid);
     if out.ok {
+        crate::codex_discovery::record_codex_item_ids(ctx.session, ctx.db, &[iid]);
         ack(
             "market_buy_showcase",
             format!("bought showcase {item_id} for {} LT", out.total_stones),
@@ -292,11 +292,22 @@ pub fn barter_commit_cmd(
         ..Default::default()
     };
     let overrides = ctx.game_data.map(|_| {
-        use crate::views::barter_appraisal::{MirrorEvalInput, compute_mirror_eval_overrides_with_graphs};
+        use crate::views::barter_appraisal::{
+            MirrorEvalInput, compute_mirror_eval_overrides_with_graphs,
+        };
         compute_mirror_eval_overrides_with_graphs(
-            ctx.db, ctx.game_data, graphs,
-            MirrorEvalInput { seed: ctx.seed, player_id: Some(pid), partner_id, give_item_ids, take_item_ids },
-        ).0
+            ctx.db,
+            ctx.game_data,
+            graphs,
+            MirrorEvalInput {
+                seed: ctx.seed,
+                player_id: Some(pid),
+                partner_id,
+                give_item_ids,
+                take_item_ids,
+            },
+        )
+        .0
     });
     let out = barter_commit_with_overrides(
         ctx.db,
@@ -304,7 +315,10 @@ pub fn barter_commit_cmd(
         npc_id,
         &give,
         &take,
-        BarterBoot { player_boot: p_boot, npc_boot: n_boot },
+        BarterBoot {
+            player_boot: p_boot,
+            npc_boot: n_boot,
+        },
         BarterEvalOptions {
             eval_overrides: overrides.as_ref(),
             host_abs_season: Some(ctx.abs_season()),
@@ -323,6 +337,11 @@ pub fn barter_commit_cmd(
                 sim_world::economy::outbound::refund_departed_item_tree(ctx.db, pid, iid);
             }
         }
+        crate::codex_discovery::record_codex_item_ids(
+            ctx.session,
+            ctx.db,
+            &out.transferred_to_player,
+        );
         ack(
             "barter_commit",
             format!(
@@ -541,10 +560,13 @@ pub fn collect_claim_box_cmd(
                 .unwrap_or_default()
         };
         return match collect_claim_box(ctx.db, pid, &place_id, &filter_ids) {
-            Ok(ids) => ack(
-                "collect_claim_box",
-                format!("collected {} item(s)", ids.len()),
-            ),
+            Ok(ids) => {
+                crate::codex_discovery::record_codex_item_ids(ctx.session, ctx.db, &ids);
+                ack(
+                    "collect_claim_box",
+                    format!("collected {} item(s)", ids.len()),
+                )
+            }
             Err(reason) => err(reason, reason),
         };
     }
@@ -609,6 +631,7 @@ pub fn collect_claim_box_cmd(
     for &iid in &wanted {
         let _ = ctx.db.set_item_owner(iid, Some(pid_str.clone()));
     }
+    crate::codex_discovery::record_codex_item_ids(ctx.session, ctx.db, &wanted);
     ack(
         "collect_claim_box",
         format!("collected {} item(s)", wanted.len()),
@@ -699,8 +722,7 @@ pub(crate) fn matches_live_lot(ctx: &ActionCtx<'_>, auction_id: &str, lot_id: &s
     let Some(lv) = a.live_state.as_ref().and_then(Value::as_object) else {
         return false;
     };
-    let active = lv.get("active").and_then(Value::as_bool).unwrap_or(false);
-    if !active {
+    if !lv.get("active").and_then(Value::as_bool).unwrap_or(false) {
         return false;
     }
     let idx = lv.get("lot_idx").and_then(Value::as_u64).unwrap_or(0) as usize;
@@ -708,18 +730,13 @@ pub(crate) fn matches_live_lot(ctx: &ActionCtx<'_>, auction_id: &str, lot_id: &s
         return false;
     };
     let target = lot_id.trim();
-    let canonical = lot
-        .get("lot_id")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .or_else(|| {
-            lot.get("id")
-                .and_then(Value::as_str)
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-        });
-    match canonical {
+    let get_str = |k: &str| {
+        lot.get(k)
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+    };
+    match get_str("lot_id").or_else(|| get_str("id")) {
         Some(id) => id == target,
         None => format!("lot_{}", idx + 1) == target,
     }
@@ -733,16 +750,14 @@ fn resolve_market_place(
     if market_id.starts_with('l') && parse_place_id(market_id).is_some() {
         return Some(market_id.to_owned());
     }
-    if !ctx.db.markets.contains_key(&market_id.to_owned()) {
-        return None;
-    }
+    let market_key = market_id.to_owned();
+    let market = ctx.db.markets.get(&market_key)?;
     if let Some(loc_s) = ctx
         .db
         .people
         .get(pid)
         .and_then(|p| p.location_id.as_deref())
-        && let Some(pl_id) = parse_place_id(loc_s)
-        && let Some(pl) = ctx.db.places.get(pl_id)
+        && let Some(pl) = parse_place_id(loc_s).and_then(|id| ctx.db.places.get(id))
         && (ctx.db.markets.contains_key(&loc_s.to_owned())
             || (pl.market == Some(true)
                 && pl.region_id.as_deref().is_some_and(|rid| {
@@ -751,17 +766,13 @@ fn resolve_market_place(
     {
         return Some(loc_s.to_owned());
     }
-    let msid = ctx
-        .db
-        .markets
-        .get(&market_id.to_owned())
-        .and_then(|m| m.fields.get("sect_id"))
-        .and_then(Value::as_str)
-        .map(str::to_owned)?;
-    let sid = msid.parse::<sim_core::SectId>().ok()?;
-    let hq = ctx.db.sects.get(sid).and_then(|s| s.hq_place_id.clone());
-    let _ = MarketKey(msid);
-    hq
+    let sid = market
+        .fields
+        .get("sect_id")
+        .and_then(Value::as_str)?
+        .parse::<sim_core::SectId>()
+        .ok()?;
+    ctx.db.sects.get(sid).and_then(|s| s.hq_place_id.clone())
 }
 
 #[cfg(test)]

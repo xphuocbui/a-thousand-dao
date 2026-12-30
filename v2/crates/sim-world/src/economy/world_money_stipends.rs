@@ -31,7 +31,7 @@ pub(super) fn run_mines(
                 .unwrap_or(0.0)
                 .max(0.0);
             s.cash_costs = Some(json!(war_cost));
-            if s.status.as_deref() == Some("active") {
+            if crate::sects::is_sect_active(s) {
                 let h_lv = s
                     .levels
                     .as_ref()
@@ -156,7 +156,7 @@ pub(super) fn run_stipends(
     for sid in sect_ids {
         let (active, leader_id) = db.sects.get(sid).map_or((false, None), |s| {
             (
-                s.status.as_deref() == Some("active"),
+                crate::sects::is_sect_active(s),
                 s.leader_id
                     .as_deref()
                     .and_then(crate::demographics::s2_people::fast_parse_person_id),
@@ -205,16 +205,23 @@ pub(super) fn run_stipends(
     }
 
     for pid in deserted_npcs {
-        let pid_s = pid.to_string();
+        let old_sid = db.people.get(pid).and_then(|p| p.parsed_sect_id());
         if let Some(p) = db.people.get(pid) {
-            desertion_priors.push((pid, p.parsed_sect_id(), p.sect_rank.clone(), p.deserted));
+            desertion_priors.push(DesertionPrior {
+                pid,
+                prev_sect: old_sid,
+                prev_rank: p.sect_rank.clone(),
+                prev_deserted: p.deserted,
+                prev_last_sect_id: p.last_sect_id.clone(),
+                prev_last_sect_rank: p.last_sect_rank.clone(),
+                prev_authored_rank: p.authored_rank.clone(),
+            });
         }
-        if let Some(old_sid) = db.people.get(pid).and_then(|p| p.parsed_sect_id())
-            && let Some(sect) = db.sects.get_mut(old_sid)
-        {
-            sect.members.retain(|m| m != &pid_s);
+        if let Some(sid) = old_sid {
+            let _ = crate::sects::members::detach_member(db, sid, pid, None, false);
+        } else {
+            let _ = db.set_person_sect(pid, None);
         }
-        let _ = db.set_person_sect(pid, None);
         if let Some(p) = db.people.get_mut(pid) {
             p.sect_rank = None;
             p.deserted = Some(true);

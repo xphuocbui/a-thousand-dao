@@ -524,6 +524,7 @@ pub(super) fn handle_harvest_herb(
                     it.origin_market = Some(om.clone());
                 }
             }
+            crate::codex_discovery::note_herb(ctx.session, ctx.db, &herb, "known");
             harvested_n += 1;
         }
         if harvested_n == 0 {
@@ -585,6 +586,7 @@ pub(super) fn handle_harvest_herb(
                 it.origin_market = Some(om.clone());
             }
         }
+        crate::codex_discovery::note_herb(ctx.session, ctx.db, &herb, "known");
         return ack("harvest", format!("harvested {hname} from plot {idx}"));
     }
     // Fallback legacy path: `p.extras["herb_plots"]` (also permits explicit single-plot early harvest).
@@ -660,6 +662,7 @@ pub(super) fn handle_harvest_herb(
             },
         );
     }
+    crate::codex_discovery::note_herb(ctx.session, ctx.db, &herb, "known");
     ack("harvest", format!("harvested {hname} from plot {idx}"))
 }
 

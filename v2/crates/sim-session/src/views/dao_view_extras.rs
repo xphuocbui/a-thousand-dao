@@ -3,10 +3,13 @@
 use serde_json::Value;
 use sim_core::OrdMap;
 use sim_data::{GameData, PersonRecord};
+use sim_rules::dao::mastery::reallocate_cost_lt as mastery_reallocate_cost_lt;
 use sim_rules::dao::side_tree::{ItemEntryView, TechEntryView};
 use sim_rules::dao::tree::respec_unit_cost_lt;
-use sim_rules::dao::way::{DaoWayCatalog, has_avatar_fifth_dao};
-use sim_rules::dao::way_tables::AVATAR_GLIMPSE_KEY;
+use sim_rules::dao::way::{
+    DaoWayCatalog, has_avatar_fifth_dao, respec_cost_lt as way_respec_cost_lt, way_respec_mult,
+};
+use sim_rules::dao::way_tables::{AVATAR_GLIMPSE_KEY, DEFAULT_WAY_RESPEC_MULT};
 use sim_state::{SessionState, WorldDb};
 
 use super::dao_helpers::way_state_from_person;
@@ -15,8 +18,9 @@ use crate::views::dao_node_detail::{count_respec_pills, mastery_budget_for_perso
 use crate::views::realm_display_name;
 
 const FALLBACK_MASTERY_BY_REALM: [u32; 5] = [0, 1, 2, 4, 8];
+const FALLBACK_MASTERY_REALLOC_COST_LT_BY_REALM: [i64; 5] = [0, 500, 2_000, 10_000, 40_000];
 
-/// Resolved extra fields for [`sim_api::DaoDoView`] (Audit 9 wire parity).
+/// Resolved extra fields for [`sim_api::DaoDoView`] (Audit 9 wire parity + `T-033` respec costs).
 pub(super) struct DaoDoViewExtras {
     pub respec_pills: u32,
     pub realm_index: i32,
@@ -28,6 +32,11 @@ pub(super) struct DaoDoViewExtras {
     pub is_avatar_glimpse: bool,
     pub max_rerolls: u32,
     pub resumed: bool,
+    pub respec_unit_cost_lt: u32,
+    pub side_tree_respec_cost_lt: u32,
+    pub way_respec_mult: u32,
+    pub way_respec_cost_lt: u32,
+    pub mastery_reallocate_cost_lt: u32,
 }
 
 pub(super) struct DaoViewExtrasInput<'a> {
@@ -116,6 +125,23 @@ pub(super) fn compute_dao_view_extras(input: &DaoViewExtrasInput<'_>) -> DaoDoVi
                 .and_then(Value::as_array)
                 .is_some_and(|a| !a.is_empty()));
 
+    let realm_u32 = person.realm_index.max(0) as u32;
+    let unit_lt = respec_unit_cost_lt(realm_u32, game_data).clamp(0, i64::from(u32::MAX)) as u32;
+    let way_mult = game_data.map_or(DEFAULT_WAY_RESPEC_MULT, way_respec_mult);
+    let way_cost_lt = match game_data {
+        Some(gd) => way_respec_cost_lt(realm_u32, gd),
+        None => i64::from(unit_lt) * i64::from(way_mult),
+    }
+    .clamp(0, i64::from(u32::MAX)) as u32;
+    let mastery_realloc_lt = match game_data {
+        Some(gd) => mastery_reallocate_cost_lt(realm_u32, gd),
+        None => {
+            let idx = (realm_u32 as usize).min(FALLBACK_MASTERY_REALLOC_COST_LT_BY_REALM.len() - 1);
+            FALLBACK_MASTERY_REALLOC_COST_LT_BY_REALM[idx]
+        }
+    }
+    .clamp(0, i64::from(u32::MAX)) as u32;
+
     DaoDoViewExtras {
         respec_pills,
         realm_index,
@@ -127,6 +153,11 @@ pub(super) fn compute_dao_view_extras(input: &DaoViewExtrasInput<'_>) -> DaoDoVi
         is_avatar_glimpse,
         max_rerolls,
         resumed,
+        respec_unit_cost_lt: unit_lt,
+        side_tree_respec_cost_lt: unit_lt,
+        way_respec_mult: way_mult,
+        way_respec_cost_lt: way_cost_lt,
+        mastery_reallocate_cost_lt: mastery_realloc_lt,
     }
 }
 

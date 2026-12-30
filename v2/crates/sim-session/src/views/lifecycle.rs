@@ -15,6 +15,8 @@ mod lifecycle_karma;
 mod lifecycle_modals;
 #[path = "lifecycle_title.rs"]
 mod lifecycle_title;
+#[path = "lifecycle_trib_waves.rs"]
+mod lifecycle_trib_waves;
 
 pub use lifecycle_achievements::evaluate_and_record_achievements;
 pub use lifecycle_codex::{build_codex_state, build_codex_state_with_locale};
@@ -31,7 +33,7 @@ use sim_api::{
     TribulationRewardDto, U64Str,
 };
 use sim_combat::tribulation_rules::{
-    bosses_for_step, is_tribulation_enabled, reward_choices_from_bosses, step_by_id, step_for_realm,
+    bosses_for_step, is_tribulation_enabled, reward_choices_from_bosses,
 };
 use sim_data::{DataVal, GameData};
 use sim_state::{Holder, SessionState, WorldDb};
@@ -336,6 +338,20 @@ pub fn build_tribulation_detail_with_graphs(
     locale: &str,
     graphs: super::fight::fight_compile::CompileGraphs<'_>,
 ) -> TribulationDetailView {
+    build_tribulation_detail_for_host(session, db, gd, locale, graphs, None)
+}
+
+/// Host entrypoint for [`TribulationDetailView`] validating persisted `replay_fight_id` entries
+/// against `SimHost::practice_fights` (`T-024`, zero 404 replay links).
+#[must_use]
+pub(crate) fn build_tribulation_detail_for_host(
+    session: &SessionState,
+    db: &WorldDb,
+    gd: Option<&GameData>,
+    locale: &str,
+    graphs: super::fight::fight_compile::CompileGraphs<'_>,
+    stored_replays: Option<&sim_core::OrdMap<String, sim_api::FightPlaybackView>>,
+) -> TribulationDetailView {
     let lang = Lang::of(locale);
     let pid = resolve_person_id(None, session, db);
     let person = pid.and_then(|id| db.people.get(id));
@@ -343,59 +359,15 @@ pub fn build_tribulation_detail_with_graphs(
     let sheet_opt = person.map(|p| {
         super::fight::fight_compile::build_full_sheet(p, db, gd.unwrap_or(&empty_gd), graphs)
     });
-    let max_realm = gd.map_or(4, |d| d.realms.len().saturating_sub(1) as i64);
-    let cur_realm = person.map_or(0, |p| p.realm_index);
-    let target_realm = if cur_realm >= max_realm {
-        max_realm
-    } else {
-        (cur_realm + 1).clamp(1, max_realm)
-    };
+    let ctx = lifecycle_trib_waves::resolve_trib_step_context(session, person, gd);
+    let step_opt = ctx.step_opt;
+    let effective_from_realm = ctx.effective_from_realm;
+    let target_realm = ctx.target_realm;
+    let is_peak_realm = ctx.is_peak_realm;
+    let pending = ctx.pending;
+    let last_result = ctx.last_result;
+    let resolved_trib = ctx.resolved_trib;
     let target_name = localized_realm_name(gd, target_realm, locale);
-
-    // Only map realms with an authored tribulation step (do NOT fake Golden Core waves on realms 0-1, `RC505-P1-36`).
-    let step_opt = gd.and_then(|d| {
-        step_for_realm(d, cur_realm).or_else(|| {
-            (cur_realm >= max_realm)
-                .then(|| step_by_id(d, "hoa_than_to_ascension"))
-                .flatten()
-        })
-    });
-    let pending =
-        !sim_story::events::pulse::is_empty_pending_event(&session.pending_tribulation_reward);
-    let pending_step_id = pending
-        .then(|| json_str(Some(&session.pending_tribulation_reward), "step_id"))
-        .flatten();
-
-    let raw_last_result = person
-        .and_then(|p| p.extras.get("last_tribulation_result"))
-        .filter(|v| v.as_object().is_some_and(|m| !m.is_empty()));
-    let last_result = raw_last_result.filter(|r| {
-        let r_step = r
-            .get("step_id")
-            .and_then(Value::as_str)
-            .filter(|s| !s.is_empty());
-        if pending
-            && let (Some(ps), Some(rs)) = (pending_step_id.as_deref(), r_step)
-            && ps == rs
-        {
-            return true;
-        }
-        if let Some(from_r) = r
-            .get("from_realm")
-            .or_else(|| r.get("realm_index"))
-            .and_then(Value::as_i64)
-            && from_r != cur_realm
-        {
-            return false;
-        }
-        match (step_opt.as_ref(), r_step) {
-            (Some(step), Some(sid)) => sid == step.id,
-            (None, Some(_)) => false,
-            (None, None) => pending,
-            (Some(_), None) => true,
-        }
-    });
-    let resolved_trib = pending || last_result.is_some();
 
     let pha_canh_count = person.map_or(0_u32, |p| {
         db.items_by_owner(&p.id)
@@ -415,14 +387,17 @@ pub fn build_tribulation_detail_with_graphs(
             })
     });
 
+    let accept_replay_id = |fid: &str| -> bool {
+        if let Some(map) = stored_replays {
+            map.contains_key(fid)
+        } else {
+            !fid.starts_with("trib_")
+        }
+    };
     let sanitize_replay_id = |raw: Option<String>| -> Option<String> {
         let fid = raw?;
-        // Never emit synthetic unstored `trib_*` IDs that 404 in `FightPlayback` (`RC5C-P1-05`).
-        if fid.starts_with("trib_") {
-            None
-        } else {
-            Some(fid)
-        }
+        // Never emit unstored synthetic `trib_*` IDs that 404 in `FightPlayback` (`RC5C-P1-05`, `T-024`).
+        accept_replay_id(&fid).then_some(fid)
     };
 
     let (boss_id, boss_name, strike_waves, survival_estimate, rewards, replay_fight_id) =
@@ -484,7 +459,7 @@ pub fn build_tribulation_detail_with_graphs(
                         let vit_factor = p.vitality.clamp(0.1, 1.0);
                         let wave_factor =
                             1.0 / (1.0 + 0.06 * (step.wave_count.saturating_sub(1) as f64));
-                        let est_raw = if cur_realm >= max_realm {
+                        let est_raw = if is_peak_realm {
                             (0.35 + 0.55 * vit_factor * wave_factor)
                                 * (1.0 - (p.tam_ma.clamp(0.0, 100.0) / 250.0))
                         } else {
@@ -524,7 +499,7 @@ pub fn build_tribulation_detail_with_graphs(
                     None
                 };
             let est = match (gd, person, sheet_opt.as_ref()) {
-                (Some(data), Some(p), Some(sheet)) if cur_realm < max_realm => {
+                (Some(data), Some(p), Some(sheet)) if !is_peak_realm => {
                     let best_pill_rank = best_breakthrough_pill_rank(p, db, data);
                     sim_rules::cultivation::rules::breakthrough_chance(
                         p,
@@ -591,35 +566,71 @@ pub fn build_tribulation_detail_with_graphs(
         });
     }
 
-    let burn_life_available = match (person, gd) {
-        (Some(p), Some(data)) => {
-            let caps = sim_rules::dao::person_capabilities(p);
-            let cap_used = |k: &str| {
-                p.cap_used
-                    .as_ref()
-                    .and_then(Value::as_object)
-                    .and_then(|m| m.get(k))
-                    .and_then(Value::as_bool)
-                    == Some(true)
-            };
-            let step_used = cap_used("22") || cap_used("23");
-            caps.contains(&23) && !step_used && best_breakthrough_pill_rank(p, db, data) >= 0
-        }
-        _ => false,
-    };
-
-    let trib_ex = lifecycle_extra::resolve_tribulation_extras(
-        person,
-        step_opt.as_ref(),
-        db,
-        gd,
-        lang,
-        sheet_opt.as_ref(),
+    let mut trib_ex =
+        lifecycle_extra::resolve_tribulation_extras(lifecycle_extra::TribulationExtrasArgs {
+            person,
+            step_opt: step_opt.as_ref(),
+            is_peak_realm,
+            db,
+            gd,
+            lang,
+            precomputed_sheet: sheet_opt.as_ref(),
+            graphs,
+        });
+    lifecycle_trib_waves::apply_resolved_trib_sanctuary_overrides(
+        &mut trib_ex,
+        resolved_trib,
+        is_peak_realm,
+        last_result,
     );
+    let burn_life_available = !pending && trib_ex.burn_life_available;
+    let burn_life_combined_chance = (!pending)
+        .then_some(trib_ex.burn_life_combined_chance)
+        .flatten();
+    let result_waves = if resolved_trib {
+        lifecycle_trib_waves::parse_tribulation_result_waves(
+            last_result,
+            gd,
+            locale,
+            &accept_replay_id,
+        )
+    } else {
+        None
+    };
+    let last_survived = resolved_trib
+        .then(|| last_result.and_then(|r| r.get("survived").and_then(Value::as_bool)))
+        .flatten();
+    let fatal_wave = resolved_trib
+        .then(|| {
+            last_result
+                .and_then(|r| r.get("fatal_wave").and_then(Value::as_u64))
+                .filter(|&w| w > 0)
+                .map(|w| w as u32)
+        })
+        .flatten();
+    let fatal_boss_id = resolved_trib
+        .then(|| {
+            last_result
+                .and_then(|r| json_str(Some(r), "fatal_boss_id"))
+                .filter(|s| !s.is_empty())
+        })
+        .flatten();
+    let ascended = person.is_some_and(|p| {
+        p.extras.get("ascended").and_then(Value::as_bool) == Some(true)
+            || p.extras.get("ending_kind").and_then(Value::as_str) == Some("ascension")
+    });
+    let last_fatal = resolved_trib.then(|| {
+        last_survived == Some(false)
+            || fatal_wave.is_some()
+            || (last_survived.is_none()
+                && !ascended
+                && session.life_over
+                && person.is_some_and(|p| !p.alive))
+    });
 
     TribulationDetailView {
         person_id: pid.map(|id| id.to_string()),
-        current_realm_index: cur_realm as i32,
+        current_realm_index: effective_from_realm as i32,
         target_realm_index: target_realm as i32,
         target_realm_name: target_name,
         boss_id,
@@ -646,6 +657,20 @@ pub fn build_tribulation_detail_with_graphs(
         place_tags: (!trib_ex.place_tags.is_empty()).then_some(trib_ex.place_tags),
         sanctuary_prep_mult: Some(trib_ex.sanctuary_prep_mult),
         sanctuary_fee_lt: Some(trib_ex.sanctuary_fee_lt),
+        is_peak_realm: Some(is_peak_realm),
+        sanctuary_affordable: Some(trib_ex.sanctuary_affordable),
+        pavilion_affordable: trib_ex.pavilion_affordable,
+        pavilion_backlash_mult: trib_ex.pavilion_backlash_mult,
+        protector_tu_vi_loss_mult: trib_ex.protector_tu_vi_loss_mult,
+        protector_tam_ma_gain_mult: trib_ex.protector_tam_ma_gain_mult,
+        backlash_after_fail: trib_ex.backlash_after_fail,
+        projected_fail_tam_ma_gain: trib_ex.projected_fail_tam_ma_gain,
+        burn_life_combined_chance,
+        result_waves,
+        last_survived,
+        last_fatal,
+        fatal_wave,
+        fatal_boss_id,
     }
 }
 

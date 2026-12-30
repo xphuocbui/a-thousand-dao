@@ -90,16 +90,20 @@ pub(crate) fn compute_blended_tie_affinity(
             best_pin = best_pin.max(w);
         }
     }
-    let feud_term = if tie
+    let feud_term = tie
         .feud
         .as_ref()
         .and_then(Value::as_object)
-        .is_some_and(|m| m.contains_key(subject_id))
-    {
-        tcfg.feud_weight
-    } else {
-        0.0
-    };
+        .and_then(|m| m.get(subject_id))
+        .map_or(0.0, |entry| {
+            entry
+                .get("intensity")
+                .and_then(Value::as_f64)
+                .filter(|&v| v.is_finite() && v > 0.0)
+                .map_or(tcfg.feud_weight, |v| {
+                    -(v.clamp(tcfg.feud_weight.abs(), 100.0))
+                })
+        });
     let player_facing_att = if subject.is_some_and(|p| p.is_player) {
         read_attitude_f64(other.and_then(|p| p.attitude.as_ref()))
     } else if other.is_some_and(|p| p.is_player) {
@@ -542,7 +546,7 @@ pub(super) fn collect_met_acquaintances(
         });
         out.push(MetAcquaintanceDto {
             id: cid,
-            name: p.name.clone(),
+            name: crate::views::display_person_name(p),
             realm_index: p.realm_index as i32,
             alive: p.alive,
             age: Some(p.age),
@@ -604,7 +608,7 @@ pub(super) fn collect_adoptable_candidates(
         }
         out.push(AdoptableCandidateDto {
             id: other_id.clone(),
-            name: other.name.clone(),
+            name: crate::views::display_person_name(other),
             realm_index: other.realm_index as i32,
             age: Some(other.age),
             attitude: read_attitude_i32(other.attitude.as_ref()),

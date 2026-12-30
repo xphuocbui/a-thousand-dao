@@ -10,9 +10,9 @@ use self::members_ops::atonement_terms_from_cfg;
 pub use self::members_ops::{
     LearnManualReq, MembersConfig, PavilionManualTerms, PromotionStep, buy_sect_item,
     disciple_errand_params, dispatch_disciple_errand, init_members_config_from_gd,
-    learn_sect_manual, learn_sect_manual_checked, members_config_for, pavilion_manual_terms,
-    promotion_step_from_gd, sect_archetype_from_gd, sect_cong_phap_pool, sect_teaching_entries,
-    teaching_contrib_cost,
+    learn_sect_manual, learn_sect_manual_checked, lookup_standing, members_config_for,
+    pavilion_manual_terms, promotion_step_from_gd, sect_archetype_from_gd, sect_cong_phap_pool,
+    sect_teaching_entries, teaching_contrib_cost,
 };
 
 use serde_json::{Map, Value};
@@ -231,6 +231,194 @@ pub fn join_sect(
     join_sect_with_cfg(db, &mcfg, sect_id, person_id, join_rank)
 }
 
+/// Outcome of detaching a cultivator from a sect via [`detach_member`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DetachOutcome {
+    /// Previous sect rank held before detachment (when known).
+    pub prev_rank: Option<String>,
+    /// True when `person_id` was the sitting `leader_id` of `sect_id`.
+    pub was_leader: bool,
+    /// True when `sect_id` is still active (requiring succession if `was_leader`).
+    pub sect_active: bool,
+}
+
+/// Canonical single-source sect detachment primitive (`T-066`).
+///
+/// Removes `person_id` from `sect.members`, clears `sect.leader_id` if they led `sect_id`,
+/// optionally stamps `former_sect_id`, synchronizes `last_sect_id`/`last_sect_rank`/`sect_rank`/
+/// `authored_rank` and `WorldDb::by_sect` via [`sync_rank_transition`], and appends `person_id`
+/// to `new_sect`'s `members` list when transferring directly.
+pub fn detach_member(
+    db: &mut WorldDb,
+    sect_id: SectId,
+    person_id: PersonId,
+    new_sect: Option<(SectId, &str)>,
+    mark_former: bool,
+) -> SimResult<DetachOutcome> {
+    let (prev_rank, is_alive) = match db.people.get(person_id) {
+        Some(p) => (
+            p.sect_rank.clone().filter(|s| !s.is_empty()),
+            p.alive && !p.is_beast,
+        ),
+        None => {
+            return Err(SimError::NotFound {
+                kind: "person",
+                id: person_id.to_string(),
+            });
+        }
+    };
+    if let Some((dest_sid, _)) = new_sect
+        && db.sects.get(dest_sid).is_none()
+    {
+        return Err(SimError::NotFound {
+            kind: "sect",
+            id: dest_sid.to_string(),
+        });
+    }
+    let pid_s = person_id.to_string();
+    let sid_s = sect_id.to_string();
+    let mut was_leader = false;
+    let mut sect_active = false;
+    if let Some(sect) = db.sects.get_mut(sect_id) {
+        sect_active = crate::sects::is_sect_active(sect);
+        sect.members.retain(|m| m != &pid_s);
+        if sect.leader_id.as_deref() == Some(pid_s.as_str()) {
+            sect.leader_id = None;
+            was_leader = true;
+        }
+    }
+    if mark_former && let Some(p) = db.people.get_mut(person_id) {
+        p.former_sect_id = Some(sid_s);
+    }
+    sync_rank_transition(
+        db,
+        person_id,
+        new_sect.map(|(s, _)| s),
+        new_sect.map(|(_, r)| r),
+    )?;
+    if is_alive
+        && let Some((dest_sid, _)) = new_sect
+        && let Some(dest) = db.sects.get_mut(dest_sid)
+        && !dest.members.contains(&pid_s)
+    {
+        dest.members.push(pid_s);
+    }
+    Ok(DetachOutcome {
+        prev_rank,
+        was_leader,
+        sect_active,
+    })
+}
+
+/// Structured result of evaluating whether `person_id` may join `sect_id` (`T-066`, `F11`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct JoinEligibility {
+    pub can_join: bool,
+    pub at_seat_or_hall: bool,
+    pub sect_active: bool,
+    pub realm_ok: bool,
+    pub standing_ok: bool,
+    pub root_ok: bool,
+    pub recruit_line: f64,
+    pub reasons: Vec<&'static str>,
+}
+
+/// Evaluates every F11 / Rule-20 sect join gate for `person_id` at `sect_id`.
+///
+/// Shared single source of truth for both [`join_sect_with_cfg`] and `SectView` so UI join
+/// checklists can never drift from command execution (`T-066`).
+#[must_use]
+pub fn evaluate_sect_join_eligibility(
+    db: &WorldDb,
+    mcfg: &MembersConfig,
+    sect_id: SectId,
+    person_id: PersonId,
+) -> JoinEligibility {
+    let recruit_line = recruit_line_of(mcfg, db, sect_id);
+    let mut reasons: Vec<&'static str> = Vec::new();
+    let Some(p) = db.people.get(person_id) else {
+        return JoinEligibility {
+            can_join: false,
+            at_seat_or_hall: false,
+            sect_active: false,
+            realm_ok: false,
+            standing_ok: false,
+            root_ok: false,
+            recruit_line,
+            reasons: vec!["invalid_member"],
+        };
+    };
+    if !p.alive || p.is_beast {
+        return JoinEligibility {
+            can_join: false,
+            at_seat_or_hall: false,
+            sect_active: db
+                .sects
+                .get(sect_id)
+                .is_some_and(crate::sects::is_sect_active),
+            realm_ok: false,
+            standing_ok: false,
+            root_ok: false,
+            recruit_line,
+            reasons: vec!["invalid_member"],
+        };
+    }
+    let sect_opt = db.sects.get(sect_id);
+    let sect_active = sect_opt.is_some_and(crate::sects::is_sect_active);
+    if !sect_active {
+        reasons.push("sect_inactive");
+    }
+    if p.sect_id.as_deref().is_some_and(|s| !s.trim().is_empty()) {
+        reasons.push("already_in_sect");
+    }
+    let realm_ok = p.realm_index >= mcfg.join_realm_floor;
+    if !realm_ok {
+        reasons.push("realm");
+    }
+    let mut standing_ok = true;
+    if let Some(st) = lookup_standing(db, sect_id, person_id) {
+        if st
+            .extras
+            .get("expelled_from_sect")
+            .and_then(Value::as_bool)
+            .unwrap_or(false)
+        {
+            standing_ok = false;
+            reasons.push("expelled");
+        } else if st.standing <= mcfg.hostile_threshold {
+            standing_ok = false;
+            reasons.push("hostile");
+        } else if st.standing < recruit_line {
+            standing_ok = false;
+            reasons.push("standing");
+        }
+    } else if recruit_line > 0.0 {
+        standing_ok = false;
+        reasons.push("standing");
+    }
+    let loc = p.location_id.as_deref().unwrap_or("").trim();
+    let at_seat_or_hall =
+        sect_opt.is_some_and(|sect| place_accepts_sect_join(db, sect_id, sect, loc));
+    if p.is_player && !at_seat_or_hall {
+        reasons.push("wrong_location");
+    }
+    let root_ok =
+        sect_opt.is_some_and(|sect| is_no_lean(sect) || admits_outer(&mcfg.admission, sect, p));
+    if sect_opt.is_some() && !root_ok {
+        reasons.push("admission_root");
+    }
+    JoinEligibility {
+        can_join: reasons.is_empty(),
+        at_seat_or_hall,
+        sect_active,
+        realm_ok,
+        standing_ok,
+        root_ok,
+        recruit_line,
+        reasons,
+    }
+}
+
 /// Joins `person_id` to `sect_id` with an explicit [`MembersConfig`], accepting HQ and branch halls
 /// (`IC-M2-07` / `RC6-03-P1-23`) and blocking sect switching, empty player location, and under-floor
 /// realms (`RC6-03-P2-25`).
@@ -241,88 +429,21 @@ pub fn join_sect_with_cfg(
     person_id: PersonId,
     join_rank: &str,
 ) -> SimResult<SectActionResult> {
-    let Some(p_snap) = db.people.get(person_id) else {
-        return Ok(SectActionResult::err(
-            "invalid_member",
-            "must be a living cultivator",
-        ));
-    };
-    if !p_snap.alive || p_snap.is_beast {
-        return Ok(SectActionResult::err(
-            "invalid_member",
-            "must be a living cultivator",
-        ));
-    }
-    if db
-        .sects
-        .get(sect_id)
-        .is_none_or(|s| s.status.as_deref() != Some("active"))
-    {
-        return Ok(SectActionResult::err("sect_inactive", "sect is not active"));
-    }
-    // Block switching directly from an existing sect (`RC6-03-P2-25`, `sect_members.gd:655`).
-    if p_snap
-        .sect_id
-        .as_deref()
-        .is_some_and(|s| !s.trim().is_empty())
-    {
-        return Ok(SectActionResult::err(
-            "already_in_sect",
-            "must leave current sect before joining another",
-        ));
-    }
-    // Enforce `join_realm_floor` (`RC6-03-P2-25`, `sect_members.gd:659`).
-    if p_snap.realm_index < mcfg.join_realm_floor {
-        return Ok(SectActionResult::err(
-            "realm",
-            "realm is below the sect join floor",
-        ));
-    }
-    let key = standing_key(sect_id, person_id);
-    let recruit_line = recruit_line_of(mcfg, db, sect_id);
-    if let Some(st) = db.standing.get(&key) {
-        if st
-            .extras
-            .get("expelled_from_sect")
-            .and_then(Value::as_bool)
-            .unwrap_or(false)
-        {
-            return Ok(SectActionResult::err(
-                "expelled",
-                "must atone expulsion first",
-            ));
-        }
-        if st.standing <= mcfg.hostile_threshold {
-            return Ok(SectActionResult::err("hostile", "standing too low"));
-        }
-        if st.standing < recruit_line {
-            return Ok(SectActionResult::err(
-                "standing",
-                "standing below recruit line",
-            ));
-        }
-    } else if recruit_line > 0.0 {
-        return Ok(SectActionResult::err(
-            "standing",
-            "standing below recruit line",
-        ));
-    }
-    if let (Some(p), Some(sect)) = (db.people.get(person_id), db.sects.get(sect_id)) {
-        if p.is_player {
-            let loc = p.location_id.as_deref().unwrap_or("").trim();
-            if !place_accepts_sect_join(db, sect_id, sect, loc) {
-                return Ok(SectActionResult::err(
-                    "wrong_location",
-                    "must be at the sect seat or a sect branch hall to join",
-                ));
-            }
-        }
-        if !is_no_lean(sect) && !admits_outer(&mcfg.admission, sect, p) {
-            return Ok(SectActionResult::err(
-                "admission_root",
-                "spiritual root does not meet sect admission floor",
-            ));
-        }
+    let elig = evaluate_sect_join_eligibility(db, mcfg, sect_id, person_id);
+    if let Some(&first_code) = elig.reasons.first() {
+        let detail = match first_code {
+            "invalid_member" => "must be a living cultivator",
+            "sect_inactive" => "sect is not active",
+            "already_in_sect" => "must leave current sect before joining another",
+            "realm" => "realm is below the sect join floor",
+            "expelled" => "must atone expulsion first",
+            "hostile" => "standing too low",
+            "standing" => "standing below recruit line",
+            "wrong_location" => "must be at the sect seat or a sect branch hall to join",
+            "admission_root" => "spiritual root does not meet sect admission floor",
+            _ => "cannot join sect",
+        };
+        return Ok(SectActionResult::err(first_code, detail));
     }
     let pid_s = person_id.to_string();
     sync_rank_transition(db, person_id, Some(sect_id), Some(join_rank))?;
@@ -358,16 +479,7 @@ pub fn leave_sect(
             "not a member of this sect",
         ));
     }
-    let pid_s = person_id.to_string();
-    let mut was_leader = false;
-    if let Some(sect) = db.sects.get_mut(sect_id) {
-        sect.members.retain(|m| m != &pid_s);
-        if sect.leader_id.as_deref() == Some(pid_s.as_str()) {
-            sect.leader_id = None;
-            was_leader = true;
-        }
-    }
-    sync_rank_transition(db, person_id, None, None)?;
+    let out = detach_member(db, sect_id, person_id, None, false)?;
     if !amicable {
         let key = standing_key(sect_id, person_id);
         let prev_st = db.standing.get(&key).map_or(0.0, |r| r.standing);
@@ -375,15 +487,17 @@ pub fn leave_sect(
         let needed_delta = (-40.0_f64).min(-30.0 - prev_st);
         let _ = change_standing(db, sect_id, person_id, needed_delta, 0.0);
     }
-    if was_leader
-        && db
-            .sects
-            .get(sect_id)
-            .is_some_and(|s| s.status.as_deref() == Some("active"))
-    {
+    if out.was_leader && out.sect_active {
         let (yr, sn, _) = current_abs_season(db);
-        let _ =
-            crate::sects::succession::force_succession(db, sect_id, None, "leader_left", yr, sn);
+        let _ = crate::sects::succession::force_succession_from(
+            db,
+            sect_id,
+            None,
+            Some(person_id),
+            "leader_left",
+            yr,
+            sn,
+        );
     }
     Ok(SectActionResult::ok("left"))
 }
@@ -604,7 +718,7 @@ pub fn apply_sect_lever_at(
             id: sect_id.to_string(),
         });
     };
-    if sect.status.as_deref() != Some("active") {
+    if !crate::sects::is_sect_active(sect) {
         return Ok(SectActionResult::err("sect_inactive", "sect is not active"));
     }
     let is_ck = sect

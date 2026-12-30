@@ -18,7 +18,6 @@ use sim_state::{WorldDb, parse_prefixed_id};
 
 use crate::demographics::{AdmissionConfig, admits_outer, is_no_lean};
 use crate::sects::economy::{SectEconomyConfig, sect_economy_config_current};
-use crate::sects::members::sync_rank_transition;
 use crate::sects::wars::sanitize_fallen_roster;
 
 /// Default base probability that a fallen sect loyalist drifts per season (`RC03-P1-24`).
@@ -288,7 +287,6 @@ pub fn tick_fallen_loyalist_drift(
             .get(fsid)
             .and_then(|s| s.leader_id.as_deref())
             .and_then(crate::demographics::s2_people::fast_parse_person_id);
-        let fsid_s = fsid.to_string();
 
         for pid in loyalists {
             stats.checked += 1;
@@ -335,38 +333,25 @@ pub fn tick_fallen_loyalist_drift(
                     None
                 };
 
-            let pid_s = pid.to_string();
-            if let Some(fs) = db.sects.get_mut(fsid) {
-                fs.members.retain(|m| m != &pid_s);
-                if fs.leader_id.as_deref() == Some(pid_s.as_str()) {
-                    fs.leader_id = None;
-                }
-            }
             if let Some(p) = db.people.get_mut(pid) {
-                p.former_sect_id = Some(fsid_s.clone());
                 p.extras.insert(
                     "_sect_transfer_reason".to_owned(),
                     Value::String("sect_fallen".to_owned()),
                 );
             }
+            let next_sect = dest_opt.map(|dest_id| (dest_id, cfg.join_rank.as_str()));
+            let _ = crate::sects::members::detach_member(db, fsid, pid, next_sect, true);
 
             if let Some(dest_id) = dest_opt {
-                let _ = sync_rank_transition(db, pid, Some(dest_id), Some(&cfg.join_rank));
                 let dest_hq = db.sects.get(dest_id).and_then(|s| s.hq_place_id.clone());
                 if let Some(p) = db.people.get_mut(pid)
                     && let Some(hq) = dest_hq
                 {
                     p.home_id = Some(hq);
                 }
-                if let Some(dest) = db.sects.get_mut(dest_id)
-                    && !dest.members.contains(&pid_s)
-                {
-                    dest.members.push(pid_s);
-                }
                 db.mark_hook_dirty(pid);
                 stats.transferred += 1;
             } else {
-                let _ = sync_rank_transition(db, pid, None, None);
                 db.mark_hook_dirty(pid);
                 stats.became_loose += 1;
             }

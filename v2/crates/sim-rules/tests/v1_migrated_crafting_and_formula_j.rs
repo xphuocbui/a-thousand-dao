@@ -423,7 +423,8 @@ fn talisman_f1_f2_phu_bao_keep_and_50k_formula_h_conservation() {
     let uv = tl::talisman_tier_value_gd(&gd, "black-frost-seal", 2, true).expect("uv");
     let pb_ink = tl::ink_cost_full(&gd, uv, 0.0, 0, true, 3.0, 0.0);
     assert!(pb_ink == tl::ink_cost_full(&gd, uv, 200.0, 10, true, 3.0, -60.0));
-    assert_eq!(pb_ink, tl::ceil_pos((uv as f64) * 3.0 * 1.25));
+    // T-048: phu_bao_ink_frac tuned 1.25 -> 0.90 (~0.90x V_appraised, ~1.09x incl. structural mats).
+    assert_eq!(pb_ink, tl::ceil_pos((uv as f64) * 3.0 * 0.90));
     let mut pbi = tl::TalismanDrawInput::default();
     (pbi.template_id, pbi.tier, pbi.realm_index) = ("black-frost-seal", 2, Some(2));
     (pbi.known_pattern, pbi.is_phu_bao, pbi.skill_lv) = (Some(true), true, 6);

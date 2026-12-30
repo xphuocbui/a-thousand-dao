@@ -74,9 +74,7 @@ fn is_valid_talisman_guard(gs: &str) -> bool {
     if gs.len() > 192 {
         return false;
     }
-    let normalized = gs
-        .replace(" and ", " AND ")
-        .replace(" or ", " OR ");
+    let normalized = gs.replace(" and ", " AND ").replace(" or ", " OR ");
     let mut clauses = Vec::new();
     for part in normalized.split(" AND ") {
         for sub in part.split(" OR ") {
@@ -266,7 +264,7 @@ pub(in crate::actions::refining) fn op_attune_natal(
             .insert("natal_attuned_this_season".to_owned(), json!(abs_s));
     }
     crate::actions::commit_season_budget(ctx, pid, next_season);
-    ack(verb, format!("attuned natal artifact {raw}"))
+    super::super::refining_outcomes::ack_natal(verb, &raw, ctx.db.items.get(iid))
 }
 
 pub(in crate::actions::refining) fn op_learn_scroll(
@@ -348,6 +346,7 @@ pub(in crate::actions::refining) fn op_learn_scroll(
     } else if let Some(it) = ctx.db.items.get_mut(iid) {
         it.qty = Some(qty - 1.0);
     }
+    crate::codex_discovery::note_recipe(ctx.session, ctx.db, &id_val);
     ack(action, format!("learned {label} {id_val}"))
 }
 

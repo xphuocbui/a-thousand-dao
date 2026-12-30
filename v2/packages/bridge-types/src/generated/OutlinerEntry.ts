@@ -3,4 +3,16 @@
 /**
  * Outliner rail entry resolved from persisted `FrontendBlock::outliner_pins`.
  */
-export type OutlinerEntry = { pin_id: string, kind: string, title: string, subtitle: string | null, tile: [number, number] | null, stage?: number | null, stage_count?: number | null, seasons_left?: number | null, alive?: boolean | null, attitude?: number | null, urgent?: boolean, portrait_path?: string | null, };
+export type OutlinerEntry = { pin_id: string, kind: string, title: string, subtitle: string | null, tile: [number, number] | null, stage?: number | null, stage_count?: number | null, seasons_left?: number | null, alive?: boolean | null, attitude?: number | null, urgent?: boolean, portrait_path?: string | null, 
+/**
+ * Server route-graph travel ETA in seasons from the active player's current location (`T-108`).
+ */
+eta_seasons?: number | null, 
+/**
+ * Resolved visible target place ID when applicable (`T-108`).
+ */
+place_id?: string | null, 
+/**
+ * Structured companion/work/quest/person status tag (`"dead"`, `"hungry"`, `"urgent"`, etc.).
+ */
+status_tag?: string | null, };

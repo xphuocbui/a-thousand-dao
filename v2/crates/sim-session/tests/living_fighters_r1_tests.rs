@@ -282,6 +282,8 @@ fn new_game_d7_presets_consume_zero_rng_preserve_sim_hash_and_roundtrip_ttd2() -
         Command::RunPracticeFight {
             opponent_id: None,
             seed: U64Str::from_u64(77),
+            opponent_tier: None,
+            exclude_consumables: None,
         },
     )?;
     let pb = match fight_reply {

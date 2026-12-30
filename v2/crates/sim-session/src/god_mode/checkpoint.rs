@@ -254,12 +254,12 @@ pub(super) fn stage_divine_checkpoint(
 ) -> DivineCheckpoint {
     let mut clean_session = host.session.clone();
     strip_checkpoint_token(&mut clean_session);
-    let prev_hash = host.cached_sim_hash;
+    let prev_hash = host.sim_hash();
     let saved_session = std::mem::replace(&mut host.session, clean_session.clone());
     host.recompute_sim_hash();
     let clean_sim_hash = host.sim_hash();
     host.session = saved_session;
-    host.cached_sim_hash = prev_hash;
+    host.restore_sim_hash(prev_hash);
 
     DivineCheckpoint {
         slot: 0,
@@ -308,9 +308,9 @@ pub(super) fn commit_divine_checkpoint(
         if !should_commit {
             return None;
         }
-        let next_slot = ring
-            .last()
-            .map_or(1_u8, |latest| (latest.slot % (MAX_DIVINE_CHECKPOINT_SLOTS as u8)) + 1);
+        let next_slot = ring.last().map_or(1_u8, |latest| {
+            (latest.slot % (MAX_DIVINE_CHECKPOINT_SLOTS as u8)) + 1
+        });
         let token = NEXT_CHECKPOINT_ID.fetch_add(1, Ordering::Relaxed);
         snap.slot = next_slot;
         snap.token = token;
@@ -362,7 +362,7 @@ pub(super) fn restore_staged_checkpoint(
             .insert(LAST_OP_SUMMARY_KEY.to_owned(), sum);
     }
     host.db = snap.db;
-    host.cached_sim_hash = prev_hash;
+    host.restore_sim_hash(prev_hash);
     reset_and_hydrate_ticker_rt(host);
 }
 
@@ -427,6 +427,7 @@ pub fn handle_save_divine_checkpoint(host: &mut SimHost, label: Option<String>) 
             message: format!("Saved divine checkpoint slot {slot}: '{clean_label}'"),
             state_hash: U64Str::from_u64(host.sim_hash()),
             audio_cues: Vec::new(),
+            craft_outcome: None,
         },
         None => Reply::Error {
             error: WireError {
@@ -449,6 +450,7 @@ pub fn handle_rollback_divine_checkpoint(host: &mut SimHost) -> Reply {
             message: format!("Rolled back divine checkpoint '{label}'"),
             state_hash: U64Str::from_u64(restored_hash),
             audio_cues: Vec::new(),
+            craft_outcome: None,
         },
         Err((code, msg)) => Reply::Error {
             error: WireError {
@@ -470,6 +472,7 @@ pub fn handle_rollback_divine_checkpoint_slot(host: &mut SimHost, slot: u8) -> R
             message: format!("Rolled back divine checkpoint slot {restored_slot} ('{label}')"),
             state_hash: U64Str::from_u64(restored_hash),
             audio_cues: Vec::new(),
+            craft_outcome: None,
         },
         Err((code, msg)) => Reply::Error {
             error: WireError {
@@ -529,6 +532,7 @@ pub fn handle_delete_divine_checkpoint_slot(host: &mut SimHost, slot: u8) -> Rep
                 message: format!("Deleted divine checkpoint slot {slot} ('{label}')"),
                 state_hash: U64Str::from_u64(host.sim_hash()),
                 audio_cues: Vec::new(),
+                craft_outcome: None,
             }
         }
         Err(msg) => Reply::Error {
@@ -599,6 +603,8 @@ fn restore_checkpoint_by_slot(
     }
 
     // Atomic candidate swap: verify post-restore hash BEFORE committing mutations (`RC5B-P0-01`).
+    // Snapshot clean cache pre-swap so a failed rollback on a dirty host never caches `H(restored_db)` (`RC-W4R6-02`).
+    let prev_clean_hash = host.snapshot_clean_sim_hash();
     let was_cheated = host.session.cheated;
     let was_sandbox_latched = crate::god_mode::is_sandbox_authorized(&host.session, &host.db);
     let prev_rev = crate::ticker::helpers_state::read_state_revision(&host.db);
@@ -622,7 +628,6 @@ fn restore_checkpoint_by_slot(
     let prev_fight_seq = std::mem::replace(&mut host.next_fight_seq, snap.next_fight_seq);
     let prev_session = std::mem::replace(&mut host.session, snap.session);
     let prev_db = std::mem::replace(&mut host.db, restored_db);
-    let prev_hash = host.cached_sim_hash;
     host.recompute_sim_hash();
 
     if host.sim_hash() != snap.sim_hash {
@@ -643,7 +648,10 @@ fn restore_checkpoint_by_slot(
         host.session = prev_session;
         host.db = prev_db;
         host.beasts_cache.invalidate();
-        host.cached_sim_hash = prev_hash;
+        match prev_clean_hash {
+            Some(h) => host.restore_sim_hash(h),
+            None => host.recompute_sim_hash(),
+        }
         return Err((
             "checkpoint_hash_mismatch",
             format!("Restored sim_hash {got_hash} != captured {}", snap.sim_hash),
@@ -652,12 +660,17 @@ fn restore_checkpoint_by_slot(
 
     // Never un-taint `cheated` or `sandbox_latched` on rollback (`A#3`).
     if (was_cheated || was_sandbox_latched)
-        && (!host.session.cheated || host.session.playthrough_mode != "sandbox"
+        && (!host.session.cheated
+            || host.session.playthrough_mode != "sandbox"
             || !crate::lifecycle::is_sandbox_latched(&host.db))
     {
         host.session.cheated = true;
         host.session.playthrough_mode = "sandbox".to_owned();
-        crate::lifecycle::sync_observer_session_mode(&mut host.db, &host.session, host.observer_mode);
+        crate::lifecycle::sync_observer_session_mode(
+            &mut host.db,
+            &host.session,
+            host.observer_mode,
+        );
     }
     // RC15-5B-12: `state_revision` is monotonic across rollback (`max(prev, restored) + 1`).
     crate::ticker::helpers_state::write_state_revision(
@@ -728,9 +741,17 @@ mod tests {
         assert_eq!(commit_divine_checkpoint(&mut host, dest, false), Some(2));
         let before_save = host.sim_hash();
         let save_rep = handle_save_divine_checkpoint(&mut host, Some("Before War".to_owned()));
-        assert!(matches!(save_rep, Reply::ActionAck { ref action, .. } if action == "save_divine_checkpoint"));
+        assert!(
+            matches!(save_rep, Reply::ActionAck { ref action, .. } if action == "save_divine_checkpoint")
+        );
         assert_eq!(host.sim_hash(), before_save);
-        assert_eq!(list_divine_checkpoints(&host).iter().map(|c| c.slot).collect::<Vec<_>>(), vec![3, 2, 1]);
+        assert_eq!(
+            list_divine_checkpoints(&host)
+                .iter()
+                .map(|c| c.slot)
+                .collect::<Vec<_>>(),
+            vec![3, 2, 1]
+        );
 
         // 3. After 4+ seasons, wrap -> slot 1 (evicting oldest slot 1). Delete slot 3 -> [slot 1 (Y1202), slot 2 (Y1200)].
         host.year = 1202;
@@ -740,13 +761,21 @@ mod tests {
         assert_eq!(checkpoint_cooldown_remaining(&host), 0);
         let wrap = stage_divine_checkpoint(&mut host, "shift_land_qi", "shift_land_qi");
         assert_eq!(commit_divine_checkpoint(&mut host, wrap, false), Some(1));
-        assert!(matches!(handle_delete_divine_checkpoint_slot(&mut host, 3), Reply::ActionAck { .. }));
-        assert!(matches!(handle_delete_divine_checkpoint_slot(&mut host, 3), Reply::Error { error } if error.code == "no_checkpoint"));
+        assert!(matches!(
+            handle_delete_divine_checkpoint_slot(&mut host, 3),
+            Reply::ActionAck { .. }
+        ));
+        assert!(
+            matches!(handle_delete_divine_checkpoint_slot(&mut host, 3), Reply::Error { error } if error.code == "no_checkpoint")
+        );
 
         // 4. A#1 & A#3: Rolling back older slot 2 (Y1200 S2) evicts future slot 1 (Y1202 S0) and preserves sandbox latch.
         host.session.cheated = true;
         let rev_before = current_state_revision(&host);
-        assert!(matches!(handle_rollback_divine_checkpoint_slot(&mut host, 2), Reply::ActionAck { .. }));
+        assert!(matches!(
+            handle_rollback_divine_checkpoint_slot(&mut host, 2),
+            Reply::ActionAck { .. }
+        ));
         assert!(host.session.cheated && host.session.playthrough_mode == "sandbox");
         assert!(crate::ticker::helpers_state::is_sandbox_latched(&host.db));
         assert!(current_state_revision(&host) > rev_before);
@@ -754,7 +783,11 @@ mod tests {
         assert_eq!(checkpoint_cooldown_remaining(&host), 0);
 
         // 5. A#1 middle-slot rollback keeps older slot 1 while evicting newer slot 3; A#4 all 7 destructive reasons bypass cooldown.
-        for &(yr, sn, rsn) in &[(1200, 0, "manual"), (1201, 0, "manual"), (1202, 0, "manual")] {
+        for &(yr, sn, rsn) in &[
+            (1200, 0, "manual"),
+            (1201, 0, "manual"),
+            (1202, 0, "manual"),
+        ] {
             host.year = yr;
             host.season = sn;
             host.session.year = i64::from(yr);
@@ -762,12 +795,24 @@ mod tests {
             let st = stage_divine_checkpoint(&mut host, rsn, rsn);
             assert!(commit_divine_checkpoint(&mut host, st, true).is_some());
         }
-        assert!(matches!(handle_rollback_divine_checkpoint_slot(&mut host, 2), Reply::ActionAck { .. }));
-        assert_eq!(list_divine_checkpoints(&host).iter().map(|c| c.slot).collect::<Vec<_>>(), vec![1]);
+        assert!(matches!(
+            handle_rollback_divine_checkpoint_slot(&mut host, 2),
+            Reply::ActionAck { .. }
+        ));
+        assert_eq!(
+            list_divine_checkpoints(&host)
+                .iter()
+                .map(|c| c.slot)
+                .collect::<Vec<_>>(),
+            vec![1]
+        );
         assert_eq!(checkpoint_cooldown_remaining(&host), 0);
         for reason in DESTRUCTIVE_DECREE_REASONS {
             let st = stage_divine_checkpoint(&mut host, reason, reason);
-            assert!(commit_divine_checkpoint(&mut host, st, false).is_some(), "reason {reason} must bypass cooldown");
+            assert!(
+                commit_divine_checkpoint(&mut host, st, false).is_some(),
+                "reason {reason} must bypass cooldown"
+            );
         }
         assert_eq!(DESTRUCTIVE_DECREE_REASONS.len(), 7);
         // A#9: take/restore strips __divine_* keys without losing live checkpoints.
@@ -775,5 +820,49 @@ mod tests {
         assert!(!has_divine_checkpoint(host.host_uid, &host.session));
         restore_divine_checkpoint_keys(&mut host.session, taken);
         assert!(has_divine_checkpoint(host.host_uid, &host.session));
+    }
+
+    #[test]
+    fn t147_rc_w4r6_02_dirty_host_failed_rollback_does_not_poison_sim_hash() {
+        let mut host = SimHost::new(147_002);
+        host.session.playthrough_mode = "sandbox".to_owned();
+        host.session.cheated = true;
+        host.year = 1200;
+        host.season = 1;
+        host.session.year = 1200;
+        host.session.season = 1;
+        host.recompute_sim_hash();
+        let h0 = host.sim_hash();
+
+        let staged = stage_divine_checkpoint(&mut host, "manual", "s1");
+        let slot = commit_divine_checkpoint(&mut host, staged, true).expect("checkpoint commit");
+        assert_eq!(slot, 1);
+
+        // Tamper stored checkpoint hash so `restore_checkpoint_by_slot` takes the mismatch path.
+        if let Ok(mut guard) = checkpoint_store().lock()
+            && let Some(snaps) = guard.get_mut(&host.host_uid)
+            && let Some(snap) = snaps.iter_mut().find(|s| s.slot == 1)
+        {
+            snap.sim_hash ^= 1;
+        }
+
+        // Mutate live host and leave it DIRTY (do NOT call `host.sim_hash()`).
+        host.year = 1205;
+        host.session.year = 1205;
+        host.recompute_sim_hash();
+        assert!(host.sim_hash_dirty());
+
+        let res = restore_checkpoint_by_slot(&mut host, Some(1));
+        assert!(
+            matches!(res, Err(("checkpoint_hash_mismatch", _))),
+            "expected checkpoint_hash_mismatch, got {res:?}"
+        );
+        let uncached = host.compute_sim_hash_uncached();
+        assert_eq!(
+            host.sim_hash(),
+            uncached,
+            "failed rollback on a dirty host must not poison cached_sim_hash with H(restored_db)"
+        );
+        assert_ne!(host.sim_hash(), h0);
     }
 }

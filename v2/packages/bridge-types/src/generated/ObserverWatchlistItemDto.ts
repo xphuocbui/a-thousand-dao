@@ -19,4 +19,48 @@ subtitle: string,
 /**
  * Priority star tier (`1` or `2`).
  */
-star_level: number, };
+star_level: number, 
+/**
+ * True strictly when this drama/arc is explicitly watched in `watchlist_arcs` (`T-079`).
+ */
+watched?: boolean | null, 
+/**
+ * Canonical emergent drama family slug (`"blood_vendetta"`, `"sect_schism"`, ...) (`T-079`).
+ */
+family?: string | null, 
+/**
+ * Current arc stage (`1..=4`) when this entry is a drama (`T-079`).
+ */
+stage?: number | null, 
+/**
+ * True when this drama is at or nearing its climax (`T-079`).
+ */
+climax_imminent?: boolean | null, 
+/**
+ * Associated place ID for map locate actions (`T-079`).
+ */
+place_id?: string | null, 
+/**
+ * Resolved display name of `place_id` (`T-079`).
+ */
+place_name?: string | null, 
+/**
+ * Lead cultivator person IDs participating in this drama (`T-079`).
+ */
+participant_ids?: Array<string> | null, 
+/**
+ * Death year when this entry is a fallen memorial (`T-079`).
+ */
+death_year?: number | null, 
+/**
+ * Slayer person ID when killed by a known cultivator (`T-079`).
+ */
+killer_id?: string | null, 
+/**
+ * Slayer display name when known (`T-079`).
+ */
+killer_name?: string | null, 
+/**
+ * Resolved portrait asset path for fallen memorials (`T-079`).
+ */
+portrait_path?: string | null, };

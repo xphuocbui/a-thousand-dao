@@ -529,7 +529,8 @@ pub(super) fn apply_custom_effect(
                     .to_owned();
                 for (_, ev) in db.events.iter_mut() {
                     if let Some(data) = ev.data.as_mut()
-                        && data.get("id").and_then(Value::as_str) == Some(cid)
+                        && (data.get("id").and_then(Value::as_str) == Some(cid)
+                            || data.get("history_id").and_then(Value::as_str) == Some(cid))
                     {
                         ev.event_type = Some("story".to_owned());
                         ev.news = Some(true);
@@ -539,6 +540,9 @@ pub(super) fn apply_custom_effect(
                             obj.insert("tier".to_owned(), Value::String(tier.clone()));
                         }
                     }
+                }
+                if !out.uncovered_chronicles.iter().any(|x| x == cid) {
+                    out.uncovered_chronicles.push(cid.to_owned());
                 }
                 out.lines.push(format!("chronicle:{cid}"));
             }

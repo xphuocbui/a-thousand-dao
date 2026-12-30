@@ -405,6 +405,10 @@ pub struct NewsRowMetaDto {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub portrait_path: Option<String>,
+    /// Chronicle significance tier (`1..=4`, where `>= 3` is Major).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub importance_tier: Option<u8>,
 }
 
 /// Paginated Tier-2 localized chronicle/news feed.
@@ -430,6 +434,11 @@ pub struct NewsView {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub row_meta: Option<BTreeMap<String, NewsRowMetaDto>>,
+    /// Single-RPC per-category counts (`all`, `world`, `sects`, `cast`, `personal`, `chronicles`,
+    /// `divine`, `major`, `watched`, `eras`) computed over all eligible news events.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub category_counts: Option<BTreeMap<String, u32>>,
 }
 
 /// Real `Met, no tie` acquaintance entry inside `RelationshipsView`.

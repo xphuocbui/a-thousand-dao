@@ -390,7 +390,13 @@ fn generate_minimal_fallback(
             p.birth_mode = Some(bm);
         }
         if let Some(cb) = custom_birth {
-            crate::lifecycle_new_game::apply_custom_birth_to_person(p, Some(gd), cb.talents, cb.purities, cb.variants);
+            crate::lifecycle_new_game::apply_custom_birth_to_person(
+                p,
+                Some(gd),
+                cb.talents,
+                cb.purities,
+                cb.variants,
+            );
         }
         crate::lifecycle_new_game::apply_player_preset_to_person(p, opts);
     }
@@ -725,27 +731,22 @@ pub(super) fn roll_ordinary_fate_and_way(
     rng: &mut GodotPcg32,
 ) {
     let max_realm = gd.realms.len().saturating_sub(1) as i64;
+    let r_idx = rec.realm_index.max(0) as usize;
     let min_age = gd
         .world_generation
         .sections
         .get("people")
-        .and_then(|p| {
-            p.get("age_min_by_realm")?
-                .as_list()?
-                .get(rec.realm_index.max(0) as usize)?
-                .as_f64()
-        })
+        .and_then(|p| p.get("age_min_by_realm")?.as_list()?.get(r_idx)?.as_f64())
         .unwrap_or(0.0);
     let mature = rec.stage >= 3 || rec.age > min_age + realm_climb_years(gd, rec.realm_index);
     if rec.bt_fate.is_none()
         && mature
         && rec.realm_index < max_realm
-        && let Some(q) = gd.character_edges.sections.get("npc").and_then(|n| {
-            n.get("fate_start_share")?
-                .as_list()?
-                .get(rec.realm_index.max(0) as usize)?
-                .as_f64()
-        })
+        && let Some(q) = gd
+            .character_edges
+            .sections
+            .get("npc")
+            .and_then(|n| n.get("fate_start_share")?.as_list()?.get(r_idx)?.as_f64())
     {
         rec.bt_fate = Some(BtFateRecord {
             realm: Some(rec.realm_index),
@@ -754,8 +755,9 @@ pub(super) fn roll_ordinary_fate_and_way(
         });
     }
     if rec.realm_index >= 2 && rec.ways_unlocked.is_none() && !gd.dao_ways.is_empty() {
-        let chance = if gd.dao_constants.npc_dao_chance > 0.0 {
-            gd.dao_constants.npc_dao_chance.clamp(0.0, 1.0)
+        let chance = gd.dao_constants.npc_dao_chance;
+        let chance = if chance > 0.0 {
+            chance.clamp(0.0, 1.0)
         } else {
             0.5
         };

@@ -570,6 +570,8 @@ fn rc16_1a_p2_02_and_ic_w16_m1_05_auto_pause_story_default_and_pause_events() {
         highlights: Vec::new(),
         audio_cues: Vec::new(),
         observer_pause_events: vec![ev.clone()],
+        turn_receipt: None,
+        craft_outcome: None,
     };
     let wire = to_mini(&report);
     assert_all_floats_finite(&wire);
@@ -1123,11 +1125,17 @@ fn wave27r_new_game_aliases_and_wire_extensions_deserialize_cleanly() {
             ..
         } => {
             assert_eq!(
-                custom_talents.as_deref().and_then(|m| m.get("ngo_tinh")).copied(),
+                custom_talents
+                    .as_deref()
+                    .and_then(|m| m.get("ngo_tinh"))
+                    .copied(),
                 Some(88.0)
             );
             assert_eq!(
-                custom_purities.as_deref().and_then(|m| m.get("moc")).copied(),
+                custom_purities
+                    .as_deref()
+                    .and_then(|m| m.get("moc"))
+                    .copied(),
                 Some(72.0)
             );
             assert_eq!(
@@ -1143,7 +1151,10 @@ fn wave27r_new_game_aliases_and_wire_extensions_deserialize_cleanly() {
         ("kind".to_owned(), MiniVal::Str("run_turn_verb".to_owned())),
         (
             "verb".to_owned(),
-            MiniVal::Map(vec![("kind".to_owned(), MiniVal::Str("draw_talisman".to_owned()))]),
+            MiniVal::Map(vec![(
+                "kind".to_owned(),
+                MiniVal::Str("draw_talisman".to_owned()),
+            )]),
         ),
         ("count".to_owned(), MiniVal::Uint(1)),
         ("target_id".to_owned(), MiniVal::Str("hoa_cau".to_owned())),
@@ -1167,7 +1178,10 @@ fn wave27r_new_game_aliases_and_wire_extensions_deserialize_cleanly() {
         ("kind".to_owned(), MiniVal::Str("succeed_life".to_owned())),
         ("heir_id".to_owned(), MiniVal::Null),
         ("rebirth_name".to_owned(), MiniVal::Str("Reborn".to_owned())),
-        ("rebirth_origin_id".to_owned(), MiniVal::Str("gia_toc".to_owned())),
+        (
+            "rebirth_origin_id".to_owned(),
+            MiniVal::Str("gia_toc".to_owned()),
+        ),
         (
             "thien_phu".to_owned(),
             MiniVal::Map(vec![("can_cot".to_owned(), MiniVal::Float(75.0))]),
@@ -1187,7 +1201,10 @@ fn wave27r_new_game_aliases_and_wire_extensions_deserialize_cleanly() {
     // 4) Command::WorldMiscOp accepts use_treasury_copay (default false on null/absent).
     let wm: Command = from_mini(MiniVal::Map(vec![
         ("kind".to_owned(), MiniVal::Str("world_misc_op".to_owned())),
-        ("op".to_owned(), MiniVal::Str("use_sect_lever_vassal".to_owned())),
+        (
+            "op".to_owned(),
+            MiniVal::Str("use_sect_lever_vassal".to_owned()),
+        ),
         ("target_id".to_owned(), MiniVal::Str("s2".to_owned())),
         ("aux_id".to_owned(), MiniVal::Str("reassure".to_owned())),
         ("flag".to_owned(), MiniVal::Null),

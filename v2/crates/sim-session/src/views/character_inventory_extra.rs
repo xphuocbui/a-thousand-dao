@@ -94,12 +94,14 @@ pub(super) fn resolve_item_card_extras(
                 .or(tpl)
                 .is_some_and(|did| known_diags.contains_key(did)),
         ),
-        "blueprint" | "artifact_blueprint" => Some(
-            it.named
-                .as_deref()
-                .or(tpl)
-                .is_some_and(|bid| person.known_blueprints.iter().any(|v| v.as_str() == Some(bid))),
-        ),
+        "blueprint" | "artifact_blueprint" => {
+            Some(it.named.as_deref().or(tpl).is_some_and(|bid| {
+                person
+                    .known_blueprints
+                    .iter()
+                    .any(|v| v.as_str() == Some(bid))
+            }))
+        }
         "talisman_pattern" | "pattern" => Some(tpl.is_some_and(|pid| {
             person
                 .known_talisman_patterns
@@ -243,10 +245,11 @@ pub(super) fn resolve_item_card_extras(
     for arr_opt in [&it.arts, &it.reserve_arts, &it.wards] {
         if let Some(arr) = arr_opt.as_ref().and_then(Value::as_array) {
             for v in arr {
-                if let Some(s) = v
-                    .as_str()
-                    .or_else(|| v.get("name").or_else(|| v.get("id")).and_then(Value::as_str))
-                {
+                if let Some(s) = v.as_str().or_else(|| {
+                    v.get("name")
+                        .or_else(|| v.get("id"))
+                        .and_then(Value::as_str)
+                }) {
                     push_g(s);
                 }
             }
@@ -281,30 +284,33 @@ pub(super) fn resolve_item_card_extras(
     };
     if let Some(arr) = it.effects.as_ref().and_then(Value::as_array) {
         for v in arr {
-            if let Some(s) = v
-                .as_str()
-                .or_else(|| v.get("name").or_else(|| v.get("id")).and_then(Value::as_str))
-            {
+            if let Some(s) = v.as_str().or_else(|| {
+                v.get("name")
+                    .or_else(|| v.get("id"))
+                    .and_then(Value::as_str)
+            }) {
                 push_e(s);
             }
         }
     }
     if let Some(c) = cit {
         for ef in &c.effects {
-            if let Some(s) = ef
-                .as_str()
-                .or_else(|| ef.get("name").or_else(|| ef.get("id")).and_then(DataVal::as_str))
-            {
+            if let Some(s) = ef.as_str().or_else(|| {
+                ef.get("name")
+                    .or_else(|| ef.get("id"))
+                    .and_then(DataVal::as_str)
+            }) {
                 push_e(s);
             }
         }
     }
     if let Some(n) = named_def {
         for ef in &n.effects {
-            if let Some(s) = ef
-                .as_str()
-                .or_else(|| ef.get("name").or_else(|| ef.get("id")).and_then(DataVal::as_str))
-            {
+            if let Some(s) = ef.as_str().or_else(|| {
+                ef.get("name")
+                    .or_else(|| ef.get("id"))
+                    .and_then(DataVal::as_str)
+            }) {
                 push_e(s);
             }
         }

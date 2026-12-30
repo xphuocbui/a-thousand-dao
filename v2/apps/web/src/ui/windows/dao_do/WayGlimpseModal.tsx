@@ -19,6 +19,7 @@ import { getWindowL10n, useWindowLocale } from "../../components/window_runtime.
 import { useFullScreenEscUnwind } from "../fight/escape_guard.js";
 import type { WayExtraMeta } from "./dao_catalog_extras.js";
 import type { WayCatalogEntry } from "./dao_data_client.js";
+import { formatWayCategory } from "./dao_filters.js";
 import { WayGlimpseCard } from "./WayGlimpseCard.js";
 
 const FOCUS_CATEGORIES = [
@@ -318,7 +319,7 @@ export function WayGlimpseModal({
           >
             {FOCUS_CATEGORIES.map((cat) => (
               <option key={cat || "all"} value={cat}>
-                {cat ? cat : trUiText(locale, "Balanced (All)", "Cân bằng (Tất cả)", "均衡（全部）", l10n)}
+                {cat ? formatWayCategory(cat, locale) : trUiText(locale, "Balanced (All)", "Cân bằng (Tất cả)", "均衡（全部）", l10n)}
               </option>
             ))}
           </select>

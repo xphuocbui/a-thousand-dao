@@ -96,6 +96,8 @@ pub struct SeasonOutcome {
     pub known_deaths: Vec<PersonId>,
     /// Transient flag set when any player abode/work/formation/rent upkeep fell short (`RC-W2C-08`).
     pub upkeep_shortfall: bool,
+    /// True when the player hit the pinnacle / level cap during `mortal_pre_tick` (`T-058`).
+    pub hit_pinnacle: bool,
 }
 
 /// Advances one full season in exact `StepName::ALL` order (Mortal or Observer pipeline).
@@ -425,17 +427,15 @@ pub fn execute_season(mut req: SeasonAdvance<'_, '_, '_, '_>) -> SeasonOutcome {
         }
     }
 
-    // Update session RNG mirror.
     req.session.rng_state = req.rng.state().to_string();
-    // RC15-5B-12: every completed season advances the monotonic `state_revision`.
     bump_state_revision(req.db);
-
     let observer_pause_events = if req.observer_only {
-        helpers_cycles::evaluate_observer_milestones_tick(req.db, pre_season_event_max, cur_year);
+        let pm = pre_season_event_max;
+        helpers_cycles::evaluate_observer_milestones_tick(req.db, pm, cur_year, cur_season);
         observer_pause::evaluate_observer_auto_pause(
             req.db,
             &req.session.frontend.observer_auto_pause,
-            pre_season_event_max,
+            pm,
         )
     } else {
         Vec::new()
@@ -466,6 +466,7 @@ pub fn execute_season(mut req: SeasonAdvance<'_, '_, '_, '_>) -> SeasonOutcome {
         s7a_money_error,
         known_deaths,
         upkeep_shortfall,
+        hit_pinnacle,
     }
 }
 

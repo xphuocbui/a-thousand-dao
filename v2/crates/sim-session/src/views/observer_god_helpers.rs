@@ -2,12 +2,17 @@
 //! (`<= 780` LOC hard cap, `RC5C-P1-01`, `C-09`).
 
 use serde_json::Value;
-use sim_api::{LegendWarDto, ObserverWatchlistItemDto};
-use sim_core::{OrdMap, PersonId};
+use sim_api::{GodModeStateView, LegendWarDto, ObserverWatchlistItemDto};
+use sim_core::{OrdMap, PersonId, PlaceId};
 use sim_data::GameData;
-use sim_state::{SessionState, WorldDb};
+use sim_state::{SessionState, WorldDb, parse_prefixed_id};
 
-use super::super::{Lang, place_name, sect_name};
+use crate::god_mode::{GOD_MODE_OPS, story_seed_catalog_localized};
+
+use super::super::{Lang, len_u32, place_name, resolve_portrait_path_with_data, sect_name};
+
+/// Authoritative Observer Watchlist Dramas cap (`T-079`, matching `actions/observer.rs:435`).
+pub(super) const WATCHED_DRAMA_CAP: u32 = 16;
 
 pub(super) fn collect_legend_wars(year: i32, abs_season: i64, db: &WorldDb) -> Vec<LegendWarDto> {
     let mut by_id: OrdMap<String, LegendWarDto> = OrdMap::new();
@@ -98,7 +103,7 @@ pub(super) fn collect_legend_wars(year: i32, abs_season: i64, db: &WorldDb) -> V
                     } else if let Ok(pid) = raw.parse::<PersonId>()
                         && let Some(p) = db.people.get(pid)
                     {
-                        Some(p.name.clone())
+                        Some(crate::views::display_person_name(p))
                     } else {
                         Some(raw.to_owned())
                     }
@@ -208,7 +213,7 @@ pub(super) fn collect_legend_wars(year: i32, abs_season: i64, db: &WorldDb) -> V
     wars
 }
 
-fn extract_arc_role_pid(arc: &Value, key: &str) -> Option<PersonId> {
+pub(super) fn extract_arc_role_pid(arc: &Value, key: &str) -> Option<PersonId> {
     let raw = arc
         .get("roles")
         .and_then(|r| r.get(key))
@@ -224,13 +229,29 @@ fn extract_arc_role_pid(arc: &Value, key: &str) -> Option<PersonId> {
     id_str.trim().parse::<PersonId>().ok()
 }
 
+fn humanize_arc_state(raw: &str, lang: Lang) -> &'static str {
+    match raw.trim().to_ascii_uppercase().as_str() {
+        "SEEDED" | "INIT" => lang.pick("Seeded", "Khởi phát", "萌芽"),
+        "CLIMAX" | "CLIMAX_IMMINENT" => lang.pick("Climax", "Cao trào", "高潮"),
+        "RESOLVED" | "FALLBACK_RESOLVED" => lang.pick("Resolved", "Kết thúc", "落幕"),
+        _ => lang.pick("Active", "Đang diễn", "进行中"),
+    }
+}
+
 pub(super) fn collect_observer_arcs(
     db: &WorldDb,
     obs_state: Option<&OrdMap<String, Value>>,
+    merged_watched: &OrdMap<String, String>,
     mortal_session: Option<&SessionState>,
     gd: Option<&GameData>,
+    lang: Lang,
 ) -> Vec<ObserverWatchlistItemDto> {
     let mut watched_arc_ids: OrdMap<String, ()> = OrdMap::new();
+    for (tid, kind) in merged_watched.iter() {
+        if kind == "arc" {
+            watched_arc_ids.insert(tid.clone(), ());
+        }
+    }
     if let Some(arr) = obs_state
         .and_then(|m| m.get("watchlist_arcs"))
         .and_then(Value::as_array)
@@ -281,11 +302,22 @@ pub(super) fn collect_observer_arcs(
             .or_else(|| arc.get("variant_id"))
             .and_then(Value::as_str)
             .filter(|s| !s.is_empty())
-            .unwrap_or(&id);
-        let stage = arc.get("stage").and_then(Value::as_i64).unwrap_or(0);
+            .unwrap_or(&id)
+            .to_owned();
+        let stage = arc
+            .get("stage")
+            .and_then(Value::as_i64)
+            .unwrap_or(1)
+            .clamp(1, 4) as i32;
+        let climax_imminent = stage >= 2
+            || arc
+                .get("climax_imminent")
+                .and_then(Value::as_bool)
+                .unwrap_or(false)
+            || state.eq_ignore_ascii_case("CLIMAX");
         let lead_a = extract_arc_role_pid(arc, "lead_a").and_then(|pid| db.people.get(pid));
         let lead_b = extract_arc_role_pid(arc, "lead_b").and_then(|pid| db.people.get(pid));
-        let lead_name = lead_a.or(lead_b).map(|p| p.name.as_str());
+        let lead_name = lead_a.or(lead_b).map(crate::views::display_person_name);
         if let Some(sess) = mortal_session {
             // RC16-5C-08: Mortal FoW checks BOTH `lead_a` and `lead_b` with live `gd`.
             let abs = crate::views::resolve_abs_season(sess, db);
@@ -297,10 +329,28 @@ pub(super) fn collect_observer_arcs(
                 continue;
             }
         }
+        let mut participant_ids = Vec::new();
+        for lead in [lead_a, lead_b].into_iter().flatten() {
+            if !participant_ids.iter().any(|x| x == &lead.id) {
+                participant_ids.push(lead.id.clone());
+            }
+        }
+        let raw_place = arc
+            .get("place_id")
+            .and_then(Value::as_str)
+            .filter(|s| !s.trim().is_empty())
+            .or_else(|| lead_a.and_then(|p| p.location_id.as_deref()))
+            .or_else(|| lead_b.and_then(|p| p.location_id.as_deref()));
+        let place_id = raw_place
+            .filter(|s| parse_prefixed_id::<PlaceId>("l", s).is_some())
+            .map(str::to_owned);
+        let p_name = place_name(db, place_id.as_deref());
+        let state_lbl = humanize_arc_state(state, lang);
         let subtitle = match lead_name {
-            Some(ln) => format!("{ln} · Stage {stage} ({state})"),
-            None => format!("Stage {stage} ({state})"),
+            Some(ln) => format!("{ln} · Stage {stage} · {state_lbl}"),
+            None => format!("Stage {stage} · {state_lbl}"),
         };
+        let is_watched = watched_arc_ids.contains_key(&id);
         let star_level = obs_state
             .and_then(|m| m.get("watchlist_stars"))
             .and_then(Value::as_object)
@@ -310,18 +360,37 @@ pub(super) fn collect_observer_arcs(
                     .or_else(|| v.as_str().and_then(|s| s.parse::<u64>().ok()))
             })
             .map(|n| n.clamp(1, 2) as u8)
-            .unwrap_or_else(|| if watched_arc_ids.contains_key(&id) { 2 } else { 1 });
+            .unwrap_or_else(|| if is_watched { 2 } else { 1 });
         let name = family.replace('_', " ");
         out.push(ObserverWatchlistItemDto {
             id,
             name,
             subtitle,
             star_level,
+            watched: Some(is_watched),
+            family: Some(family),
+            stage: Some(stage),
+            climax_imminent: Some(climax_imminent),
+            place_id,
+            place_name: p_name,
+            participant_ids: (!participant_ids.is_empty()).then_some(participant_ids),
+            death_year: None,
+            killer_id: None,
+            killer_name: None,
+            portrait_path: None,
         });
     }
     out.sort_by(|a, b| {
-        b.star_level
-            .cmp(&a.star_level)
+        b.watched
+            .unwrap_or(false)
+            .cmp(&a.watched.unwrap_or(false))
+            .then_with(|| {
+                b.climax_imminent
+                    .unwrap_or(false)
+                    .cmp(&a.climax_imminent.unwrap_or(false))
+            })
+            .then_with(|| b.star_level.cmp(&a.star_level))
+            .then_with(|| b.stage.unwrap_or(0).cmp(&a.stage.unwrap_or(0)))
             .then_with(|| a.id.cmp(&b.id))
     });
     out
@@ -331,8 +400,55 @@ pub(super) fn collect_observer_memorials(
     db: &WorldDb,
     obs_state: Option<&OrdMap<String, Value>>,
     merged_watched: &OrdMap<String, String>,
+    gd: Option<&GameData>,
+    lang: Lang,
 ) -> Vec<ObserverWatchlistItemDto> {
+    let ascended_lbl = lang.pick("Ascended", "Phi Thăng", "飞升");
+    let fallen_lbl = lang.pick("Fallen", "Vẫn lạc", "陨落");
     let mut seen: OrdMap<String, ObserverWatchlistItemDto> = OrdMap::new();
+    let build_memorial = |id: &str,
+                          p: Option<&sim_data::PersonRecord>,
+                          name: String,
+                          subtitle: String,
+                          star_level: u8| {
+        let death_year = p.and_then(|r| r.death_year).map(|y| y as i32);
+        let killer_id = p.and_then(|r| {
+            r.extras
+                .get("last_death_killer")
+                .or_else(|| r.extras.get("killer_id"))
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(str::to_owned)
+        });
+        let killer_name = killer_id
+            .as_deref()
+            .and_then(|kid| kid.parse::<PersonId>().ok())
+            .and_then(|kpid| db.people.get(kpid))
+            .map(crate::views::display_person_name);
+        let place_id = p
+            .and_then(|r| r.location_id.clone())
+            .filter(|s| !s.is_empty());
+        let p_name = place_name(db, place_id.as_deref());
+        let portrait_path = p.and_then(|r| resolve_portrait_path_with_data(r, db, gd));
+        ObserverWatchlistItemDto {
+            id: id.to_owned(),
+            name,
+            subtitle,
+            star_level,
+            watched: Some(true),
+            family: None,
+            stage: None,
+            climax_imminent: None,
+            place_id,
+            place_name: p_name,
+            participant_ids: None,
+            death_year,
+            killer_id,
+            killer_name,
+            portrait_path,
+        }
+    };
     if let Some(arr) = obs_state
         .and_then(|m| m.get("memorials"))
         .and_then(Value::as_array)
@@ -354,30 +470,35 @@ pub(super) fn collect_observer_memorials(
             let name = v
                 .get("name")
                 .and_then(Value::as_str)
-                .filter(|s| !s.is_empty())
+                .filter(|s| {
+                    !s.is_empty() && !s.trim().to_ascii_lowercase().starts_with("censusmortal")
+                })
                 .map(str::to_owned)
-                .or_else(|| p.map(|r| r.name.clone()))
+                .or_else(|| p.map(crate::views::display_person_name))
                 .unwrap_or_else(|| id.to_owned());
+            let is_ascended =
+                p.is_some_and(|r| r.extras.get("ascended").and_then(Value::as_bool) == Some(true));
             let subtitle = v
                 .get("epitaph")
                 .or_else(|| v.get("death_cause"))
                 .and_then(Value::as_str)
                 .filter(|s| !s.is_empty())
-                .map(str::to_owned)
-                .or_else(|| p.and_then(|r| r.death_cause.clone()))
-                .unwrap_or_else(|| "Fallen".to_owned());
+                .map(|s| if s == "ascended" { ascended_lbl } else { s }.to_owned())
+                .or_else(|| {
+                    if is_ascended {
+                        Some(ascended_lbl.to_owned())
+                    } else {
+                        p.and_then(|r| r.death_cause.clone())
+                    }
+                })
+                .unwrap_or_else(|| fallen_lbl.to_owned());
             let star_level = v
                 .get("star_level")
                 .and_then(Value::as_u64)
                 .map_or(2, |s| s.clamp(1, 2) as u8);
             seen.insert(
                 id.to_owned(),
-                ObserverWatchlistItemDto {
-                    id: id.to_owned(),
-                    name,
-                    subtitle,
-                    star_level,
-                },
+                build_memorial(id, p, name, subtitle, star_level),
             );
         }
     }
@@ -398,14 +519,23 @@ pub(super) fn collect_observer_memorials(
                         .or_else(|| v.as_str().and_then(|s| s.parse::<u64>().ok()))
                 })
                 .map_or(2, |s| s.clamp(1, 2) as u8);
+            let is_ascended = p.extras.get("ascended").and_then(Value::as_bool) == Some(true);
+            let sub = if is_ascended {
+                ascended_lbl.to_owned()
+            } else {
+                p.death_cause
+                    .clone()
+                    .unwrap_or_else(|| fallen_lbl.to_owned())
+            };
             seen.insert(
                 tid.clone(),
-                ObserverWatchlistItemDto {
-                    id: tid.clone(),
-                    name: p.name.clone(),
-                    subtitle: p.death_cause.clone().unwrap_or_else(|| "Fallen".to_owned()),
+                build_memorial(
+                    tid,
+                    Some(p),
+                    crate::views::display_person_name(p),
+                    sub,
                     star_level,
-                },
+                ),
             );
         }
     }
@@ -481,4 +611,100 @@ pub(super) fn structured_era_rows(ledgers: &OrdMap<String, Value>) -> Vec<&Value
         }
     }
     Vec::new()
+}
+
+/// Builds live [`GodModeStateView`] surfacing all 27 ops, 10 story seeds, and multi-slot
+/// divine checkpoint metadata (`IC-W16-M1-04`, `IC-W16-M3-INT-03`, Wave 28).
+#[must_use]
+pub fn build_god_mode_state(
+    host_uid: u64,
+    storyteller_preset: &str,
+    override_count: usize,
+    session: &SessionState,
+) -> GodModeStateView {
+    let year = session.year.clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32;
+    let season = u32::try_from(session.season.max(0)).unwrap_or(0);
+    build_god_mode_state_at(
+        host_uid,
+        year,
+        season,
+        storyteller_preset,
+        override_count,
+        session,
+        None,
+    )
+}
+
+/// Parameter bundle for localized [`build_god_mode_state_for`] (`T-125`, `RC-055`).
+pub struct GodModeStateParams<'a> {
+    pub host_uid: u64,
+    pub year: i32,
+    pub season: u32,
+    pub storyteller_preset: &'a str,
+    pub override_count: usize,
+    pub session: &'a SessionState,
+    pub db: Option<&'a WorldDb>,
+    pub locale: &'a str,
+}
+
+/// Builds live [`GodModeStateView`] using explicit host `(year, season)` so cooldown matches
+/// `checkpoint_cooldown_remaining` identically (`A#14`).
+#[must_use]
+pub fn build_god_mode_state_at(
+    host_uid: u64,
+    year: i32,
+    season: u32,
+    storyteller_preset: &str,
+    override_count: usize,
+    session: &SessionState,
+    db: Option<&WorldDb>,
+) -> GodModeStateView {
+    build_god_mode_state_for(&GodModeStateParams {
+        host_uid,
+        year,
+        season,
+        storyteller_preset,
+        override_count,
+        session,
+        db,
+        locale: "en",
+    })
+}
+
+/// Builds live localized [`GodModeStateView`] honoring `locale` for story seed titles/summaries
+/// (`T-125`, `RC-055`).
+#[must_use]
+pub fn build_god_mode_state_for(params: &GodModeStateParams<'_>) -> GodModeStateView {
+    let checkpoints = crate::god_mode::list_divine_checkpoints_for(params.host_uid, params.session);
+    let newest = checkpoints.first();
+    let cur_abs_season = params
+        .year
+        .saturating_mul(4)
+        .saturating_add(i32::try_from(params.season).unwrap_or(0));
+    let cooldown = crate::god_mode::checkpoint_cooldown_remaining_for(
+        params.host_uid,
+        params.session,
+        cur_abs_season,
+    );
+    let sandbox_enabled = params.db.map_or_else(
+        || params.session.playthrough_mode == "sandbox",
+        |world| crate::god_mode::is_sandbox_authorized(params.session, world),
+    );
+    GodModeStateView {
+        sandbox_enabled,
+        has_divine_checkpoint: newest.is_some(),
+        storyteller_preset: params.storyteller_preset.to_owned(),
+        override_count: len_u32(params.override_count),
+        supported_ops: GOD_MODE_OPS.iter().map(|&s| s.to_owned()).collect(),
+        story_seeds: story_seed_catalog_localized(params.locale),
+        last_op_summary: crate::god_mode::last_op_summary(params.session),
+        checkpoint_year: newest.map(|c| c.year),
+        checkpoint_decree: newest.map(|c| c.decree_label.clone()),
+        checkpoints: Some(checkpoints),
+        max_checkpoint_slots: Some(crate::god_mode::MAX_DIVINE_CHECKPOINT_SLOTS as u8),
+        checkpoint_cooldown_seasons: Some(cooldown),
+        checkpoint_min_interval_seasons: Some(
+            crate::god_mode::DIVINE_CHECKPOINT_MIN_INTERVAL_SEASONS as u32,
+        ),
+    }
 }

@@ -7,7 +7,7 @@
  *   Benchmark 24 Fights w/ 95% Wilson CI, Watch Sample Spar & Practice Prep toggle).
  * - `PLAIN ART PRIORITY` strictly bound to `CharacterView.plain_arts`.
  * - Grouped `Offence / Defence / Sustain / Resistances` 4-column Xuan stat tiles with E7
- *   `resolveStatTileOverride` (`apply_stat_tile_override`) and collapsible `Zero Modifiers` drawer.
+ *   `resolveStatTileOverride` (`apply_stat_tile_override`) and collapsible `Outside Combat` / `Zero Modifiers` drawers.
  *
  * Strictly zero raw `#hex`/`rgb`/`hsl` literals — uses CSS custom properties via `character_styles.ts`.
  */
@@ -52,11 +52,10 @@ import {
   CHAR_SUBHEAD_STYLE,
   CHAR_TILE_STYLE,
 } from "./character_styles.js";
+import { classifyCombatStatGroup, type CombatGroupId } from "./combat_stat_groups.js";
 import { BrassDivider } from "./CharacterPortraitFrame.js";
 import { CharacterCombatFormationSection } from "./CharacterCombatFormationSection.js";
 import { CharacterCombatSustainSection } from "./CharacterCombatSustainSection.js";
-
-type CombatGroupId = "offence" | "defence" | "sustain" | "resistances";
 
 const GROUP_META: readonly {
   readonly id: CombatGroupId;
@@ -101,14 +100,6 @@ function localizeCombatStat(row: CharacterView["stats"][number], lang: UiLang): 
   return formatStatLabel(row.label);
 }
 
-function classifyCombatStatGroup(statKey: string): CombatGroupId {
-  const k = statKey.toLowerCase();
-  if (k.includes("resist") || k.includes("khang") || k.includes("ward") || k.includes("immune")) return "resistances";
-  if (k.includes("atk") || k.includes("dmg") || k.includes("damage") || k.includes("crit") || k.includes("pen") || k.includes("hit") || k.includes("bleed") || k.includes("power")) return "offence";
-  if (k.includes("def") || k.includes("armor") || k.includes("dodge") || k.includes("block") || k.includes("parry") || k.includes("guard") || k.includes("mitig")) return "defence";
-  return "sustain";
-}
-
 function statMedallionIcon(statKey: string): string {
   const k = statKey.toLowerCase();
   if (k.includes("hp") || k.includes("khi_huyet")) return "/assets/icons/symbols/sym_hp.png";
@@ -118,13 +109,13 @@ function statMedallionIcon(statKey: string): string {
   if (k.includes("dan_doc") || k.includes("toxic")) return "/assets/icons/symbols/sym_dan_doc.png";
   if (k.includes("tam_ma") || k.includes("demon")) return "/assets/icons/symbols/sym_heart_demon.png";
   if (k.includes("crit")) return "/assets/icons/symbols/sym_crit.png";
-  if (k.includes("pen")) return "/assets/icons/symbols/sym_penetration.png";
+  if (k.includes("pierce") || /(^|_)pen/.test(k)) return "/assets/icons/symbols/sym_penetration.png";
   if (k.includes("dodge") || k.includes("evad")) return "/assets/icons/symbols/sym_dodge.png";
   if (k.includes("speed")) return "/assets/icons/symbols/sym_speed.png";
   if (k.includes("regen") || k.includes("heal")) return "/assets/icons/symbols/sym_regen.png";
   if (k.includes("resist") || k.includes("ward")) return "/assets/icons/symbols/sym_ward.png";
-  if (k.includes("def") || k.includes("armor") || k.includes("guard")) return "/assets/icons/symbols/sym_def.png";
-  if (k.includes("atk") || k.includes("dmg") || k.includes("damage") || k.includes("bleed")) return "/assets/icons/symbols/sym_atk.png";
+  if (k.includes("def") || k.includes("armor") || k.includes("guard") || k.includes("shield") || k.includes("block")) return "/assets/icons/symbols/sym_def.png";
+  if (k.includes("attack") || k.includes("atk") || k.includes("dmg") || k.includes("damage") || k.includes("bleed")) return "/assets/icons/symbols/sym_atk.png";
   return "/assets/icons/symbols/sym_dao_mark.png";
 }
 
@@ -148,28 +139,32 @@ export function CharacterCombatTab({
   readonly lang: UiLang;
   readonly locked?: boolean;
 }) {
-  const { active: activeStats, zero: zeroStats } = useMemo(() => partitionCombatStats(data.stats), [data.stats]);
-  const [expandedStat, setExpandedStat] = useState<string | null>(activeStats[0]?.key ?? null);
+  const { groupedActive, activeCombat, activeOther, zeroStats, combatTotal } = useMemo(() => {
+    const { active, zero } = partitionCombatStats(data.stats);
+    const groups = new Map<CombatGroupId, CharacterView["stats"][number][]>(GROUP_META.map((m) => [m.id, []]));
+    const other: CharacterView["stats"][number][] = [];
+    for (const row of active) {
+      const grp = classifyCombatStatGroup(row.key);
+      (grp === null ? other : groups.get(grp))?.push(row);
+    }
+    return {
+      groupedActive: groups,
+      activeCombat: GROUP_META.flatMap((m) => groups.get(m.id) ?? []),
+      activeOther: other,
+      zeroStats: zero,
+      combatTotal: data.stats.filter((row) => classifyCombatStatGroup(row.key) !== null).length,
+    };
+  }, [data.stats]);
+  const [expandedStat, setExpandedStat] = useState<string | null>(activeCombat[0]?.key ?? null);
   const [reorderBusy, setReorderBusy] = useState(false);
   const [reorderStatus, setReorderStatus] = useState<WindowCommandResult | null>(null);
 
   useEffect(() => {
-    setExpandedStat(activeStats[0]?.key ?? null);
+    setExpandedStat(activeCombat[0]?.key ?? null);
     setReorderStatus(null);
   }, [data.person_id]);
 
-  const groupedActive = useMemo(() => {
-    const map = new Map<CombatGroupId, CharacterView["stats"][number][]>();
-    for (const meta of GROUP_META) map.set(meta.id, []);
-    for (const row of activeStats) {
-      const grp = classifyCombatStatGroup(row.key);
-      map.get(grp)?.push(row);
-    }
-    return map;
-  }, [activeStats]);
-
   const overrideMap = useMemo(() => extractStatOverridesFromPreflight(data.preflight), [data.preflight]);
-  const zeroExpandedRow = zeroStats.find((r) => r.key === expandedStat) ?? null;
 
   const renderStatTile = (row: CharacterView["stats"][number]) => {
     const isOpen = expandedStat === row.key;
@@ -188,6 +183,7 @@ export function CharacterCombatTab({
         type="button"
         data-testid={`stat-row-${row.key}`}
         data-overridden={overrideUi !== null ? "true" : undefined}
+        aria-expanded={isOpen}
         onClick={() => setExpandedStat(isOpen ? null : row.key)}
         {...createTooltipTriggerProps({
           entityKey: `ui:char:stat:${row.key}`,
@@ -256,6 +252,31 @@ export function CharacterCombatTab({
       </button>
     );
   };
+
+  const renderExpandedBreakdown = (rows: readonly CharacterView["stats"][number][]) => {
+    const row = rows.find((r) => r.key === expandedStat);
+    if (row === undefined) return null;
+    return (
+      <div style={{ ...CHAR_TILE_STYLE, flexDirection: "column", gap: 4, padding: "6px 8px" }}>
+        <div style={{ fontSize: "var(--ttd-text-compact)", fontWeight: 700, color: "var(--ttd-ink-dark)" }}>
+          {localizeCombatStat(row, lang)} — {formatNum(row.total, 2)}{row.unit === "pct" ? "%" : ""}
+        </div>
+        <BreakdownTable breakdown={row.breakdown} l10n={getWindowL10n()} />
+      </div>
+    );
+  };
+
+  const renderStatDrawer = (testId: string, title: string, rows: readonly CharacterView["stats"][number][]) => (
+    <details style={{ marginTop: 4 }} data-testid={testId}>
+      <summary style={{ cursor: "pointer", fontSize: "var(--ttd-text-compact)", color: "var(--ttd-ink-muted)", fontWeight: 600, padding: "4px 2px" }}>
+        {title}
+      </summary>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 5, margin: "4px 0" }}>
+        {rows.map(renderStatTile)}
+      </div>
+      {renderExpandedBreakdown(rows)}
+    </details>
+  );
 
   const ratingInfo = formatCombatRating(data.combat_rating, lang, 1);
   const healingPct =
@@ -420,7 +441,7 @@ export function CharacterCombatTab({
         <div style={CHAR_SUBHEAD_STYLE}>
           <span>{trChar(lang, "Combat Stats", "Chỉ số chiến đấu", "斗法属性")}</span>
           <span style={{ fontSize: "var(--ttd-text-compact)", fontFamily: "var(--ttd-font-body)", fontWeight: 600, color: "var(--ttd-ink-muted)", textTransform: "none", letterSpacing: 0 }}>
-            {activeStats.length}/{data.stats.length}
+            {activeCombat.length}/{combatTotal}
           </span>
         </div>
         <BrassDivider />
@@ -428,7 +449,6 @@ export function CharacterCombatTab({
           {GROUP_META.map((grp) => {
             const rows = groupedActive.get(grp.id) ?? [];
             if (rows.length === 0) return null;
-            const grpExpanded = rows.find((r) => r.key === expandedStat) ?? null;
             return (
               <div key={grp.id} data-testid={`combat-group-${grp.id}`} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                 <div style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: "var(--ttd-text-xs)", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em", color: "var(--ttd-ink-muted)" }}>
@@ -438,36 +458,23 @@ export function CharacterCombatTab({
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 5 }}>
                   {rows.map(renderStatTile)}
                 </div>
-                {grpExpanded !== null && (
-                  <div style={{ ...CHAR_TILE_STYLE, flexDirection: "column", gap: 4, padding: "6px 8px" }}>
-                    <div style={{ fontSize: "var(--ttd-text-compact)", fontWeight: 700, color: "var(--ttd-ink-dark)" }}>
-                      {localizeCombatStat(grpExpanded, lang)} — {formatNum(grpExpanded.total, 2)}{grpExpanded.unit === "pct" ? "%" : ""}
-                    </div>
-                    <BreakdownTable breakdown={grpExpanded.breakdown} l10n={getWindowL10n()} />
-                  </div>
-                )}
+                {renderExpandedBreakdown(rows)}
               </div>
             );
           })}
         </div>
-        {zeroStats.length > 0 && (
-          <details style={{ marginTop: 4 }} data-testid="character-zero-modifiers">
-            <summary style={{ cursor: "pointer", fontSize: "var(--ttd-text-compact)", color: "var(--ttd-ink-muted)", fontWeight: 600, padding: "4px 2px" }}>
-              {trChar(lang, `Zero Modifiers (${zeroStats.length})`, `Chỉ Số Bằng 0 (${zeroStats.length})`, `零值修正 (${zeroStats.length})`)}
-            </summary>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 5, marginTop: 4 }}>
-              {zeroStats.map(renderStatTile)}
-            </div>
-            {zeroExpandedRow !== null && (
-              <div style={{ ...CHAR_TILE_STYLE, flexDirection: "column", gap: 4, marginTop: 4, padding: "6px 8px" }}>
-                <div style={{ fontSize: "var(--ttd-text-compact)", fontWeight: 700, color: "var(--ttd-ink-dark)" }}>
-                  {localizeCombatStat(zeroExpandedRow, lang)} — {formatNum(zeroExpandedRow.total, 2)}{zeroExpandedRow.unit === "pct" ? "%" : ""}
-                </div>
-                <BreakdownTable breakdown={zeroExpandedRow.breakdown} l10n={getWindowL10n()} />
-              </div>
-            )}
-          </details>
-        )}
+        {activeOther.length > 0 &&
+          renderStatDrawer(
+            "character-other-stats",
+            trChar(lang, `Outside Combat (${activeOther.length})`, `Ngoài Chiến Đấu (${activeOther.length})`, `非斗法属性 (${activeOther.length})`),
+            activeOther,
+          )}
+        {zeroStats.length > 0 &&
+          renderStatDrawer(
+            "character-zero-modifiers",
+            trChar(lang, `Zero Modifiers (${zeroStats.length})`, `Chỉ Số Bằng 0 (${zeroStats.length})`, `零值修正 (${zeroStats.length})`),
+            zeroStats,
+          )}
       </section>
     </div>
   );

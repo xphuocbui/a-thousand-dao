@@ -188,6 +188,22 @@ function recomputeSideWardTotals(st: SideTrack): void {
   }
 }
 
+/** True when a side is a Heavenly Tribulation boss: flagged by the host, or carrying a `tk_*` id. */
+function isTribulationSideLook(look: FightPlaybackView["side_a"]): boolean {
+  return look.is_tribulation === true || [look.boss_id, look.person_id, look.name].some((id) => id?.startsWith("tk_") === true);
+}
+
+/** Side a Heavenly Tribulation boss fights on; bosses take side B unless the look says otherwise. */
+export function tribulationBossSide(playback: FightPlaybackView): "A" | "B" {
+  return isTribulationSideLook(playback.side_a) ? "A" : "B";
+}
+
+/** True when either side is a tribulation boss or a tribulation strike lands in the log. */
+export function isTribulationFight(playback: FightPlaybackView): boolean {
+  return isTribulationSideLook(playback.side_a) || isTribulationSideLook(playback.side_b) ||
+    playback.log_rows.some((r) => r.name === "tribulation_strike" || r.vfx_recipe_key === "tribulation_strike");
+}
+
 /** Tracks per-fight ward pool (multi-bar keyed by `standing:`/`sh:`/`tal:`), logged HP/Qi, and climax state. */
 export class CombatRowTracker {
   private readonly sides: Record<"A" | "B", SideTrack> = {
@@ -196,10 +212,15 @@ export class CombatRowTracker {
   };
   private climaxPlayed = false;
   private initializedFightId = "";
+  private bossPhase2Played = false;
+  private readonly dipperStars: Record<"A" | "B", number> = { A: 0, B: 0 };
   private talSeq = 0;
 
   reset(playback?: FightPlaybackView): void {
     this.climaxPlayed = false;
+    this.bossPhase2Played = false;
+    this.dipperStars.A = 0;
+    this.dipperStars.B = 0;
     this.initializedFightId = playback?.fight_id ?? "";
     this.talSeq = 0;
     const hpA = Math.max(1, playback?.side_a.hp_max ?? 100);
@@ -400,6 +421,34 @@ export class CombatRowTracker {
     return false;
   }
 
+  /** Returns true once, when a tribulation boss first stands at `<= 50%` HP (v1 `_sync_tribulation_portrait_phase`). */
+  checkBossPhase2Once(bossSide: "A" | "B"): boolean {
+    const boss = this.sides[bossSide];
+    if (this.bossPhase2Played || boss.hp <= 0 || boss.hp > boss.hpMax * 0.5) return false;
+    this.bossPhase2Played = true;
+    return true;
+  }
+
+  /**
+   * Follows the Dipper Handle's stars from the effect rows of `the-handle-points-east`
+   * (`combat_library.json`) and returns true on the row that lights the seventh.
+   */
+  applyDipperRow(row: LogRowDto): boolean {
+    const side = row.side === "B" ? "B" : "A";
+    const before = this.dipperStars[side];
+    let next = before;
+    if (row.kind === "effect") {
+      if (row.name === "handle-star") next = before + 1;
+      else if (row.name === "handle-lose-order") next = 0;
+      else if (row.name === "handle-east-broken") next = 3;
+    } else if (row.name === "the-handle-points-east") {
+      if (row.kind === "empower") next = 0;
+      else if (row.kind === "step") next = Math.max(0, Math.round(row.values[0] ?? 0));
+    }
+    this.dipperStars[side] = next;
+    return before < 7 && next >= 7;
+  }
+
   /**
    * Silently replays state-mutating rows up to `tMs` (inclusive) without triggering SFX,
    * returning the highest replayed `row.index` (`-1` if none; RC507-P1-16).
@@ -427,6 +476,8 @@ export class CombatRowTracker {
         this.applyPulseAndCheckHeal(actorSide, row);
       }
       this.updateHpQi(row);
+      this.applyDipperRow(row);
+      this.checkBossPhase2Once(tribulationBossSide(playback));
       if (kind !== "down" && kind !== "cull") {
         this.checkClimaxOnce();
       }

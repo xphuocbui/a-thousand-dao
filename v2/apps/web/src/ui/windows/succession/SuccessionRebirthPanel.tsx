@@ -27,34 +27,12 @@ import {
   qualifiesCustomVariant,
   type CustomElementId,
   type CustomThienPhuId,
+  type CustomVariantDef,
   type ExtendedSuccessionView,
 } from "./succession_logic.js";
+import type { RebirthConfigState, RebirthSelectionKind } from "./succession_selection.js";
 
-export type RebirthSelectionKind = "none" | "rebirth_origin" | "rebirth_lineage_sect" | "rebirth_lineage_clan";
-
-export interface RebirthConfigState {
-  readonly name: string;
-  readonly gender: "male" | "female";
-  readonly birthMode: "thien_dinh" | "tu_dinh";
-  readonly selectionKind: RebirthSelectionKind;
-  readonly originId: string;
-  readonly stats: Readonly<Record<CustomThienPhuId, number>>;
-  readonly purities: Readonly<Partial<Record<CustomElementId, number>>>;
-  readonly variants: readonly string[];
-}
-
-export function createInitialRebirthConfig(): RebirthConfigState {
-  return {
-    name: "",
-    gender: "male",
-    birthMode: "thien_dinh",
-    selectionKind: "none",
-    originId: "tan_tu",
-    stats: { ngo_tinh: 50, can_cot: 50, than_hon: 50, khi_van: 50, dao_tam: 50, mi_luc: 50 },
-    purities: { kim: 60, moc: 60 },
-    variants: [],
-  };
-}
+export { createInitialRebirthConfig, type RebirthConfigState, type RebirthSelectionKind } from "./succession_selection.js";
 
 const STAT_LABELS: Readonly<Record<CustomThienPhuId, readonly [string, string, string]>> = {
   ngo_tinh: ["Comprehension", "Ngộ Tính", "悟性"],
@@ -94,6 +72,21 @@ export interface SuccessionRebirthPanelProps {
   readonly onSelectRebirth: (kind: RebirthSelectionKind, originId: string) => void;
 }
 
+/** What a variant root needs, for its tooltip. */
+export function variantRequirementText(vd: CustomVariantDef, lang: UiLang): string {
+  if (vd.maxElements === 1) {
+    return uiText(lang, "Requires a single base element (Single Root).", "Yêu cầu chỉ có 1 ngũ hành (Thiên Linh Căn).", "需单系天灵根。");
+  }
+  if (vd.maxElements !== undefined) {
+    return uiText(lang, `Requires at most ${vd.maxElements} base elements.`, `Yêu cầu tối đa ${vd.maxElements} ngũ hành.`, `最多选择 ${vd.maxElements} 种基础灵根。`);
+  }
+  if (vd.requires.length > 0) {
+    const roots = vd.requires.join(" + ");
+    return uiText(lang, `Requires: ${roots}`, `Yêu cầu: ${roots}`, `需要：${roots}`);
+  }
+  return uiText(lang, "Innate variant root.", "Dị linh căn bẩm sinh.", "先天变异灵根。");
+}
+
 /** Interactive Rebirth Flow panel (Origins, Paid Lineages, Name/Gender, Fated vs Self-Made custom builder). */
 export function SuccessionRebirthPanel({
   data,
@@ -120,9 +113,9 @@ export function SuccessionRebirthPanel({
       uiText(lang, "Fated (Thiên Định)", "Thiên Định", "天定"),
       uiText(
         lang,
-        "Records to Codex, earns Karma, and rolls 3 Destiny Perks on birth.",
-        "Ghi vào Điển Tịch, tích lũy Nghiệp lực và gieo 3 Thiên Mệnh khi sinh.",
-        "计入典籍，可获业力，开局随机 3 项天命气运。",
+        "Records to the Codex and earns Karma. Opens with one Destiny choice (pick 1 of 3); Karma buys more.",
+        "Ghi vào Điển Tịch và tích lũy Nghiệp lực. Khai mở một lượt Thiên Mệnh (chọn 1 trong 3); dùng Nghiệp mua thêm.",
+        "计入典籍并可获业力。开局一次天命抉择（三选一），可用业力加购。",
       ),
     ),
   });
@@ -133,9 +126,9 @@ export function SuccessionRebirthPanel({
       uiText(lang, "Self-Made (Tự Định)", "Tự Định", "自定"),
       uiText(
         lang,
-        "Customize all 6 Thiên Phú stats, base elements/purities, and variant roots. Earns 0 Karma.",
-        "Tự chỉnh 6 chỉ số Thiên Phú, ngũ hành linh căn và dị linh căn. Không tích Nghiệp lực.",
-        "自定六维天赋、五行灵根与变异灵根，不计业力。",
+        "Customize all 6 Thiên Phú stats, base elements/purities, and variant roots. Earns 0 Karma, writes no Codex progress, and cannot buy extra Destiny choices.",
+        "Tự chỉnh 6 chỉ số Thiên Phú, ngũ hành linh căn và dị linh căn. Không tích Nghiệp lực, không ghi Điển Tịch, không mua thêm lượt Thiên Mệnh.",
+        "自定六维天赋、五行灵根与变异灵根。不计业力、不录典籍，亦不可加购天命抉择。",
       ),
     ),
   });
@@ -266,14 +259,14 @@ export function SuccessionRebirthPanel({
           <strong style={{ color: "var(--ttd-ink-gilt)" }}>
             {uiText(lang, "Thiên Phú Stats (1–100)", "Chỉ Số Thiên Phú (1–100)", "六维天赋（1–100）")}
           </strong>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 4 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(196px, 1fr))", rowGap: 4, columnGap: 14 }}>
             {CUSTOM_THIEN_PHU_IDS.map((sid) => {
               const cur = config.stats[sid];
               const [en, vi, zh] = STAT_LABELS[sid];
               return (
                 <div key={sid} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 4 }}>
                   <span>{uiText(lang, en, vi, zh)}</span>
-                  <div style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+                  <div style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
                     <button type="button" className="ttd-wood-btn" style={{ padding: "1px 5px" }} disabled={disabled || cur <= 1} data-testid={`btn-stat-${sid}-m5`} onClick={() => setStat(sid, cur - 5)}>−5</button>
                     <button type="button" className="ttd-wood-btn" style={{ padding: "1px 5px" }} disabled={disabled || cur <= 1} data-testid={`btn-stat-${sid}-m1`} onClick={() => setStat(sid, cur - 1)}>−</button>
                     <strong data-testid={`val-stat-${sid}`} style={{ minWidth: 24, textAlign: "center" }}>{cur}</strong>
@@ -330,15 +323,9 @@ export function SuccessionRebirthPanel({
               const qual = qualifiesCustomVariant(vd, activeElems);
               const picked = qual && config.variants.includes(vd.id);
               const [en, vi, zh] = VARIANT_LABELS[vd.id] ?? [vd.id, vd.id, vd.id];
-              const reqDesc =
-                vd.maxElements !== undefined
-                  ? uiText(lang, "Requires a single base element (Single Root).", "Yêu cầu chỉ có 1 ngũ hành (Thiên Linh Căn).", "需单系天灵根。")
-                  : vd.requires.length > 0
-                    ? uiText(lang, `Requires: ${vd.requires.join(" + ")}`, `Yêu cầu: ${vd.requires.join(" + ")}`, `需要：${vd.requires.join(" + ")}`)
-                    : uiText(lang, "Innate variant root.", "Dị linh căn bẩm sinh.", "先天变异灵根。");
               const vTip = createTooltipTriggerProps<HTMLButtonElement>({
                 entityKey: `ui:succession:variant:${vd.id}`,
-                inlineFallback: buildInlineTooltip(`ui:succession:variant:${vd.id}`, uiText(lang, en, vi, zh), reqDesc),
+                inlineFallback: buildInlineTooltip(`ui:succession:variant:${vd.id}`, uiText(lang, en, vi, zh), variantRequirementText(vd, lang)),
               });
               return (
                 <button
@@ -363,7 +350,7 @@ export function SuccessionRebirthPanel({
       <div style={{ fontSize: "var(--ttd-text-xs)", fontWeight: 600, color: "var(--ttd-ink-muted)" }}>
         {uiText(lang, "Ordinary Origins (Free · 0 Karma)", "Xuất Thân Phổ Thông (Miễn Phí · 0 Nghiệp)", "凡俗出身（免费 · 0 业力）")}
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: 6 }}>
         {REBIRTH_ORIGINS.map((orig) => {
           const isSel = config.selectionKind === "rebirth_origin" && config.originId === orig.id;
           return (
@@ -371,6 +358,7 @@ export function SuccessionRebirthPanel({
               key={orig.id}
               type="button"
               disabled={disabled}
+              aria-pressed={isSel}
               data-testid={`btn-rebirth-origin-${orig.id}`}
               onClick={() => onSelectRebirth("rebirth_origin", orig.id)}
               style={{
@@ -380,6 +368,7 @@ export function SuccessionRebirthPanel({
                 backgroundColor: isSel ? "var(--ttd-row-paper-sel)" : "var(--ttd-parchment-base)",
                 color: "var(--ttd-ink-dark)",
                 textAlign: "left",
+            fontFamily: "inherit",
                 cursor: "pointer",
                 display: "flex",
                 flexDirection: "column",
@@ -397,7 +386,9 @@ export function SuccessionRebirthPanel({
         })}
       </div>
 
-      {/* Paid Lineages */}
+      {/* Paid Lineages: rendered only when the view offers them */}
+      {lin !== undefined && lin !== null && (
+      <>
       <div style={{ fontSize: "var(--ttd-text-xs)", fontWeight: 600, color: "var(--ttd-ink-muted)" }}>
         {uiText(lang, `Paid Lineage Rebirth (${linCost} Karma)`, `Chuyển Thế Kế Mạch (${linCost} Nghiệp)`, `传承转世（${linCost} 业力）`)}
       </div>
@@ -416,6 +407,7 @@ export function SuccessionRebirthPanel({
             backgroundColor: config.selectionKind === "rebirth_lineage_sect" ? "var(--ttd-row-paper-sel)" : "var(--ttd-parchment-base)",
             color: "var(--ttd-ink-dark)",
             textAlign: "left",
+            fontFamily: "inherit",
             opacity: sectAlive && linAfford ? 1 : 0.6,
             cursor: sectAlive && linAfford ? "pointer" : "not-allowed",
             display: "flex",
@@ -445,6 +437,7 @@ export function SuccessionRebirthPanel({
             backgroundColor: config.selectionKind === "rebirth_lineage_clan" ? "var(--ttd-row-paper-sel)" : "var(--ttd-parchment-base)",
             color: "var(--ttd-ink-dark)",
             textAlign: "left",
+            fontFamily: "inherit",
             opacity: clanAvail && linAfford ? 1 : 0.6,
             cursor: clanAvail && linAfford ? "pointer" : "not-allowed",
             display: "flex",
@@ -460,6 +453,8 @@ export function SuccessionRebirthPanel({
           </span>
         </button>
       </div>
+      </>
+      )}
     </section>
   );
 }

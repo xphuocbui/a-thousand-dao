@@ -10,9 +10,10 @@ import { trUiText, type SupportedUiLocale } from "../../../l10n/ui_text.js";
 import type { L10nStore } from "../../../l10n/index.js";
 import { WATERMARK_BAGUA_URL } from "../../components/asset_resolvers.js";
 import { InlineSymbol } from "../../components/InlineSymbol.js";
-import { humanizeSlug } from "../../components/panel_styles.js";
+import { formatDaoStatName } from "./dao_card_format.js";
 import type { WayExtraMeta } from "./dao_catalog_extras.js";
 import type { WayCatalogEntry } from "./dao_data_client.js";
+import { formatWayCategory } from "./dao_filters.js";
 
 const WAY_SEAL_ICON = "/assets/icons/ui/seal_way_glimpsed.png";
 const WAY_CATEGORY_EMBLEMS: Readonly<Record<string, string>> = {
@@ -89,7 +90,7 @@ export function WayHeaderPlaque({
         <div className="dao-way-header-center">
           <div className="dao-row" style={{ gap: 6 }}>
             <h3 className="dao-card-title" style={{ margin: 0 }}>{activeWay.name}</h3>
-            <span className="dao-way-cat-pill">{activeWay.category}</span>
+            <span className="dao-way-cat-pill">{formatWayCategory(activeWay.category, locale)}</span>
             {isAvatar && (
               <span className="dao-way-cat-pill dao-way-avatar-pill" data-testid="way-avatar-badge">
                 {trUiText(locale, "5th Avatar Slot", "Đạo thứ 5 (Hóa Thần)", "第五大道", l10n)}
@@ -110,7 +111,7 @@ export function WayHeaderPlaque({
         <div className="dao-row" style={{ gap: 4 }}>
           {themeStats.map((st) => (
             <span key={st} className="dao-way-theme-pill">
-              {humanizeSlug(st.replace(/_pct$/, ""))}
+              {formatDaoStatName(st, locale)}
             </span>
           ))}
         </div>
@@ -147,7 +148,7 @@ export function WayHeaderPlaque({
                     {cap.notRun && (
                       <span className="dao-hover-badge-warn" data-testid="way-capstone-not-run">
                         <InlineSymbol id="status_warn" size={12} gapRight={4} />
-                        <span>{trUiText(locale, "not_run", "ngoài trận", "非战斗", l10n)}</span>
+                        <span>{trUiText(locale, "Out-of-fight", "Ngoài trận", "非战斗", l10n)}</span>
                       </span>
                     )}
                   </div>

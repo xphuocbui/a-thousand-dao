@@ -5,7 +5,8 @@
 
 import type { DaoWayGraphNodeDto, TooltipView } from "@ttd/bridge-types";
 import { fold } from "../../../l10n/text_norm.js";
-import { trUiText, type SupportedUiLocale } from "../../../l10n/ui_text.js";
+import { PSEUDO_LOCALE } from "../../../l10n/l10n.js";
+import { getDefaultUiL10nStore, trUiText, type SupportedUiLocale } from "../../../l10n/ui_text.js";
 import { humanizeSlug } from "../../components/panel_styles.js";
 import {
   NODE_FLAG_GATED,
@@ -27,19 +28,73 @@ import {
 
 export type DaoKindFilter = "all" | "notable" | "keystone" | "mastery" | "capability";
 
-export const DAO_ELEMENT_FILTERS: ReadonlyArray<{ readonly id: string; readonly label: string }> = [
-  { id: "all", label: "All lands" },
-  { id: "hoa", label: "Fire (Hỏa)" },
-  { id: "tho", label: "Earth (Thổ)" },
-  { id: "kim", label: "Metal (Kim)" },
-  { id: "thuy", label: "Water (Thủy)" },
-  { id: "moc", label: "Wood (Mộc)" },
-  { id: "quang", label: "Light (Quang)" },
-  { id: "am", label: "Dark (Ám)" },
-  { id: "loi", label: "Thunder (Lôi)" },
-  { id: "phong", label: "Wind (Phong)" },
-  { id: "chaos", label: "Chaos (Hỗn Độn)" },
+interface DaoElementFilter { readonly id: string; readonly label: string }
+
+function activeUiLocale(): SupportedUiLocale {
+  const raw = getDefaultUiL10nStore()?.activeLocale();
+  return raw === "vi" || raw === "zh_CN" || raw === PSEUDO_LOCALE ? raw : "en";
+}
+
+/** `label` is read on every render, so it follows the active locale without the toolbar passing one. */
+const elementFilter = (id: string, en: string, vi: string, zh: string): DaoElementFilter => ({
+  id,
+  get label() { return trUiText(activeUiLocale(), en, vi, zh); },
+});
+
+export const DAO_ELEMENT_FILTERS: readonly DaoElementFilter[] = [
+  elementFilter("all", "All lands", "Mọi vùng", "全部地域"),
+  elementFilter("hoa", "Fire (Hỏa)", "Hỏa", "火"),
+  elementFilter("tho", "Earth (Thổ)", "Thổ", "土"),
+  elementFilter("kim", "Metal (Kim)", "Kim", "金"),
+  elementFilter("thuy", "Water (Thủy)", "Thủy", "水"),
+  elementFilter("moc", "Wood (Mộc)", "Mộc", "木"),
+  elementFilter("quang", "Light (Quang)", "Quang", "光"),
+  elementFilter("am", "Dark (Ám)", "Ám", "暗"),
+  elementFilter("loi", "Thunder (Lôi)", "Lôi", "雷"),
+  elementFilter("phong", "Wind (Phong)", "Phong", "风"),
+  elementFilter("chaos", "Chaos (Hỗn Độn)", "Hỗn Độn", "混沌"),
 ];
+
+/** Every `category` of `dao.json`, plus the two placeholders used when a Way has none. */
+const WAY_CATEGORY_LABELS: Readonly<Record<string, readonly [string, string, string]>> = {
+  arms: ["Arms", "Binh Khí", "兵器"],
+  arts: ["Arts", "Chiêu Thức", "技法"],
+  companion: ["Companion", "Đồng Hành", "同伴"],
+  craft: ["Craft", "Bách Nghệ", "百艺"],
+  defense: ["Defense", "Phòng Ngự", "防御"],
+  element: ["Element", "Ngũ Hành", "五行"],
+  heaven: ["Heaven", "Thiên Đạo", "天道"],
+  life: ["Life", "Sinh Mệnh", "生命"],
+  rules: ["Rules", "Quy Tắc", "法则"],
+  soul: ["Soul", "Thần Hồn", "神魂"],
+  other: ["Other", "Khác", "其他"],
+  way: ["Way", "Đại Đạo", "大道"],
+};
+
+const SIDE_TREE_KIND_LABELS: Readonly<Record<string, readonly [string, string, string]>> = {
+  technique: ["Technique", "Công Pháp", "功法"],
+  item: ["Artifact", "Pháp Bảo", "法宝"],
+};
+
+function formatSlugLabel(
+  labels: Readonly<Record<string, readonly [string, string, string]>>,
+  slug: string,
+  locale: SupportedUiLocale,
+): string {
+  const clean = slug.trim().toLowerCase();
+  const hit = labels[clean];
+  return hit !== undefined ? trUiText(locale, hit[0], hit[1], hit[2]) : humanizeSlug(clean);
+}
+
+/** Localizes a Way `category` slug (`arms`, `heaven`, ...). */
+export function formatWayCategory(category: string, locale: SupportedUiLocale = "en"): string {
+  return formatSlugLabel(WAY_CATEGORY_LABELS, category, locale);
+}
+
+/** Localizes a side-tree `kind` slug (`technique`, `item`). */
+export function formatSideTreeKind(kind: string, locale: SupportedUiLocale = "en"): string {
+  return formatSlugLabel(SIDE_TREE_KIND_LABELS, kind, locale);
+}
 
 /** Exact v1 `dao_do_screen.gd:99-145` stat search aliases (EN/VI/ZH). */
 const SEARCH_STAT_ALIASES: Readonly<Record<string, string>> = {

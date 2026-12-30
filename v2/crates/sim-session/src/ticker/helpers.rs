@@ -296,6 +296,9 @@ pub(super) fn mortal_pre_tick(
         {
             p.vitality = (p.vitality - hz).clamp(0.05, 1.0);
         }
+        if p.injured_this_season == Some(true) {
+            p.injured_this_season = Some(false);
+        }
         // RC16-5B-16 / IC-W16-M3-INT-02: apply deferred mission vitality injury AFTER vit_recov.
         if let Some(mi) = p
             .extras
@@ -591,7 +594,15 @@ pub(super) fn run_s4_admission(db: &mut WorldDb, cfg: &AdmissionConfig) {
     let res = allocate_claims(cfg, &active_sects, &claims, &pool_refs);
     for (sid, pids) in res.admitted.iter() {
         for &pid in pids {
-            let _ = join_sect(db, *sid, pid, "ngoai_mon");
+            // T-075: Realm-appropriate admission rank so Nascent Soul / Deity Transformation
+            // titans never enter sects as `ngoai_mon` (Outer Disciple).
+            let join_rank = match db.people.get(pid).map(|p| p.realm_index).unwrap_or(0) {
+                r if r >= 4 => "thai_thuong",
+                3 => "truong_lao",
+                2 => "noi_mon",
+                _ => "ngoai_mon",
+            };
+            let _ = join_sect(db, *sid, pid, join_rank);
         }
     }
 }

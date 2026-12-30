@@ -238,9 +238,8 @@ pub(crate) fn handle_new_game_with_opts(host: &mut SimHost, req: NewGameRequest<
         purities: req.custom_purities.as_ref(),
         variants: req.custom_variants.as_deref(),
     };
-    let custom_birth_opt =
-        (!req.observer_start && norm_birth_mode.as_deref() == Some("tu_dinh"))
-            .then_some(&custom_birth);
+    let custom_birth_opt = (!req.observer_start && norm_birth_mode.as_deref() == Some("tu_dinh"))
+        .then_some(&custom_birth);
     let opts = WorldGenOptions {
         player_name: req.name,
         origin_id: req.origin_id,
@@ -276,6 +275,7 @@ pub(crate) fn handle_new_game_with_opts(host: &mut SimHost, req: NewGameRequest<
             host.session = session;
             host.install_world_state(year, season, parsed_seed, rng_state, db, req.observer_start);
             if !req.observer_start {
+                crate::codex_discovery::record_codex_player_variants(&mut host.session, &host.db);
                 let abs = i64::from(year) * 4 + i64::from(season);
                 crate::actions::story::refresh_player_board(
                     &mut host.db,

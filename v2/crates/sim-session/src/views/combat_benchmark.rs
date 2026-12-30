@@ -97,7 +97,9 @@ fn hash_json_canonical(h: &mut u32, val: &Value) {
         Value::Array(arr) => {
             fnv1a_32_update(h, b"[");
             for (idx, item) in arr.iter().enumerate() {
-                if idx > 0 { fnv1a_32_update(h, b","); }
+                if idx > 0 {
+                    fnv1a_32_update(h, b",");
+                }
                 hash_json_canonical(h, item);
             }
             fnv1a_32_update(h, b"]");
@@ -106,7 +108,9 @@ fn hash_json_canonical(h: &mut u32, val: &Value) {
             let sorted: BTreeMap<&str, &Value> = map.iter().map(|(k, v)| (k.as_str(), v)).collect();
             fnv1a_32_update(h, b"{");
             for (idx, (k, v)) in sorted.iter().enumerate() {
-                if idx > 0 { fnv1a_32_update(h, b","); }
+                if idx > 0 {
+                    fnv1a_32_update(h, b",");
+                }
                 fnv1a_32_update(h, k.as_bytes());
                 fnv1a_32_update(h, b":");
                 hash_json_canonical(h, v);
@@ -118,10 +122,20 @@ fn hash_json_canonical(h: &mut u32, val: &Value) {
 
 fn compute_build_hash(person: &PersonRecord, realm: usize, build_json: &Value) -> String {
     let mut h = FNV1A_32_OFFSET;
-    let tp_lv = person.skills.as_ref().and_then(|s| s.get("tran_phap")).map_or(0, |sk| sk.level);
-    fnv1a_32_update(&mut h, format!("{realm}|{}|{tp_lv}|", person.stage).as_bytes());
+    let tp_lv = person
+        .skills
+        .as_ref()
+        .and_then(|s| s.get("tran_phap"))
+        .map_or(0, |sk| sk.level);
+    fnv1a_32_update(
+        &mut h,
+        format!("{realm}|{}|{tp_lv}|", person.stage).as_bytes(),
+    );
     hash_json_canonical(&mut h, build_json);
-    if let Some(preset) = person.diagram_preset_foreseen.as_ref().or(person.diagram.as_ref())
+    if let Some(preset) = person
+        .diagram_preset_foreseen
+        .as_ref()
+        .or(person.diagram.as_ref())
         && let Ok(v) = serde_json::to_value(preset)
     {
         fnv1a_32_update(&mut h, b"|");
@@ -134,7 +148,12 @@ fn compute_build_hash(person: &PersonRecord, realm: usize, build_json: &Value) -
     format!("{h:08x}")
 }
 
-fn compile_reference_profile(gd: &GameData, k: &Constants, bucket: &str, realm: usize) -> Option<Profile> {
+fn compile_reference_profile(
+    gd: &GameData,
+    k: &Constants,
+    bucket: &str,
+    realm: usize,
+) -> Option<Profile> {
     let list = gd.combat_reference_fighters.fighters.get(bucket)?;
     let entry = list.get(realm.min(list.len().saturating_sub(1)))?;
     compile_sim_build_json(k, &sim_world::economy::data_val_to_json(entry)).ok()
@@ -171,7 +190,10 @@ fn wilson_ci_half_pct(wins: u32, draws: u32, samples: u32) -> (f64, f64) {
     let z2 = Z * Z;
     let denom = 1.0 + z2 / n;
     let rad = ((score_p * (1.0 - score_p) + z2 / (4.0 * n)) / n).max(0.0);
-    (round_01(score_p * 100.0), round_01(((Z * gmath::sqrt(rad)) / denom) * 100.0))
+    (
+        round_01(score_p * 100.0),
+        round_01(((Z * gmath::sqrt(rad)) / denom) * 100.0),
+    )
 }
 
 fn run_bucket(
@@ -185,8 +207,12 @@ fn run_bucket(
         return empty_failed_bucket();
     }
     let mut fight = Box::new(Fight::new_arc(Arc::clone(k)));
-    let opt = FightOptions { log_enabled: false, ..FightOptions::default() };
-    let (mut wins, mut draws, mut losses, mut flights, mut oom_cnt, mut refusals) = (0_u32, 0_u32, 0_u32, 0_u32, 0_u32, 0_u32);
+    let opt = FightOptions {
+        log_enabled: false,
+        ..FightOptions::default()
+    };
+    let (mut wins, mut draws, mut losses, mut flights, mut oom_cnt, mut refusals) =
+        (0_u32, 0_u32, 0_u32, 0_u32, 0_u32, 0_u32);
     let (mut total_dur_s, mut total_dealt, mut win_hp_pct_sum) = (0.0_f64, 0.0, 0.0);
     let mut secs = Vec::with_capacity(samples as usize);
 
@@ -196,7 +222,8 @@ fn run_bucket(
         fight.init_arc(Arc::clone(prof_a), Arc::clone(prof_b), u64::from(h), &opt);
         let init_ref = fight.side(0).refusals_left;
         let res = fight.run();
-        refusals = refusals.saturating_add(init_ref.saturating_sub(fight.side(0).refusals_left).max(0) as u32);
+        refusals = refusals
+            .saturating_add(init_ref.saturating_sub(fight.side(0).refusals_left).max(0) as u32);
 
         let dur_s = (res.t_ms.max(0) as f64) / 1000.0;
         secs.push(dur_s);
@@ -208,7 +235,11 @@ fn run_bucket(
             oom_cnt += 1;
         }
         let hp_pct = || {
-            if res.a_end.hp_max > 0.0 { (res.a_end.hp / res.a_end.hp_max).clamp(0.0, 1.0) * 100.0 } else { 0.0 }
+            if res.a_end.hp_max > 0.0 {
+                (res.a_end.hp / res.a_end.hp_max).clamp(0.0, 1.0) * 100.0
+            } else {
+                0.0
+            }
         };
         if res.ending == 0 && res.winner == 0 {
             wins += 1;
@@ -233,7 +264,11 @@ fn run_bucket(
     secs.sort_by(f64::total_cmp);
     let n = secs.len();
     let mid = n / 2;
-    let med_s = if n % 2 == 1 { secs[mid] } else { (secs[mid - 1] + secs[mid]) * 0.5 };
+    let med_s = if n % 2 == 1 {
+        secs[mid]
+    } else {
+        (secs[mid - 1] + secs[mid]) * 0.5
+    };
     let n_f = n as f64;
     let (score_pct, ci_half) = wilson_ci_half_pct(wins, draws, n as u32);
     BenchmarkBucketDto {
@@ -250,8 +285,16 @@ fn run_bucket(
         median_s: round_01(med_s),
         oom_pct: round_01((f64::from(oom_cnt) / n_f) * 100.0),
         avg_duration_s: Some(round_01(total_dur_s / n_f)),
-        avg_hp_left_pct: Some(if wins > 0 { round_01(win_hp_pct_sum / f64::from(wins)) } else { 0.0 }),
-        avg_dps: Some(if total_dur_s > 1e-6 { round_01(total_dealt / total_dur_s) } else { 0.0 }),
+        avg_hp_left_pct: Some(if wins > 0 {
+            round_01(win_hp_pct_sum / f64::from(wins))
+        } else {
+            0.0
+        }),
+        avg_dps: Some(if total_dur_s > 1e-6 {
+            round_01(total_dealt / total_dur_s)
+        } else {
+            0.0
+        }),
         death_refusal_triggers: Some(refusals),
     }
 }
@@ -290,7 +333,9 @@ pub fn run_combat_benchmark(
         return failed_view("no_player", eff_samples);
     };
 
-    let realm = person.realm_index.clamp(0, gd.realms.len().saturating_sub(1) as i64) as usize;
+    let realm = person
+        .realm_index
+        .clamp(0, gd.realms.len().saturating_sub(1) as i64) as usize;
     let abs_season = resolve_clock_abs_season(host.year, host.season, &host.db);
     let graphs = host.cached_compile_graphs_for(person_id);
     let bench_ctx = FightCompileContext {
@@ -316,7 +361,10 @@ pub fn run_combat_benchmark(
     let prof_a = Arc::new(prof_a_raw);
     let run_ref = |bucket: &str| {
         compile_reference_profile(gd, &k, bucket, realm).map_or_else(empty_failed_bucket, |rf| {
-            let pfx = format!("bench:{}:{bucket}:{realm}:{abs_season}:{build_hash}", person.id);
+            let pfx = format!(
+                "bench:{}:{bucket}:{realm}:{abs_season}:{build_hash}",
+                person.id
+            );
             run_bucket(&k, &prof_a, &Arc::new(rf), &pfx, eff_samples)
         })
     };
@@ -359,14 +407,23 @@ mod tests {
     fn benchmark_missing_player_and_cache_hit_preserve_sim_hash() {
         let mut host = SimHost::new(99);
         let miss = run_combat_benchmark(&host, None, Some(8));
-        assert!(!miss.ok && miss.reason.as_deref() == Some("no_player") && miss.exclude_consumables);
+        assert!(
+            !miss.ok && miss.reason.as_deref() == Some("no_player") && miss.exclude_consumables
+        );
 
         let pid = PersonId::from_raw(1).expect("pid");
         host.session.player_id = pid.to_string();
-        host.db.upsert_person(pid, PersonRecord {
-            id: pid.to_string(), name: "Tester".to_owned(), alive: true, is_player: true,
-            realm_index: 1, ..PersonRecord::default()
-        });
+        host.db.upsert_person(
+            pid,
+            PersonRecord {
+                id: pid.to_string(),
+                name: "Tester".to_owned(),
+                alive: true,
+                is_player: true,
+                realm_index: 1,
+                ..PersonRecord::default()
+            },
+        );
         host.game_data = Some(crate::views::world_map_w13_tests::shared_game_data());
         let (hash0, rng0) = (host.sim_hash(), host.rng.state());
 

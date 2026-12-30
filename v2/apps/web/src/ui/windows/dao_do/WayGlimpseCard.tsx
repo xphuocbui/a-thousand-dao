@@ -22,6 +22,7 @@ import {
   type WayExtraMeta,
 } from "./dao_catalog_extras.js";
 import type { WayCatalogEntry } from "./dao_data_client.js";
+import { formatWayCategory } from "./dao_filters.js";
 import { resolveWayEmblem } from "./WayHeaderPlaque.js";
 
 export interface WayGlimpseCardProps {
@@ -96,7 +97,7 @@ export function WayGlimpseCard({
               return k === "k" || k.includes("keystone") || k.includes("cap");
             })
             .map((n) => ({
-              name: n.label || `Node #${n.id}`,
+              name: n.label || trUiText(locale, `Node #${n.id}`, `Nút #${n.id}`, `节点 #${n.id}`, l10n),
               effect: n.effect ?? "",
               tier: n.effect_tier ?? "",
               closes: n.closes ?? "",
@@ -176,14 +177,14 @@ export function WayGlimpseCard({
             {offer.name}
           </h3>
           <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-brass-bright)", fontStyle: "italic" }}>
-            {catalogMeta?.title || gloss || offer.category}
+            {catalogMeta?.title || gloss || formatWayCategory(offer.category, locale)}
           </div>
         </div>
       </div>
 
       {/* Category, slot-source affinity & selected badges */}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
-        <span style={TAG_PILL_STYLE}>{offer.category}</span>
+        <span style={TAG_PILL_STYLE}>{formatWayCategory(offer.category, locale)}</span>
         <span
           className={`dao-slot-source-pill dao-slot-source-${srcBadge.id}`}
           data-testid={`glimpse-slot-source-${offer.slot_index}`}

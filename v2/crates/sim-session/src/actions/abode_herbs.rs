@@ -420,6 +420,7 @@ fn harvest_and_replant(
                 it.origin_market = Some(om.clone());
             }
         }
+        crate::codex_discovery::note_herb(ctx.session, ctx.db, &old_herb, "known");
         let replant_herb = requested_herb.unwrap_or_else(|| old_herb.clone());
         let Some(replant_hdef) = gd.items_herbs.herbs.get_by_key(&replant_herb) else {
             return ack(
@@ -513,6 +514,13 @@ fn harvest_and_replant(
                 origin_market,
                 ..sim_data::ItemRecord::default()
             },
+        );
+        let _ = crate::codex_discovery::record_codex_discovery(
+            ctx.session,
+            ctx.db,
+            "herbs",
+            &old_herb,
+            "known",
         );
     }
     let replant_herb = requested_herb.unwrap_or_else(|| old_herb.clone());

@@ -166,6 +166,12 @@ describe("Wave 25D — World Legends Parity", () => {
       observerData: { observer_mode: true, year: 1200, season: 0, storyteller_preset: "story", living_count: 100, watched: [], pinned_replays: [], recent_headlines: [], sandbox_enabled: false, milestones: [], arcs: [{ id: "a1", name: "Relic War", subtitle: "Clashing sects", star_level: 2 }], memorials: [], total_events_count: 1, active_war_count: 1, active_drama_count: 1, active_market_count: 1 },
     }));
     assert.ok(arcsHtml.includes("Relic War") && arcsHtml.includes("1 active") && arcsHtml.includes("btn-arc-watch-a1"));
+    // T-079: the live host sends a numeric stage (1..=4); it must render as text, not throw on `.trim()`.
+    const stagedHtml = renderToStaticMarkup(createElement(LegendsArcsTab, {
+      lang: "en",
+      legendsArcs: [{ id: "a2", name: "Blood Vendetta", subtitle: "Stage 3", star_level: 1, family: "blood_vendetta", stage: 3, watched: true }],
+    }));
+    assert.ok(stagedHtml.includes('<option value="3">Stage 3</option>') && stagedHtml.includes('aria-label="Stage 3 of 4"'));
     const warsHtml = renderToStaticMarkup(createElement(LegendsWarsTab, { data: sampleData, lang: "en" }));
     assert.ok(warsHtml.includes("First Border War") && warsHtml.includes("420") && warsHtml.includes("legends-scrubber-snapshot"));
     const dynHtml = renderToStaticMarkup(createElement(LegendsDynastiesTab, { data: sampleData, lang: "en", manifest: null }));

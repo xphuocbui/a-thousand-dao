@@ -415,6 +415,11 @@ pub fn build_dao_do_state_for_host_seed(q: &DaoStateQuery<'_>) -> Option<DaoDoVi
         is_avatar_glimpse: Some(extras.is_avatar_glimpse),
         max_rerolls: Some(extras.max_rerolls),
         resumed: Some(extras.resumed),
+        respec_unit_cost_lt: Some(extras.respec_unit_cost_lt),
+        side_tree_respec_cost_lt: Some(extras.side_tree_respec_cost_lt),
+        way_respec_mult: Some(extras.way_respec_mult),
+        way_respec_cost_lt: Some(extras.way_respec_cost_lt),
+        mastery_reallocate_cost_lt: Some(extras.mastery_reallocate_cost_lt),
     })
 }
 
@@ -691,13 +696,26 @@ fn build_mastery_slots(
     sorted.sort();
     sorted
         .into_iter()
-        .map(|cid| DaoMasterySlotDto {
-            cluster_id: cid,
-            group_id: mastery_idx
-                .and_then(|mi| mi.cluster_group.get(&cid).cloned())
-                .unwrap_or_default(),
-            active_mastery_id: active_masteries.get(&cid).cloned(),
-            open_nodes_in_cluster: open_by_cluster.get(&cid).copied().unwrap_or(0),
+        .map(|cid| {
+            let unlocked = match (dao_graph, mastery_idx) {
+                (Some(g), Some(mi)) => mi.is_cluster_unlocked(g, open_nodes, cid),
+                (Some(g), None) => open_nodes.iter().any(|&raw| {
+                    g.to_dense(raw).is_some_and(|ix| {
+                        let nd = &g.nodes[ix.0 as usize];
+                        nd.cluster == Some(cid) && nd.kind == NodeKind::Notable
+                    })
+                }),
+                (None, _) => false,
+            };
+            DaoMasterySlotDto {
+                cluster_id: cid,
+                group_id: mastery_idx
+                    .and_then(|mi| mi.cluster_group.get(&cid).cloned())
+                    .unwrap_or_default(),
+                active_mastery_id: active_masteries.get(&cid).cloned(),
+                open_nodes_in_cluster: open_by_cluster.get(&cid).copied().unwrap_or(0),
+                unlocked,
+            }
         })
         .collect()
 }

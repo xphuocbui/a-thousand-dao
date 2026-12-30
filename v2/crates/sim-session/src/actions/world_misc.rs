@@ -529,7 +529,10 @@ fn op_set_plain_art_priority(
         }
     }
     if order.is_empty() {
-        return err("art_not_in_pool", "None of the specified arts are in the pool.");
+        return err(
+            "art_not_in_pool",
+            "None of the specified arts are in the pool.",
+        );
     }
     for id in &pool_ids {
         if !order.iter().any(|x| x == id) {
@@ -542,7 +545,10 @@ fn op_set_plain_art_priority(
             Value::Array(order.into_iter().map(Value::String).collect()),
         );
     }
-    ack("set_plain_art_priority", format!("set plain art priority ({} arts)", requested.len()))
+    ack(
+        "set_plain_art_priority",
+        format!("set plain art priority ({} arts)", requested.len()),
+    )
 }
 
 fn op_debug_flag(

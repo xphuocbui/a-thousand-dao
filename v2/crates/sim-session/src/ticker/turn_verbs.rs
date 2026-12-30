@@ -2,7 +2,7 @@
 //! `DrawTalisman`, `RetreatUntilRipe`).
 
 #[path = "talisman_inputs.rs"]
-mod talisman_inputs;
+pub(crate) mod talisman_inputs;
 #[path = "turn_verbs_craft.rs"]
 mod turn_verbs_craft;
 pub(crate) use turn_verbs_craft::{
@@ -31,59 +31,66 @@ pub(crate) fn start_travel_turn_verb(
         .as_deref()
         .map_or(4_usize, |gd| gd.realms.len().saturating_sub(1));
     let dest_s = format!("l{}", dest.get());
-    let (cur_lid_opt, cur_tile, realm_idx, existing_job, route_posture, use_speed_tal, use_conceal_tal) =
-        match host.db.people.get(pid) {
-            Some(p) => {
-                let lid = p
-                    .location_id
-                    .as_deref()
-                    .and_then(|s| parse_prefixed_id::<PlaceId>("l", s));
-                let tile = lid
-                    .and_then(|l| host.db.places.get(l))
-                    .and_then(|pl| pl.tile.as_ref())
-                    .and_then(Value::as_array)
-                    .and_then(|a| tile_xy(a));
-                let job = p.extras.get("travel_job").and_then(|j| {
-                    let rem = j.get("seasons_left").and_then(Value::as_i64)?;
-                    if rem <= 0 {
-                        return None;
-                    }
-                    let prev_dest = j
-                        .get("dest_id")
-                        .and_then(Value::as_str)
-                        .unwrap_or("")
-                        .to_owned();
-                    Some((rem as u32, prev_dest))
-                });
-                let posture = p
-                    .extras
-                    .get("travel_route_posture")
+    let (
+        cur_lid_opt,
+        cur_tile,
+        realm_idx,
+        existing_job,
+        route_posture,
+        use_speed_tal,
+        use_conceal_tal,
+    ) = match host.db.people.get(pid) {
+        Some(p) => {
+            let lid = p
+                .location_id
+                .as_deref()
+                .and_then(|s| parse_prefixed_id::<PlaceId>("l", s));
+            let tile = lid
+                .and_then(|l| host.db.places.get(l))
+                .and_then(|pl| pl.tile.as_ref())
+                .and_then(Value::as_array)
+                .and_then(|a| tile_xy(a));
+            let job = p.extras.get("travel_job").and_then(|j| {
+                let rem = j.get("seasons_left").and_then(Value::as_i64)?;
+                if rem <= 0 {
+                    return None;
+                }
+                let prev_dest = j
+                    .get("dest_id")
                     .and_then(Value::as_str)
-                    .unwrap_or("fastest")
-                    .trim()
-                    .to_ascii_lowercase();
-                let spd = p
-                    .extras
-                    .get("utility_talisman:travel")
-                    .and_then(Value::as_bool)
-                    == Some(true);
-                let cnc = p
-                    .extras
-                    .get("utility_talisman:conceal")
-                    .and_then(Value::as_bool)
-                    == Some(true);
-                (
-                    lid,
-                    tile,
-                    (p.realm_index.max(0) as usize).min(max_r),
-                    job,
-                    posture,
-                    spd,
-                    cnc,
-                )
-            }
-            None => return Ok(1),
-        };
+                    .unwrap_or("")
+                    .to_owned();
+                Some((rem as u32, prev_dest))
+            });
+            let posture = p
+                .extras
+                .get("travel_route_posture")
+                .and_then(Value::as_str)
+                .unwrap_or("fastest")
+                .trim()
+                .to_ascii_lowercase();
+            let spd = p
+                .extras
+                .get("utility_talisman:travel")
+                .and_then(Value::as_bool)
+                == Some(true);
+            let cnc = p
+                .extras
+                .get("utility_talisman:conceal")
+                .and_then(Value::as_bool)
+                == Some(true);
+            (
+                lid,
+                tile,
+                (p.realm_index.max(0) as usize).min(max_r),
+                job,
+                posture,
+                spd,
+                cnc,
+            )
+        }
+        None => return Ok(1),
+    };
     // RC5B-P1-08: reject changing destination mid-trip instead of silently ignoring it.
     if let Some((rem, prev_dest)) = existing_job {
         if prev_dest == dest_s {
@@ -113,7 +120,8 @@ pub(crate) fn start_travel_turn_verb(
         .unwrap_or(1.0)
         .clamp(1.0, 4.0) as usize;
     let is_safest = matches!(route_posture.as_str(), "safest" | "safe");
-    let route_seasons = cur_lid_opt.and_then(|start| bfs_route_seasons(host, start, dest, is_safest));
+    let route_seasons =
+        cur_lid_opt.and_then(|start| bfs_route_seasons(host, start, dest, is_safest));
     let (road_sp, eff_sp, hz_arr, mode_factor, fly_drain) =
         travel_speed_params(host.game_data.as_deref(), realm_idx);
     let speed_ratio = (road_sp / eff_sp).clamp(0.05, 1.0);
@@ -145,7 +153,8 @@ pub(crate) fn start_travel_turn_verb(
     }
     // Honor armed travel/conceal utility talismans (`suc_dia`/`than_hanh`, `an_than`/`an_khi`).
     if use_speed_tal
-        && let Some(iid) = find_travel_utility_talisman(host, pid, "travel", &["suc_dia", "than_hanh"])
+        && let Some(iid) =
+            find_travel_utility_talisman(host, pid, "travel", &["suc_dia", "than_hanh"])
     {
         let (spd_pct, max_s) = host.game_data.as_deref().map_or((100.0, 2.0), |gd| {
             (
@@ -172,7 +181,8 @@ pub(crate) fn start_travel_turn_verb(
         }
     }
     if use_conceal_tal
-        && let Some(iid) = find_travel_utility_talisman(host, pid, "conceal", &["an_than", "an_khi"])
+        && let Some(iid) =
+            find_travel_utility_talisman(host, pid, "conceal", &["an_than", "an_khi"])
     {
         let cnc_mult = host
             .game_data
@@ -535,10 +545,7 @@ fn find_travel_utility_talisman(
             && !it.reserved.unwrap_or(false)
             && !it.consigned.unwrap_or(false)
             && it.lost != Some(true)
-            && it
-                .extras
-                .get("destroyed_year")
-                .is_none_or(Value::is_null)
+            && it.extras.get("destroyed_year").is_none_or(Value::is_null)
             && allowed_tpls.contains(&crate::actions::item_template_id(it))
     };
     if let Some(pref_id) = host
@@ -577,7 +584,10 @@ pub(crate) fn player_has_active_travel(host: &SimHost) -> bool {
         .is_some_and(|p| p.extras.contains_key("travel_job"))
 }
 
-fn travel_speed_params(gd: Option<&GameData>, realm_idx: usize) -> (f64, f64, Vec<f64>, f64, f64) {
+pub(crate) fn travel_speed_params(
+    gd: Option<&GameData>,
+    realm_idx: usize,
+) -> (f64, f64, Vec<f64>, f64, f64) {
     let Some(data) = gd else {
         let sp = if realm_idx >= 1 { 135.0 } else { 54.0 };
         let mf = if realm_idx >= 1 { 0.25 } else { 0.4 };
@@ -626,6 +636,75 @@ fn travel_speed_params(gd: Option<&GameData>, realm_idx: usize) -> (f64, f64, Ve
     )
 }
 
+/// Returns `(suc_dia_travel_speed_pct, suc_dia_max_seasons)` when `pid` has armed
+/// `utility_talisman:travel` and holds a valid `suc_dia`/`than_hanh` talisman (`RC-W4R3-08`).
+pub(crate) fn armed_travel_talisman_boost(
+    db: &sim_state::WorldDb,
+    gd: Option<&GameData>,
+    pid: PersonId,
+) -> Option<(f64, f64)> {
+    let p = db.people.get(pid)?;
+    if p.extras
+        .get("utility_talisman:travel")
+        .and_then(Value::as_bool)
+        != Some(true)
+    {
+        return None;
+    }
+    let p_str = pid.to_string();
+    let is_ok = |it: &sim_data::ItemRecord| {
+        it.owner_id.as_deref() == Some(p_str.as_str())
+            && it.kind.as_deref() == Some("talisman")
+            && it.is_phu_bao != Some(true)
+            && it.qty.unwrap_or(0.0) > 0.0
+            && !it.reserved.unwrap_or(false)
+            && !it.consigned.unwrap_or(false)
+            && it.lost != Some(true)
+            && it.extras.get("destroyed_year").is_none_or(Value::is_null)
+            && matches!(
+                crate::actions::item_template_id(it),
+                "suc_dia" | "than_hanh"
+            )
+    };
+    let has_tal = p
+        .extras
+        .get("utility_talisman_item:travel")
+        .and_then(Value::as_str)
+        .and_then(|s| parse_prefixed_id::<sim_core::ItemId>("i", s))
+        .is_some_and(|iid| db.items.get(iid).is_some_and(is_ok))
+        || db
+            .items_by_owner(&p_str)
+            .iter()
+            .copied()
+            .any(|iid| db.items.get(iid).is_some_and(is_ok));
+    if !has_tal {
+        return None;
+    }
+    Some(gd.map_or((100.0, 2.0), |d| {
+        (
+            d.crafting_talismans
+                .config
+                .get("suc_dia_travel_speed_pct")
+                .and_then(DataVal::as_f64)
+                .unwrap_or(100.0),
+            d.crafting_talismans
+                .config
+                .get("suc_dia_max_seasons")
+                .and_then(DataVal::as_f64)
+                .unwrap_or(2.0),
+        )
+    }))
+}
+
+/// Compresses `raw_seasons` with an armed `suc_dia`/`than_hanh` travel talisman (`RC-W4R3-08`).
+#[must_use]
+pub(crate) fn compress_travel_talisman(raw_seasons: f64, spd_pct: f64, max_s: f64) -> f64 {
+    let mult = (1.0 + spd_pct.max(0.0) / 100.0).max(1.0);
+    let compressed = raw_seasons.min(max_s * mult) / mult;
+    let remainder = (raw_seasons - max_s * mult).max(0.0);
+    compressed + remainder
+}
+
 /// Parses `[x, y]` tile coordinates tolerating BOTH `i64` and finite `f64` JSON numbers
 /// (Godot v1 exports serialize `[147.0, 95.0]`; `RC14-5B-04`).
 pub(super) fn tile_xy(a: &[Value]) -> Option<[i32; 2]> {
@@ -660,4 +739,6 @@ fn relocate_player_beasts(host: &mut SimHost, pid: PersonId, dest: PlaceId) {
     }
 }
 
-pub(crate) use super::retreat_wake::{RetreatWakeSignals, check_granular_retreat_wake};
+pub(crate) use super::retreat_wake::{
+    RetreatWakeSignals, evaluate_wake_stop_reason, is_open_cultivate_sentinel,
+};

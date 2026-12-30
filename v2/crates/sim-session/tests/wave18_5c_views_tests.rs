@@ -6,7 +6,7 @@ use std::sync::{Arc, OnceLock};
 
 use serde_json::json;
 use sim_api::{Command, PendingModalPayload, Reply, SettingsView, ViewReq, WireRequest};
-use sim_core::{ItemId, OrdMap, PersonId, PlaceId, ProvinceId};
+use sim_core::{EventId, ItemId, OrdMap, PersonId, PlaceId, ProvinceId};
 use sim_data::{
     DataVal, FsAssetSource, GameData, ItemRecord, PlaceRecord, ProvinceRecord, QuestRecord,
 };
@@ -26,7 +26,9 @@ use sim_session::views::observer_god::{
     CharacterFinderQuery, ObserverDashboardParams, build_character_finder_for,
     build_observer_dashboard_with_gd, build_world_legends_for,
 };
-use sim_session::views::story::{build_news_feed_for_data, build_quests_state_for_locale};
+use sim_session::views::story::{
+    build_news_feed_for_data, build_quests_state_for_locale, localized_event_text_with_gd,
+};
 use sim_session::views::tooltips::build_tooltip_detail_for;
 use sim_session::views::world::{
     build_market_detail_for_locale, build_rankings_with_data, build_sect_detail_with_data,
@@ -145,6 +147,7 @@ fn rc18_5c_01_power_number_emitted_for_character_rankings_and_finder() -> TestRe
             location_filter: None,
             in_active_drama: None,
             trait_filter: None,
+            ..CharacterFinderQuery::default()
         },
         &db,
         Some(&session),
@@ -285,11 +288,23 @@ fn rc18_5c_03_news_and_observer_resolve_l10n_domain_and_tk_before_raw_vi() -> Te
         );
         Ok(())
     };
+    // `T-084` / `RC-W4R2-10`: `e1201` (`data.news == false`) and `e1249` (`npc_event: true,
+    // newsworthy: false, news: false`) are routine noise and MUST be excluded from NewsView,
+    // while significant y200 replacements (`e2560`, `e1250`) appear localized in NewsView and
+    // direct `localized_event_text_with_gd` still localizes `e1201` & `e1249` cleanly.
+    assert!(
+        !en_by_id.contains_key("e1201"),
+        "non-significant e1201 (data.news == false) must be filtered out of NewsView"
+    );
+    assert!(
+        !en_by_id.contains_key("e1249"),
+        "non-significant e1249 (npc_event newsworthy == false) must be filtered out of NewsView"
+    );
     check_en("e2796", "cảm nhận linh khí")?;
     check_en("e2795", "rao bán")?;
-    check_en("e1201", "đã tọa hóa")?;
+    check_en("e2560", "đã tọa hóa")?;
     check_en("e1210", "trở mặt thành thù")?;
-    check_en("e1249", "tỷ thí tu luyện")?;
+    check_en("e1250", "tranh chấp")?;
 
     assert!(
         vi_by_id
@@ -299,9 +314,33 @@ fn rc18_5c_03_news_and_observer_resolve_l10n_domain_and_tk_before_raw_vi() -> Te
     );
     assert!(
         vi_by_id
-            .get("e1201")
+            .get("e2560")
             .is_some_and(|s| s.contains("đã tọa hóa")),
-        "e1201 in VI NewsView must remain Vietnamese"
+        "e2560 in VI NewsView must remain Vietnamese"
+    );
+
+    let e1201_ev = db
+        .events
+        .get(EventId::from_u32(1201).ok_or("e1201 id")?)
+        .ok_or("e1201 missing from y200 db.events")?;
+    let e1201_en = localized_event_text_with_gd(e1201_ev, "en", Some(&gd));
+    let e1201_vi = localized_event_text_with_gd(e1201_ev, "vi", Some(&gd));
+    assert!(
+        !e1201_en.contains("đã tọa hóa"),
+        "e1201 direct EN leaked raw VI: {e1201_en}"
+    );
+    assert!(
+        e1201_vi.contains("đã tọa hóa"),
+        "e1201 direct VI must remain Vietnamese: {e1201_vi}"
+    );
+    let e1249_ev = db
+        .events
+        .get(EventId::from_u32(1249).ok_or("e1249 id")?)
+        .ok_or("e1249 missing from y200 db.events")?;
+    let e1249_en = localized_event_text_with_gd(e1249_ev, "en", Some(&gd));
+    assert!(
+        !e1249_en.contains("tỷ thí tu luyện"),
+        "e1249 direct EN leaked raw VI: {e1249_en}"
     );
 
     let dash_en = build_observer_dashboard_with_gd(
@@ -335,6 +374,9 @@ fn rc18_5c_03_news_and_observer_resolve_l10n_domain_and_tk_before_raw_vi() -> Te
             category: None,
             offset: 0,
             limit: 10,
+            query: None,
+            major_only: None,
+            watched_only: None,
         },
         "en",
     )?;
@@ -453,6 +495,8 @@ fn rc18_5c_06_default_practice_duel_picks_same_realm_peer_not_patriarch() -> Tes
         Command::RunPracticeFight {
             opponent_id: None,
             seed: sim_api::U64Str::from_u64(777),
+            opponent_tier: None,
+            exclude_consumables: None,
         },
         "en",
     )?;

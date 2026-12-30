@@ -141,7 +141,10 @@ fn resolve_fighter_dossier(
             v.as_array()
                 .and_then(|arr| arr.first())
                 .and_then(Value::as_str)
-                .or_else(|| v.as_object().and_then(|m| m.keys().next().map(String::as_str)))
+                .or_else(|| {
+                    v.as_object()
+                        .and_then(|m| m.keys().next().map(String::as_str))
+                })
         })
         .or(p.avatar_way_id.as_deref())
         .map(str::trim)

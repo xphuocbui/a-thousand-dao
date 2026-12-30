@@ -327,6 +327,13 @@ pub(in crate::actions::world_misc) fn op_search_impl(
             }
         }
         for slot in &found_slots {
+            let _ = crate::codex_discovery::record_codex_discovery(
+                ctx.session,
+                ctx.db,
+                "secrets",
+                slot,
+                "known",
+            );
             push_story_event(
                 ctx,
                 "discovery",
@@ -510,6 +517,13 @@ pub(in crate::actions::world_misc) fn op_scavenge_ruin_impl(
                     },
                 );
                 items_gained += 1;
+                let _ = crate::codex_discovery::record_codex_discovery(
+                    ctx.session,
+                    ctx.db,
+                    "herbs",
+                    hid,
+                    "known",
+                );
             }
         }
         let mut tu_vi_gained = 0.0_f64;

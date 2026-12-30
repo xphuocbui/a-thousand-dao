@@ -725,31 +725,54 @@ fn localized_glossary_name(data: &GameData, gid: &str, locale: &str) -> Option<S
     Some(s.clone())
 }
 
-pub(crate) fn lookup_good_meta(gid: &str, cid: &str, gd: Option<&GameData>, locale: &str) -> (f64, String) {
+pub(crate) fn lookup_good_meta(
+    gid: &str,
+    cid: &str,
+    gd: Option<&GameData>,
+    locale: &str,
+) -> (f64, String) {
     if let Some(data) = gd {
+        let loc =
+            |fb: &str| localized_glossary_name(data, gid, locale).unwrap_or_else(|| fb.to_owned());
         if let Some(h) = data.items_herbs.herbs.get_by_key(gid) {
-            return (h.base_value.max(1.0), localized_glossary_name(data, gid, locale).unwrap_or_else(|| h.name.clone()));
+            return (h.base_value.max(1.0), loc(&h.name));
         }
         if let Some(m) = data.items_materials.get_by_key(gid) {
-            return (m.base_value.max(1.0), localized_glossary_name(data, gid, locale).unwrap_or_else(|| m.name.clone()));
+            return (m.base_value.max(1.0), loc(&m.name));
         }
         if let Some(r) = data.items_recipes.recipes.get_by_key(gid) {
-            return (r.price.max(1.0), localized_glossary_name(data, gid, locale).unwrap_or_else(|| r.name.clone()));
+            return (r.price.max(1.0), loc(&r.name));
         }
         if let Some(t) = data.crafting_talismans.talismans.get_by_key(gid) {
-            let bv = t.fields.get("base_value").and_then(DataVal::as_f64).unwrap_or(10.0);
+            let bv = t
+                .fields
+                .get("base_value")
+                .and_then(DataVal::as_f64)
+                .unwrap_or(10.0);
             let name = if locale.starts_with("vi") || t.name_en.is_empty() {
                 t.name.clone()
             } else {
-                localized_glossary_name(data, gid, locale).unwrap_or_else(|| t.name_en.clone())
+                loc(&t.name_en)
             };
             return (bv.max(1.0), name);
         }
-        if let Some(base) = data.items_artifacts.bases.iter().find(|b| b.get("id").and_then(DataVal::as_str) == Some(gid)) {
-            let bv = base.get("base_value").or_else(|| base.get("value")).and_then(DataVal::as_f64).unwrap_or(100.0);
-            let fb = base.get("name").and_then(DataVal::as_str).unwrap_or(gid).to_owned();
-            return (bv.max(1.0), localized_glossary_name(data, gid, locale).unwrap_or(fb));
+        if let Some(base) = data
+            .items_artifacts
+            .bases
+            .iter()
+            .find(|b| b.get("id").and_then(DataVal::as_str) == Some(gid))
+        {
+            let bv = base
+                .get("base_value")
+                .or_else(|| base.get("value"))
+                .and_then(DataVal::as_f64)
+                .unwrap_or(100.0);
+            let fb = base.get("name").and_then(DataVal::as_str).unwrap_or(gid);
+            return (bv.max(1.0), loc(fb));
         }
     }
-    (market_class_base_value(cid), market_class_label(gid, locale))
+    (
+        market_class_base_value(cid),
+        market_class_label(gid, locale),
+    )
 }

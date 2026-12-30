@@ -55,4 +55,24 @@ sex?: string | null,
 /**
  * Resolved portrait asset path (`assets/art/portraits/...`) when available (`IC-W16-M1-10`).
  */
-portrait_path?: string | null, };
+portrait_path?: string | null, 
+/**
+ * Base rating before seasonal offset (`T-082`).
+ */
+base_rating?: number | null, 
+/**
+ * Seasonal rating offset (`T-082`).
+ */
+offset_rating?: number | null, 
+/**
+ * True when rating is provisional (`matches < 5` or `state == "provisional"`).
+ */
+provisional?: boolean | null, 
+/**
+ * Number of global #1 Apex/Realm champion titles held.
+ */
+champion_count?: number | null, 
+/**
+ * Visible current place ID when known (subject to Mortal FoW).
+ */
+location_id?: string | null, };

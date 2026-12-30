@@ -122,7 +122,7 @@ export function FightScreen(props: WindowRouteProps) {
   const [isReplayView, setIsReplayView] = useState(props.section === "playback");
 
   const ensureMixerForPlayback = useCallback((h: FightSessionHandle, pb: FightPlaybackView): void => {
-    sfxRef.current?.stopAll();
+    sfxRef.current?.stopAllCues();
     const { mixer, isTribulation } = buildSingleBudgetCombatMixer(
       h.sfxRecipes, pb, { muted: mutedRef.current, speed: speedRef.current }, createLiveCombatSfxMixer,
     );
@@ -366,6 +366,7 @@ export function FightScreen(props: WindowRouteProps) {
     sfxRef, fightSceneRef, setTMs, setPlaying, setPaceMult, setLogOpen, setAutopsyOpen,
     setAutopsyDismissedAtEnd, setTab, playSfxIfUnmuted, handleTogglePlay, handleRestart, handleSelectSpeed, handleBackToMap,
     handleSkipToEnd, handleStepBeat, handleToggleAutoPace, handleToggleMute,
+    getVfxRecipes: () => sessionRef.current?.vfxRecipes ?? null,
   });
 
   const effectiveSpeed = computeEffectivePlaybackSpeed(playing && tab === "fight", speed, paceMult);

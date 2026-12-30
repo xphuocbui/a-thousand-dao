@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 
 pub mod actions;
+pub mod codex_discovery;
 pub mod god_mode;
 pub mod host;
 mod host_commands;

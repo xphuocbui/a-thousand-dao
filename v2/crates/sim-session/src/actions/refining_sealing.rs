@@ -13,6 +13,9 @@ use sim_state::{MoneyCause, WorldDb};
 
 use crate::actions::{ActionCtx, ack, err, item_template_id, parse_item_id};
 
+use super::refining_outcomes::{
+    SealingFinishArgs, ack_sealing_finish, ack_sealing_step, skill_level_of,
+};
 use super::refining_quotes::{
     add_skill_xp, build_sheet_for, home_work_eff_level, person_has_trait_hook,
 };
@@ -283,7 +286,7 @@ pub(super) fn op_multi_begin(
         );
     }
     // RC14-5A-03: resolve `sealed_art_id` strictly from player's known arts + `is_sealable_art`.
-    let known_arts = collect_known_art_ids(&p);
+    let known_arts = collect_known_art_ids(&p, gd);
     let explicit_art = args
         .extra_key
         .map(str::trim)
@@ -508,11 +511,7 @@ pub(super) fn op_multi_step(pid: PersonId, ctx: &mut ActionCtx<'_>) -> Reply {
             }
         }
         crate::actions::commit_season_budget(ctx, pid, next_season);
-        let verb = if done { "completed" } else { "stepped" };
-        return ack(
-            "multi_step",
-            format!("{verb} multi-season job '{kind}' ({step}/{max_steps})"),
-        );
+        return ack_sealing_step(&kind, step, max_steps, done);
     }
     // RC14-5A-39: validate ALL preconditions & item ID availability BEFORE mutating job/budget!
     let Some(gd) = ctx.game_data else {
@@ -642,6 +641,7 @@ pub(super) fn op_multi_step(pid: PersonId, ctx: &mut ActionCtx<'_>) -> Reply {
         it.extras.shift_remove("reserved_reason");
     }
     let xp_gain = scfg.xp_base * scfg.xp_mult * if succeeded { 1.0 } else { scfg.fail_frac };
+    let old_lv = sk_lv as i32;
     if let Some(pm) = ctx.db.people.get_mut(pid) {
         pm.sealing_exhaustion_seasons = if succeeded {
             scfg.exhaust_ok
@@ -650,13 +650,15 @@ pub(super) fn op_multi_step(pid: PersonId, ctx: &mut ActionCtx<'_>) -> Reply {
         };
         add_skill_xp(pm, scfg.skill_key, xp_gain, scfg.xp_per_lv, scfg.max_lv);
     }
+    let new_lv = skill_level_of(ctx.db, pid, scfg.skill_key);
+    let charges_u = scfg.charges.round().max(1.0) as u32;
     let Some(sealed_id) = sealed_id_opt else {
         let mut refunded = 0_i64;
         if is_callig && reserved_ink > 1 {
-            refunded = ((reserved_ink as f64) * scfg.fail_refund_frac)
+            refunded = (((reserved_ink as f64) * scfg.fail_refund_frac)
                 .floor()
-                .max(0.0) as i64;
-            refunded = refunded.min(reserved_ink - 1);
+                .max(0.0) as i64)
+                .min(reserved_ink - 1);
             if refunded > 0 {
                 let holder = ctx.holder_of(pid);
                 let _ = ctx.db.ledger.mint(
@@ -666,13 +668,22 @@ pub(super) fn op_multi_step(pid: PersonId, ctx: &mut ActionCtx<'_>) -> Reply {
                 );
             }
         }
-        return ack(
-            "multi_step",
-            format!(
-                "seal_phu_bao failed (odds {odds:.1}%, refund={refunded} LT, exhaustion={} seasons)",
-                scfg.exhaust_fail
-            ),
-        );
+        return ack_sealing_finish(SealingFinishArgs {
+            succeeded: false,
+            odds_pct: odds,
+            reserved_ink,
+            refunded,
+            xp_gained: xp_gain,
+            old_skill_level: old_lv,
+            new_skill_level: new_lv,
+            exhaustion_seasons: scfg.exhaust_fail as i32,
+            eff_tier,
+            step,
+            max_steps,
+            sealed_id: None,
+            sealed_art_id: &sealed_art_id,
+            charges: charges_u,
+        });
     };
     let l4_pts = phu_bao_sealed_l4_pts(Some(gd), sk_lv, tal_power);
     let full_v = (phu_bao_unit_value(Some(gd), eff_tier) as f64) * scfg.charges;
@@ -710,7 +721,7 @@ pub(super) fn op_multi_step(pid: PersonId, ctx: &mut ActionCtx<'_>) -> Reply {
             maker_id: Some(pid.to_string()),
             origin_market,
             blind_auto_arm: Some(true),
-            sealed_art_id: Some(sealed_art_id),
+            sealed_art_id: Some(sealed_art_id.clone()),
             sealed_element: (!sealed_element.is_empty()).then_some(sealed_element),
             sealed_l4_pts: Some(json!(l4_pts)),
             extras,
@@ -718,46 +729,33 @@ pub(super) fn op_multi_step(pid: PersonId, ctx: &mut ActionCtx<'_>) -> Reply {
         },
     );
     let _ = sim_story::quests::stages::on_item_crafted(ctx.db, pid, sealed_id, ctx.abs_season());
-    ack(
-        "multi_step",
-        format!(
-            "completed seal_phu_bao ({step}/{max_steps}), sealed {sealed_id} (T{}, exhaustion={})",
-            eff_tier + 1,
-            scfg.exhaust_ok
-        ),
-    )
-}
-
-pub(super) fn op_multi_continue(pid: PersonId, ctx: &mut ActionCtx<'_>) -> Reply {
-    let Some(p) = ctx.db.people.get_mut(pid) else {
-        return err("no_player", "character missing");
-    };
-    let raw = [p.sealing_job.as_ref(), p.extras.get("multi_job")]
-        .into_iter()
-        .flatten()
-        .find(|v| v.as_object().is_some_and(|m| !m.is_empty()));
-    let Some(mut job) = raw.and_then(Value::as_object).cloned() else {
-        return err("no_paused_job", "no paused multi-season job to continue");
-    };
-    if job.get("paused").and_then(Value::as_bool) != Some(true) {
-        return err("job_not_paused", "multi-season job is not paused");
-    }
-    job.insert("paused".to_owned(), Value::Bool(false));
-    let jv = Value::Object(job);
-    p.sealing_job = Some(jv.clone());
-    p.extras.insert("multi_job".to_owned(), jv);
-    ack("multi_continue", "resumed multi-season job".to_owned())
+    ack_sealing_finish(SealingFinishArgs {
+        succeeded: true,
+        odds_pct: odds,
+        reserved_ink,
+        refunded: 0,
+        xp_gained: xp_gain,
+        old_skill_level: old_lv,
+        new_skill_level: new_lv,
+        exhaustion_seasons: scfg.exhaust_ok as i32,
+        eff_tier,
+        step,
+        max_steps,
+        sealed_id: Some(sealed_id.to_string()),
+        sealed_art_id: &sealed_art_id,
+        charges: charges_u,
+    })
 }
 
 pub(super) fn op_multi_end(pid: PersonId, ctx: &mut ActionCtx<'_>) -> Reply {
     match cancel_sealing_job_inner(ctx.db, pid) {
-        Ok((ink, ids)) => ack(
-            "multi_end",
-            format!(
-                "ended multi-season job (restored {ink} LT, {} item(s))",
-                ids.len()
-            ),
-        ),
+        Ok((ink, ids)) => {
+            let n = ids.len();
+            ack(
+                "multi_end",
+                format!("ended multi-season job (restored {ink} LT, {n} item(s))"),
+            )
+        }
         Err("no_sealing_job") => ack("multi_end", "ended multi-season job".to_owned()),
         Err(code) => err(code, "cannot end multi-season job"),
     }

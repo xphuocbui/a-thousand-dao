@@ -2,6 +2,7 @@
 
 pub mod barter_appraisal;
 pub mod character;
+pub mod character_hud;
 pub(crate) mod character_preflight;
 pub mod combat_benchmark;
 pub mod craft_abode;
@@ -24,6 +25,14 @@ use sim_core::{IdKey, OrdMap, PersonId, PlaceId, SectId};
 use sim_data::{GameData, PersonRecord};
 use sim_rules::dao::RootState;
 use sim_state::{SessionState, WorldDb, parse_prefixed_id};
+
+/// Projects a read-only display name for `p`, replacing legacy census fixture placeholders
+/// (`CensusMortal_*`) deterministically without mutating `WorldDb` (`RC-W4R4-02`).
+#[must_use]
+pub(crate) fn display_person_name(p: &PersonRecord) -> String {
+    let pid_num = p.id.parse::<PersonId>().map(IdKey::get).unwrap_or(0);
+    observer_god::observer_flashpoints::sanitize_census_display_name(&p.name, pid_num)
+}
 
 /// Normalizes an active sect rank token or alias to its canonical lowercase slug (`RC505-P1-31`).
 /// Historical/retired tokens (`"founder"`, `"last_head"`, `"former_officer"`, `"war_marshal"`)

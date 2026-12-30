@@ -13,13 +13,12 @@ use crate::host::{SimHost, WIRE_PROTOCOL_VERSION};
 use crate::host_frontend::merge_frontend_block;
 use crate::lifecycle;
 use crate::ticker::SeasonOutcome;
-use crate::views::fight as v_fight;
+use crate::views::fight::fight_sample_spar::TribPlaybackScope;
 
+#[path = "host_fight_cmds.rs"]
+mod host_fight_cmds;
 #[path = "host_turn_verbs.rs"]
 mod host_turn_verbs;
-
-/// Maximum cached practice fight playbacks kept in `SimHost::practice_fights` (`RC5A-P3-01`).
-const MAX_PRACTICE_FIGHTS: usize = 32;
 
 impl SimHost {
     pub(crate) fn handle_command(&mut self, command: Command) -> Reply {
@@ -99,9 +98,17 @@ impl SimHost {
                 self.settings.apply_patch(settings);
                 Reply::Settings(self.settings.clone())
             }
-            Command::RunPracticeFight { opponent_id, seed } => {
-                self.handle_run_practice_fight(opponent_id.as_deref(), &seed)
-            }
+            Command::RunPracticeFight {
+                opponent_id,
+                seed,
+                opponent_tier,
+                exclude_consumables,
+            } => self.handle_run_practice_fight(
+                opponent_id.as_deref(),
+                &seed,
+                opponent_tier.as_deref(),
+                exclude_consumables,
+            ),
             Command::NewGame {
                 seed,
                 name,
@@ -187,9 +194,13 @@ impl SimHost {
             Command::ReplaySpectatorFight { replay_id } => {
                 let reply = lifecycle::handle_replay_spectator_fight(self, &replay_id);
                 if matches!(reply, Reply::FightPlayback(_)) {
-                    crate::ticker::helpers_cycles::unlock_observer_milestone(
+                    let (y, s) = (Some(self.year), Some(self.season));
+                    crate::ticker::helpers_cycles::unlock_observer_milestone_at(
                         &mut self.db,
                         "spectated_duel",
+                        y,
+                        s,
+                        None,
                     );
                 }
                 reply
@@ -235,6 +246,7 @@ impl SimHost {
                         action,
                         message,
                         audio_cues,
+                        craft_outcome,
                         ..
                     } = reply
                 {
@@ -259,6 +271,7 @@ impl SimHost {
                         message,
                         state_hash: U64Str::from_u64(self.sim_hash()),
                         audio_cues,
+                        craft_outcome,
                     };
                 }
                 // v1 `game_session.gd:6263`: formation_build advances 1 idle season on success.
@@ -267,6 +280,7 @@ impl SimHost {
                         action,
                         message,
                         audio_cues,
+                        craft_outcome,
                         ..
                     } = reply
                 {
@@ -279,6 +293,7 @@ impl SimHost {
                         message,
                         state_hash: U64Str::from_u64(self.sim_hash()),
                         audio_cues,
+                        craft_outcome,
                     };
                 }
                 reply
@@ -297,6 +312,7 @@ impl SimHost {
                         action,
                         message,
                         audio_cues,
+                        craft_outcome,
                         ..
                     } = reply
                     {
@@ -305,6 +321,7 @@ impl SimHost {
                             message,
                             state_hash: U64Str::from_u64(self.sim_hash()),
                             audio_cues,
+                            craft_outcome,
                         };
                     }
                 }
@@ -316,6 +333,7 @@ impl SimHost {
                     action,
                     message,
                     audio_cues,
+                    craft_outcome,
                     ..
                 } = reply
                 {
@@ -328,6 +346,7 @@ impl SimHost {
                         message,
                         state_hash: U64Str::from_u64(self.sim_hash()),
                         audio_cues,
+                        craft_outcome,
                     };
                 }
                 reply
@@ -382,6 +401,7 @@ impl SimHost {
             action,
             message,
             audio_cues,
+            craft_outcome,
             ..
         } = reply
         {
@@ -410,6 +430,7 @@ impl SimHost {
                 message,
                 state_hash: U64Str::from_u64(self.sim_hash()),
                 audio_cues,
+                craft_outcome,
             };
         }
         reply
@@ -417,7 +438,14 @@ impl SimHost {
 
     fn handle_choose_tribulation_reward(&mut self, reward_id: String) -> Reply {
         let reply = self.dispatch_domain_command(Command::ChooseTribulationReward { reward_id });
-        if let Reply::ActionAck { action, message, audio_cues, .. } = reply {
+        if let Reply::ActionAck {
+            action,
+            message,
+            audio_cues,
+            craft_outcome,
+            ..
+        } = reply
+        {
             self.drain_pending_breakthrough_followup();
             self.recompute_sim_hash();
             return Reply::ActionAck {
@@ -425,6 +453,7 @@ impl SimHost {
                 message,
                 state_hash: U64Str::from_u64(self.sim_hash()),
                 audio_cues,
+                craft_outcome,
             };
         }
         reply
@@ -434,7 +463,11 @@ impl SimHost {
         if self.session.life_over || self.pending_blocker_kind().is_some() {
             return;
         }
-        let pending = self.session.player_id.parse::<PersonId>().ok()
+        let pending = self
+            .session
+            .player_id
+            .parse::<PersonId>()
+            .ok()
             .and_then(|pid| self.db.people.get_mut(pid))
             .and_then(|p| p.extras.shift_remove("pending_breakthrough_followup"));
         if let Some(tag) = pending.as_ref().and_then(Value::as_str) {
@@ -456,7 +489,8 @@ impl SimHost {
             if succeeded {
                 hooks.push(Value::String("on_realm_enter".to_owned()));
             }
-            p.extras.insert("pending_breakthrough_hooks".to_owned(), Value::Array(hooks));
+            p.extras
+                .insert("pending_breakthrough_hooks".to_owned(), Value::Array(hooks));
         }
         let _ = self.step_with_observer(false, "", None);
         self.drain_pending_breakthrough_hooks();
@@ -464,11 +498,19 @@ impl SimHost {
 
     fn drain_pending_breakthrough_hooks(&mut self) {
         while !self.session.life_over && self.pending_blocker_kind().is_none() {
-            let next_hook = self.session.player_id.parse::<PersonId>().ok()
+            let next_hook = self
+                .session
+                .player_id
+                .parse::<PersonId>()
+                .ok()
                 .and_then(|pid| self.db.people.get_mut(pid))
                 .and_then(|p| {
-                    let mut arr = p.extras.get("pending_breakthrough_hooks")
-                        .and_then(Value::as_array).cloned().unwrap_or_default();
+                    let mut arr = p
+                        .extras
+                        .get("pending_breakthrough_hooks")
+                        .and_then(Value::as_array)
+                        .cloned()
+                        .unwrap_or_default();
                     if arr.is_empty() {
                         p.extras.shift_remove("pending_breakthrough_hooks");
                         return None;
@@ -477,7 +519,8 @@ impl SimHost {
                     if arr.is_empty() {
                         p.extras.shift_remove("pending_breakthrough_hooks");
                     } else {
-                        p.extras.insert("pending_breakthrough_hooks".to_owned(), Value::Array(arr));
+                        p.extras
+                            .insert("pending_breakthrough_hooks".to_owned(), Value::Array(arr));
                     }
                     first.as_str().map(str::to_owned)
                 });
@@ -487,9 +530,14 @@ impl SimHost {
     }
 
     fn fire_tribulation_end_if_completed(&mut self) {
-        let completed = self.session.player_id.parse::<PersonId>().ok()
+        let completed = self
+            .session
+            .player_id
+            .parse::<PersonId>()
+            .ok()
             .and_then(|pid| self.db.people.get_mut(pid))
-            .and_then(|p| p.extras.shift_remove("tribulation_completed")).is_some();
+            .and_then(|p| p.extras.shift_remove("tribulation_completed"))
+            .is_some();
         if completed && !self.session.life_over {
             self.fire_player_hook("on_tribulation_end", "");
         }
@@ -597,7 +645,12 @@ impl SimHost {
             known_replay_ids,
             claims: Some(&mut self.ticker_rt.claims),
         };
+        let trib_scope = TribPlaybackScope::enter();
         let mut reply = handle_wave3_command(command, &mut ctx);
+        let recorded_trib_playbacks = trib_scope.take();
+        if !recorded_trib_playbacks.is_empty() {
+            self.store_tribulation_playbacks(recorded_trib_playbacks);
+        }
         if self.session.pending_perk_offer.is_empty() || is_succeed_life {
             self.perk_offer_resumed_from_load = false;
         }
@@ -689,78 +742,8 @@ impl SimHost {
             highlights: out.highlights,
             audio_cues: out.audio_cues,
             observer_pause_events: out.observer_pause_events,
-        }
-    }
-
-    fn handle_run_practice_fight(&mut self, opponent_id: Option<&str>, seed: &U64Str) -> Reply {
-        if self.observer_mode {
-            return err("observer_mode", "Action disabled while in observer mode.");
-        }
-        if let Some(refused) = self.check_embodied_mortal_ready() {
-            return refused;
-        }
-        if let Some(blocked) = self.pending_blocker_reply() {
-            return blocked;
-        }
-        let Ok(player_pid) = self.session.player_id.trim().parse::<PersonId>() else {
-            return err("no_player", "No active embodied player character.");
-        };
-        if crate::host_graph_cache::player_has_blocking_multi_job(&self.db, player_pid) {
-            return err(
-                "multi_action_active",
-                "Finish or cancel the active multi-season action before starting a practice fight.",
-            );
-        }
-        let Some(gd) = self.game_data.as_deref() else {
-            return err(
-                "game_data_not_loaded",
-                "RunPracticeFight requires loaded GameData",
-            );
-        };
-        let Ok(seed_u64) = seed.to_u64() else {
-            return err(
-                "invalid_seed",
-                format!("Invalid practice fight seed '{}'.", seed.0),
-            );
-        };
-        let (clean_opp, opp_needs_ways) =
-            match crate::host_graph_cache::validate_practice_opponent(opponent_id, player_pid, &self.db)
-            {
-                Ok(v) => v,
-                Err((code, msg)) => return err(code, msg),
-            };
-        let load_ways = opp_needs_ways
-            || self
-                .db
-                .people
-                .get(player_pid)
-                .is_some_and(|p| p.way_nodes_open.is_some());
-        let graphs = self
-            .graph_cache
-            .compile_graphs(load_ways, Some(self.beasts_cache.get_or_build(&self.db)));
-        let fight_id = format!("practice_{}", self.next_fight_seq);
-        match v_fight::run_live_practice_fight_with_graphs(
-            fight_id.clone(),
-            clean_opp,
-            seed_u64,
-            &self.session,
-            &self.db,
-            gd,
-            graphs,
-        ) {
-            Ok(playback) => {
-                self.next_fight_seq = self.next_fight_seq.saturating_add(1);
-                while self.practice_fights.len() >= MAX_PRACTICE_FIGHTS {
-                    let Some(oldest) = self.practice_fights.keys().next().cloned() else {
-                        break;
-                    };
-                    let _ = self.practice_fights.shift_remove(&oldest);
-                }
-                self.practice_fights.insert(fight_id, playback.clone());
-                self.last_fight = Some(playback.clone());
-                Reply::FightPlayback(playback)
-            }
-            Err(msg) => err("fight_failed", msg),
+            turn_receipt: None,
+            craft_outcome: None,
         }
     }
 }

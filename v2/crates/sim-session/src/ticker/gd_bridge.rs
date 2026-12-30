@@ -675,28 +675,35 @@ pub(super) fn push_event_news(db: &WorldDb, eids: &[EventId], ctx: &mut sim_worl
     }
 }
 
-/// Real `S10_news`: promotes notable seasonal events into structured headlines (0 RNG draws).
+/// Real `S10_news`: merges pre-existing `ctx.news` highlights with newly emitted seasonal
+/// `ev.news == true` events, deduplicates by trimmed `text_markup` (keeping the higher
+/// `(tier, raw_eid)` entry), sorts by `(tier DESC, raw_eid DESC, orig_idx ASC)`, and caps
+/// `ctx.news` to `HIGHLIGHT_CAP` (0 RNG draws, `T-084` / `RC-W4R2-07`). Tier-4/3 headlines
+/// always sit at indices `0..` so `#31 S10b` tail-truncation never evicts them.
 pub(super) fn run_s10_news(
     db: &WorldDb,
     prev_event_max: u32,
     ctx: &mut sim_world::TickCtx,
 ) -> usize {
     let next_max = db.events.next_id();
-    let mut added = 0usize;
+    let mut new_items: Vec<(u8, u32, NewsEntry)> = Vec::new();
     for raw_eid in prev_event_max..next_max {
-        let Some(eid) = EventId::from_u32(raw_eid) else {
+        let Some(ev) = EventId::from_u32(raw_eid).and_then(|eid| db.events.get(eid)) else {
             continue;
         };
-        let Some(ev) = db.events.get(eid) else {
-            continue;
-        };
-        if ev.news != Some(true) || ev.text.trim().is_empty() {
+        if ev.news != Some(true)
+            || crate::views::story::is_hidden_chronicle(ev)
+            || ev.text.trim().is_empty()
+        {
             continue;
         }
-        if added < HIGHLIGHT_CAP {
-            let cat = ev.event_type.as_deref().unwrap_or("chronicle");
-            ctx.news.push(NewsEntry {
-                category: cat.to_owned(),
+        let tier = crate::views::story::event_importance_tier(ev, Some(db));
+        let cat = ev.event_type.as_deref().unwrap_or("chronicle").to_owned();
+        new_items.push((
+            tier,
+            raw_eid,
+            NewsEntry {
+                category: cat,
                 text_markup: ev.text.clone(),
                 entity_ids: ev
                     .people
@@ -704,9 +711,261 @@ pub(super) fn run_s10_news(
                     .filter_map(Value::as_str)
                     .map(str::to_owned)
                     .collect(),
-            });
-            added += 1;
+            },
+        ));
+    }
+    if new_items.is_empty() {
+        return 0;
+    }
+    let existing = std::mem::take(&mut ctx.news);
+    let base_idx = existing.len();
+    let mut dedup: std::collections::BTreeMap<String, (u8, u32, usize, NewsEntry)> =
+        std::collections::BTreeMap::new();
+    for (idx, entry) in existing.into_iter().enumerate() {
+        let key = entry.text_markup.trim().to_owned();
+        if key.is_empty() {
+            continue;
+        }
+        let probe = sim_data::EventRecord {
+            event_type: Some(entry.category.clone()),
+            ..Default::default()
+        };
+        let tier = crate::views::story::event_importance_tier(&probe, None).max(2);
+        dedup.entry(key).or_insert((tier, 0, idx, entry));
+    }
+    for (n, (tier, raw_eid, entry)) in new_items.into_iter().enumerate() {
+        let key = entry.text_markup.trim().to_owned();
+        let cand = (tier, raw_eid, base_idx + n, entry);
+        match dedup.get_mut(&key) {
+            Some(prev) if (cand.0, cand.1) > (prev.0, prev.1) => *prev = cand,
+            None => {
+                dedup.insert(key, cand);
+            }
+            _ => {}
         }
     }
-    added
+    let mut merged: Vec<(u8, u32, usize, NewsEntry)> = dedup.into_values().collect();
+    merged.sort_by(|a, b| {
+        b.0.cmp(&a.0)
+            .then_with(|| b.1.cmp(&a.1))
+            .then_with(|| a.2.cmp(&b.2))
+    });
+    merged.truncate(HIGHLIGHT_CAP);
+    let mut promoted = 0_usize;
+    for (_, raw_eid, _, entry) in merged {
+        if raw_eid > 0 {
+            promoted += 1;
+        }
+        ctx.news.push(entry);
+    }
+    promoted
+}
+
+#[cfg(test)]
+mod s10_news_tests {
+    use super::*;
+    use sim_data::EventRecord;
+
+    #[test]
+    fn t084_run_s10_news_prioritizes_macro_and_major_over_routine_chatter() {
+        let mut db = WorldDb::new();
+        let start_max = db.events.next_id();
+        for i in 1..=30_u32 {
+            let Some(id) = EventId::from_u32(i) else {
+                continue;
+            };
+            db.upsert_event(
+                id,
+                EventRecord {
+                    id: id.to_string(),
+                    year: 1200,
+                    season: 1,
+                    event_type: Some("routine_chatter".to_owned()),
+                    news: Some(true),
+                    text: format!("Routine news #{i}"),
+                    ..EventRecord::default()
+                },
+            );
+        }
+        if let Some(e31) = EventId::from_u32(31) {
+            db.upsert_event(
+                e31,
+                EventRecord {
+                    id: "e31".to_owned(),
+                    year: 1200,
+                    season: 1,
+                    event_type: Some("divine_intervention".to_owned()),
+                    news: Some(true),
+                    text: "Divine thunder struck the mountain.".to_owned(),
+                    ..EventRecord::default()
+                },
+            );
+        }
+        if let Some(e32) = EventId::from_u32(32) {
+            db.upsert_event(
+                e32,
+                EventRecord {
+                    id: "e32".to_owned(),
+                    year: 1200,
+                    season: 1,
+                    event_type: Some("era_shift".to_owned()),
+                    news: Some(true),
+                    text: "The Age of Golden Dawn began.".to_owned(),
+                    ..EventRecord::default()
+                },
+            );
+        }
+        let mut ctx = sim_world::TickCtx {
+            year: 1200,
+            season: 1,
+            abs_season: 4801,
+            seed: 1,
+            player_id: None,
+            observer_only: true,
+            news: Vec::new(),
+        };
+        let added = run_s10_news(&db, start_max, &mut ctx);
+        assert_eq!(added, HIGHLIGHT_CAP);
+        assert_eq!(ctx.news.len(), HIGHLIGHT_CAP);
+        assert_eq!(ctx.news[0].text_markup, "The Age of Golden Dawn began.");
+        assert_eq!(
+            ctx.news[1].text_markup,
+            "Divine thunder struck the mountain."
+        );
+    }
+
+    #[test]
+    fn reg_w4r2_07_run_s10_news_preserves_existing_dedups_and_shields_tier4_from_s10b() {
+        let mut db = WorldDb::new();
+        let start_max = db.events.next_id();
+        // 28 routine Tier-1 news events + 1 duplicate of existing headline + 1 hidden chronicle + 1 Tier-4 macro.
+        for i in 1..=28_u32 {
+            if let Some(id) = EventId::from_u32(i) {
+                db.upsert_event(
+                    id,
+                    EventRecord {
+                        id: id.to_string(),
+                        year: 1200,
+                        season: 1,
+                        event_type: Some("routine_chatter".to_owned()),
+                        news: Some(true),
+                        text: format!("Routine news #{i}"),
+                        ..EventRecord::default()
+                    },
+                );
+            }
+        }
+        if let Some(e29) = EventId::from_u32(29) {
+            db.upsert_event(
+                e29,
+                EventRecord {
+                    id: "e29".to_owned(),
+                    year: 1200,
+                    season: 1,
+                    event_type: Some("sect_war".to_owned()),
+                    news: Some(true),
+                    text: "Pre-existing headline A".to_owned(),
+                    ..EventRecord::default()
+                },
+            );
+        }
+        if let Some(e30) = EventId::from_u32(30) {
+            db.upsert_event(
+                e30,
+                EventRecord {
+                    id: "e30".to_owned(),
+                    year: 1200,
+                    season: 1,
+                    event_type: Some("hidden".to_owned()),
+                    news: Some(true),
+                    text: "Secret conspiracy must not surface".to_owned(),
+                    data: Some(serde_json::json!({ "secret": true })),
+                    ..EventRecord::default()
+                },
+            );
+        }
+        if let Some(e31) = EventId::from_u32(31) {
+            db.upsert_event(
+                e31,
+                EventRecord {
+                    id: "e31".to_owned(),
+                    year: 1200,
+                    season: 1,
+                    event_type: Some("era_shift".to_owned()),
+                    news: Some(true),
+                    text: "Continental Era Shift".to_owned(),
+                    ..EventRecord::default()
+                },
+            );
+        }
+        let mut ctx = sim_world::TickCtx {
+            year: 1200,
+            season: 1,
+            abs_season: 4801,
+            seed: 1,
+            player_id: None,
+            observer_only: true,
+            news: vec![
+                NewsEntry {
+                    category: "chronicle".to_owned(),
+                    text_markup: "Pre-existing headline A".to_owned(),
+                    entity_ids: Vec::new(),
+                },
+                NewsEntry {
+                    category: "sect".to_owned(),
+                    text_markup: "Pre-existing headline B".to_owned(),
+                    entity_ids: Vec::new(),
+                },
+            ],
+        };
+        let _ = run_s10_news(&db, start_max, &mut ctx);
+        assert_eq!(ctx.news.len(), HIGHLIGHT_CAP);
+        // Tier-4 headlines sit at the head (index 0, 1) ahead of pre-existing Tier-2 B and routine Tier-1.
+        assert_eq!(ctx.news[0].text_markup, "Continental Era Shift");
+        assert_eq!(ctx.news[1].text_markup, "Pre-existing headline A");
+        assert_eq!(ctx.news[2].text_markup, "Pre-existing headline B");
+        // Duplicate text_markup appears exactly once, and hidden chronicle is absent.
+        assert_eq!(
+            ctx.news
+                .iter()
+                .filter(|n| n.text_markup == "Pre-existing headline A")
+                .count(),
+            1
+        );
+        assert!(
+            ctx.news
+                .iter()
+                .all(|n| !n.text_markup.contains("Secret conspiracy"))
+        );
+
+        // Simulate `#31 S10b` pushing 2 dynamic-ages highlights via `push_event_news` (tail truncation):
+        // Tier-4 headlines at indices 0..1 MUST survive untouched!
+        let mut s10b_ids = Vec::new();
+        for (idx, eid_raw) in [32_u32, 33_u32].into_iter().enumerate() {
+            if let Some(eid) = EventId::from_u32(eid_raw) {
+                db.upsert_event(
+                    eid,
+                    EventRecord {
+                        id: eid.to_string(),
+                        year: 1200,
+                        season: 1,
+                        event_type: Some("dynamic_era_shift".to_owned()),
+                        news: Some(true),
+                        text: format!("S10b Age highlight #{idx}"),
+                        ..EventRecord::default()
+                    },
+                );
+                s10b_ids.push(eid);
+            }
+        }
+        push_event_news(&db, &s10b_ids, &mut ctx);
+        assert_eq!(ctx.news.len(), HIGHLIGHT_CAP);
+        assert_eq!(ctx.news[0].text_markup, "Continental Era Shift");
+        assert_eq!(ctx.news[1].text_markup, "Pre-existing headline A");
+        assert_eq!(ctx.news[2].text_markup, "Pre-existing headline B");
+        assert_eq!(
+            ctx.news[HIGHLIGHT_CAP - 1].text_markup,
+            "S10b Age highlight #1"
+        );
+    }
 }

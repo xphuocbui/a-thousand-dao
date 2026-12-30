@@ -7,7 +7,7 @@ use sim_core::OrdMap;
 use sim_core::rng::FNV1A_64_OFFSET_BASIS;
 use sim_data::{DataVal, GameData};
 
-use super::stat_sheet::ModKind;
+use super::stat_sheet::{ModKind, ModSource};
 use super::stat_sheet_phases::stat_precision;
 
 impl ModKind {
@@ -167,4 +167,41 @@ fn fingerprint(gd: &GameData) -> u64 {
         derived_f64(gd, "effective_talent_max", 150.0).to_bits(),
     );
     h
+}
+
+/// Zero-allocation comparator matching oracle `stat + "|" + ",".join(scope)` (`stat_sheet.gd:267`).
+fn scope_key_bytes(m: &ModSource) -> impl Iterator<Item = u8> + '_ {
+    let scope_iter = m
+        .scope
+        .iter()
+        .enumerate()
+        .flat_map(|(i, s)| (i > 0).then_some(b',').into_iter().chain(s.bytes()));
+    m.stat
+        .bytes()
+        .chain(std::iter::once(b'|'))
+        .chain(scope_iter)
+}
+
+pub(super) fn cmp_scope_key(a: &ModSource, b: &ModSource) -> std::cmp::Ordering {
+    scope_key_bytes(a).cmp(scope_key_bytes(b))
+}
+
+pub(super) fn has_base_effect(list: &[String], effect: &str) -> bool {
+    let base = crate::dao::base_effect_name(effect);
+    list.iter().any(|e| crate::dao::base_effect_name(e) == base)
+}
+
+pub(super) fn merge_tagged_held(
+    held: &mut Vec<String>,
+    tagged: &mut Vec<String>,
+    effects: &[String],
+) {
+    for ef in effects {
+        if !has_base_effect(held, ef) {
+            held.push(ef.clone());
+            if !has_base_effect(tagged, ef) {
+                tagged.push(ef.clone());
+            }
+        }
+    }
 }

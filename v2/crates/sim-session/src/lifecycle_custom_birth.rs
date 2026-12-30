@@ -420,8 +420,10 @@ pub(crate) fn select_starter_cong_phap<'a>(
     let all_owned = |t: &CongPhapTemplateDef| {
         t.names.as_list().is_some_and(|l| {
             !l.is_empty()
-                && l.iter()
-                    .all(|v| v.as_str().is_some_and(|k| linh_can_purity(linh_can, k) > 0.0))
+                && l.iter().all(|v| {
+                    v.as_str()
+                        .is_some_and(|k| linh_can_purity(linh_can, k) > 0.0)
+                })
         })
     };
     let find_tpl = |pred: &dyn Fn(&CongPhapTemplateDef) -> bool| {
@@ -457,7 +459,13 @@ pub(crate) fn select_starter_cong_phap<'a>(
     .or_else(|| find_tpl(&|t| t.tech_kind == "main" && matches_key(t, primary_key)))
     .or_else(|| find_tpl(&|t| t.tech_kind == "main" && matches_key(t, strongest_base_el)))
     .or_else(|| find_tpl(&|t| t.tech_kind == "main"))
-    .or_else(|| gd.items_cong_phap.templates.iter().next().map(|(_, _, t)| t))
+    .or_else(|| {
+        gd.items_cong_phap
+            .templates
+            .iter()
+            .next()
+            .map(|(_, _, t)| t)
+    })
 }
 
 /// Picks an active starting sect (and its seat place) compatible with the player's resolved `linh_can`.

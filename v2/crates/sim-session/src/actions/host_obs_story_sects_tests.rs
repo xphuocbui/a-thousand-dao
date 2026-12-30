@@ -410,7 +410,7 @@ fn mission_verb_allows_sectless_and_enforces_season_time_used() {
             travel_talismans: None,
             manual_material_ids: None,
             catalyst_id: None,
-},
+        },
     );
     assert!(
         matches!(rep, Reply::SeasonReport { .. }),
@@ -436,7 +436,7 @@ fn mission_verb_allows_sectless_and_enforces_season_time_used() {
             travel_talismans: None,
             manual_material_ids: None,
             catalyst_id: None,
-},
+        },
     );
     assert!(
         matches!(rep2, Reply::Error { ref error } if error.code == "season_spent"),

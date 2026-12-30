@@ -351,7 +351,7 @@ pub(super) fn resolve_shadow_desk(
     (true, shadow_fence_mult, shadow_lots)
 }
 
-/// Collects per-item claim box entries at `claim_place` for `player_id`.
+/// Collects per-item claim box entries at `claim_place` for `player_id` via `WorldDb` owner index (`T-147`).
 pub(super) fn collect_claim_box_items(
     db: &WorldDb,
     player_id: &str,
@@ -360,8 +360,23 @@ pub(super) fn collect_claim_box_items(
     if player_id.is_empty() || claim_place.is_empty() {
         return Vec::new();
     }
-    let mut out = Vec::new();
-    for (_, it) in db.items.iter() {
+    let local_bucket = format!("claim:{claim_place}:{player_id}");
+    let legacy_bucket = format!("claim:{player_id}");
+    let mut matched_ids: Vec<sim_core::ItemId> = db
+        .items_by_owner(&local_bucket)
+        .iter()
+        .chain(db.items_by_owner(&legacy_bucket).iter())
+        .copied()
+        .collect();
+    if matched_ids.len() > 1 {
+        matched_ids.sort_by_key(|&iid| db.items.order_slot(iid).unwrap_or(u32::MAX));
+        matched_ids.dedup();
+    }
+    let mut out = Vec::with_capacity(matched_ids.len());
+    for iid in matched_ids {
+        let Some(it) = db.items.get(iid) else {
+            continue;
+        };
         if !crate::actions::economy::is_item_claimable_at(it, player_id, claim_place) {
             continue;
         }
@@ -441,7 +456,9 @@ pub(super) fn count_player_consignments(
         .filter(|lv| {
             lv.get("consignor_id").and_then(Value::as_str) == Some(player_id)
                 && matches!(
-                    lv.get("status").and_then(Value::as_str).unwrap_or("pending"),
+                    lv.get("status")
+                        .and_then(Value::as_str)
+                        .unwrap_or("pending"),
                     "pending" | "live" | "open"
                 )
         })
@@ -452,7 +469,13 @@ pub(super) fn count_player_consignments(
 /// Extracts showcase item metadata `(rarity, element, affixes, granted_arts, set_id)`.
 pub(super) fn extract_showcase_item_meta(
     it: &sim_data::ItemRecord,
-) -> (i32, Option<String>, Vec<String>, Vec<String>, Option<String>) {
+) -> (
+    i32,
+    Option<String>,
+    Vec<String>,
+    Vec<String>,
+    Option<String>,
+) {
     let rarity = it.rarity.or(it.grade).unwrap_or(0) as i32;
     let element = it.element.clone().filter(|s| !s.is_empty());
     let affixes = match it.affixes.as_ref() {
@@ -460,7 +483,11 @@ pub(super) fn extract_showcase_item_meta(
             .iter()
             .filter_map(|v| {
                 v.as_str()
-                    .or_else(|| v.get("stat").or_else(|| v.get("id")).and_then(Value::as_str))
+                    .or_else(|| {
+                        v.get("stat")
+                            .or_else(|| v.get("id"))
+                            .and_then(Value::as_str)
+                    })
                     .map(str::to_owned)
             })
             .collect(),

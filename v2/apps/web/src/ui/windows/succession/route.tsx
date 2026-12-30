@@ -9,8 +9,8 @@
  */
 
 import { QueryErrorNotice } from "../../components/QueryErrorNotice.js";
-import { useEffect, useMemo, useRef, useState } from "react";
-import type { AbodeDetailView, InventoryView, SettingsView } from "@ttd/bridge-types";
+import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import type { AbodeDetailView, CodexStateView, InventoryView, SettingsView } from "@ttd/bridge-types";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
 import { NonCombatFxController } from "../../../render/fx/non_combat_fx.js";
 import { playGameSfx, playUiCue } from "../../../audio/ui_cues.js";
@@ -40,7 +40,8 @@ import {
   buildSuccessionLineageGraph,
 } from "./succession_helpers.js";
 import { KeepWatchingModal } from "./KeepWatchingModal.js";
-import { SuccessionActionBar, type SuccessionArmedAction } from "./SuccessionActionBar.js";
+import { SuccessionActionBar } from "./SuccessionActionBar.js";
+import { SuccessionCarryoverPanel } from "./SuccessionCarryoverPanel.js";
 import { SuccessionEpitaphPlaque } from "./SuccessionEpitaphPlaque.js";
 import { SuccessionEstateEscrowPanel } from "./SuccessionEstateEscrowPanel.js";
 import {
@@ -48,19 +49,17 @@ import {
   type ExtendedItemCardDto,
 } from "./SuccessionHeirGrid.js";
 import { SuccessionKarmaBar } from "./SuccessionKarmaBar.js";
+import { SuccessionRebirthPanel } from "./SuccessionRebirthPanel.js";
+import { effectiveHeirAbodeChoice, resolveInheritableAbode } from "./succession_estate.js";
 import {
-  SuccessionRebirthPanel,
-  createInitialRebirthConfig,
-  type RebirthConfigState,
-  type RebirthSelectionKind,
-} from "./SuccessionRebirthPanel.js";
-import {
-  DEFAULT_HEIRLOOM_CAP,
   DEFAULT_LINEAGE_KARMA_COST,
   EXTRA_PERK_KARMA_COST,
-  buildKarmaBreakdownEntries,
+  effectiveBirthMode,
+  maxExtraPerks,
+  summarizeKarmaLedger,
   type ExtendedSuccessionView,
 } from "./succession_logic.js";
+import { createInitialSelection, successionSelectionReducer } from "./succession_selection.js";
 import { useSuccessionInventory } from "./use_succession_inventory.js";
 import { usePortraitManifest } from "../character/use_portrait_manifest.js";
 
@@ -69,8 +68,6 @@ export const route: WindowRouteMeta = {
   surface: "full_screen",
   titleKey: "ui.succession.title",
 };
-
-type ExtendedSuccessionDetailView = ExtendedSuccessionView;
 
 type SuccessionRouteProps = WindowRouteProps & {
   readonly onClose?: () => void;
@@ -95,23 +92,13 @@ function SuccessionScreen({ locked, onClose, onSetPostDeathLock }: SuccessionRou
   const { revision } = useWindowRuntimeEpoch();
   const fxStageRef = useRef<HTMLDivElement | null>(null);
   const fxRef = useRef<NonCombatFxController | null>(null);
-  const [selectedHeirId, setSelectedHeirId] = useState<string | null>(null);
-  const [armedAction, setArmedAction] = useState<SuccessionArmedAction | null>(null);
+  const [selection, dispatchSelection] = useReducer(successionSelectionReducer, null, createInitialSelection);
   const [keepWatchingOpen, setKeepWatchingOpen] = useState(false);
-  const [rebirthConfig, setRebirthConfig] = useState<RebirthConfigState>(createInitialRebirthConfig);
-  const [inheritAbode, setInheritAbode] = useState(true);
-  const [reattuneAbode, setReattuneAbode] = useState(false);
-  const [priorityItemIds, setPriorityItemIds] = useState<readonly string[]>([]);
-  const [extraPerks, setExtraPerks] = useState(0);
   const [cmdStatus, setCmdStatus] = useState<WindowCommandResult | null>(null);
   const [busyCmd, setBusyCmd] = useState(false);
   const [loadingStalled, setLoadingStalled] = useState(false);
   const [showLineageTree, setShowLineageTree] = useState(true);
   const manifest = usePortraitManifest();
-
-  useEffect(() => {
-    setArmedAction(null);
-  }, [selectedHeirId]);
 
   const settingsQuery = useWindowQuery<SettingsView & { readonly kind: "settings" }>(
     "settings",
@@ -135,7 +122,7 @@ function SuccessionScreen({ locked, onClose, onSetPostDeathLock }: SuccessionRou
     fxRef.current?.setReducedMotion(reducedMotion);
   }, [reducedMotion]);
 
-  const query = useWindowQuery<ExtendedSuccessionDetailView & { readonly kind: "succession_detail" }>(
+  const query = useWindowQuery<ExtendedSuccessionView & { readonly kind: "succession_detail" }>(
     "succession_detail",
     { kind: "succession_detail" },
   );
@@ -148,19 +135,37 @@ function SuccessionScreen({ locked, onClose, onSetPostDeathLock }: SuccessionRou
     { kind: "abode_detail" },
   );
 
-  const data = query.data;
-  const activeHeirObj =
-    selectedHeirId !== null
-      ? (data?.heirs.find((h) => h.person_id === selectedHeirId) ?? data?.heirs[0] ?? null)
-      : (data?.heirs[0] ?? null);
+  const codexQuery = useWindowQuery<CodexStateView & { readonly kind: "codex_state" }>(
+    "succession_carryover_codex",
+    { kind: "codex_state" },
+  );
 
-  const { allInvItems, transferableHeirlooms, lockFlagsVerified, invPageError } =
+  const data = query.data;
+  const { rebirth: rebirthConfig, inheritAbode, reattuneAbode, priorityItemIds, armedAction } = selection;
+  const rebirthSelected = rebirthConfig.selectionKind !== "none";
+  // A rebirth has no heir: showing one as chosen would promise an estate that never passes.
+  const activeHeirObj = rebirthSelected
+    ? null
+    : (data?.heirs.find((h) => h.person_id === selection.heirId) ?? data?.heirs[0] ?? null);
+
+  const { allInvItems, transferableHeirlooms, blockedHeirlooms, lockFlagsVerified, invPageError } =
     useSuccessionInventory(
       invQuery.data?.items as readonly ExtendedItemCardDto[] | undefined,
       invQuery.data?.total ?? 0,
       revision,
       activeHeirObj?.realm_index ?? null,
     );
+
+  const inventoryLoaded = invQuery.data !== null;
+  useEffect(() => {
+    if (!inventoryLoaded || priorityItemIds.length === 0) return;
+    dispatchSelection({ type: "prune_pins", eligibleIds: new Set(transferableHeirlooms.map((it) => it.id)) });
+  }, [inventoryLoaded, priorityItemIds.length, transferableHeirlooms]);
+
+  const lifeKey = data !== null ? `${data.person_id ?? ""}|${data.post_death}` : null;
+  useEffect(() => {
+    if (lifeKey !== null) dispatchSelection({ type: "sync_life", lifeKey });
+  }, [lifeKey]);
 
   useEffect(() => {
     if (!query.loading || data !== null) {
@@ -200,7 +205,7 @@ function SuccessionScreen({ locked, onClose, onSetPostDeathLock }: SuccessionRou
       } else {
         playUiCue("button_click");
       }
-      setArmedAction(null);
+      dispatchSelection({ type: "reset" });
       if (exitOnSuccess) {
         onSetPostDeathLock?.(false);
         requestFullScreenClose(onClose, true);
@@ -212,6 +217,7 @@ function SuccessionScreen({ locked, onClose, onSetPostDeathLock }: SuccessionRou
   };
 
   const handleReturnToTitle = (): void => {
+    dispatchSelection({ type: "reset" });
     onSetPostDeathLock?.(false);
     requestFullScreenClose(onClose, true);
     openOverlay("title_new_game");
@@ -228,29 +234,17 @@ function SuccessionScreen({ locked, onClose, onSetPostDeathLock }: SuccessionRou
     rebirthConfig.selectionKind === "rebirth_lineage_sect" || rebirthConfig.selectionKind === "rebirth_lineage_clan"
       ? (data?.lineage?.cost ?? DEFAULT_LINEAGE_KARMA_COST)
       : 0;
-  const baseSpendKarma =
-    rebirthConfig.selectionKind !== "none" ? rebirthLineageCost : (activeHeirKarmaCost ?? 0);
-  const extraPerkKarma = rebirthConfig.birthMode === "thien_dinh" ? extraPerks * EXTRA_PERK_KARMA_COST : 0;
-  const totalSpendKarma = baseSpendKarma + extraPerkKarma;
+  const baseSpendKarma = rebirthSelected ? rebirthLineageCost : (activeHeirKarmaCost ?? 0);
+  const nextBirthMode = effectiveBirthMode(rebirthSelected, rebirthConfig.birthMode, data?.birth_mode);
+  const extraPerks = Math.min(selection.extraPerks, maxExtraPerks(nextBirthMode, karmaTotal, baseSpendKarma));
+  const totalSpendKarma = baseSpendKarma + extraPerks * EXTRA_PERK_KARMA_COST;
   const insufficientKarma =
-    karmaTotal !== null && (rebirthConfig.selectionKind !== "none" || activeHeirKarmaCost !== null) && karmaTotal < totalSpendKarma;
+    karmaTotal !== null && (rebirthSelected || activeHeirKarmaCost !== null) && karmaTotal < totalSpendKarma;
   const canRetirePeacefully = data !== null ? data.can_retire_peacefully : false;
-  const karmaBreakdown = useMemo(() => (data !== null ? buildKarmaBreakdownEntries(data) : []), [data]);
+  const karmaLedger = useMemo(() => (data !== null ? summarizeKarmaLedger(data, lang) : null), [data, lang]);
 
-  const handleTogglePriorityItem = (itemId: string): void => {
-    setPriorityItemIds((prev) => {
-      if (prev.includes(itemId)) return prev.filter((id) => id !== itemId);
-      if (prev.length >= DEFAULT_HEIRLOOM_CAP) return prev;
-      return [...prev, itemId];
-    });
-  };
-
-  const handleSelectRebirth = (kind: RebirthSelectionKind, originId: string): void => {
-    setRebirthConfig((prev) => ({
-      ...prev,
-      selectionKind: prev.selectionKind === kind && prev.originId === originId ? "none" : kind,
-      originId,
-    }));
+  const selectHeir = (heirId: string): void => {
+    dispatchSelection({ type: "select_heir", heirId, currentHeirId: activeHeir });
   };
 
   const handleConfirmKeepWatching = async (watchIds: readonly string[]): Promise<void> => {
@@ -278,7 +272,7 @@ function SuccessionScreen({ locked, onClose, onSetPostDeathLock }: SuccessionRou
           <SuccessionKarmaBar
             karmaTotal={karmaTotal}
             spendKarma={totalSpendKarma}
-            breakdownEntries={karmaBreakdown}
+            ledger={karmaLedger ?? undefined}
             postDeath={data.post_death}
             lang={lang}
           />
@@ -299,14 +293,19 @@ function SuccessionScreen({ locked, onClose, onSetPostDeathLock }: SuccessionRou
             defaultHeirKarmaCost={typeof data.heirs[0]?.karma_cost === "number" ? data.heirs[0].karma_cost : null}
             karmaTotal={karmaTotal}
             insufficientKarma={insufficientKarma}
-            inheritAbode={inheritAbode}
-            reattuneAbode={reattuneAbode}
+            spendKarma={totalSpendKarma}
+            {...effectiveHeirAbodeChoice(resolveInheritableAbode(data, abodeQuery.data), inheritAbode, reattuneAbode)}
             priorityItemIds={priorityItemIds}
             extraPerks={extraPerks}
-            rebirthSelected={rebirthConfig.selectionKind !== "none"}
+            rebirthSelected={rebirthSelected}
             rebirthConfig={rebirthConfig}
             armedAction={armedAction}
-            onArm={setArmedAction}
+            onArm={(action) => {
+              // The default heir must be the one on screen, never another heir's pins or extras.
+              const defaultHeir = data.heirs[0];
+              if (action === "default_heir" && defaultHeir !== undefined) selectHeir(defaultHeir.person_id);
+              dispatchSelection({ type: "arm", action });
+            }}
             busyCmd={busyCmd}
             actionDisabled={actionDisabled}
             lang={lang}
@@ -382,9 +381,9 @@ function SuccessionScreen({ locked, onClose, onSetPostDeathLock }: SuccessionRou
               <div style={ERROR_NOTICE_STYLE}>
                 {uiText(
                   lang,
-                  "This life has ended. Return-to-map is disabled until you choose an heir, detach to Observer mode, or end this playthrough.",
-                  "Đời này đã khép lại. Không thể quay về bản đồ trước khi chọn người kế vị, chuyển sang Quan Sát hoặc kết thúc kiếp này.",
-                  "此世已终。须择定继承人、转为观察模式或结束本局后方可返回。",
+                  "This life has ended. Return-to-map is disabled until you choose an heir or a rebirth, detach to Observer mode, or end this playthrough.",
+                  "Đời này đã khép lại. Không thể quay về bản đồ trước khi chọn người kế vị hoặc luân hồi, chuyển sang Quan Sát hoặc kết thúc kiếp này.",
+                  "此世已终。须择定继承人或转世、转为观察模式或结束本局后方可返回。",
                 )}
               </div>
             )}
@@ -394,36 +393,47 @@ function SuccessionScreen({ locked, onClose, onSetPostDeathLock }: SuccessionRou
               data-testid="succession-two-col-hall"
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(420px, 1fr))",
+                gridTemplateColumns: "repeat(auto-fit, minmax(min(420px, 100%), 1fr))",
                 gap: 12,
                 alignItems: "start",
               }}
             >
-              <SuccessionHeirsSection
-                heirs={data.heirs}
-                activeHeirId={activeHeir}
-                karmaTotal={karmaTotal}
-                postDeath={data.post_death}
-                manifest={manifest}
-                lang={lang}
-                onSelectHeir={setSelectedHeirId}
-              />
+              <div style={{ display: "flex", flexDirection: "column", gap: 10, minWidth: 0 }}>
+                <SuccessionHeirsSection
+                  heirs={data.heirs}
+                  activeHeirId={activeHeir}
+                  karmaTotal={karmaTotal}
+                  postDeath={data.post_death}
+                  manifest={manifest}
+                  lang={lang}
+                  onSelectHeir={selectHeir}
+                />
+                <SuccessionCarryoverPanel
+                  codex={codexQuery.data}
+                  pastLivesCount={data.past_lives_count}
+                  karmaAfter={karmaTotal !== null && !insufficientKarma ? karmaTotal - totalSpendKarma : null}
+                  lang={lang}
+                />
+              </div>
 
-              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 10, minWidth: 0 }}>
                 <SuccessionRebirthPanel
                   data={data}
                   config={rebirthConfig}
                   karmaTotal={karmaTotal ?? 0}
                   disabled={actionDisabled}
                   lang={lang}
-                  onChange={setRebirthConfig}
-                  onSelectRebirth={handleSelectRebirth}
+                  onChange={(config) => dispatchSelection({ type: "edit_rebirth", config })}
+                  onSelectRebirth={(kind, originId) => dispatchSelection({ type: "toggle_rebirth", kind, originId })}
                 />
 
                 <SuccessionEstateEscrowPanel
                   data={data}
                   abodeData={abodeQuery.data}
                   items={transferableHeirlooms}
+                  blockedItems={blockedHeirlooms}
+                  activeHeir={activeHeirObj}
+                  rebirthSelected={rebirthSelected}
                   totalItems={invQuery.data?.total ?? allInvItems.length}
                   lockFlagsVerified={lockFlagsVerified}
                   inheritAbode={inheritAbode}
@@ -431,14 +441,14 @@ function SuccessionScreen({ locked, onClose, onSetPostDeathLock }: SuccessionRou
                   priorityItemIds={priorityItemIds}
                   extraPerks={extraPerks}
                   karmaRemainingBeforePerks={Math.max(0, (karmaTotal ?? 0) - baseSpendKarma)}
-                  birthMode={rebirthConfig.birthMode}
+                  birthMode={nextBirthMode}
                   disabled={actionDisabled}
                   lang={lang}
-                  onToggleInheritAbode={setInheritAbode}
-                  onToggleReattuneAbode={setReattuneAbode}
-                  onTogglePriorityItem={handleTogglePriorityItem}
-                  onClearPriorityItems={() => setPriorityItemIds([])}
-                  onChangeExtraPerks={setExtraPerks}
+                  onToggleInheritAbode={(on) => dispatchSelection({ type: "set_inherit_abode", on })}
+                  onToggleReattuneAbode={(on) => dispatchSelection({ type: "set_reattune_abode", on })}
+                  onTogglePriorityItem={(itemId) => dispatchSelection({ type: "toggle_pin", itemId })}
+                  onClearPriorityItems={() => dispatchSelection({ type: "clear_pins" })}
+                  onChangeExtraPerks={(count) => dispatchSelection({ type: "set_extra_perks", count })}
                 />
               </div>
             </div>
@@ -472,7 +482,7 @@ function SuccessionScreen({ locked, onClose, onSetPostDeathLock }: SuccessionRou
                     nodeMaxWidth={220}
                     onSelectPerson={(personId) => {
                       if (data.heirs.some((h) => h.person_id === personId)) {
-                        setSelectedHeirId(personId);
+                        selectHeir(personId);
                       } else if (!data.post_death) {
                         navigateToWindow("character", personId);
                       }

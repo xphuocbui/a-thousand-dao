@@ -152,8 +152,7 @@ pub fn person_to_sim_build_full(
     person_to_sim_build_full_with_ctx(person, db, gd, graphs, FightCompileContext::default())
 }
 
-/// Builds the full v1-faithful `character_build_file` JSON with explicit `for_ranking` override
-/// (`RC14-5C-05`).
+/// Builds the full v1-faithful `character_build_file` JSON with explicit `for_ranking` override.
 #[must_use]
 pub fn person_to_sim_build_full_for_ranking(
     person: &PersonRecord,
@@ -175,8 +174,7 @@ pub fn person_to_sim_build_full_for_ranking(
     )
 }
 
-/// Builds the full v1-faithful `character_build_file` JSON with explicit [`FightCompileContext`]
-/// overrides (`RC14-5C-21`).
+/// Builds the full v1-faithful `character_build_file` JSON with [`FightCompileContext`] overrides.
 #[must_use]
 pub fn person_to_sim_build_full_with_ctx(
     person: &PersonRecord,
@@ -594,17 +592,15 @@ fn assemble_build_file_json(b: &BuildBundle<'_>) -> Value {
             "layers": [0.0, 100.0 * fg("layer_gear_scale", 0.47) * a_b, 0.0, 0.0],
         })
     });
-    let extras_pure_arena = !compile_ctx.for_ranking
-        && person
-            .extras
-            .get("fight_prep")
-            .and_then(|fp| fp.get("pure_arena"))
-            .or_else(|| person.extras.get("pure_arena"))
-            .and_then(Value::as_bool)
-            .unwrap_or(false);
-    // `pure_arena` (tournaments) suppresses every consumable like ranking mode, carries the
-    // diagram without laying it, and forces `situation = "foreseen"` (`IC-W15-M3-INT-03`, `RC16-5C-13`).
-    let pure_arena = compile_ctx.pure_arena || extras_pure_arena;
+    let pure_flag = person
+        .extras
+        .get("fight_prep")
+        .and_then(|fp| fp.get("pure_arena"))
+        .or_else(|| person.extras.get("pure_arena"))
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let pure_arena = compile_ctx.pure_arena
+        || (!compile_ctx.for_ranking && !compile_ctx.force_allow_consumables && pure_flag);
     let sit_override = compile_ctx
         .prep_preset_override
         .or(compile_ctx.situation)
@@ -615,7 +611,8 @@ fn assemble_build_file_json(b: &BuildBundle<'_>) -> Value {
     } else {
         (raw_blind, raw_sit)
     };
-    let for_ranking = compile_ctx.for_ranking || extras_for_ranking;
+    let for_ranking =
+        compile_ctx.for_ranking || (!compile_ctx.force_allow_consumables && extras_for_ranking);
     let no_consumables = for_ranking || pure_arena;
     let eff_flags = scan_effect_flags(gd, &held_effects, &tech_effects, owned_items, used_ids);
     let diagram_always = eff_flags.diagram_always
@@ -667,7 +664,11 @@ fn assemble_build_file_json(b: &BuildBundle<'_>) -> Value {
     }
     apply_sheet_convert_tags(&mut arts, sheet, gd);
 
-    let lx = fight_compile_life::LifeEffectsCtx { db, tech_effects: &tech_effects, held_effects: &held_effects };
+    let lx = fight_compile_life::LifeEffectsCtx {
+        db,
+        tech_effects: &tech_effects,
+        held_effects: &held_effects,
+    };
     let (counts, tags, mut life, meters) =
         build_counts_tags_life_meters(person, gd, sheet, owned_items, used_ids, lx);
     let (mut comps, mut comp_effects) =

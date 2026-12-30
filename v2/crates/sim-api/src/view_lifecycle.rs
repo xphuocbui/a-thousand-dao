@@ -3,6 +3,10 @@
 //! Zero `serde_json::Value` escape hatches; zero bare `u64`/`i64` fields; no top-level
 //! `kind` fields on `*View` structs wrapped inside internally tagged [`crate::Reply`].
 
+#[path = "view_tribulation.rs"]
+mod view_tribulation;
+pub use view_tribulation::TribulationWaveResultDto;
+
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
@@ -386,6 +390,80 @@ pub struct TribulationDetailView {
     )]
     #[ts(optional = nullable)]
     pub sanctuary_fee_lt: Option<f64>,
+    /// True when the character is at Peak Realm (Ascension Crucible, where Sanctuary mitigation applies).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub is_peak_realm: Option<bool>,
+    /// True when the Sanctuary fee at current location is affordable (eligible at Peak Realm only).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub sanctuary_affordable: Option<bool>,
+    /// True when the Breakthrough Pavilion fee at current location is affordable.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub pavilion_affordable: Option<bool>,
+    /// Effective Breakthrough Pavilion backlash multiplier (`0.5..=1.0`).
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub pavilion_backlash_mult: Option<f64>,
+    /// Co-located Hộ Pháp protector `tu_vi` loss multiplier (`0.70` when active).
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub protector_tu_vi_loss_mult: Option<f64>,
+    /// Co-located Hộ Pháp protector `tam_ma` gain multiplier (`0.70` when active).
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub protector_tam_ma_gain_mult: Option<f64>,
+    /// Conditional Qi deviation chance percentage after a failed attempt (`0.0..=100.0`).
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub backlash_after_fail: Option<f64>,
+    /// Projected Heart Demon (`tam_ma`) gain on a failed attempt.
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub projected_fail_tam_ma_gain: Option<f64>,
+    /// Combined breakthrough success probability (`0.0..=1.0`) with Cap #23 Burn Life retry.
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub burn_life_combined_chance: Option<f64>,
+    /// Recorded per-wave results from the last resolved tribulation at this step.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub result_waves: Option<Vec<TribulationWaveResultDto>>,
+    /// True when the last resolved tribulation at this step ended in survival.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub last_survived: Option<bool>,
+    /// True when the last resolved tribulation at this step was fatal (routing to Succession).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub last_fatal: Option<bool>,
+    /// 1-based fatal wave index when `last_fatal == Some(true)`.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub fatal_wave: Option<u32>,
+    /// Fatal boss template ID when `last_fatal == Some(true)`.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub fatal_boss_id: Option<String>,
 }
 
 /// Single Codex / Thien Thu entry row.
@@ -486,6 +564,36 @@ pub struct CodexAchievementDto {
     pub requires_tribulation: Option<bool>,
 }
 
+/// Structured achievement earning eligibility breakdown (`T-087`, `game_query.gd:8757-8828`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct AchievementEligibilityDto {
+    /// True when standard achievements can be earned in the active life.
+    pub can_earn_normal: bool,
+    /// True when One-Life prestige achievements can be earned in the active life.
+    pub can_earn_one_life: bool,
+    /// True when Heavenly Tribulation achievements can be earned in the active life.
+    pub can_earn_tribulation: bool,
+    /// Birth mode slug (`"thien_dinh"`, `"tu_dinh"`, or `""`).
+    #[serde(default)]
+    pub birth_mode: String,
+    /// True when debug/cheat commands tainted this playthrough.
+    #[serde(default)]
+    pub cheated: bool,
+    /// Active playthrough mode slug (`"continue"`, `"one_life"`, `"observer"`, `"sandbox"`, ...).
+    #[serde(default)]
+    pub playthrough_mode: String,
+    /// True when a One-Life save was reloaded after death.
+    #[serde(default)]
+    pub death_reloaded: bool,
+    /// True when Heavenly Tribulation is enabled for this run.
+    #[serde(default)]
+    pub tribulation_enabled: bool,
+    /// Human-readable reasons why achievement earning is currently restricted.
+    #[serde(default)]
+    pub reasons: Vec<String>,
+}
+
 /// Live Codex / Achievements / Karmic Carryover state view.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -526,6 +634,14 @@ pub struct CodexStateView {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub eligibility_reasons: Option<Vec<String>>,
+    /// Structured achievement eligibility snapshot (`T-087`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub eligibility: Option<AchievementEligibilityDto>,
+    /// Sorted unique Hoa Than spirit-root tiers (`1..=5`) recorded across lives (`T-087`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub hoa_than_root_tiers: Option<Vec<i32>>,
 }
 
 /// Choice option attached to a pending narrative event modal.

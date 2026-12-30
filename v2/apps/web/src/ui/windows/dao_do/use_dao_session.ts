@@ -11,7 +11,7 @@ import type { GraphScenePayload } from "../../../render/dao_do/types.js";
 import { buildMainGraphPayload, buildWayGraphPayload } from "../../../render/dao_do/way_graph.js";
 import { trUiText } from "../../../l10n/ui_text.js";
 import type { SupportedUiLocale } from "../../../l10n/ui_text.js";
-import { getWindowL10n, syncFullScreenBackVisible } from "../../components/window_runtime.js";
+import { getWindowL10n, syncFullScreenBackVisible, useWindowRuntimeEpoch } from "../../components/window_runtime.js";
 import { isImeComposingEvent, shouldSuppressHotkey } from "../../input/input_guards.js";
 import { useFullScreenEscUnwind } from "../fight/escape_guard.js";
 import {
@@ -22,6 +22,7 @@ import {
 } from "./dao_data_client.js";
 import {
   fetchPlayerRootElements,
+  readDaoWireLocale,
   readPendingGlimpse,
   resolveInitialWayId,
 } from "./dao_screen_helpers.js";
@@ -111,6 +112,8 @@ export function useDaoSession(params: UseDaoSessionParams): void {
     setStatusMsg,
     onResetTooltips,
   } = params;
+  const { worldResetEpoch } = useWindowRuntimeEpoch();
+  const wireLocale: Locale = locale === "vi" || locale === "zh_CN" || locale === "en_PSEUDO" ? locale : "en";
 
   // Keep FullScreenHost back-button visibility explicitly tagged with `"dao_do"` (`IC-W14-M4-INT-03`).
   useEffect(() => {
@@ -118,7 +121,8 @@ export function useDaoSession(params: UseDaoSessionParams): void {
     return () => syncFullScreenBackVisible(true, "dao_do");
   }, []);
 
-  // Reset all subject-scoped UI state cleanly on subjectPersonId switch (`RC608-P0-02`, `RC8B-P1-10`).
+  // Reset all subject-scoped UI state cleanly on subjectPersonId or world switch (`RC608-P0-02`, `RC8B-P1-10`).
+  // A locale switch is not listed: the player keeps the tab, the plan and the open Way.
   useEffect(() => {
     setDaoState(null);
     setPendingGlimpseLocal(false);
@@ -156,13 +160,23 @@ export function useDaoSession(params: UseDaoSessionParams): void {
     setStatusMsg,
     subjectPersonId,
     wayPayloadRef,
+    worldResetEpoch,
   ]);
+
+  // A bundle belongs to one person in one world. A locale switch keeps it usable until its replacement is ready.
+  useEffect(() => () => {
+    benchCancelRef.current = true;
+    const b = bundleRef.current;
+    bundleRef.current = null;
+    if (b !== null) void b.client.dispose();
+  }, [benchCancelRef, bundleRef, subjectPersonId, worldResetEpoch]);
 
   // Bootstrap session + always fetch player person_id as defense-in-depth + auto-open pending glimpse (`RC608-P0-02`, `RC608-P1-19`).
   useEffect(() => {
     let cancelled = false;
     const l10n = getWindowL10n();
-    void bootstrapDaoSession((msg) => { if (!cancelled) setLoadingMsg(msg); }, subjectPersonId).then(
+    const isLocaleRefresh = bundleRef.current !== null;
+    void bootstrapDaoSession((msg) => { if (!cancelled) setLoadingMsg(msg); }, subjectPersonId, readDaoWireLocale(wireLocale)).then(
       (loaded) => {
         if (cancelled) { void loaded.client.dispose(); return; }
         const statHints = new Map<number, string>();
@@ -179,6 +193,7 @@ export function useDaoSession(params: UseDaoSessionParams): void {
         bundleRef.current = loaded;
         setBundle(loaded);
         setDaoState(loaded.state);
+        setErrorMsg(null);
         if (subjectPersonId === null || loaded.state.is_player) {
           setPlayerPersonId(loaded.state.person_id);
         } else {
@@ -190,6 +205,27 @@ export function useDaoSession(params: UseDaoSessionParams): void {
         }
         const pending = readPendingGlimpse(loaded.state);
         setPendingGlimpseLocal(pending);
+        if (isLocaleRefresh) {
+          // Cards and the open Way still carry the previous language; the host is asked again because an
+          // English overlay has no Way name to put over a Chinese one.
+          onResetTooltips();
+          setLoadingMsg("");
+          const openWayId = lastFramedWayIdRef.current;
+          if (openWayId === null) {
+            wayPayloadRef.current = null;
+            setActiveWay(null);
+            return;
+          }
+          void fetchWayGraph(loaded.client, openWayId, subjectPersonId)
+            .then((way) => {
+              const framed = lastFramedWayIdRef.current;
+              if (cancelled || (framed !== null && framed !== openWayId)) return;
+              wayPayloadRef.current = buildWayGraphPayload(way);
+              setActiveWay(way);
+            })
+            .catch((err: unknown) => warnBackgroundFailure("dao_locale_way", err));
+          return;
+        }
         if (pending && (subjectPersonId === null || loaded.state.is_player)) {
           setActiveTab("the_way");
           const initialWayId = resolveInitialWayId(loaded.state, loaded.catalogs);
@@ -210,17 +246,13 @@ export function useDaoSession(params: UseDaoSessionParams): void {
         if (!cancelled) { setErrorMsg(err instanceof Error ? err.message : String(err)); setLoadingMsg(""); }
       },
     );
-    return () => {
-      cancelled = true;
-      benchCancelRef.current = true;
-      const b = bundleRef.current;
-      bundleRef.current = null;
-      if (b !== null) void b.client.dispose();
-    };
+    return () => { cancelled = true; };
   }, [
-    benchCancelRef,
     bundleRef,
+    lastFramedWayIdRef,
+    locale,
     mainPayloadRef,
+    onResetTooltips,
     setActiveTab,
     setActiveWay,
     setBundle,
@@ -232,20 +264,21 @@ export function useDaoSession(params: UseDaoSessionParams): void {
     setSelectedWayNodeId,
     subjectPersonId,
     wayPayloadRef,
+    wireLocale,
+    worldResetEpoch,
   ]);
 
   // Separate locale-reactive root-elements sync (`RC608-P0-02`).
   useEffect(() => {
     if (bundle === null) return undefined;
     let cancelled = false;
-    const wireLocale: Locale = locale === "vi" || locale === "zh_CN" || locale === "en_PSEUDO" ? locale : "en";
     void fetchPlayerRootElements(bundle.client, subjectPersonId, wireLocale).then((els) => {
       if (!cancelled) setRootElements(els);
     });
     return () => {
       cancelled = true;
     };
-  }, [bundle, locale, setRootElements, subjectPersonId]);
+  }, [bundle, setRootElements, subjectPersonId, wireLocale]);
 
   // Cancelable Escape unwind (`IC-W16-M4-INT-01`, W25a):
   // popover/modal -> pinned hover card -> planned route -> mastery mode -> close DaoDoScreen.

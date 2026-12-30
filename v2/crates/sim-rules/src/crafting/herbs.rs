@@ -65,23 +65,50 @@ pub fn is_basic_herb(herb: &HerbDef) -> bool {
 /// - `x > xk`: `(1 + s * (xk - 1)) * 2^((x - xk) / d)`
 #[must_use]
 pub fn equivalents_at(herb: &HerbDef, age: f64, params: HerbEquivParams) -> f64 {
-    let mature = herb.mature_years.max(1e-6);
-    let x = age.max(0.0) / mature;
-    let xk = params.x_k.max(params.k_y / mature);
-    let d = params.d.max(params.d_y / mature).max(1e-6);
-    if x <= 1.0 {
+    if age.is_nan() || age <= 0.0 {
+        return 0.0;
+    }
+    let fin_nonneg = |v: f64| if v.is_finite() { v.max(0.0) } else { 0.0 };
+    let mature = if herb.mature_years.is_finite() {
+        herb.mature_years.max(1e-6)
+    } else {
+        1.0
+    };
+    let s = fin_nonneg(params.s);
+    let xk = fin_nonneg(params.x_k)
+        .max(fin_nonneg(params.k_y / mature))
+        .max(1.0);
+    let d = fin_nonneg(params.d)
+        .max(fin_nonneg(params.d_y / mature))
+        .max(1e-6);
+    let x = age / mature;
+    let out = if x <= 1.0 {
         x
     } else if x <= xk {
-        1.0 + params.s * (x - 1.0)
+        1.0 + s * (x - 1.0)
     } else {
-        (1.0 + params.s * (xk - 1.0)) * gmath::pow(2.0, (x - xk) / d)
+        let exp = ((x - xk) / d).min(1000.0);
+        (1.0 + s * (xk - 1.0)) * gmath::pow(2.0, exp)
+    };
+    if out.is_finite() {
+        gmath::norm_zero(out.max(0.0))
+    } else if out.is_infinite() && out.is_sign_positive() {
+        f64::MAX
+    } else {
+        0.0
     }
 }
 
 /// Item Database Formula B herb value at `age`: `base_value * E(age)`.
 #[must_use]
 pub fn value_at(herb: &HerbDef, age: f64, params: HerbEquivParams) -> f64 {
-    herb.base_value.max(1.0) * equivalents_at(herb, age, params)
+    let base = if herb.base_value.is_finite() {
+        herb.base_value.max(1.0)
+    } else {
+        1.0
+    };
+    let val = base * equivalents_at(herb, age, params);
+    if val.is_finite() { val } else { f64::MAX }
 }
 
 /// Returns `true` if `herb` seeds may be bought at `realm_index`
@@ -109,12 +136,24 @@ pub fn is_seed_allowed_at_realm(
 /// `growth_mult` before calling `years_until` (`herb_field.gd`).
 #[must_use]
 pub fn years_until(current_age: f64, target_age: f64, growth_mult: f64, fit_growth: f64) -> f64 {
-    let rem = (target_age - current_age).max(0.0);
-    if rem <= 0.0 {
+    if current_age.is_nan() || target_age.is_nan() {
         return 0.0;
     }
-    let eff = growth_mult.max(0.0) * fit_growth.max(0.0);
-    if eff <= 0.0 { f64::INFINITY } else { rem / eff }
+    let rem = target_age - current_age;
+    if rem.is_nan() || rem <= 0.0 {
+        return 0.0;
+    }
+    let fin_nonneg = |v: f64| if v.is_finite() { v.max(0.0) } else { 0.0 };
+    let eff = fin_nonneg(growth_mult) * fin_nonneg(fit_growth);
+    if eff <= 0.0 {
+        return f64::INFINITY;
+    }
+    let out = rem / eff;
+    if out.is_nan() {
+        f64::INFINITY
+    } else {
+        gmath::norm_zero(out)
+    }
 }
 
 /// Pure plan for buying and planting one herb seed into a free plot.
@@ -274,9 +313,16 @@ pub fn herb_growth_years(
         .get("cultivation")
         .and_then(|s| s.get("seasons_per_year"))
         .and_then(DataVal::as_f64)
-        .filter(|&v| v > 0.0)
+        .filter(|&v| v.is_finite() && v > 0.0)
         .unwrap_or(4.0);
-    (seasons.max(0.0) / seasons_per_year) * growth_mult.max(0.0) * fit_growth.max(0.0)
+    let fin_nonneg = |v: f64| if v.is_finite() { v.max(0.0) } else { 0.0 };
+    let out =
+        (fin_nonneg(seasons) / seasons_per_year) * fin_nonneg(growth_mult) * fin_nonneg(fit_growth);
+    if out.is_finite() {
+        gmath::norm_zero(out)
+    } else {
+        f64::MAX
+    }
 }
 
 /// Plans planting a seed looked up directly from `gd.items_herbs` and `gd.session_actions`.

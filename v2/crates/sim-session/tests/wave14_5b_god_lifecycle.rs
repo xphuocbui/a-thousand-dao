@@ -453,10 +453,10 @@ fn rc14_5b_14_23_24_npc_god_ops_fidelity_pouch_strip_and_r4_ascension() -> TestR
         p_r4.extras.get("divine_touched").and_then(Value::as_bool),
         Some(true)
     );
-    if p_r4.alive {
-        assert_eq!(
-            p_r4.extras.get("ascended").and_then(Value::as_bool),
-            Some(true)
+    if p_r4.extras.get("ascended").and_then(Value::as_bool) == Some(true) {
+        assert!(
+            !p_r4.alive,
+            "ascended immortal must depart the mortal realm"
         );
         assert_eq!(p_r4.stage, 3, "ascension must not wipe stage to 0");
     }

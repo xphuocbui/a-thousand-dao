@@ -208,11 +208,20 @@ impl RootState {
     #[must_use]
     pub fn purity(&self, id: &str) -> f64 {
         let key = id.to_owned();
-        let road = self.road.get(&key).copied().unwrap_or(0.0);
-        if let Some(&base) = self.elements.get(&key) {
-            base + road
+        let sanitize = |v: f64| if v.is_finite() { v } else { 0.0 };
+        let road = sanitize(self.road.get(&key).copied().unwrap_or(0.0));
+        let base = if let Some(&b) = self.elements.get(&key) {
+            sanitize(b)
         } else {
-            self.variants.get(&key).copied().unwrap_or(0.0) + road
+            sanitize(self.variants.get(&key).copied().unwrap_or(0.0))
+        };
+        let sum = base + road;
+        if sum.is_finite() {
+            gmath::norm_zero(sum)
+        } else if sum.is_infinite() && sum.is_sign_positive() {
+            f64::MAX
+        } else {
+            0.0
         }
     }
 
@@ -224,7 +233,7 @@ impl RootState {
         for el in cycle {
             if self.elements.contains_key(el) {
                 let p = self.purity(el);
-                if best_el.is_empty() || p < best_p {
+                if p.is_finite() && (best_el.is_empty() || p < best_p) {
                     best_el = el.as_str();
                     best_p = p;
                 }
@@ -244,8 +253,11 @@ impl RootState {
             if def.is_innate {
                 let pp = self.geom_mean_rounded(&def.parents);
                 let cur = self.variants.get(&vid).copied().unwrap_or(0.0);
-                if pp > cur {
-                    self.variants.insert(vid, pp);
+                let safe_pp = gmath::norm_zero(if pp.is_finite() { pp.max(0.0) } else { 0.0 });
+                if !cur.is_finite() || safe_pp > cur {
+                    self.variants.insert(vid, safe_pp);
+                } else if cur == 0.0 && cur.is_sign_negative() {
+                    self.variants.insert(vid, 0.0);
                 }
             } else if def.has_parents_entry {
                 let pp = self.geom_mean_rounded(&def.parents);
@@ -253,15 +265,45 @@ impl RootState {
             } else if def.requires.is_empty() {
                 self.variants.insert(vid, 0.0);
             } else {
-                let mut prod = 1.0;
-                for r in &def.requires {
-                    prod *= self.purity(r);
-                }
-                let mean = gmath::pow(prod, 1.0 / (def.requires.len() as f64));
-                let val = gmath::round(meta.variant_purity_factor * mean);
+                let mean = self.geom_mean(&def.requires);
+                let scaled = meta.variant_purity_factor * mean;
+                let val = if scaled.is_finite() {
+                    gmath::round(scaled)
+                } else if scaled.is_infinite() && scaled.is_sign_positive() {
+                    f64::MAX
+                } else {
+                    0.0
+                };
                 self.variants.insert(vid, val.max(1.0));
             }
         }
+    }
+
+    fn geom_mean(&self, ids: &[String]) -> f64 {
+        if ids.is_empty() {
+            return 0.0;
+        }
+        if ids.len() == 1 {
+            let p = self.purity(&ids[0]);
+            return if p.is_finite() && p > 0.0 { p } else { 0.0 };
+        }
+        let mut prod = 1.0;
+        for id in ids {
+            let p = self.purity(id);
+            if !p.is_finite() || p <= 0.0 {
+                return 0.0;
+            }
+            prod *= p;
+        }
+        let mean = if prod.is_finite() && prod > 0.0 {
+            gmath::pow(prod, 1.0 / (ids.len() as f64))
+        } else {
+            let sum_ln: f64 = ids.iter().map(|id| gmath::ln(self.purity(id))).sum();
+            let avg_ln = sum_ln / (ids.len() as f64);
+            let exp_v = gmath::exp(avg_ln);
+            if exp_v.is_finite() { exp_v } else { f64::MAX }
+        };
+        if mean.is_finite() { mean } else { 0.0 }
     }
 
     fn geom_mean_rounded(&self, ids: &[String]) -> f64 {
@@ -269,16 +311,15 @@ impl RootState {
             return 0.0;
         }
         if ids.len() == 1 {
-            return self.purity(&ids[0]);
+            let p = self.purity(&ids[0]);
+            return if p.is_finite() && p > 0.0 { p } else { 0.0 };
         }
-        let mut prod = 1.0;
-        for id in ids {
-            prod *= self.purity(id);
-        }
-        if prod <= 0.0 {
+        let mean = self.geom_mean(ids);
+        if mean <= 0.0 || !mean.is_finite() {
             return 0.0;
         }
-        gmath::round(gmath::pow(prod, 1.0 / (ids.len() as f64)))
+        let rounded = gmath::round(mean);
+        if rounded.is_finite() { rounded } else { 0.0 }
     }
 }
 

@@ -8,7 +8,7 @@ use sim_data::{ItemRecord, PersonRecord};
 use sim_state::{WorldDb, parse_prefixed_id};
 
 use crate::economy::outbound::{
-    is_destroyed, is_spent_phu_bao, protected_item_ids, refund_departed_item_tree,
+    is_destroyed, is_spent_phu_bao, protected_item_ids_in_db, refund_departed_item_tree,
     release_outbound_refs,
 };
 use crate::economy::pavilion_curate::{CuratedItemReq, generate_curated_item, weighted_pick_key};
@@ -301,7 +301,7 @@ pub(super) fn populate_auction_lots(
                 let Some(npc) = db.people.get(npc_pid) else {
                     continue;
                 };
-                let protected = protected_item_ids(npc);
+                let protected = protected_item_ids_in_db(db, npc);
                 let natal = npc.natal_item_id.as_deref().unwrap_or("");
                 let mut owned: Vec<ItemId> = db.items_by_owner(&nid).to_vec();
                 owned.sort_by(|a, b| a.cmp_lex(*b));

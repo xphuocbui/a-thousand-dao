@@ -12,6 +12,10 @@ use sim_core::{EventId, PersonId, PlaceId, SectId};
 use sim_data::EventRecord;
 use sim_state::{AutoPauseState, WorldDb, parse_prefixed_id};
 
+#[path = "observer_pause_pacing.rs"]
+mod pacing;
+use self::pacing::{derive_story_pacing, filter_story_matches};
+
 const DEATH_ETS: &str =
     "tick_death|tick_duel_kill|divine_death|tribulation_death|npc_agency_death|npc_death";
 const DUEL_ETS: &str =
@@ -128,11 +132,21 @@ fn collect_watched_sets(db: &WorldDb) -> WatchedSets {
     if let Some(Value::Object(wt)) = obs.get("watched_targets") {
         for (id, kv) in wt.iter().filter(|(k, _)| !k.is_empty()) {
             match kv.as_str().unwrap_or("") {
-                "sect" => { s.sects.insert(id.clone()); }
-                "arc" => { s.arcs.insert(id.clone()); }
-                "" if id.starts_with('s') => { s.sects.insert(id.clone()); }
-                "" if id.starts_with("arc") => { s.arcs.insert(id.clone()); }
-                _ => { s.npc_stars.entry(id.clone()).or_insert(2); }
+                "sect" => {
+                    s.sects.insert(id.clone());
+                }
+                "arc" => {
+                    s.arcs.insert(id.clone());
+                }
+                "" if id.starts_with('s') => {
+                    s.sects.insert(id.clone());
+                }
+                "" if id.starts_with("arc") => {
+                    s.arcs.insert(id.clone());
+                }
+                _ => {
+                    s.npc_stars.entry(id.clone()).or_insert(2);
+                }
             }
         }
     }
@@ -503,7 +517,10 @@ fn match_single_event(
             .is_some_and(|s| has_et(cat_ks, &s.trim().to_ascii_lowercase()));
     let real_era = et == "dynamic_era_shift"
         || matches!((d_str(ev, "era_id"), d_str(ev, "prev_era_id")), (Some(a), Some(b)) if a.trim() != b.trim());
-    let is_ht = matches!(et, "player_ascended" | "ht_ascended") || (r_idx >= 4 && is_bt);
+    let is_ht = matches!(
+        et,
+        "player_ascended" | "ht_ascended" | "tribulation_ascension"
+    ) || (r_idx >= 4 && is_bt);
     let is_arc_cl = has_et("arc_climax|arc_resolved|arc_fallback_resolved", et);
     let ms_ok = ap.watched_milestone
         && w_npc.is_some()
@@ -588,96 +605,6 @@ fn match_single_event(
     })
 }
 
-fn filter_story_matches(
-    matches: Vec<RawMatch>,
-    w_count: usize,
-    abs_s: i64,
-    last_pause_s: i64,
-    last_trig_s: &BTreeMap<&'static str, i64>,
-) -> Vec<RawMatch> {
-    if matches.is_empty() {
-        return matches;
-    }
-    const TIERS: [(i64, i64, i64, i64, i64, i64, i64); 3] = [
-        (4, 0, 0, 68, 4, 4, 12),
-        (14, 12, 10, 16, 2, 2, 4),
-        (6, 5, 4, 0, 4, 4, 12),
-    ];
-    let tid = usize::from(w_count > 1) + usize::from(w_count > 8);
-    let (mut min_g, glob_g, mut d_g, d_s, dm, dg, dt) = TIERS[tid];
-    let in_d =
-        d_s > 0 && last_pause_s >= 0 && abs_s >= last_pause_s && (abs_s - last_pause_s) >= d_s;
-    if in_d {
-        (min_g, d_g) = (min_g.min(dm), d_g.min(2));
-    }
-    let eff_glob = if in_d { glob_g.min(dg) } else { glob_g };
-    let within =
-        |prev: i64, gap: i64| gap > 0 && prev >= 0 && abs_s >= prev && (abs_s - prev) < gap;
-    matches
-        .into_iter()
-        .filter(|m| {
-            let tk = m.trigger_key;
-            if matches!(m.trig_idx, 13..=15) {
-                return true;
-            }
-            if m.trig_idx == 0 {
-                return !within(last_pause_s, eff_glob)
-                    && !last_trig_s.get(tk).is_some_and(|&ld| within(ld, d_g));
-            }
-            if within(last_pause_s, min_g.max(eff_glob)) {
-                return false;
-            }
-            let pg = TRIGS[m.trig_idx].2[tid];
-            let eff_pg = if in_d && pg > 0 { pg.min(dt) } else { pg };
-            !last_trig_s.get(tk).is_some_and(|&lt| within(lt, eff_pg))
-        })
-        .collect()
-}
-
-fn derive_story_pacing(
-    db: &WorldDb,
-    ap: &AutoPauseState,
-    w: &WatchedSets,
-    w_count: usize,
-    prev_event_max: u32,
-    cur_abs: i64,
-) -> (i64, BTreeMap<&'static str, i64>) {
-    let obs = db.world.w_observer_state.as_ref();
-    let explicit = obs
-        .and_then(|o| o.get("last_auto_pause_season")?.as_i64())
-        .unwrap_or(-1);
-    let (mut last_pause, mut last_trig) = (-1_i64, BTreeMap::new());
-    let win_start = (cur_abs - 80).max(0);
-    let mut by_season: BTreeMap<i64, Vec<&EventRecord>> = BTreeMap::new();
-    for rid in (1..prev_event_max).rev() {
-        let Some(ev) = EventId::from_u32(rid).and_then(|eid| db.events.get(eid)) else {
-            continue;
-        };
-        let ev_abs = ev.year * 4 + ev.season;
-        if ev_abs < win_start {
-            break;
-        }
-        if ev_abs < cur_abs {
-            by_season.entry(ev_abs).or_default().push(ev);
-        }
-    }
-    for (s_abs, mut evs) in by_season {
-        evs.reverse();
-        let raw: Vec<RawMatch> = evs
-            .into_iter()
-            .filter_map(|e| match_single_event(db, ap, w, e, true))
-            .collect();
-        let kept = filter_story_matches(raw, w_count, s_abs, last_pause, &last_trig);
-        if !kept.is_empty() {
-            last_pause = s_abs;
-            for km in kept {
-                last_trig.insert(km.trigger_key, s_abs);
-            }
-        }
-    }
-    (last_pause.max(explicit), last_trig)
-}
-
 /// Evaluates all 17 ADR-0007 `observer_auto_pause` triggers over newly emitted events
 /// (`prev_event_max..db.events.next_id()`). Strictly read-only (`0` DB/RNG mutations).
 pub(super) fn evaluate_observer_auto_pause(
@@ -718,12 +645,18 @@ pub(super) fn evaluate_observer_auto_pause(
 
     let (mut deaths, mut ordered) = (Vec::new(), Vec::new());
     for m in kept {
-        if m.trigger_key == "watched_npc_death" { deaths.push(m); } else { ordered.push(m); }
+        if m.trigger_key == "watched_npc_death" {
+            deaths.push(m);
+        } else {
+            ordered.push(m);
+        }
     }
     let pname = |eid: Option<&str>, fb: &'static str| -> &str {
         eid.and_then(|s| s.parse::<PersonId>().ok())
             .and_then(|i| db.people.get(i))
-            .map(|x| x.name.as_str()).filter(|s| !s.is_empty()).unwrap_or(fb)
+            .map(|x| x.name.as_str())
+            .filter(|s| !s.is_empty())
+            .unwrap_or(fb)
     };
     if !deaths.is_empty() {
         let mut first = deaths.remove(0);
@@ -736,39 +669,86 @@ pub(super) fn evaluate_observer_auto_pause(
     ordered.sort_by_key(|m| m.priority);
     ordered.truncate(8);
     let tile_of = |lid: &str| -> Option<[i32; 2]> {
-        let a = parse_prefixed_id::<PlaceId>("l", lid).and_then(|id| db.places.get(id))?.tile.as_ref()?.as_array()?;
+        let a = parse_prefixed_id::<PlaceId>("l", lid)
+            .and_then(|id| db.places.get(id))?
+            .tile
+            .as_ref()?
+            .as_array()?;
         Some([a.first()?.as_i64()? as i32, a.get(1)?.as_i64()? as i32])
     };
-    let duel_by_eid: Vec<(Option<&str>, String)> = ordered.iter().filter(|d| d.is_duel)
-        .map(|d| (d.entity_id.as_deref(), format!("pause_{}_{}", d.ev_id, d.trigger_key))).collect();
-    ordered.iter().map(|m| {
-        let sp = m.is_duel && ap.spoiler_safe_duels;
-        let subj = pname(m.entity_id.as_deref(), "a watched cultivator");
-        let (headline, spoiler_text) = if sp {
-            (format!("Duel erupted involving {subj} (outcome hidden)"), Some(m.full_text.clone()))
-        } else {
-            (m.full_text.clone(), None)
-        };
-        let person = (m.entity_kind == Some("person"))
-            .then(|| m.entity_id.as_deref()?.parse::<PersonId>().ok()).flatten()
-            .and_then(|id| db.people.get(id));
-        let tile = match m.entity_kind {
-            Some("person") => person.and_then(|p| p.location_id.as_deref()).and_then(tile_of),
-            Some("place") => m.entity_id.as_deref().and_then(tile_of),
-            Some("sect") => m.entity_id.as_deref().and_then(|s| parse_prefixed_id::<SectId>("s", s))
-                .and_then(|sid| db.sects.get(sid)?.hq_place_id.as_deref()).and_then(tile_of),
-            _ => None,
-        };
-        let linked_duel_id = (!m.is_duel && matches!(m.trigger_key, "watched_npc_death" | "watched_sect_succession_or_rebellion"))
-            .then(|| m.entity_id.as_deref().and_then(|eid| duel_by_eid.iter().find(|(d, _)| *d == Some(eid)).map(|(_, id)| id.clone()))).flatten();
-        let run_until_reason = (m.trigger_key == "run_until_target_reached").then(|| headline.clone());
-        ObserverPauseEventDto {
-            id: format!("pause_{}_{}", m.ev_id, m.trigger_key), trigger_key: m.trigger_key.to_owned(),
-            headline, is_duel: m.is_duel, spoiler_text, replay_id: m.replay_id.clone(),
-            entity_id: m.entity_id.clone(), entity_kind: m.entity_kind.map(str::to_owned),
-            detail: None, category_label: None, linked_duel_id,
-            actor_portrait_url: person.and_then(|p| crate::views::resolve_portrait_path(p, db)),
-            actor_dead: person.map(|p| !p.alive), tile, run_until_reason,
-        }
-    }).collect()
+    let duel_by_eid: Vec<(Option<&str>, String)> = ordered
+        .iter()
+        .filter(|d| d.is_duel)
+        .map(|d| {
+            (
+                d.entity_id.as_deref(),
+                format!("pause_{}_{}", d.ev_id, d.trigger_key),
+            )
+        })
+        .collect();
+    ordered
+        .iter()
+        .map(|m| {
+            let sp = m.is_duel && ap.spoiler_safe_duels;
+            let subj = pname(m.entity_id.as_deref(), "a watched cultivator");
+            let (headline, spoiler_text) = if sp {
+                (
+                    format!("Duel erupted involving {subj} (outcome hidden)"),
+                    Some(m.full_text.clone()),
+                )
+            } else {
+                (m.full_text.clone(), None)
+            };
+            let person = (m.entity_kind == Some("person"))
+                .then(|| m.entity_id.as_deref()?.parse::<PersonId>().ok())
+                .flatten()
+                .and_then(|id| db.people.get(id));
+            let tile = match m.entity_kind {
+                Some("person") => person
+                    .and_then(|p| p.location_id.as_deref())
+                    .and_then(tile_of),
+                Some("place") => m.entity_id.as_deref().and_then(tile_of),
+                Some("sect") => m
+                    .entity_id
+                    .as_deref()
+                    .and_then(|s| parse_prefixed_id::<SectId>("s", s))
+                    .and_then(|sid| db.sects.get(sid)?.hq_place_id.as_deref())
+                    .and_then(tile_of),
+                _ => None,
+            };
+            let linked_duel_id = (!m.is_duel
+                && matches!(
+                    m.trigger_key,
+                    "watched_npc_death" | "watched_sect_succession_or_rebellion"
+                ))
+            .then(|| {
+                m.entity_id.as_deref().and_then(|eid| {
+                    duel_by_eid
+                        .iter()
+                        .find(|(d, _)| *d == Some(eid))
+                        .map(|(_, id)| id.clone())
+                })
+            })
+            .flatten();
+            let run_until_reason =
+                (m.trigger_key == "run_until_target_reached").then(|| headline.clone());
+            ObserverPauseEventDto {
+                id: format!("pause_{}_{}", m.ev_id, m.trigger_key),
+                trigger_key: m.trigger_key.to_owned(),
+                headline,
+                is_duel: m.is_duel,
+                spoiler_text,
+                replay_id: m.replay_id.clone(),
+                entity_id: m.entity_id.clone(),
+                entity_kind: m.entity_kind.map(str::to_owned),
+                detail: None,
+                category_label: None,
+                linked_duel_id,
+                actor_portrait_url: person.and_then(|p| crate::views::resolve_portrait_path(p, db)),
+                actor_dead: person.map(|p| !p.alive),
+                tile,
+                run_until_reason,
+            }
+        })
+        .collect()
 }

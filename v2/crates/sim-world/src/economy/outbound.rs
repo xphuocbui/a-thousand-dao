@@ -4,7 +4,7 @@
 //! Mirrors `market.gd:validate_outbound_item` and `is_forbidden_manual_here`.
 
 use serde_json::Value;
-use sim_core::{ItemId, PersonId, PlaceId, RegionId};
+use sim_core::{IdKey, ItemId, PersonId, PlaceId, RegionId};
 use sim_data::{ItemRecord, PersonRecord};
 use sim_rules::items::slots::extract_equipped_ids;
 use sim_state::{WorldDb, parse_prefixed_id};
@@ -111,6 +111,80 @@ pub fn protected_item_ids(p: &PersonRecord) -> Vec<String> {
     out
 }
 
+fn manual_template_id(it: &ItemRecord) -> Option<&str> {
+    it.template_id
+        .as_deref()
+        .or_else(|| it.template.as_ref().and_then(Value::as_str))
+        .or_else(|| it.extras.get("template_id").and_then(Value::as_str))
+        .or_else(|| it.extras.get("template").and_then(Value::as_str))
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+}
+
+/// Resolves equipped `cong_phap` / manual item IDs matching `p`'s active `main_tech` /
+/// `second_tech` / `aux_tech` slots, claiming at most one owned item per active tech slot
+/// (pass 1: explicit `item.tech_id`; pass 2: `template_id` fallback for starting manuals)
+/// so duplicate copies remain sellable (`RC-W4R4-05`).
+#[must_use]
+pub fn equipped_manual_item_ids(db: &WorldDb, p: &PersonRecord) -> Vec<String> {
+    let mut active_techs: Vec<&str> = Vec::new();
+    for t in [p.main_tech.as_deref(), p.second_tech.as_deref()]
+        .into_iter()
+        .flatten()
+        .chain(p.aux_tech.iter().map(String::as_str))
+    {
+        let clean = t.trim();
+        if !clean.is_empty() && !active_techs.contains(&clean) {
+            active_techs.push(clean);
+        }
+    }
+    if active_techs.is_empty() {
+        return Vec::new();
+    }
+    let mut owned: Vec<(ItemId, &ItemRecord)> = db
+        .items_by_owner(&p.id)
+        .iter()
+        .filter_map(|&iid| {
+            let it = db.items.get(iid)?;
+            if it.lost == Some(true) || is_destroyed(it) {
+                return None;
+            }
+            Some((iid, it))
+        })
+        .collect();
+    owned.sort_by_key(|(iid, _)| iid.get());
+    let mut out: Vec<String> = Vec::new();
+    for tech in active_techs {
+        let pass1 = owned.iter().find(|(_, it)| {
+            !out.contains(&it.id) && it.tech_id.as_deref().map(str::trim) == Some(tech)
+        });
+        let picked = pass1.or_else(|| {
+            owned.iter().find(|(_, it)| {
+                !out.contains(&it.id)
+                    && matches!(it.kind.as_deref(), Some("cong_phap" | "manual"))
+                    && manual_template_id(it) == Some(tech)
+            })
+        });
+        if let Some((_, it)) = picked {
+            out.push(it.id.clone());
+        }
+    }
+    out
+}
+
+/// Full protected item ID set including equipped gear, slotted talismans/Phù Bảo, talisman pouch,
+/// and equipped starting/active `cong_phap` manuals (`RC-W4R4-05`).
+#[must_use]
+pub fn protected_item_ids_in_db(db: &WorldDb, p: &PersonRecord) -> Vec<String> {
+    let mut out = protected_item_ids(p);
+    for id in equipped_manual_item_ids(db, p) {
+        if !out.contains(&id) {
+            out.push(id);
+        }
+    }
+    out
+}
+
 /// Checks that `person_id` may hand over `item_id`, returning v1's reason code when not.
 ///
 /// `require_market` adds the market access and forbidden-manual checks for sales made at
@@ -164,7 +238,7 @@ pub fn validate_outbound_item(
     outbound_block(
         db,
         item,
-        &protected_item_ids(person),
+        &protected_item_ids_in_db(db, person),
         place_id,
         require_market,
         person.is_player,

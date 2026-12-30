@@ -6,6 +6,7 @@
  * `Retire Peacefully`, `Finalize Sandbox Death`, and `End this playthrough`.
  */
 
+import type { CSSProperties } from "react";
 import {
   FILTER_ROW_STYLE,
   dispatchWindowCommand,
@@ -14,49 +15,18 @@ import {
   type WindowCommandResult,
 } from "../../components/index.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
-import type { RebirthConfigState } from "./SuccessionRebirthPanel.js";
-import { doesModeBlockContinue, resolveRetireNavigationFlags } from "./succession_logic.js";
-
-function attachRebirthOverrides<T extends object>(
-  cmd: T,
-  config: RebirthConfigState,
-): T & {
-  readonly rebirth_name: string | null;
-  readonly rebirth_gender: string;
-  readonly rebirth_birth_mode: string;
-  readonly rebirth_origin_id: string | null;
-  readonly rebirth_custom_talents: Record<string, number> | null;
-  readonly rebirth_custom_purities: Record<string, number> | null;
-  readonly rebirth_custom_variants: string[] | null;
-} {
-  const isCustom = config.birthMode === "tu_dinh";
-  const customPurities: Record<string, number> = {};
-  if (isCustom) {
-    for (const [k, v] of Object.entries(config.purities)) {
-      if (typeof v === "number" && Number.isFinite(v)) customPurities[k] = v;
-    }
-  }
-  return {
-    ...cmd,
-    rebirth_name: config.name.trim() || null,
-    rebirth_gender: config.gender,
-    rebirth_birth_mode: config.birthMode,
-    rebirth_origin_id: config.originId.trim() || null,
-    rebirth_custom_talents: isCustom ? { ...config.stats } : null,
-    rebirth_custom_purities: isCustom ? customPurities : null,
-    rebirth_custom_variants: isCustom ? [...config.variants] : null,
-  };
-}
+import { useModalEscLayer } from "../../overlays/modal_focus.js";
+import { EXTRA_PERK_KARMA_COST, doesModeBlockContinue, resolveRetireNavigationFlags } from "./succession_logic.js";
+import {
+  buildHeirCommand,
+  buildRebirthCommand,
+  type RebirthConfigState,
+  type SuccessionArmedAction,
+} from "./succession_selection.js";
 
 export { doesModeBlockContinue, resolveRetireNavigationFlags };
 
-export type SuccessionArmedAction =
-  | "succeed"
-  | "default_heir"
-  | "retire"
-  | "end_playthrough"
-  | "detach"
-  | "sandbox";
+export type { SuccessionArmedAction };
 
 export interface SuccessionActionBarProps {
   readonly postDeath: boolean;
@@ -71,6 +41,8 @@ export interface SuccessionActionBarProps {
   readonly defaultHeirKarmaCost?: number | null;
   readonly karmaTotal: number | null;
   readonly insufficientKarma: boolean;
+  /** Full Karma price of the selected path, extra Destiny choices included. */
+  readonly spendKarma?: number | null;
   readonly inheritAbode?: boolean;
   readonly reattuneAbode?: boolean;
   readonly priorityItemIds?: readonly string[];
@@ -92,6 +64,11 @@ export interface SuccessionActionBarProps {
   ) => Promise<void>;
 }
 
+/** The parchment window remaps muted text to dark ink; the lacquer footer needs it light again. */
+const BAR_STYLE: CSSProperties & Record<"--ttd-bone-muted", string> = {
+  "--ttd-bone-muted": "var(--ttd-gold-text)", width: "100%", display: "flex", flexDirection: "column", gap: 6,
+};
+
 /** Pinned sticky bottom action bar mounted inside `<FullScreenParchmentShell footer={...}>`. */
 export function SuccessionActionBar({
   postDeath,
@@ -106,6 +83,7 @@ export function SuccessionActionBar({
   defaultHeirKarmaCost = null,
   karmaTotal,
   insufficientKarma,
+  spendKarma,
   inheritAbode = true,
   reattuneAbode = false,
   priorityItemIds = [],
@@ -121,13 +99,16 @@ export function SuccessionActionBar({
   onRequestKeepWatching,
   onRunAction,
 }: SuccessionActionBarProps) {
+  // Escape first stands down an armed confirmation, then closes the screen.
+  useModalEscLayer(() => onArm(null), armedAction !== null);
+  const totalSpend = spendKarma ?? (activeHeirKarmaCost ?? 0) + extraPerks * EXTRA_PERK_KARMA_COST;
   const modeBlocksContinue = doesModeBlockContinue(playthroughMode);
   const isSandboxMode = playthroughMode === "sandbox" || sandboxActive;
   const defaultHeirInsufficientKarma =
     karmaTotal !== null && defaultHeirKarmaCost !== null && karmaTotal < defaultHeirKarmaCost;
   const showSucceedHint =
     postDeath &&
-    (modeBlocksContinue || heirCount === 0 || insufficientKarma || karmaTotal === null);
+    (modeBlocksContinue || (heirCount === 0 && !rebirthSelected) || insufficientKarma || karmaTotal === null);
 
   const succeedDisabled =
     actionDisabled ||
@@ -142,7 +123,7 @@ export function SuccessionActionBar({
       : activeHeirId === null && !rebirthSelected
         ? uiText(lang, "Select an eligible heir in the left column or choose a rebirth option.", "Hãy chọn người kế vị ở cột trái hoặc chọn luân hồi.", "请先在左侧选择继承人或转世选项。")
         : insufficientKarma
-          ? uiText(lang, `Insufficient Karma (${karmaTotal} / ${activeHeirKarmaCost}) to pass the mantle.`, `Không đủ nghiệp lực (${karmaTotal} / ${activeHeirKarmaCost}).`, `业力不足（${karmaTotal} / ${activeHeirKarmaCost}）。`)
+          ? uiText(lang, `Insufficient Karma (${karmaTotal} / ${totalSpend}) to pass the mantle.`, `Không đủ nghiệp lực (${karmaTotal} / ${totalSpend}).`, `业力不足（${karmaTotal} / ${totalSpend}）。`)
           : null;
   const succeedTip = createTooltipTriggerProps<HTMLSpanElement>({
     entityKey: "ui:succession:pass-mantle",
@@ -175,10 +156,10 @@ export function SuccessionActionBar({
   });
 
   return (
-    <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 6 }}>
+    <div style={BAR_STYLE}>
       {showSucceedHint && (
         <div
-          style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)", fontStyle: "italic" }}
+          style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-gold-text)", fontStyle: "italic" }}
           data-testid="succession-eligibility-note"
         >
           {modeBlocksContinue
@@ -195,19 +176,19 @@ export function SuccessionActionBar({
                   `Truyền vị chỉ mở trong chế độ Tiếp Tục (hiện tại: ${playthroughMode}).`,
                   `继承需要续玩模式（当前：${playthroughMode}）。`,
                 )
-            : heirCount === 0
+            : heirCount === 0 && !rebirthSelected
               ? uiText(
                   lang,
-                  "No eligible heirs exist. End Playthrough to begin a new life or detach to Observer mode.",
-                  "Không có người kế vị hợp lệ. Hãy kết thúc kiếp này hoặc chuyển sang Quan Sát.",
-                  "无可用继承人。请结束本局开启新世，或转为观察模式。",
+                  "No eligible heirs. Choose a rebirth origin, detach to Observer mode, or end this playthrough.",
+                  "Không có người kế vị hợp lệ. Hãy chọn xuất thân luân hồi, chuyển sang Quan Sát hoặc kết thúc lượt chơi.",
+                  "无可用继承人。请选择转世出身、转为观察模式，或结束本局。",
                 )
               : insufficientKarma
                 ? uiText(
                     lang,
-                    `Insufficient Karma (${karmaTotal} / ${activeHeirKarmaCost}) for this heir.`,
-                    `Không đủ nghiệp lực (${karmaTotal} / ${activeHeirKarmaCost}).`,
-                    `业力不足（${karmaTotal} / ${activeHeirKarmaCost}）。`,
+                    `Insufficient Karma (${karmaTotal} / ${totalSpend}) for this choice.`,
+                    `Không đủ nghiệp lực (${karmaTotal} / ${totalSpend}).`,
+                    `业力不足（${karmaTotal} / ${totalSpend}）。`,
                   )
                 : uiText(
                     lang,
@@ -229,34 +210,15 @@ export function SuccessionActionBar({
               onClick={() => {
                 const act = armedAction;
                 onArm(null);
-                const succeedExtras = {
-                  inherit_abode: inheritAbode,
-                  reattune_abode: inheritAbode ? reattuneAbode : false,
-                  priority_item_ids: priorityItemIds.length > 0 ? [...priorityItemIds] : null,
-                  extra_perks: extraPerks > 0 ? extraPerks : null,
-                };
+                const heirChoices = { inheritAbode, reattuneAbode, priorityItemIds, extraPerks };
                 if (act === "succeed") {
-                  const baseCmd = {
-                    kind: "succeed_life" as const,
-                    heir_id: rebirthSelected ? null : activeHeirId,
-                    ...succeedExtras,
-                  };
                   const cmd =
                     rebirthSelected && rebirthConfig !== undefined
-                      ? attachRebirthOverrides(baseCmd, rebirthConfig)
-                      : baseCmd;
+                      ? buildRebirthCommand(rebirthConfig, extraPerks)
+                      : buildHeirCommand(activeHeirId, heirChoices);
                   void onRunAction(() => dispatchWindowCommand(cmd), true, true, false);
                 } else if (act === "default_heir") {
-                  void onRunAction(
-                    () => dispatchWindowCommand({
-                      kind: "succeed_life",
-                      heir_id: null,
-                      ...succeedExtras,
-                    }),
-                    true,
-                    true,
-                    false,
-                  );
+                  void onRunAction(() => dispatchWindowCommand(buildHeirCommand(null, heirChoices)), true, true, false);
                 } else if (act === "retire") {
                   const nav = resolveRetireNavigationFlags(playthroughMode);
                   void onRunAction(
@@ -275,7 +237,7 @@ export function SuccessionActionBar({
               }}
             >
               {armedAction === "succeed" && rebirthSelected
-                ? uiText(lang, "Confirm: Begin Rebirth / Continue", "Xác nhận: Luân Hồi / Tiếp Tục", "确认：开启转世传承")
+                ? uiText(lang, "Confirm: Begin Rebirth", "Xác nhận: Luân Hồi", "确认：开启转世")
                 : armedAction === "succeed" && activeHeirName !== null
                   ? uiText(lang, `Confirm: Pass Mantle to ${activeHeirName}`, `Xác nhận: Truyền vị cho ${activeHeirName}`, `确认：传位给 ${activeHeirName}`)
                   : armedAction === "default_heir"
@@ -288,7 +250,7 @@ export function SuccessionActionBar({
                         ? uiText(lang, "Confirm: Detach to Observer Mode", "Xác nhận: Chuyển sang Quan Sát", "确认：转为观察模式")
                         : uiText(lang, "Confirm: Finalize Sandbox Death", "Xác nhận: Kết thúc kiếp Sandbox", "确认：结算沙盒身陨")}
             </button>
-            <button type="button" className="ttd-v1-footer-btn" disabled={busyCmd} onClick={() => onArm(null)}>
+            <button type="button" className="ttd-v1-footer-btn" disabled={busyCmd} data-testid="btn-succession-cancel-armed" onClick={() => onArm(null)}>
               {uiText(lang, "Cancel", "Hủy", "取消")}
             </button>
           </div>
@@ -308,7 +270,7 @@ export function SuccessionActionBar({
                     ? uiText(lang, "Confirm Rebirth", "Xác Nhận Luân Hồi", "确认转世")
                     : activeHeirId !== null
                       ? activeHeirKarmaCost !== null
-                        ? uiText(lang, `Pass Mantle (Karma ${activeHeirKarmaCost})`, `Truyền Vị (Nghiệp ${activeHeirKarmaCost})`, `传位（业力 ${activeHeirKarmaCost}）`)
+                        ? uiText(lang, `Pass Mantle (Karma ${totalSpend})`, `Truyền Vị (Nghiệp ${totalSpend})`, `传位（业力 ${totalSpend}）`)
                         : uiText(lang, "Pass Mantle to Heir", "Truyền Vị Cho Người Kế Thừa", "传位给继承人")
                       : uiText(lang, "Select an heir or rebirth option", "Chọn người kế vị hoặc luân hồi", "选择继承人或转世")}
                 </button>

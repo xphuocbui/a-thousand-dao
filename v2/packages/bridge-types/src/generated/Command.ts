@@ -196,7 +196,15 @@ opponent_id: string | null,
 /**
  * Deterministic fight seed encoded as decimal `U64Str`.
  */
-seed: U64Str, } | { "kind": "join_sect", sect_id: string, } | { "kind": "leave_sect", desert?: boolean | null, } | { "kind": "sect_promote", target_id: string | null, } | { "kind": "atone_sect_expulsion", sect_id: string, } | { "kind": "sect_diplomacy", target_sect_id: string, action: string, use_treasury_copay?: boolean | null, } | { "kind": "challenge_sect_head", sect_id: string | null, } | { "kind": "claim_sect_succession", sect_id: string | null, } | { "kind": "sect_buy_item", item_id: string, qty: number, } | { "kind": "sect_learn_manual", manual_id: string, } | { "kind": "sect_lever", lever_id: string, value: number, use_treasury_copay?: boolean | null, } | { "kind": "adopt_disciple", person_id: string, } | { "kind": "adopt_disciple_as_child", person_id: string, } | { "kind": "dispatch_disciple_errand", disciple_id: string, errand_kind: string, } | { "kind": "market_trade", 
+seed: U64Str, 
+/**
+ * Optional reference opponent tier (`"typical"` or `"top_end"`) for Sample Spar (`T-011`).
+ */
+opponent_tier?: string | null, 
+/**
+ * Optional consumable exclusion override (`true` = pure arena, `false` = zero-consume prep sandbox; `T-011`).
+ */
+exclude_consumables?: boolean | null, } | { "kind": "join_sect", sect_id: string, } | { "kind": "leave_sect", desert?: boolean | null, } | { "kind": "sect_promote", target_id: string | null, } | { "kind": "atone_sect_expulsion", sect_id: string, } | { "kind": "sect_diplomacy", target_sect_id: string, action: string, use_treasury_copay?: boolean | null, } | { "kind": "challenge_sect_head", sect_id: string | null, } | { "kind": "claim_sect_succession", sect_id: string | null, } | { "kind": "sect_buy_item", item_id: string, qty: number, } | { "kind": "sect_learn_manual", manual_id: string, } | { "kind": "sect_lever", lever_id: string, value: number, use_treasury_copay?: boolean | null, } | { "kind": "adopt_disciple", person_id: string, } | { "kind": "adopt_disciple_as_child", person_id: string, } | { "kind": "dispatch_disciple_errand", disciple_id: string, errand_kind: string, } | { "kind": "market_trade", 
 /**
  * Market ID (`"mk:s1"`).
  */

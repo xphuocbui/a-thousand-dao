@@ -117,4 +117,24 @@ max_rerolls?: number | null,
 /**
  * True when the pending Dao Way glimpse was resumed from persisted state.
  */
-resumed?: boolean | null, };
+resumed?: boolean | null, 
+/**
+ * Linh Thach fee to unallocate one Dao Do mark at the character's current realm.
+ */
+respec_unit_cost_lt?: number | null, 
+/**
+ * Linh Thach fee to unallocate one side-tree rank at the character's current realm.
+ */
+side_tree_respec_cost_lt?: number | null, 
+/**
+ * Multiplier applied to Dao Do node respec cost for within-Way leaf respec (default `2`).
+ */
+way_respec_mult?: number | null, 
+/**
+ * Linh Thach fee to unallocate one within-Way leaf node (`way_respec_mult * respec_unit_cost_lt`).
+ */
+way_respec_cost_lt?: number | null, 
+/**
+ * Linh Thach fee to reallocate one Cluster Mastery slot at the character's current realm.
+ */
+mastery_reallocate_cost_lt?: number | null, };

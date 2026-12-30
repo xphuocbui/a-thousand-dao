@@ -14,9 +14,7 @@ use sim_data::{CombatEffectDef, GameData, PersonRecord};
 use sim_rules::cultivation::ladder;
 use sim_rules::cultivation::rules::{breakthrough_extras_breakdown, soft_knee_extras_pp};
 use sim_rules::dao::mastery::{self, MasteryAllocState, MasteryIndex};
-use sim_rules::dao::tree::{
-    DaoDoGraph, NODE_FLAG_GATED, RespecRequest, respec_unit_cost_lt,
-};
+use sim_rules::dao::tree::{DaoDoGraph, NODE_FLAG_GATED, RespecRequest, respec_unit_cost_lt};
 use sim_rules::dao::way::DaoWayCatalog;
 use sim_rules::dao::{
     VariantMeta, accepts_respec_pill, base_effect_name, capability_def, person_capabilities,
@@ -252,7 +250,10 @@ pub fn build_dao_do_node_detail(q: &DaoNodeDetailQuery<'_>) -> Option<DaoDoNodeD
         cap_id.and_then(|cid| DaoDoGraph::rival_cap_conflict_gd(q.gd, cid, &held_caps));
     let cap_suppressed = suppressed_by_effect || rival_conflict.is_some();
     let cap_reason = if suppressed_by_effect {
-        Some("Suppressed by Sun That Never Sets (Bất Lạc Nhật): Concealed Breath cannot act.".to_owned())
+        Some(
+            "Suppressed by Sun That Never Sets (Bất Lạc Nhật): Concealed Breath cannot act."
+                .to_owned(),
+        )
     } else if let Some(rival) = rival_conflict {
         let rname = capability_def(q.gd, rival)
             .map(|d| {
@@ -339,14 +340,13 @@ pub fn build_dao_do_node_detail(q: &DaoNodeDetailQuery<'_>) -> Option<DaoDoNodeD
 
     let has_bt_mod = nd.mods.iter().any(|m| m.stat == "breakthrough_chance");
     let (breakthrough_raw_pp, breakthrough_curved_pp) = if has_bt_mod {
-        let owned_items: Vec<_> = q
-            .db
-            .items_by_owner(&person.id)
-            .iter()
-            .filter_map(|&iid| q.db.items.get(iid))
-            .filter(|it| is_item_not_lost_or_destroyed(it))
-            .cloned()
-            .collect();
+        let owned_items: Vec<_> =
+            q.db.items_by_owner(&person.id)
+                .iter()
+                .filter_map(|&iid| q.db.items.get(iid))
+                .filter(|it| is_item_not_lost_or_destroyed(it))
+                .cloned()
+                .collect();
         let graphs = CompileGraphs {
             dao_graph: Some(graph),
             mastery_idx: Some(midx),
@@ -542,7 +542,9 @@ pub fn build_dao_do_cluster_mastery(
         .unwrap_or_default();
     let unlocked = midx.is_cluster_unlocked(graph, &open_plus_pending, q.cluster_id);
     let chosen_mastery_id = active_masteries.get(&q.cluster_id).cloned();
-    let chosen_opt = chosen_mastery_id.as_deref().and_then(|mid| midx.option(mid));
+    let chosen_opt = chosen_mastery_id
+        .as_deref()
+        .and_then(|mid| midx.option(mid));
 
     let alloc_state = MasteryAllocState {
         open_ids: &open_plus_pending,

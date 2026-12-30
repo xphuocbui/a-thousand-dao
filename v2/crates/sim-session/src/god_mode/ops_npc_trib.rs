@@ -2,14 +2,17 @@
 
 use serde_json::{Value, json};
 use sim_core::ItemId;
-use sim_data::{DataVal, GameData, ItemRecord};
+use sim_data::{
+    CopingTraitRecord, DataVal, GainedTraitRecord, GameData, ItemRecord, NpcTraitsRecord,
+    RatingRecord, TalentTraitRecord,
+};
 use sim_rules::crafting::talismans::talisman_tier_value_gd;
 use sim_world::demographics::{DeathRequest, npc_death};
 
 use crate::SimHost;
 
-use super::super::{log_divine_event_with_data, mark_person_divine_touched};
-use super::{GodModeArgs, abs_season, parse_living_person};
+use super::super::{log_divine_event, log_divine_event_with_data, mark_person_divine_touched};
+use super::{GodModeArgs, abs_season, parse_living_person, refresh_person_power};
 
 /// Hydrates a non-named catalog item for `op_spawn_item` with real `rarity`, `tier`, `grade`,
 /// `base`, `element`, `attack`/`defense`, and `value` from `GameData` (`RC14-5B-14`).
@@ -198,6 +201,12 @@ pub(super) fn op_trigger_tribulation(
     let Some(person_snap) = host.db.people.get(pid).cloned() else {
         return Err(("unknown_person", format!("Unknown person '{pid}'.")));
     };
+    if person_snap.extras.get("ascended").and_then(Value::as_bool) == Some(true) {
+        return Err((
+            "already_ascended",
+            format!("{pid} has already ascended beyond the mortal realm."),
+        ));
+    }
     let max_realm = gd.realms.len().saturating_sub(1) as i64;
     let realm_idx = person_snap.realm_index.max(0);
     let Some(step) = sim_combat::tribulation_rules::step_for_realm(&gd, realm_idx).or_else(|| {
@@ -280,13 +289,72 @@ pub(super) fn op_trigger_tribulation(
     if run.survived {
         let is_ascension = step.is_ascension || realm_idx >= max_realm;
         if is_ascension {
-            // RC14-5B-14: Realm-4 survival executes Ascension (never wipes `stage = 0`).
+            // RC14-5B-14 + T-075 + RC-W4R4-04: Realm-4 survival retires the ascended immortal
+            // from the mortal realm (`alive = false`, `death_cause = "ascended"`, preserving
+            // `stage`), settles purse/auctions/beasts/sect/ties cleanly, forces `ratings.state =
+            // "gone"` (even if previously unrated), retires from `rating_service`, closes mortal
+            // arcs, and stamps `witnessed_ascension` immediately when in Observer Mode.
             ascended = true;
+            let pid_s = pid.to_string();
+            let _ = npc_death(
+                &mut host.db,
+                &DeathRequest {
+                    person_id: pid,
+                    year: host.year,
+                    season: host.season,
+                    cause: "ascended",
+                    cause_key: "ascended",
+                    killer: None,
+                    heir: None,
+                    next_player_id: None,
+                },
+            );
+            let _ = sim_world::ties::tie_tick::run_s8b_ties(
+                &mut host.db,
+                &host.ticker_rt.ties_cfg,
+                s_abs,
+            );
             if let Some(p) = host.db.people.get_mut(pid) {
                 p.has_ledger_or_biography_milestone = Some(true);
                 p.extras.insert("ascended".to_owned(), Value::Bool(true));
                 p.extras
                     .insert("ascended_year".to_owned(), json!(host.year));
+            }
+            if let Some(rec) = host.db.ratings.get_mut(&pid_s) {
+                rec.state = Some("gone".to_owned());
+            } else {
+                host.db.ratings.insert(
+                    pid_s.clone(),
+                    RatingRecord {
+                        id: pid_s.clone(),
+                        state: Some("gone".to_owned()),
+                        realm: Some(realm_idx),
+                        ..RatingRecord::default()
+                    },
+                );
+            }
+            host.session
+                .rating_pending
+                .panels
+                .retain(|panel| panel.id != pid_s);
+            host.ticker_rt.last_panel_ids.retain(|&id| id != pid);
+            host.ticker_rt.rating_service.retire_person(pid);
+            crate::ticker::helpers_cycles::release_possessed_npc_arcs(
+                &mut host.db,
+                &mut host.ticker_rt.claims,
+                host.year,
+                host.season,
+                pid,
+                Some(&gd),
+            );
+            if host.observer_mode {
+                crate::ticker::helpers_cycles::unlock_observer_milestone_at(
+                    &mut host.db,
+                    "witnessed_ascension",
+                    Some(host.year),
+                    Some(host.season),
+                    None,
+                );
             }
             mark_person_divine_touched(host, pid);
             host.db.mark_hook_dirty_with_pinned(pid);
@@ -471,5 +539,156 @@ pub(super) fn op_grant_mastery_points(
     mark_person_divine_touched(host, pid);
     Ok(format!(
         "set {pid} bonus_mastery_points={next_pts} (delta {delta_i:+})"
+    ))
+}
+
+pub(super) fn op_restore_vitality(
+    host: &mut SimHost,
+    args: &GodModeArgs<'_>,
+) -> Result<String, (&'static str, String)> {
+    let pid = parse_living_person(host, args.target_id)?;
+    if let Some(p) = host.db.people.get_mut(pid) {
+        p.vitality = 1.0;
+        p.dan_doc = (p.dan_doc - 25.0).max(0.0);
+        p.tam_ma = (p.tam_ma - 20.0).max(0.0);
+    }
+    mark_person_divine_touched(host, pid);
+    log_divine_event(
+        host,
+        "divine_restore_vitality",
+        vec![pid.to_string()],
+        format!("Divine grace restored full vitality to {pid}."),
+        host.db.people.get(pid).and_then(|p| p.location_id.clone()),
+    );
+    Ok(format!("restored vitality of {pid}"))
+}
+
+pub(super) fn op_adjust_lifespan(
+    host: &mut SimHost,
+    args: &GodModeArgs<'_>,
+) -> Result<String, (&'static str, String)> {
+    let pid = parse_living_person(host, args.target_id)?;
+    let delta = args.amount.unwrap_or(20.0);
+    if !delta.is_finite() || delta.abs() > 2_000.0 {
+        return Err(("invalid_amount", format!("Invalid lifespan delta {delta}.")));
+    }
+    let next_bonus = if let Some(p) = host.db.people.get_mut(pid) {
+        let next = (p.lifespan_bonus + delta).clamp(-500.0, 2_000.0);
+        p.lifespan_bonus = next;
+        next
+    } else {
+        0.0
+    };
+    mark_person_divine_touched(host, pid);
+    log_divine_event(
+        host,
+        "divine_adjust_lifespan",
+        vec![pid.to_string()],
+        format!(
+            "Divine decree shifted lifespan of {pid} by {delta:+.0}y (bonus={next_bonus:+.0})."
+        ),
+        host.db.people.get(pid).and_then(|p| p.location_id.clone()),
+    );
+    Ok(format!("adjusted lifespan of {pid} by {delta:+.0}y"))
+}
+
+pub(super) fn op_edit_trait(
+    host: &mut SimHost,
+    args: &GodModeArgs<'_>,
+) -> Result<String, (&'static str, String)> {
+    let pid = parse_living_person(host, args.target_id)?;
+    let trait_id = args.text.map(str::trim).unwrap_or("");
+    let trait_cat = if trait_id.is_empty() || trait_id.starts_with("__") {
+        None
+    } else {
+        host.game_data.as_deref().and_then(|gd| {
+            gd.traits
+                .get_by_key(trait_id)
+                .or_else(|| {
+                    gd.traits
+                        .iter()
+                        .find(|(_, _, td)| td.id == trait_id)
+                        .map(|(_, _, td)| td)
+                })
+                .map(|td| td.category.clone())
+        })
+    };
+    let Some(category) = trait_cat else {
+        return Err(("unknown_trait", format!("Unknown trait '{trait_id}'.")));
+    };
+    let add = args.flag.unwrap_or(true);
+    // Union of `traits_meta.opposed_v2` groups and per-trait `TraitDef.opposed` (`RC15-5B-03`).
+    let opposed: Vec<String> = if add {
+        host.game_data.as_deref().map_or_else(Vec::new, |gd| {
+            crate::ticker::gd_bridge::trait_conflict_map(gd)
+                .remove(trait_id)
+                .map(|s| s.into_iter().collect())
+                .unwrap_or_default()
+        })
+    } else {
+        Vec::new()
+    };
+    let abs_s = abs_season(host);
+    if let Some(p) = host.db.people.get_mut(pid) {
+        let nt = p.npc_traits.get_or_insert_with(NpcTraitsRecord::default);
+        if add {
+            for opp in &opposed {
+                crate::ticker::helpers_state::remove_trait_everywhere(nt, opp);
+                p.traits.retain(|v| v.as_str() != Some(opp.as_str()));
+            }
+            crate::ticker::helpers_state::remove_trait_everywhere(nt, trait_id);
+            let tid = trait_id.to_owned();
+            match category.as_str() {
+                "callings" | "calling" => nt.calling = Some(tid),
+                "upbringing" => nt.upbringing = Some(tid),
+                "lifestyle" => nt.lifestyle = Some(tid),
+                "fate" => nt.fate.push(tid),
+                "path" => nt.path.push(tid),
+                "health" => nt.health.push(tid),
+                "talent" => nt.talent.push(TalentTraitRecord { id: tid, tier: 1 }),
+                "gained" => nt.gained.push(GainedTraitRecord {
+                    id: tid,
+                    expires: -1,
+                    target: String::new(),
+                    authored: false,
+                }),
+                "coping" => {
+                    nt.coping = Some(CopingTraitRecord {
+                        id: tid,
+                        expires: -1,
+                        refreshes: 0,
+                        hardened: false,
+                    });
+                }
+                _ => nt.personality.push(tid),
+            }
+        } else {
+            crate::ticker::helpers_state::remove_trait_everywhere(nt, trait_id);
+            p.traits.retain(|v| v.as_str() != Some(trait_id));
+        }
+    }
+    if matches!(category.as_str(), "gained" | "coping") || !opposed.is_empty() {
+        let gd = host.game_data.clone();
+        let _ =
+            sim_world::build_gen::sync_natal_pause_with_gd(&mut host.db, gd.as_deref(), pid, abs_s);
+    }
+    mark_person_divine_touched(host, pid);
+    if let Some(gd) = host.game_data.clone() {
+        refresh_person_power(host, pid, &gd);
+    }
+    host.db.mark_hook_dirty(pid);
+    log_divine_event(
+        host,
+        "divine_edit_trait",
+        vec![pid.to_string()],
+        format!(
+            "Divine decree {} trait {trait_id} on {pid}.",
+            if add { "bestowed" } else { "removed" }
+        ),
+        host.db.people.get(pid).and_then(|p| p.location_id.clone()),
+    );
+    Ok(format!(
+        "{} trait {trait_id} on {pid}",
+        if add { "added" } else { "removed" }
     ))
 }

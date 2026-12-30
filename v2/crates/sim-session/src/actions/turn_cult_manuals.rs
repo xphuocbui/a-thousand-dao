@@ -387,6 +387,20 @@ pub fn learn_manual(item_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
     if consume_scroll {
         consume_one_item(ctx, iid);
     }
+    let codex_book = match it.kind.as_deref() {
+        Some(
+            "diagram" | "diagram_manual" | "blueprint" | "artifact_blueprint" | "pattern"
+            | "talisman_pattern",
+        ) => "recipes",
+        _ => "techniques",
+    };
+    let _ = crate::codex_discovery::record_codex_discovery(
+        ctx.session,
+        ctx.db,
+        codex_book,
+        &resolved_id,
+        "known",
+    );
     ack("learn_manual", format!("learned {resolved_id}"))
 }
 

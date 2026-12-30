@@ -44,6 +44,7 @@ import {
   type StemCueSpec,
   type WardEventKind,
 } from "./combat_cues.js";
+import { DelayedCueQueue } from "./delayed_cues.js";
 import { buildTribulationBossStrikeRecipe } from "./sfx_tribulation.js";
 import {
   DEFAULT_TIER3_DUCK_MS,
@@ -112,6 +113,8 @@ export interface CombatSfxMixerOptions {
   readonly onVoicePlay?: (ev: VoicePlayEvent) => number | null | void;
   readonly onVoiceStop?: (handle: number) => void;
   readonly onStopAll?: () => void;
+  /** Stops hit/crit cues, which play through the shared cue router rather than this mixer's voices. */
+  readonly onStopAllCues?: () => void;
   readonly rng?: () => number;
   readonly cooldownMs?: number;
   /** Set to `false` when another clock already steps the shared engine's music duck. */
@@ -132,6 +135,8 @@ export class CombatSfxMixer {
   private readonly onVoicePlay: ((ev: VoicePlayEvent) => number | null | void) | undefined;
   private readonly onVoiceStop: ((handle: number) => void) | undefined;
   private readonly onStopAll: (() => void) | undefined;
+  private readonly onStopAllCues: (() => void) | undefined;
+  private readonly delayedCues = new DelayedCueQueue();
   private readonly rng: () => number;
   private readonly stepsEngineDuck: boolean;
   readonly voices: VoicePool;
@@ -156,6 +161,7 @@ export class CombatSfxMixer {
     this.onVoicePlay = options.onVoicePlay;
     this.onVoiceStop = options.onVoiceStop;
     this.onStopAll = options.onStopAll;
+    this.onStopAllCues = options.onStopAllCues;
     this.voices = new VoicePool(COMBAT_VOICE_CAP, (handle) => this.onVoiceStop?.(handle));
     this.rng = options.rng ?? createPrivateRng(0x2c1b3c6d);
     this.stepsEngineDuck = options.stepsEngineDuck ?? true;
@@ -168,12 +174,19 @@ export class CombatSfxMixer {
   getCooldownMs(): number { return this.cooldownMs; }
   setSpeed(speedMult: number): void { this.speedMult = Number.isFinite(speedMult) && speedMult > 0 ? clampNum(speedMult, 0.25, 8.0) : 1.0; }
   getSpeed(): number { return this.speedMult; }
-  setScrubbing(scrubbing: boolean): void { this.scrubbing = scrubbing; if (scrubbing) { this.stopAll(); } }
+  setScrubbing(scrubbing: boolean): void { this.scrubbing = scrubbing; if (scrubbing) { this.stopAllCues(); } }
   isScrubbing(): boolean { return this.scrubbing; }
   setMuted(muted: boolean): void { this.muted = muted; if (muted) { this.stopAll(); } }
   isMuted(): boolean { return this.muted; }
   getLastDuckDb(): number { return this.lastDuckDb; }
   pendingLayerCount(): number { return this.pendingLayers.length; }
+  pendingCueCount(): number { return this.delayedCues.count(); }
+
+  /** Holds `fire` until the fight clock reaches `dueMs` (see `advanceDelayedCues`). */
+  scheduleCue(dueMs: number, fire: () => void): void { if (!this.scrubbing) this.delayedCues.schedule(dueMs, fire); }
+
+  /** Moves the fight clock to `tMs`. Call only while playback runs: `step()` is wall time and never fires these. */
+  advanceDelayedCues(tMs: number): void { this.delayedCues.advanceTo(tMs); }
 
   /** Resolves an SFX recipe across arts, `tal:`, Phù Bảo metadata chain, talismans, and special (RC507-P1-05). */
   recipeFor(artId: string, meta?: CombatArtAudioMeta): ArtSfxRecipe | null {
@@ -418,7 +431,17 @@ export class CombatSfxMixer {
     }
   }
 
-  /** Scrub-safety contract: stops voices, clears queues/cooldowns, restores music duck (`<= 30 ms`). */
+  /** Seek/exit: `stopAll()` plus cues still waiting for their impact beat and hit/crit cues already ringing. */
+  stopAllCues(): void {
+    this.delayedCues.clear();
+    this.stopAll();
+    this.onStopAllCues?.();
+  }
+
+  /**
+   * Silences voices, layers, cooldowns and the music duck (`<= 30 ms`). Cues waiting for an impact beat stay
+   * queued, because a paused fight still shows that impact when it resumes; use `stopAllCues()` to drop them.
+   */
   stopAll(): void {
     this.playEpoch += 1;
     this.voices.stopAll();

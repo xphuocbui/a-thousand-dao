@@ -1,9 +1,10 @@
 /**
- * Pure Succession mode, rebirth custom-birth qualification, karma breakdown,
- * and estate escrow logic (`RC608-P1-40`, Wave 25c parity).
+ * Pure Succession mode, custom-birth qualification, extra-perk and Karma ledger logic
+ * (`RC608-P1-40`, Wave 25c parity, `T-022`).
  */
 
 import type { HeirCandidateDto, SuccessionDetailView } from "@ttd/bridge-types";
+import { uiText, type UiLang } from "../../components/panel_styles.js";
 
 export const CUSTOM_THIEN_PHU_IDS = [
   "ngo_tinh",
@@ -42,9 +43,10 @@ export const REBIRTH_ORIGINS = [
   { id: "gia_toc", en: "Clan Heir", vi: "Hậu Duệ Thế Gia", zh: "世家传人" },
 ] as const;
 
+export type RebirthBirthMode = "thien_dinh" | "tu_dinh";
+
 export const EXTRA_PERK_KARMA_COST = 1;
 export const MAX_EXTRA_PERKS = 3;
-export const DEFAULT_HEIRLOOM_CAP = 3;
 export const DEFAULT_LINEAGE_KARMA_COST = 3;
 
 export type ExtendedHeirCandidate = HeirCandidateDto & {
@@ -126,43 +128,86 @@ export function clampCustomPurity(val: number): number {
   return Math.max(10, Math.min(100, Math.round(val)));
 }
 
+/** Birth mode that governs extra Destiny choices: an heir keeps the predecessor's, a rebirth picks its own. */
+export function effectiveBirthMode(
+  rebirthSelected: boolean,
+  rebirthBirthMode: RebirthBirthMode,
+  predecessorBirthMode: string | null | undefined,
+): RebirthBirthMode {
+  if (rebirthSelected) return rebirthBirthMode;
+  return predecessorBirthMode === "tu_dinh" ? "tu_dinh" : "thien_dinh";
+}
+
+/** Most extra Destiny choices the remaining Karma can buy; a Self-Made life can buy none. */
+export function maxExtraPerks(birthMode: RebirthBirthMode, karmaTotal: number | null, baseCost: number): number {
+  if (birthMode !== "thien_dinh" || karmaTotal === null) return 0;
+  const affordable = Math.floor((karmaTotal - baseCost) / EXTRA_PERK_KARMA_COST);
+  return Math.max(0, Math.min(MAX_EXTRA_PERKS, affordable));
+}
+
 export interface KarmaBreakdownEntry {
   readonly key: string;
   readonly label: string;
   readonly points: number;
 }
 
-const KARMA_BUCKET_LABELS: Readonly<Record<string, string>> = {
-  great_project_patronage: "Great Project Patronage",
-  major_quest_clear: "Major Quest Clears",
-  legendary_quest_clear: "Legendary Quest Clears",
-  na_ht_stage_climb: "High-Realm Stage Climb",
-  ascension_clear: "Ascension Clear",
-  dao_stele_karma_boon: "Dao Stele Karma Boon",
-  realm_legacy: "Peak Realm Legacy",
-  past_lives_carry: "Past-Lives Carryover",
+/** Fresh-deed buckets emitted by `sim-session/src/views/lifecycle_karma.rs`, worded as in v1. */
+const KARMA_BUCKET_LABELS: Readonly<Record<string, readonly [string, string, string]>> = {
+  great_project_patronage: ["Great Project Patronage", "Bảo trợ Kỳ Quan", "奇观赞助"],
+  major_quest_clear: ["Major Quest Clears", "Hoàn thành Đại Ủy Thác", "完成重大委托"],
+  legendary_quest_clear: ["Legendary Quest Clears", "Hoàn thành Truyền Kỳ Ủy Thác", "完成传奇委托"],
+  na_ht_stage_climb: ["High-Realm Stage Climb", "Đột phá Tiểu Cảnh Giới cao", "高境小境界突破"],
+  ascension_clear: ["Ascension Clear", "Vượt Phi Thăng Kiếp", "渡过飞升劫"],
+  dao_stele_karma_boon: ["Dao Stele Karma Boon", "Ngộ đạo tại Đạo Bi", "道碑悟道"],
 };
 
-/** Returns itemized Karma earned breakdown rows from backend dict or derived summary. */
+/** Itemized fresh Karma exactly as the backend reports it; empty when the backend reports none. */
 export function buildKarmaBreakdownEntries(
-  data: ExtendedSuccessionView,
+  data: Pick<ExtendedSuccessionView, "fresh_karma_breakdown">,
+  lang: UiLang = "en",
 ): readonly KarmaBreakdownEntry[] {
-  const raw = data.fresh_karma_breakdown;
-  if (raw !== undefined && raw !== null && Object.keys(raw).length > 0) {
-    return Object.entries(raw)
-      .filter(([, pts]) => typeof pts === "number" && pts !== 0)
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([key, points]) => ({
+  return Object.entries(data.fresh_karma_breakdown ?? {})
+    .filter(([, pts]) => typeof pts === "number" && pts !== 0)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, points]) => {
+      const names = KARMA_BUCKET_LABELS[key.toLowerCase()];
+      return {
         key,
-        label: KARMA_BUCKET_LABELS[key.toLowerCase()] ?? key.replace(/_/g, " "),
+        label: names !== undefined ? uiText(lang, ...names) : key.replace(/_/g, " "),
         points: Math.round(points),
-      }));
-  }
-  if (data.karma_total <= 0) return [];
-  const realmPts = Math.min(data.karma_total, Math.max(0, data.peak_realm_index * 2));
-  const carryPts = Math.max(0, data.karma_total - realmPts);
-  const rows: KarmaBreakdownEntry[] = [];
-  if (realmPts > 0) rows.push({ key: "realm_legacy", label: KARMA_BUCKET_LABELS["realm_legacy"]!, points: realmPts });
-  if (carryPts > 0) rows.push({ key: "past_lives_carry", label: KARMA_BUCKET_LABELS["past_lives_carry"]!, points: carryPts });
-  return rows;
+      };
+    });
+}
+
+export type FreshKarmaStatus = "credited" | "projected" | "none" | "first_life" | "ineligible";
+
+export interface KarmaLedgerSummary {
+  readonly status: FreshKarmaStatus;
+  readonly entries: readonly KarmaBreakdownEntry[];
+  /** Fresh-deed Karma of this life. Already inside `karma_total` only once `status` is `credited`. */
+  readonly freshBonus: number;
+  /** Balance from every other source (realm, discoveries, ascension, past lives). */
+  readonly otherKarma: number;
+}
+
+/** Splits the Karma balance into this life's fresh deeds and everything else, inventing nothing. */
+export function summarizeKarmaLedger(data: ExtendedSuccessionView, lang: UiLang = "en"): KarmaLedgerSummary {
+  const entries = buildKarmaBreakdownEntries(data, lang);
+  const freshBonus = entries.reduce((sum, e) => sum + e.points, 0);
+  const earnsKarma =
+    data.birth_mode !== "tu_dinh" &&
+    !data.sandbox_active &&
+    (data.playthrough_mode === "continue" || data.playthrough_mode === "mortal");
+  const status: FreshKarmaStatus =
+    freshBonus > 0
+      ? data.post_death ? "credited" : "projected"
+      : !earnsKarma
+        ? "ineligible"
+        : data.past_lives_count === 0 ? "first_life" : "none";
+  return {
+    status,
+    entries,
+    freshBonus,
+    otherKarma: Math.max(0, data.karma_total - (status === "credited" ? freshBonus : 0)),
+  };
 }

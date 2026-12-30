@@ -163,7 +163,7 @@ pub(super) fn build_set_bonuses(
     gd: &GameData,
     slot_map: &OrdMap<String, String>,
     ctrl_used: Option<&[String]>,
-    item_by_id: &OrdMap<String, ItemRecord>,
+    item_by_id: &OrdMap<&str, &ItemRecord>,
 ) -> Vec<SetBonusDto> {
     let mut counts: OrdMap<String, u32> = OrdMap::new();
     let mut seen_iids: BTreeSet<String> = BTreeSet::new();
@@ -175,7 +175,7 @@ pub(super) fn build_set_bonuses(
         if !seen_iids.insert(iid.clone()) {
             continue;
         }
-        if let Some(it) = item_by_id.get(iid)
+        if let Some(it) = item_by_id.get(iid.as_str()).copied()
             && crate::views::is_item_not_lost_or_destroyed(it)
             && !it.reserved.unwrap_or(false)
             && !it.consigned.unwrap_or(false)

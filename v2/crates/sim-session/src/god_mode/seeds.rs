@@ -353,7 +353,15 @@ pub(super) fn execute_story_seed(
                 .collect();
             let mut count = 2usize;
             if let [a, b] = spawned.as_slice() {
-                run(host, "edit_tie", Some(a), Some(b), None, Some("rival"), None)?;
+                run(
+                    host,
+                    "edit_tie",
+                    Some(a),
+                    Some(b),
+                    None,
+                    Some("rival"),
+                    None,
+                )?;
                 count += 1;
             }
             run(

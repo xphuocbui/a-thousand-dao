@@ -31,4 +31,4 @@ success_rate: number,
 /**
  * True when the player knows this blueprint.
  */
-known: boolean, };
+known: boolean, min_skill_level?: number | null, max_brews_per_season?: number | null, ingredients_ready?: boolean | null, fuel_lt?: number | null, gp_fee_lt?: number | null, xp_success?: number | null, xp_fail?: number | null, v_mat_req?: number | null, min_rarity?: number | null, };

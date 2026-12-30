@@ -88,8 +88,8 @@ test("t151_dead_assets_and_wasm_maps_excluded_while_live_assets_kept", () => {
   assert.equal(shouldExcludeAsset("data/l10n/zh_CN", true), false);
   assert.equal(shouldExcludeAsset("data/l10n/vi", true), false);
 
-  // Exact 56 kept Tier-2 overlays (32 Rust + 24 live browser UI) must stay included.
-  assert.equal(KEPT_TIER2_L10N_FILES.size, 56);
+  // Exact 71 kept Tier-2 overlays (32 Rust + 39 live browser UI) must stay included.
+  assert.equal(KEPT_TIER2_L10N_FILES.size, 71);
   for (const kept of KEPT_TIER2_L10N_FILES) {
     assert.equal(shouldExcludeAsset(kept, false), false, `expected kept l10n overlay: ${kept}`);
   }
@@ -157,7 +157,7 @@ test("t151_dead_assets_and_wasm_maps_excluded_while_live_assets_kept", () => {
     assert.ok(yml.includes(needle), `electron-builder.yml missing ${needle}`);
   }
 
-  // Verify the 56 kept l10n overlays match real files under `assets/`.
+  // Verify the 71 kept l10n overlays match real files under `assets/`.
   for (const kept of KEPT_TIER2_L10N_FILES) {
     assert.ok(fs.existsSync(path.join(repoRoot, "assets", kept)), `kept l10n missing on disk: ${kept}`);
   }
@@ -180,12 +180,22 @@ test("t151_live_client_l10n_overlays_included_in_pack_dir_and_electron_builder",
   );
   assert.ok(atlasSrc.includes("/assets/data/l10n/${code}/world_provinces.json"));
 
-  const liveClientDomains = [...itemDomains, "world_provinces"];
+  const daoOverlaySrc = fs.readFileSync(
+    path.join(repoRoot, "v2", "apps", "web", "src", "ui", "windows", "dao_do", "dao_locale_overlay.ts"),
+    "utf8",
+  );
+  assert.ok(daoOverlaySrc.includes("/assets/data/l10n/${folder}/${file}"));
+  const daoFilesBlock = daoOverlaySrc.match(/const OVERLAY_FILES[^=]*= \{([\s\S]*?)\};/);
+  assert.ok(daoFilesBlock, "could not locate OVERLAY_FILES in dao_locale_overlay.ts");
+  const daoDomains = [...daoFilesBlock[1].matchAll(/"([a-z0-9_]+)\.json"/g)].map((m) => m[1]);
+  assert.equal(daoDomains.length, 5, `expected 5 Dao Do overlay files, got ${daoDomains.join(",")}`);
+
+  const liveClientDomains = [...itemDomains, "world_provinces", ...daoDomains];
   const liveClientPaths = locales.flatMap((loc) =>
     liveClientDomains.map((dom) => `data/l10n/${loc}/${dom}.json`),
   );
-  assert.equal(liveClientPaths.length, 24);
-  assert.equal(KEPT_TIER2_L10N_FILES.size, 56);
+  assert.equal(liveClientPaths.length, 39);
+  assert.equal(KEPT_TIER2_L10N_FILES.size, 71);
 
   const yml = fs.readFileSync(path.join(desktopRoot, "electron-builder.yml"), "utf8");
   for (const rel of liveClientPaths) {

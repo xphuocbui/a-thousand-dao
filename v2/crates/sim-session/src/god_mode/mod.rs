@@ -226,7 +226,7 @@ pub fn handle_god_mode_op_full(host: &mut SimHost, args: &GodModeArgs<'_>) -> Re
         .heir_baselines
         .get(&LAST_OP_SUMMARY_KEY.to_owned())
         .cloned();
-    let prev_hash = host.cached_sim_hash;
+    let prev_hash = host.sim_hash();
     let staged = stage_divine_checkpoint(host, op, op);
     match dispatch_god_op_unchecked(host, args) {
         Ok(GodOpOutcome::Applied(msg)) => {
@@ -243,6 +243,7 @@ pub fn handle_god_mode_op_full(host: &mut SimHost, args: &GodModeArgs<'_>) -> Re
                 message: msg,
                 state_hash: U64Str::from_u64(host.sim_hash()),
                 audio_cues: Vec::new(),
+                craft_outcome: None,
             }
         }
         Ok(GodOpOutcome::NoOp(msg)) => {
@@ -252,6 +253,7 @@ pub fn handle_god_mode_op_full(host: &mut SimHost, args: &GodModeArgs<'_>) -> Re
                 message: msg,
                 state_hash: U64Str::from_u64(host.sim_hash()),
                 audio_cues: Vec::new(),
+                craft_outcome: None,
             }
         }
         Err((code, message)) => {
@@ -307,7 +309,7 @@ pub fn handle_run_story_seed_full(
         .heir_baselines
         .get(&LAST_OP_SUMMARY_KEY.to_owned())
         .cloned();
-    let prev_hash = host.cached_sim_hash;
+    let prev_hash = host.sim_hash();
     let staged = stage_divine_checkpoint(host, &format!("seed:{clean}"), clean);
     match seeds::execute_story_seed(host, clean, target_id) {
         Ok(GodOpOutcome::Applied(summary)) => {
@@ -325,6 +327,7 @@ pub fn handle_run_story_seed_full(
                 message: summary,
                 state_hash: U64Str::from_u64(host.sim_hash()),
                 audio_cues: Vec::new(),
+                craft_outcome: None,
             }
         }
         Ok(GodOpOutcome::NoOp(summary)) => {
@@ -334,6 +337,7 @@ pub fn handle_run_story_seed_full(
                 message: summary,
                 state_hash: U64Str::from_u64(host.sim_hash()),
                 audio_cues: Vec::new(),
+                craft_outcome: None,
             }
         }
         Err((code, message)) => {
@@ -349,47 +353,49 @@ fn unlock_god_op_milestones(
     text: Option<&str>,
     target_pre_realm: Option<i64>,
 ) {
-    use crate::ticker::helpers_cycles::unlock_observer_milestone;
-    unlock_observer_milestone(&mut host.db, "first_divine_intervention");
+    use crate::ticker::helpers_cycles::unlock_observer_milestone_at;
+    let (y, s) = (Some(host.year), Some(host.season));
+    unlock_observer_milestone_at(&mut host.db, "first_divine_intervention", y, s, None);
     match op {
         "edit_sect_politics" if text.is_some_and(|t| t.to_ascii_lowercase().contains("war")) => {
-            unlock_observer_milestone(&mut host.db, "sparked_great_war");
+            unlock_observer_milestone_at(&mut host.db, "sparked_great_war", y, s, None);
         }
         "advance_realm" | "grant_technique" if target_pre_realm.is_some_and(|r| r <= 1) => {
-            unlock_observer_milestone(&mut host.db, "anointed_underdog");
+            unlock_observer_milestone_at(&mut host.db, "anointed_underdog", y, s, None);
         }
         "shift_land_qi" => {
-            unlock_observer_milestone(&mut host.db, "shifted_dragon_vein");
+            unlock_observer_milestone_at(&mut host.db, "shifted_dragon_vein", y, s, None);
         }
         "found_sect" | "shatter_sect" => {
-            unlock_observer_milestone(&mut host.db, "rebuilt_dynasty");
+            unlock_observer_milestone_at(&mut host.db, "rebuilt_dynasty", y, s, None);
         }
         "drop_relic_lure" | "transfer_artifact" => {
-            unlock_observer_milestone(&mut host.db, "chronicled_artifact");
+            unlock_observer_milestone_at(&mut host.db, "chronicled_artifact", y, s, None);
         }
         _ => {}
     }
 }
 
 fn unlock_story_seed_milestones(host: &mut SimHost, seed_id: &str) {
-    use crate::ticker::helpers_cycles::unlock_observer_milestone;
-    unlock_observer_milestone(&mut host.db, "first_divine_intervention");
+    use crate::ticker::helpers_cycles::unlock_observer_milestone_at;
+    let (y, s) = (Some(host.year), Some(host.season));
+    unlock_observer_milestone_at(&mut host.db, "first_divine_intervention", y, s, None);
     match seed_id {
         "spark_great_war" | "spark_coalition" | "sect_schism" | "great_war" => {
-            unlock_observer_milestone(&mut host.db, "sparked_great_war");
+            unlock_observer_milestone_at(&mut host.db, "sparked_great_war", y, s, None);
         }
         "anoint_underdog" => {
-            unlock_observer_milestone(&mut host.db, "anointed_underdog");
+            unlock_observer_milestone_at(&mut host.db, "anointed_underdog", y, s, None);
         }
         "rise_of_new_dynasty" => {
-            unlock_observer_milestone(&mut host.db, "rebuilt_dynasty");
-            unlock_observer_milestone(&mut host.db, "shifted_dragon_vein");
+            unlock_observer_milestone_at(&mut host.db, "rebuilt_dynasty", y, s, None);
+            unlock_observer_milestone_at(&mut host.db, "shifted_dragon_vein", y, s, None);
         }
         "shatter_the_hegemon" => {
-            unlock_observer_milestone(&mut host.db, "rebuilt_dynasty");
+            unlock_observer_milestone_at(&mut host.db, "rebuilt_dynasty", y, s, None);
         }
         "ancient_relic_awakening" | "relic_bloodbath" | "drop_relic_lure" | "relic_scramble" => {
-            unlock_observer_milestone(&mut host.db, "chronicled_artifact");
+            unlock_observer_milestone_at(&mut host.db, "chronicled_artifact", y, s, None);
         }
         _ => {}
     }
@@ -465,6 +471,10 @@ pub(super) fn parse_living_person(
 ) -> Result<PersonId, (&'static str, String)> {
     let pid = parse_person(raw)?;
     match host.db.people.get(pid) {
+        Some(p) if p.extras.get("ascended").and_then(Value::as_bool) == Some(true) => Err((
+            "already_ascended",
+            format!("Person '{pid}' has already ascended beyond the mortal realm."),
+        )),
         Some(p) if !p.alive => Err(("dead_person", format!("Person '{pid}' is deceased."))),
         Some(p) if p.is_beast => Err((
             "target_is_beast",

@@ -89,10 +89,15 @@ export function setRegisteredOverlayIds(ids: readonly string[]): void {
   registeredHigherOverlayIds = Array.from(merged);
 }
 
+export interface HigherSurfaceOptions {
+  /** Leaves the tooltip layer out: a tooltip may own `Escape`, but it does not cover the popover it describes. */
+  readonly ignoreTooltips?: boolean;
+}
+
 /** Builds the CSS selector for surfaces that cover background popovers (`RC8A-P1-02`, `RC8A-P3-03`, `RC15-8A-P1-08`). */
-export function buildHigherSurfaceSelector(): string {
+export function buildHigherSurfaceSelector(opts: HigherSurfaceOptions = {}): string {
   const parts = [
-    '[data-testid="tooltip-layer"]',
+    ...(opts.ignoreTooltips === true ? [] : ['[data-testid="tooltip-layer"]']),
     '[data-testid="settings-modal"]',
     '[data-testid="map-lens-popover"]',
     '[data-testid="full-screen-host"]',
@@ -168,11 +173,11 @@ export function dismissTopHudPopoverEsc(): boolean {
  * Returns true when a higher-priority modal, Z7 overlay, full-screen route, or open tooltip layer covers
  * background popovers (`RC8A-P1-02`) so local popovers never steal `Escape`.
  */
-export function isCoveredByHigherSurface(): boolean {
+export function isCoveredByHigherSurface(opts: HigherSurfaceOptions = {}): boolean {
   if (typeof document === "undefined") {
     return false;
   }
-  return document.querySelector(buildHigherSurfaceSelector()) !== null;
+  return document.querySelector(buildHigherSurfaceSelector(opts)) !== null;
 }
 
 /** Returns true when the keyboard event belongs to an active IME composition pass. */

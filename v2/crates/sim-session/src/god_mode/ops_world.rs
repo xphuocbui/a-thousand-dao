@@ -4,19 +4,20 @@ use serde_json::{Value, json};
 use sim_core::{OrdMap, PersonId, RegionId};
 use sim_state::parse_prefixed_id;
 use sim_world::demographics::{DeathRequest, npc_death};
-use sim_world::ties::ties_ops::{SoftWrite, cap, master_of, set_feud_at, write_soft};
-use sim_world::ties::{add_pinned, end_record, has_pin};
 
 use crate::SimHost;
 use crate::views::fight as v_fight;
 
 #[path = "ops_world_sects.rs"]
 mod ops_world_sects;
+#[path = "ops_world_ties.rs"]
+mod ops_world_ties;
 use ops_world_sects::{
     op_bless_bloodline, op_create_cultivator, op_drop_relic_lure, op_edit_sect_politics,
     op_edit_sect_treasury, op_found_sect, op_set_storyteller_rules, op_shatter_sect,
     op_shift_land_qi,
 };
+use ops_world_ties::op_edit_tie;
 
 use super::{
     GodModeArgs, VALID_CYCLE_IDS, VALID_TIE_KINDS, abs_season, log_divine_event,
@@ -56,6 +57,17 @@ fn op_trigger_event(
     args: &GodModeArgs<'_>,
 ) -> Result<String, (&'static str, String)> {
     let pid = parse_living_person(host, args.target_id)?;
+    if host
+        .db
+        .people
+        .get(pid)
+        .is_some_and(|p| p.extras.get("ascended").and_then(Value::as_bool) == Some(true))
+    {
+        return Err((
+            "already_ascended",
+            format!("{pid} has already ascended beyond the mortal realm."),
+        ));
+    }
     let event_id = args.text.map(str::trim).unwrap_or("");
     if event_id.is_empty() {
         return Err((
@@ -162,6 +174,17 @@ fn op_trigger_arc(
     args: &GodModeArgs<'_>,
 ) -> Result<String, (&'static str, String)> {
     let pid = parse_living_person(host, args.target_id)?;
+    if host
+        .db
+        .people
+        .get(pid)
+        .is_some_and(|p| p.extras.get("ascended").and_then(Value::as_bool) == Some(true))
+    {
+        return Err((
+            "already_ascended",
+            format!("{pid} has already ascended beyond the mortal realm."),
+        ));
+    }
     let is_player = host.db.ledger.player_id() == Some(pid)
         || host.db.people.get(pid).is_some_and(|p| p.is_player);
     if is_player {
@@ -264,6 +287,17 @@ fn op_trigger_arc(
             "An emergent arc requires two distinct cultivators.".to_owned(),
         ));
     }
+    if host
+        .db
+        .people
+        .get(pid_b)
+        .is_some_and(|p| p.extras.get("ascended").and_then(Value::as_bool) == Some(true))
+    {
+        return Err((
+            "already_ascended",
+            format!("{pid_b} has already ascended beyond the mortal realm."),
+        ));
+    }
     let b_is_player = host.db.ledger.player_id() == Some(pid_b)
         || host.db.people.get(pid_b).is_some_and(|p| p.is_player);
     if b_is_player {
@@ -359,143 +393,22 @@ fn op_trigger_arc(
     )
 }
 
-fn op_edit_tie(
-    host: &mut SimHost,
-    args: &GodModeArgs<'_>,
-) -> Result<String, (&'static str, String)> {
-    let a = parse_living_person(host, args.target_id)?;
-    let b = parse_living_person(host, args.secondary_id)?;
-    if a == b {
-        return Err((
-            "same_person",
-            "Cannot create a tie with oneself.".to_owned(),
-        ));
-    }
-    let kind = args.text.map(str::trim).unwrap_or("");
-    if !VALID_TIE_KINDS.contains(&kind) {
-        return Err(("invalid_tie_kind", format!("Invalid tie_kind '{kind}'.")));
-    }
-    let cfg = host.ticker_rt.ties_cfg.clone();
-    // Rule 7: pinned ties (including `"feud"`) bypass soft-tie `cap` (`RC505-P1-24`).
-    if matches!(kind, "friend" | "rival" | "enmity") {
-        let existing_pair = host.db.tie_by_pair(a, b).is_some();
-        if !existing_pair {
-            let a_count = host.db.ties_by_person(a).len();
-            let b_count = host.db.ties_by_person(b).len();
-            let a_cap = cap(&cfg, &host.db, a);
-            let b_cap = cap(&cfg, &host.db, b);
-            if a_count >= a_cap || b_count >= b_cap {
-                return Err(("no room", "no room".to_owned()));
-            }
-        }
-    }
-    let b_s = b.to_string();
-    let blocked = match kind {
-        "dao_lu" => {
-            has_pin(&host.db, a, b, "su_do")
-                || has_pin(&host.db, a, b, "ket_nghia")
-                || has_pin(&host.db, a, b, "kin")
-        }
-        "ket_nghia" => has_pin(&host.db, a, b, "dao_lu") || has_pin(&host.db, a, b, "su_do"),
-        "su_do" => {
-            has_pin(&host.db, a, b, "dao_lu")
-                || has_pin(&host.db, a, b, "ket_nghia")
-                || master_of(&host.db, b).is_some_and(|m| m != a)
-                || host
-                    .db
-                    .tie_by_pair(a, b)
-                    .and_then(|tid| host.db.ties.get(tid))
-                    .and_then(|t| t.pin.as_ref()?.get("su_do")?.as_str())
-                    == Some(b_s.as_str())
-        }
-        _ => false,
-    };
-    if blocked {
-        return Err((
-            "tie_blocked",
-            format!("Tie '{kind}' blocked by mutual exclusion."),
-        ));
-    }
-    let s_raw = args.amount.unwrap_or(50.0);
-    if !s_raw.is_finite() {
-        return Err(("invalid_amount", "Tie strength must be finite.".to_owned()));
-    }
-    let s_units = (s_raw.round() as i64).clamp(1, 100);
-    // Validate `add_pinned` past-tie taboo BEFORE capturing checkpoint (`RC505-P1-24`).
-    if matches!(kind, "su_do" | "ket_nghia")
-        && let (Some(pa), Some(pb)) = (host.db.people.get(a), host.db.people.get(b))
-    {
-        let a_s = a.to_string();
-        let b_s = b.to_string();
-        let has_taboo = |p: &sim_data::PersonRecord, other: &str| {
-            p.past_spouses
-                .iter()
-                .chain(&p.past_su_do)
-                .any(|v| v.get("with").and_then(Value::as_str) == Some(other))
-        };
-        if has_taboo(pa, &b_s) || has_taboo(pb, &a_s) {
-            return Err((
-                "tie_blocked",
-                format!("Tie '{kind}' blocked by past-tie taboo."),
-            ));
-        }
-    }
-    let s_abs = abs_season(host);
-    match kind {
-        "clear" => {
-            if let Some(tid) = host.db.tie_by_pair(a, b) {
-                end_record(&mut host.db, tid, "divine_clear", s_abs);
-            }
-        }
-        "dao_lu" | "ket_nghia" | "su_do" => {
-            if !add_pinned(&mut host.db, a, b, kind, s_abs) {
-                return Err(("tie_blocked", format!("Tie '{kind}' could not be pinned.")));
-            }
-        }
-        "feud" => {
-            set_feud_at(
-                &mut host.db,
-                a,
-                b,
-                false,
-                0,
-                json!({"kind": "divine"}),
-                s_abs,
-            );
-        }
-        soft => {
-            write_soft(
-                &cfg,
-                &mut host.db,
-                &SoftWrite {
-                    holder: a,
-                    other: b,
-                    kind: soft.to_owned(),
-                    delta_units: s_units,
-                    season: s_abs,
-                    outside_cap: false,
-                    deed: true,
-                    floor: true,
-                    cause: json!({"kind": "divine"}),
-                },
-            );
-        }
-    }
-    log_divine_event(
-        host,
-        "divine_edit_tie",
-        vec![a.to_string(), b.to_string()],
-        format!("Divine decree reshaped tie ({kind}) between {a} and {b}."),
-        host.db.people.get(a).and_then(|p| p.location_id.clone()),
-    );
-    Ok(format!("edited tie ({kind}) between {a} and {b}"))
-}
-
 fn op_relocate_npc(
     host: &mut SimHost,
     args: &GodModeArgs<'_>,
 ) -> Result<String, (&'static str, String)> {
     let pid = parse_living_person(host, args.target_id)?;
+    if host
+        .db
+        .people
+        .get(pid)
+        .is_some_and(|p| p.extras.get("ascended").and_then(Value::as_bool) == Some(true))
+    {
+        return Err((
+            "already_ascended",
+            format!("{pid} has already ascended beyond the mortal realm."),
+        ));
+    }
     let lid = parse_place(host, args.secondary_id.or(args.text))?;
     host.db
         .set_person_location(pid, Some(lid))
@@ -558,6 +471,19 @@ fn op_force_duel(
             "Detach to Observer Mode first; cannot force a duel targeting the embodied player."
                 .to_owned(),
         ));
+    }
+    for who in [a, b] {
+        if host
+            .db
+            .people
+            .get(who)
+            .is_some_and(|p| p.extras.get("ascended").and_then(Value::as_bool) == Some(true))
+        {
+            return Err((
+                "already_ascended",
+                format!("{who} has already ascended beyond the mortal realm."),
+            ));
+        }
     }
     let Some(gd) = host.game_data.clone() else {
         return Err((

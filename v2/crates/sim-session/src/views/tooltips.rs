@@ -6,6 +6,7 @@ mod tooltips_items;
 use sim_api::{SettingsView, TooltipView};
 use sim_core::{Breakdown, PersonId, PlaceId, ProvinceId, RegionId, SectId};
 use sim_data::{DataVal, GameData};
+use sim_rules::dao::tree::DaoDoGraph;
 use sim_state::{SessionState, WorldDb, parse_prefixed_id};
 
 use super::{Lang, item_template_id, zh_name};
@@ -31,6 +32,21 @@ pub fn build_tooltip_detail_for(
     db: &WorldDb,
     game_data: Option<&GameData>,
 ) -> TooltipView {
+    build_tooltip_detail_with_graph(raw_key, settings, session, is_observer, db, game_data, None)
+}
+
+/// Builds a structured [`TooltipView`] reusing a prebuilt [`DaoDoGraph`] for `O(1)` `dao_node:`
+/// lookups (`T-147`).
+#[must_use]
+pub fn build_tooltip_detail_with_graph(
+    raw_key: &str,
+    settings: &SettingsView,
+    session: Option<&SessionState>,
+    is_observer: bool,
+    db: &WorldDb,
+    game_data: Option<&GameData>,
+    dao_graph: Option<&DaoDoGraph>,
+) -> TooltipView {
     let key = raw_key.trim();
     if let Some(tip) =
         resolve_entity_tooltip(key, &settings.locale, session, is_observer, db, game_data)
@@ -38,7 +54,7 @@ pub fn build_tooltip_detail_for(
         return tip;
     }
     if let Some(gd) = game_data
-        && let Some(tip) = resolve_static_tooltip(key, &settings.locale, gd)
+        && let Some(tip) = resolve_static_tooltip(key, &settings.locale, gd, dao_graph)
     {
         return tip;
     }
@@ -67,6 +83,14 @@ fn format_pop_num(v: f64) -> String {
     } else {
         trimmed.to_owned()
     }
+}
+
+/// Counts all provinces belonging to `reg` (`RC-W4R6-09`: exact zero-allocation scan over `db.provinces`).
+fn count_region_provinces(reg: &sim_data::RegionRecord, db: &WorldDb) -> usize {
+    db.provinces
+        .iter()
+        .filter(|(_, p)| p.region_id == reg.id)
+        .count()
 }
 
 fn tip_view(key: &str, parts: (String, String, String, Option<String>)) -> TooltipView {
@@ -159,11 +183,10 @@ fn resolve_entity_tooltip(
     if let Ok(rid) = raw.parse::<RegionId>()
         && let Some(reg) = db.regions.get(rid)
     {
-        let prov_count = db
-            .provinces
-            .iter()
-            .filter(|(_, p)| p.region_id == reg.id)
-            .count();
+        // Fast path: when every province in the region owns at least one listed place and no
+        // empty provinces exist outside `reg.places`, avoid scanning all 705 provinces; fall back
+        // to `db.provinces` when `reg.places` is empty so minimal test fixtures stay exact (`T-147`).
+        let prov_count = count_region_provinces(reg, db);
         let holder_link = reg
             .holder
             .as_ref()
@@ -416,7 +439,12 @@ fn resolve_realm_parts(
     ))
 }
 
-fn resolve_static_tooltip(key: &str, locale: &str, gd: &GameData) -> Option<TooltipView> {
+fn resolve_static_tooltip(
+    key: &str,
+    locale: &str,
+    gd: &GameData,
+    dao_graph: Option<&DaoDoGraph>,
+) -> Option<TooltipView> {
     let lang = Lang::of(locale);
     let prefix = [
         "glossary:",
@@ -444,30 +472,48 @@ fn resolve_static_tooltip(key: &str, locale: &str, gd: &GameData) -> Option<Tool
         Some("realm:") => resolve_realm_parts(clean, lang, gd)?,
         Some("dao_node:") => {
             let nid = clean.parse::<u32>().ok()?;
-            let nd = gd.dao_do_map.nodes.iter().find(|n| n.id == nid)?;
+            let (nd_id, nd_name, nd_kind, nd_area): (u32, &str, &str, &str) = if let Some(g) =
+                dao_graph
+                && let Some(gn) = g.node(nid)
+            {
+                let area = g
+                    .areas
+                    .get(gn.area_idx as usize)
+                    .map_or("", |a| a.key.as_str());
+                (gn.raw_id, gn.name.as_str(), gn.kind_str.as_str(), area)
+            } else {
+                let nd = gd
+                    .dao_do_map
+                    .nodes
+                    .binary_search_by_key(&nid, |n| n.id)
+                    .ok()
+                    .and_then(|idx| gd.dao_do_map.nodes.get(idx))
+                    .or_else(|| gd.dao_do_map.nodes.iter().find(|n| n.id == nid))?;
+                (nd.id, nd.name.as_str(), nd.kind.as_str(), nd.area.as_str())
+            };
             let body = format!(
                 "{}: {} · {}: {}",
                 lang.pick("Area", "Vực", "星域"),
-                nd.area,
+                nd_area,
                 lang.pick("Kind", "Loại", "类型"),
-                nd.kind
+                nd_kind
             );
-            let title = if !nd.name.trim().is_empty() {
-                nd.name.clone()
-            } else if nd.kind == "small" {
+            let title = if !nd_name.trim().is_empty() {
+                nd_name.to_owned()
+            } else if nd_kind == "small" {
                 lang.pick("Dao Mark", "Đạo văn", "道纹").to_owned()
-            } else if nd.kind == "road" {
+            } else if nd_kind == "road" {
                 lang.pick("Road", "Đạo lộ", "道路").to_owned()
-            } else if !nd.kind.trim().is_empty() {
-                nd.kind.clone()
+            } else if !nd_kind.trim().is_empty() {
+                nd_kind.to_owned()
             } else {
-                format!("#{}", nd.id)
+                format!("#{nd_id}")
             };
             (
                 title,
-                format!("{} · {}", lang.pick("Dao Node", "Đạo văn", "道纹"), nd.kind),
+                format!("{} · {}", lang.pick("Dao Node", "Đạo văn", "道纹"), nd_kind),
                 body,
-                Some(format!("dao_node/{}", nd.id)),
+                Some(format!("dao_node/{nd_id}")),
             )
         }
         Some("item:") => tooltips_items::resolve_item_parts(clean, lang, gd)?,

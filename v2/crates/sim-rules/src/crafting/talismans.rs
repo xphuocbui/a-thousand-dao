@@ -188,8 +188,14 @@ pub fn ink_cost_full(
     talisman_ink_pct: f64,
 ) -> i64 {
     let frac = if is_phu_bao {
-        let pb_frac = tal_f64(gd, "phu_bao_ink_frac", 1.25);
-        // Phù Bảo sealing ink is strictly `ink_cut`-exempt (talismans.gd:1874-1878).
+        // T-048: tuned to 0.90x V_appraised (~1.07-1.09x total incl. structural mats, above 0.60x
+        // collector sell so zero arbitrage) while remaining strictly `ink_cut`-exempt.
+        let raw_pb = tal_f64(gd, "phu_bao_ink_frac", 0.90);
+        let pb_frac = if raw_pb.is_finite() && raw_pb > 0.0 {
+            raw_pb
+        } else {
+            0.90
+        };
         return ceil_pos((unit_value.max(1) as f64) * yield_base.max(1.0) * pb_frac);
     } else {
         tal_f64(gd, "ink_frac", 0.44)

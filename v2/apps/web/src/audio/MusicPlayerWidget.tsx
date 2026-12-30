@@ -271,7 +271,7 @@ export function MusicPlayerWidget({
       return;
     }
     const updatePos = (): void => {
-      if (isCoveredByHigherSurface()) {
+      if (isCoveredByHigherSurface({ ignoreTooltips: true })) {
         setPopoverPos(null);
         setVolumeOpen(false);
         return;

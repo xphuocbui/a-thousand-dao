@@ -25,6 +25,7 @@ pub use extra::{
 };
 pub use workshop::{
     build_refining_detail, build_refining_detail_with_graphs, build_talisman_detail,
+    build_talisman_detail_with_graphs,
 };
 
 use serde_json::Value;

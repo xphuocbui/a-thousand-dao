@@ -311,7 +311,13 @@ fn collect_claim_box_local_only_and_real_cargo_weight() {
     );
 
     assert_err(
-        &send_cmd(&mut host, Command::CollectClaimBox { auction_id: None, item_ids: None }),
+        &send_cmd(
+            &mut host,
+            Command::CollectClaimBox {
+                auction_id: None,
+                item_ids: None,
+            },
+        ),
         "cargo_full",
         "overweight local claim",
     );
@@ -327,7 +333,13 @@ fn collect_claim_box_local_only_and_real_cargo_weight() {
         it.qty = Some(1.0);
     }
     assert_ack(
-        &send_cmd(&mut host, Command::CollectClaimBox { auction_id: None, item_ids: None }),
+        &send_cmd(
+            &mut host,
+            Command::CollectClaimBox {
+                auction_id: None,
+                item_ids: None,
+            },
+        ),
         "local collect",
     );
     assert_eq!(

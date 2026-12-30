@@ -24,7 +24,11 @@ key: string, } | { "kind": "settings" } | { "kind": "character_detail",
 /**
  * Optional target person ID (defaults to active player).
  */
-person_id: string | null, } | { "kind": "inventory", 
+person_id: string | null, } | { "kind": "player_hud_summary", 
+/**
+ * Optional target person ID (defaults to active player).
+ */
+person_id?: string | null, } | { "kind": "inventory", 
 /**
  * Optional folded text search filter.
  */
@@ -108,13 +112,38 @@ offset: number,
 /**
  * Maximum rows to return.
  */
-limit: number, } | { "kind": "market_detail", 
+limit: number, 
+/**
+ * Optional folded text search query (`T-082`).
+ */
+query?: string | null, 
+/**
+ * Optional sort key (`"rating"`, `"matches"`, `"age"`, `"name"`, `"realm"`, `"delta"`).
+ */
+sort_by?: string | null, 
+/**
+ * Optional sort direction (`"asc"` or `"desc"`).
+ */
+sort_dir?: string | null, 
+/**
+ * Restrict results to cultivators known to the active mortal player when true.
+ */
+known_only?: boolean | null, 
+/**
+ * Optional exact visible place/location ID filter.
+ */
+location_filter?: string | null, 
+/**
+ * Optional explicit subject person ID for `subject_rank` / Jump-to-Me (defaults to player).
+ */
+subject_id?: string | null, } | { "kind": "market_detail", 
 /**
  * Optional market ID (defaults to first active market).
  */
 market_id: string | null, } | { "kind": "quests_state" } | { "kind": "news_feed", 
 /**
- * Optional category filter.
+ * Optional category filter (`"all"`, `"world"`, `"sects"`, `"cast"`, `"personal"`,
+ * `"chronicles"`, `"divine"`, `"major"`, `"watched"`).
  */
 category: string | null, 
 /**
@@ -124,7 +153,19 @@ offset: number,
 /**
  * Maximum rows to return.
  */
-limit: number, } | { "kind": "relationships", 
+limit: number, 
+/**
+ * Optional server-side folded search text across all matching news pages (`T-084`).
+ */
+query?: string | null, 
+/**
+ * Restrict results to major (`importance_tier >= 3`) events when true (`T-084`).
+ */
+major_only?: boolean | null, 
+/**
+ * Restrict results to events involving watched entities when true (`T-084`).
+ */
+watched_only?: boolean | null, } | { "kind": "relationships", 
 /**
  * Optional target person ID (defaults to active player).
  */
@@ -196,7 +237,19 @@ in_active_drama?: boolean | null,
 /**
  * Optional trait ID or slug filter.
  */
-trait_filter?: string | null, } | { "kind": "barter_appraise", 
+trait_filter?: string | null, 
+/**
+ * Optional server-side sort key (`"rating"`, `"rising"`, `"age"`, `"memories"`, `"name"`, `"realm"`).
+ */
+sort_by?: string | null, 
+/**
+ * Optional server-side sort direction (`"asc"` or `"desc"`).
+ */
+sort_dir?: string | null, 
+/**
+ * Restrict results to cultivators known to the active mortal player when true (`T-082`).
+ */
+known_only?: boolean | null, } | { "kind": "barter_appraise", 
 /**
  * Counterparty person ID.
  */

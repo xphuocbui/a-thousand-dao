@@ -345,8 +345,13 @@ pub fn resolve_event_choice_cmd_ex(
             let asc_reply = crate::actions::turn_cult::attempt_ascension(ctx);
             if matches!(asc_reply, Reply::Error { .. }) && !ctx.session.life_over {
                 restore_pending_event(ctx, pending, saved_meta, saved_ext);
+            } else {
+                sync_story_codex(ctx, &out, &npc_id);
             }
             return asc_reply;
+        }
+        if !root_dead {
+            sync_story_codex(ctx, &out, &npc_id);
         }
         if !root_dead && out.pending_ascension {
             crate::actions::turn_cult::end_player_life(
@@ -452,6 +457,23 @@ pub fn resolve_event_choice_cmd_ex(
     }
 
     ack("resolve_event_choice", loc_out.toast_summary)
+}
+
+/// Syncs uncovered chronicles, met cast, secrets, and event-granted items into account Codex
+/// strictly AFTER ascension-rollback validation (`T-087`, `RC-W4R6-01`, `RC-W4R6-04`).
+fn sync_story_codex(
+    ctx: &mut ActionCtx<'_>,
+    out: &sim_story::events::ResolveOutcome,
+    npc_id: &str,
+) {
+    for cid in &out.uncovered_chronicles {
+        let _ = crate::codex_discovery::record_codex_history(ctx.session, ctx.db, cid, "known");
+    }
+    if let Some(nid) = parse_person_id(npc_id) {
+        crate::codex_discovery::note_met_npc_by_id(ctx.session, ctx.db, nid);
+    }
+    crate::codex_discovery::record_codex_knowledge_secrets(ctx.session, ctx.db);
+    crate::codex_discovery::record_codex_from_event_lines(ctx.session, ctx.db, &out.lines);
 }
 
 fn restore_pending_event(

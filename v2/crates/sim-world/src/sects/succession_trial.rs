@@ -226,7 +226,7 @@ pub(super) fn find_eligible_player_for_opp(
     cfg: &SuccessionConfig,
 ) -> Option<PersonId> {
     let sect = db.sects.get(sect_id)?;
-    if sect.status.as_deref() != Some("active") {
+    if !crate::sects::is_sect_active(sect) {
         return None;
     }
     let pid = db.ledger.player_id()?;
@@ -457,7 +457,7 @@ where
             id: sect_id.to_string(),
         });
     };
-    if sect.status.as_deref() != Some("active") {
+    if !crate::sects::is_sect_active(sect) {
         return Ok(SectActionResult::err("sect_inactive", "sect is not active"));
     }
     let sid_s = sect_id.to_string();
@@ -575,13 +575,13 @@ pub fn claim_sect_succession_with_cfg(
     season: u32,
     cfg: &SuccessionConfig,
 ) -> SimResult<SectActionResult> {
-    let Some(sect_status) = db.sects.get(sect_id).map(|s| s.status.clone()) else {
+    let Some(sect_active) = db.sects.get(sect_id).map(crate::sects::is_sect_active) else {
         return Err(SimError::NotFound {
             kind: "sect",
             id: sect_id.to_string(),
         });
     };
-    if sect_status.as_deref() != Some("active") {
+    if !sect_active {
         return Ok(SectActionResult::err("sect_inactive", "sect is not active"));
     }
     let sid_s = sect_id.to_string();

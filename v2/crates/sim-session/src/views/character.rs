@@ -1,6 +1,8 @@
 //! Live `CharacterDetail` and `Inventory` view builders backed by 8-phase `StatSheet`.
 //! `InventoryView` lives in [`character_inventory`] (`<= 780` LOC, `RC505-P3-07`).
 
+#[path = "character_combat_extra.rs"]
+pub(crate) mod character_combat_extra;
 #[path = "character_extra.rs"]
 mod character_extra;
 #[path = "character_inventory.rs"]
@@ -108,17 +110,17 @@ pub fn build_character_detail_with_graphs(
     let empty_gd = GameData::empty();
     let gd = game_data.unwrap_or(&empty_gd);
 
-    let owner_key = person.id.clone();
+    let owner_key = person.id.as_str();
     let owned_items: Vec<ItemRecord> = db
-        .items_by_owner(&owner_key)
+        .items_by_owner(owner_key)
         .iter()
         .filter_map(|&iid| db.items.get(iid))
         .filter(|it| crate::views::is_item_not_lost_or_destroyed(it))
         .cloned()
         .collect();
-    let mut item_by_id: OrdMap<String, ItemRecord> = OrdMap::new();
+    let mut item_by_id: OrdMap<&str, &ItemRecord> = OrdMap::new();
     for it in &owned_items {
-        item_by_id.insert(it.id.clone(), it.clone());
+        item_by_id.insert(it.id.as_str(), it);
     }
 
     let sheet = if game_data.is_some() {
@@ -210,7 +212,7 @@ pub fn build_character_detail_with_graphs(
     let slot_map = equipped_slot_map(person);
     let mut gear = Vec::new();
     for (slot, item_id) in slot_map.iter() {
-        let item = item_by_id.get(item_id);
+        let item = item_by_id.get(item_id.as_str()).copied();
         let controlled = item.is_some() && (!has_ctrl || ctrl_used.iter().any(|u| u == item_id));
         let is_natal = person.natal_item_id.as_deref() == Some(item_id.as_str());
         gear.push(EquipSlotDto {
@@ -236,6 +238,15 @@ pub fn build_character_detail_with_graphs(
     let hp_cur_val = (hp_max_val * hp_ratio_val).max(0.0);
     let ll_max_val = linh_luc(person, gd, &sheet).total.max(0.0);
     let prof_extras = resolve_character_profile_extras(pid, person, db, gd, &sheet);
+    let combat_talisman_cap = character_combat_extra::compute_combat_talisman_cap(&sheet, gd);
+    let combat_sustain = game_data.and_then(|d| {
+        character_combat_extra::compute_combat_sustain(person, db, d, &sheet, graphs)
+    });
+    let breakthrough_quote = game_data
+        .and_then(|d| {
+            character_combat_extra::compute_breakthrough_quote(person, db, d, &sheet, graphs)
+        })
+        .map(Box::new);
     append_extra_stat_rows(
         &mut stats,
         gd,
@@ -246,6 +257,11 @@ pub fn build_character_detail_with_graphs(
             hp_ratio: hp_ratio_val,
             ll_max: ll_max_val,
             slotted_arts: formation.slotted_arts,
+            combat_sustain: combat_sustain.as_ref(),
+            combat_talisman_cap,
+            burn_life_available: breakthrough_quote
+                .as_deref()
+                .is_some_and(|q| q.burn_life_available),
         },
     );
 
@@ -305,7 +321,7 @@ pub fn build_character_detail_with_graphs(
 
     Some(CharacterView {
         person_id: person.id.clone(),
-        name: person.name.clone(),
+        name: super::display_person_name(person),
         nickname: person.nickname.clone(),
         is_player: person.is_player,
         alive: person.alive,
@@ -365,6 +381,9 @@ pub fn build_character_detail_with_graphs(
         phu_dao_level: Some(prof_extras.phu_dao_level),
         tran_dao_level: Some(prof_extras.tran_dao_level),
         linh_thuc_level: Some(prof_extras.linh_thuc_level),
+        breakthrough_quote,
+        combat_sustain: combat_sustain.map(Box::new),
+        combat_talisman_cap: Some(combat_talisman_cap),
     })
 }
 

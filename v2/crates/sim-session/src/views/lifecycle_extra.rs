@@ -2,8 +2,10 @@
 //! `views/lifecycle*.rs` (`<= 780` LOC).
 
 use serde_json::Value;
-use sim_api::view_lifecycle::SuppressedHealSourceDto;
-use sim_combat::tribulation_rules::{TribulationStepConfig, sanctuary_bonus_rest_pulses};
+use sim_api::view_lifecycle::{AchievementEligibilityDto, SuppressedHealSourceDto};
+use sim_combat::tribulation_rules::{
+    TribulationStepConfig, is_tribulation_enabled, sanctuary_bonus_rest_pulses,
+};
 use sim_core::{PersonId, PlaceId};
 use sim_data::{DataVal, GameData, PersonRecord};
 use sim_rules::character::{StatSheet, khi_huyet_max};
@@ -26,22 +28,46 @@ pub(super) struct TribulationExtras {
     pub(super) bonus_rest_pulses: u32,
     pub(super) pavilion_label: Option<String>,
     pub(super) pavilion_fee_lt: Option<f64>,
+    pub(super) pavilion_affordable: Option<bool>,
+    pub(super) pavilion_backlash_mult: Option<f64>,
     pub(super) protector_name: Option<String>,
+    pub(super) protector_tu_vi_loss_mult: Option<f64>,
+    pub(super) protector_tam_ma_gain_mult: Option<f64>,
+    pub(super) backlash_after_fail: Option<f64>,
     pub(super) projected_fail_tam_ma: Option<f64>,
+    pub(super) projected_fail_tam_ma_gain: Option<f64>,
+    pub(super) burn_life_available: bool,
+    pub(super) burn_life_combined_chance: Option<f64>,
     pub(super) place_tags: Vec<String>,
     pub(super) sanctuary_prep_mult: f64,
     pub(super) sanctuary_fee_lt: f64,
+    pub(super) sanctuary_affordable: bool,
+}
+
+/// Bundled inputs for [`resolve_tribulation_extras`] (keeps arg count lean, zero `#[allow]`).
+pub(super) struct TribulationExtrasArgs<'a> {
+    pub(super) person: Option<&'a PersonRecord>,
+    pub(super) step_opt: Option<&'a TribulationStepConfig>,
+    pub(super) is_peak_realm: bool,
+    pub(super) db: &'a WorldDb,
+    pub(super) gd: Option<&'a GameData>,
+    pub(super) lang: Lang,
+    pub(super) precomputed_sheet: Option<&'a sim_rules::character::stat_sheet::StatSheet>,
+    pub(super) graphs: super::super::fight::fight_compile::CompileGraphs<'a>,
 }
 
 #[must_use]
-pub(super) fn resolve_tribulation_extras(
-    person: Option<&PersonRecord>,
-    step_opt: Option<&TribulationStepConfig>,
-    db: &WorldDb,
-    gd: Option<&GameData>,
-    lang: Lang,
-    precomputed_sheet: Option<&sim_rules::character::stat_sheet::StatSheet>,
-) -> TribulationExtras {
+pub(super) fn resolve_tribulation_extras(args: TribulationExtrasArgs<'_>) -> TribulationExtras {
+    let TribulationExtrasArgs {
+        person,
+        step_opt,
+        is_peak_realm,
+        db,
+        gd,
+        lang,
+        precomputed_sheet,
+        graphs,
+    } = args;
     let base_rest_pulses = step_opt.map_or(0, |s| s.rest_pulses as u32);
     let Some(p) = person else {
         return TribulationExtras {
@@ -54,11 +80,20 @@ pub(super) fn resolve_tribulation_extras(
             bonus_rest_pulses: 0,
             pavilion_label: None,
             pavilion_fee_lt: None,
+            pavilion_affordable: None,
+            pavilion_backlash_mult: None,
             protector_name: None,
+            protector_tu_vi_loss_mult: None,
+            protector_tam_ma_gain_mult: None,
+            backlash_after_fail: None,
             projected_fail_tam_ma: None,
+            projected_fail_tam_ma_gain: None,
+            burn_life_available: false,
+            burn_life_combined_chance: None,
             place_tags: Vec::new(),
             sanctuary_prep_mult: 1.0,
             sanctuary_fee_lt: 0.0,
+            sanctuary_affordable: false,
         };
     };
 
@@ -68,12 +103,7 @@ pub(super) fn resolve_tribulation_extras(
     let sheet = match precomputed_sheet {
         Some(s) => s,
         None => {
-            owned_sheet = super::super::fight::fight_compile::build_full_sheet(
-                p,
-                db,
-                data,
-                super::super::fight::fight_compile::CompileGraphs::default(),
-            );
+            owned_sheet = super::super::fight::fight_compile::build_full_sheet(p, db, data, graphs);
             &owned_sheet
         }
     };
@@ -89,59 +119,88 @@ pub(super) fn resolve_tribulation_extras(
         .as_deref()
         .map(str::trim)
         .filter(|s| !s.is_empty());
-    let mut pavilion_label = None;
-    let mut pavilion_fee_lt = None;
-    let mut pav_backlash_mult = 1.0_f64;
-    if let (Some(loc), Ok(pid)) = (loc_id, p.id.parse::<PersonId>())
-        && let Some(gp) = db.great_projects.get(loc)
-        && gp.kind == "tinh_that"
-        && sim_world::provinces::is_gp_complete_active(gp)
-        && sim_world::provinces::check_gp_access(db, gp, pid).is_ok()
-    {
-        let eff_r = gp.refinement.max(0) as f64;
-        let bl_c = data
-            .great_projects
-            .kinds
-            .get_by_key("tinh_that")
-            .and_then(|k| k.perk.get("backlash_c"))
-            .and_then(DataVal::as_f64)
-            .unwrap_or(0.25);
-        pav_backlash_mult = (1.0 / (1.0 + bl_c * (1.0 + eff_r))).clamp(0.5, 1.0);
-        let fee = sim_world::provinces::compute_gp_use_fee(db, gd, gp, pid).max(0) as f64;
-        let lbl = gp
-            .custom_name_en
-            .as_deref()
-            .filter(|s| !s.trim().is_empty())
-            .map(str::to_owned)
-            .unwrap_or_else(|| {
-                lang.pick("Breakthrough Pavilion", "Tĩnh Thất Đột Phá", "突破静室")
-                    .to_owned()
-            });
-        pavilion_label = Some(lbl);
-        pavilion_fee_lt = Some(fee);
-    }
-
-    let sanctuary_prep_mult = if pavilion_label.is_some() {
-        (1.0 + (1.0 - pav_backlash_mult)).clamp(1.0, 1.5)
+    let default_pav_label = lang.pick("Breakthrough Pavilion", "Tĩnh Thất Đột Phá", "突破静室");
+    let pav = super::super::character::character_combat_extra::read_pavilion_quote(
+        p,
+        db,
+        data,
+        default_pav_label,
+    );
+    let pavilion_label = pav.label.clone();
+    let pavilion_fee_lt = pav.active.then_some(pav.fee_lt);
+    let pavilion_affordable = pav.active.then_some(pav.affordable);
+    let eff_pav_backlash = if pav.active && pav.affordable {
+        pav.backlash_mult
     } else {
         1.0
     };
-    let sanctuary_fee_lt = pavilion_fee_lt.unwrap_or(0.0);
-    let rest_scale = step_opt.map_or(10.0, |s| s.sanctuary_rest_pulse_scale);
-    let bonus_rest_pulses = sanctuary_bonus_rest_pulses(sanctuary_prep_mult, rest_scale) as u32;
+
+    // T-024 (`game_session.gd:8899-8990, 9177-9205`): Sanctuary mitigation & bonus rest pulses
+    // apply ONLY at Peak Realm / Ascension (`is_peak_realm`) AND only when affordable.
+    let (sanctuary_prep_mult, sanctuary_fee_lt, sanctuary_affordable, bonus_rest_pulses) =
+        if is_peak_realm && pav.active {
+            let raw_mult = (1.0 + (1.0 - pav.backlash_mult)).clamp(1.0, 1.5);
+            let eff_mult = if pav.affordable { raw_mult } else { 1.0 };
+            let rest_scale = step_opt.map_or(10.0, |s| s.sanctuary_rest_pulse_scale);
+            let bonus = sanctuary_bonus_rest_pulses(eff_mult, rest_scale) as u32;
+            (eff_mult, pav.fee_lt, pav.affordable, bonus)
+        } else {
+            (1.0, 0.0, false, 0)
+        };
     let rest_pulses = base_rest_pulses.saturating_add(bonus_rest_pulses);
 
-    let protector_name = find_colocated_protector_name(p, db);
-    let prot_mult = if protector_name.is_some() { 0.70 } else { 1.0 };
-    let base_fail_gain = data
-        .cultivation_realms_meta
-        .sections
-        .get("breakthrough")
-        .and_then(|s| s.get("fail_tam_ma"))
-        .and_then(DataVal::as_f64)
-        .unwrap_or(15.0);
-    let projected_fail_tam_ma =
-        (p.tam_ma + base_fail_gain * prot_mult * pav_backlash_mult).clamp(0.0, 100.0);
+    let quote = gd.and_then(|d| {
+        super::super::character::character_combat_extra::compute_breakthrough_quote(
+            p, db, d, sheet, graphs,
+        )
+    });
+    let protector_name = quote
+        .as_ref()
+        .and_then(|q| q.protector_name.clone())
+        .or_else(|| {
+            super::super::character::character_combat_extra::find_colocated_protector(p, db)
+        });
+    let (protector_tu_vi_loss_mult, protector_tam_ma_gain_mult) = if let Some(ref q) = quote {
+        (q.protector_tu_vi_loss_mult, q.protector_tam_ma_gain_mult)
+    } else if protector_name.is_some() {
+        (0.70, 0.70)
+    } else {
+        (1.0, 1.0)
+    };
+    let (
+        projected_fail_tam_ma,
+        projected_fail_tam_ma_gain,
+        backlash_after_fail,
+        burn_life_combined,
+    ) = if let Some(ref q) = quote {
+        (
+            q.projected_fail_tam_ma,
+            q.fail_tam_ma_gain,
+            q.backlash_after_fail_pct,
+            q.burn_life_available
+                .then_some(q.combined_chance_pct / 100.0),
+        )
+    } else {
+        let base_fail_gain = data
+            .cultivation_realms_meta
+            .sections
+            .get("breakthrough")
+            .and_then(|s| {
+                s.get("failure_tam_ma_gain")
+                    .or_else(|| s.get("fail_tam_ma"))
+            })
+            .and_then(DataVal::as_f64)
+            .unwrap_or(15.0);
+        let gain = base_fail_gain * protector_tam_ma_gain_mult * eff_pav_backlash;
+        let proj_tm = (p.tam_ma + gain).clamp(0.0, 100.0);
+        let mut sim_p = p.clone();
+        sim_p.tam_ma = proj_tm;
+        let bl =
+            sim_rules::cultivation::attempt::backlash_chance(&sim_p, data, sheet, eff_pav_backlash)
+                .total
+                .clamp(0.0, 100.0);
+        (proj_tm, gain, bl, None)
+    };
 
     let mut place_tags = Vec::new();
     if let Some(lid) = loc_id.and_then(|s| parse_prefixed_id::<PlaceId>("l", s))
@@ -179,11 +238,20 @@ pub(super) fn resolve_tribulation_extras(
         bonus_rest_pulses,
         pavilion_label,
         pavilion_fee_lt,
+        pavilion_affordable,
+        pavilion_backlash_mult: Some(eff_pav_backlash),
         protector_name,
+        protector_tu_vi_loss_mult: Some(protector_tu_vi_loss_mult),
+        protector_tam_ma_gain_mult: Some(protector_tam_ma_gain_mult),
+        backlash_after_fail: Some(backlash_after_fail),
         projected_fail_tam_ma: Some(projected_fail_tam_ma),
+        projected_fail_tam_ma_gain: Some(projected_fail_tam_ma_gain),
+        burn_life_available: quote.as_ref().is_some_and(|q| q.burn_life_available),
+        burn_life_combined_chance: burn_life_combined,
         place_tags,
         sanctuary_prep_mult,
         sanctuary_fee_lt,
+        sanctuary_affordable,
     }
 }
 
@@ -288,38 +356,6 @@ fn collect_suppressed_heal_sources(
         }
     }
     out
-}
-
-fn find_colocated_protector_name(p: &PersonRecord, db: &WorldDb) -> Option<String> {
-    let loc = p.location_id.as_deref().filter(|s| !s.trim().is_empty())?;
-    let pid = p.id.parse::<PersonId>().ok()?;
-    for &tid in db.ties_by_person(pid) {
-        let Some(tie) = db.ties.get(tid) else {
-            continue;
-        };
-        let is_bond = tie
-            .pin
-            .as_ref()
-            .and_then(Value::as_object)
-            .is_some_and(|m| {
-                m.get("su_do").is_some_and(is_pin_entry_active)
-                    || m.get("dao_lu").is_some_and(is_pin_entry_active)
-            });
-        if !is_bond {
-            continue;
-        }
-        let other = if tie.a == p.id { &tie.b } else { &tie.a };
-        if let Some(o) = other
-            .parse::<PersonId>()
-            .ok()
-            .and_then(|id| db.people.get(id))
-            && o.alive
-            && o.location_id.as_deref() == Some(loc)
-        {
-            return Some(o.name.clone());
-        }
-    }
-    None
 }
 
 /// Resolves heir dossier fields (`roots_label`, `traits`, `perks`, `dao_way`).
@@ -455,29 +491,123 @@ pub(super) fn resolve_succession_abode_escrow(
     (pname, Some(grade as i32), Some(fee))
 }
 
-/// Computes Codex achievement eligibility `(ok, reasons)`.
+/// Computes structured Codex [`AchievementEligibilityDto`] matching v1 `game_query.gd:8757-8828`
+/// plus `sandbox_latched` quarantine (`T-087`).
 #[must_use]
-pub(super) fn codex_achievement_eligibility(
+pub(super) fn codex_achievement_eligibility_dto(
     player: Option<&PersonRecord>,
     session: &SessionState,
     db: &WorldDb,
-) -> (bool, Vec<String>) {
+    gd: Option<&GameData>,
+) -> AchievementEligibilityDto {
+    let trib_enabled = session.tribulation_enabled && gd.is_none_or(is_tribulation_enabled);
+    let Some(p) = player else {
+        return AchievementEligibilityDto {
+            can_earn_normal: false,
+            can_earn_one_life: false,
+            can_earn_tribulation: false,
+            birth_mode: String::new(),
+            cheated: session.cheated,
+            playthrough_mode: session.playthrough_mode.clone(),
+            death_reloaded: session.death_reloaded,
+            tribulation_enabled: trib_enabled,
+            reasons: vec!["no_active_life".to_owned()],
+        };
+    };
+    let birth_mode = p.birth_mode.clone().unwrap_or_default();
+    let mode = session.playthrough_mode.clone();
     let mut reasons = Vec::new();
+    let sandbox_latched = is_sandbox_latched(db);
+    let observer_status = session.playthrough_status == "observer";
+    let mode_blocked = matches!(mode.as_str(), "observer" | "sandbox") || observer_status;
+    let fated = birth_mode == "thien_dinh";
+    if !fated {
+        reasons.push("custom_birth_mode".to_owned());
+    }
     if session.cheated {
         reasons.push("cheated".to_owned());
     }
-    if is_sandbox_latched(db) {
+    if sandbox_latched {
         reasons.push("sandbox_latched".to_owned());
     }
-    if matches!(session.playthrough_mode.as_str(), "observer" | "sandbox") {
-        reasons.push(format!("mode_{}", session.playthrough_mode));
+    if mode_blocked {
+        if observer_status && mode != "observer" {
+            reasons.push("mode_observer".to_owned());
+        } else {
+            reasons.push(format!("mode_{mode}"));
+        }
     }
-    if let Some(p) = player
-        && p.birth_mode.as_deref() != Some("thien_dinh")
+    let can_earn_normal = fated && !session.cheated && !sandbox_latched && !mode_blocked;
+    if mode == "continue" {
+        reasons.push("continue_mode".to_owned());
+    } else if mode == "one_life" {
+        if session.death_reloaded {
+            reasons.push("death_reloaded".to_owned());
+        } else if session.playthrough_id.is_empty() {
+            reasons.push("missing_playthrough_id".to_owned());
+        }
+    }
+    if !trib_enabled {
+        reasons.push("tribulation_off".to_owned());
+    }
+    let one_life_ok =
+        mode == "one_life" && !session.death_reloaded && !session.playthrough_id.is_empty();
+    AchievementEligibilityDto {
+        can_earn_normal,
+        can_earn_one_life: can_earn_normal && one_life_ok,
+        can_earn_tribulation: can_earn_normal && trib_enabled,
+        birth_mode,
+        cheated: session.cheated,
+        playthrough_mode: mode,
+        death_reloaded: session.death_reloaded,
+        tribulation_enabled: trib_enabled,
+        reasons,
+    }
+}
+
+/// Collects sorted unique Hoa Than spirit-root tiers (`1..=5`) recorded across lives (`T-087`).
+#[must_use]
+pub(super) fn collect_hoa_than_root_tiers(
+    player: Option<&PersonRecord>,
+    session: &SessionState,
+    db: &WorldDb,
+) -> Vec<i32> {
+    let mut tiers = std::collections::BTreeSet::new();
+    let allow_live = crate::codex_discovery::can_write_codex(session, db);
+    for arr in [
+        session
+            .knowledge
+            .get("hoa_than_root_tiers")
+            .and_then(Value::as_array),
+        allow_live
+            .then(|| {
+                player
+                    .and_then(|p| p.extras.get("hoa_than_root_tiers"))
+                    .and_then(Value::as_array)
+            })
+            .flatten(),
+    ]
+    .into_iter()
+    .flatten()
     {
-        reasons.push("custom_birth_mode".to_owned());
+        for v in arr {
+            if let Some(t) = v.as_i64()
+                && (1..=5).contains(&t)
+            {
+                tiers.insert(t as i32);
+            }
+        }
     }
-    (reasons.is_empty(), reasons)
+    if allow_live
+        && let Some(t) = player.and_then(|p| {
+            p.hoa_than_root_tier
+                .or_else(|| p.extras.get("hoa_than_root_tier").and_then(Value::as_i64))
+        })
+        && (1..=5).contains(&t)
+    {
+        tiers.insert(t as i32);
+    }
+    tiers.into_iter().collect()
 }
 
 /// Counts living close pinned ties of `opponent_id` (excluding `player_id`) and builds mercy

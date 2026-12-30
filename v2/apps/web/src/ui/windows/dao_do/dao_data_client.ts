@@ -37,12 +37,23 @@ import {
   type DaoCatalogExtras,
 } from "./dao_catalog_extras.js";
 import {
+  loadDaoLocaleOverlay,
+  localizeDaoCatalogs,
+  localizeDaoState,
+  localizeDaoTopology,
+  localizeWayGraph,
+  type DaoLocaleOverlay,
+} from "./dao_locale_overlay.js";
+import { KeyedSingleton, aliasObjectIdentity, objectIdentityId, type LoadedValue } from "./dao_session_cache.js";
+import { getWindowRuntimeEpoch } from "../../components/window_channels.js";
+import {
   borrowSharedClient,
   ensureSharedGameDataLoaded,
   ensureSharedWorldLoaded,
   notifySharedRevision,
   waitForSharedClient,
 } from "../../hud/use_world_session.js";
+import { registerWorldModuleCacheClearer } from "../../hud/world_cache_registry.js";
 
 export interface MasteryOptionMeta {
   readonly id: string;
@@ -108,6 +119,8 @@ export interface DaoUiCatalogs {
   readonly nodeMetaById: Map<number, DaoNodeMetaEntry>;
   readonly capabilitiesById: Map<number, { readonly name: string; readonly desc: string }>;
   readonly extras?: DaoCatalogExtras;
+  /** Tier-2 texts already merged above; kept to localize host replies that carry base-language names. */
+  readonly overlay?: DaoLocaleOverlay;
 }
 
 export interface DaoBootstrapBundle {
@@ -117,7 +130,8 @@ export interface DaoBootstrapBundle {
   readonly catalogs: DaoUiCatalogs;
 }
 
-function activeWireLocale(): Locale {
+/** Locale stamped on every request; replies must be cached under this one, not the React prop. */
+export function activeWireLocale(): Locale {
   if (typeof document === "undefined") return "en";
   const attr = document.querySelector("[data-locale]")?.getAttribute("data-locale") ?? "en";
   return attr === "vi" || attr === "zh_CN" || attr === "en_PSEUDO" ? attr : "en";
@@ -310,33 +324,44 @@ function parseCapabilities(rawText: string): Map<number, { readonly name: string
   return out;
 }
 
-/** Connects Dao Do to the single shared `SimHost` session (zero duplicate Worker spawns). */
-export async function bootstrapDaoSession(
+/** Locale-keyed static data; one slot, so a locale or world switch replaces the previous ~20 MB. */
+const staticDataCache = new KeyedSingleton<Pick<DaoBootstrapBundle, "topology" | "catalogs">>();
+
+/** Drops the cached catalogs and topology; the next Dao Do open loads them again. */
+export function clearDaoStaticDataCache(): void {
+  staticDataCache.clear();
+}
+registerWorldModuleCacheClearer(clearDaoStaticDataCache);
+
+/** Overlay loaded for exactly this locale and world, never the one of a previous locale. */
+function cachedOverlay(locale: Locale, worldResetEpoch: number): DaoLocaleOverlay | undefined {
+  return staticDataCache.peek([locale, worldResetEpoch])?.catalogs.overlay;
+}
+
+/** Loads and localizes every static catalog plus the topology for `locale`. */
+async function loadDaoStaticData(
+  client: PortGameClient,
+  locale: Locale,
   onStatus: (msg: string) => void,
-  personId: string | null = null,
-): Promise<DaoBootstrapBundle> {
-  onStatus("Connecting shared SimHost session...");
-  const rawClient = await waitForSharedClient();
-  const client = borrowSharedClient(rawClient);
-
-  onStatus("Loading Dao Do v5, painted medallions & 301-Way definitions...");
-  await ensureSharedGameDataLoaded(onStatus);
-  await ensureSharedWorldLoaded(onStatus);
-
+): Promise<LoadedValue<Pick<DaoBootstrapBundle, "topology" | "catalogs">>> {
+  // A missing optional file (404) is final; any other failure is transient and must not be cached.
+  let cacheable = true;
+  const fetchOptional = async (url: string): Promise<string> => {
+    try {
+      const res = await fetch(url);
+      if (res.ok) return await res.text();
+      if (res.status !== 404) cacheable = false;
+    } catch {
+      cacheable = false;
+    }
+    return "{}";
+  };
   // Fetch and parse large JSON catalogs sequentially so V8 can reclaim each raw string
   // before allocating the next, keeping desktop peak RSS comfortably under 1,400 MiB.
-  const edgeStyles = parseEdgeStyles(
-    JSON.parse(await fetchJsonText("/assets/data/dao_do_edge_styles.json").catch(() => "{}")) as unknown,
-  );
-  const capabilitiesById = parseCapabilities(
-    await fetchJsonText("/assets/data/dao_do_capabilities.json").catch(() => "{}"),
-  );
-  const iconsCatalog = parseIconsCatalog(
-    JSON.parse(await fetchJsonText(ICONS_JSON_URL).catch(() => "{}")) as unknown,
-  );
-  const haloCatalog = parseHaloCatalog(
-    JSON.parse(await fetchJsonText(HALOS_JSON_URL).catch(() => "{}")) as unknown,
-  );
+  const edgeStyles = parseEdgeStyles(JSON.parse(await fetchOptional("/assets/data/dao_do_edge_styles.json")) as unknown);
+  const capabilitiesById = parseCapabilities(await fetchOptional("/assets/data/dao_do_capabilities.json"));
+  const iconsCatalog = parseIconsCatalog(JSON.parse(await fetchOptional(ICONS_JSON_URL)) as unknown);
+  const haloCatalog = parseHaloCatalog(JSON.parse(await fetchOptional(HALOS_JSON_URL)) as unknown);
   const masteryRaw = await fetchJsonText("/assets/data/dao_do_masteries.json");
   const masteryGroups = parseMasteryGroups(masteryRaw);
   const masteryMeta = parseMasteryExtras(masteryRaw);
@@ -346,27 +371,49 @@ export async function bootstrapDaoSession(
   const sideTrees = parseSideTreeCatalog(sideTreeRaw);
   const sideTreeMeta = parseSideTreeRespecCosts(sideTreeRaw);
   const nodeMetaById = parseNodeMeta(await fetchJsonText("/assets/data/dao_do_map.json"));
-  const notRunEffects = parseNotRunEffects(await fetchJsonText("/assets/data/combat_effects.json").catch(() => "{}"));
+  const notRunEffects = parseNotRunEffects(await fetchOptional("/assets/data/combat_effects.json"));
   const waysRaw = await fetchJsonText("/assets/data/dao.json");
   const ways = parseWayCatalog(waysRaw);
   const wayExtrasById = parseWayExtras(waysRaw, notRunEffects);
   const extras: DaoCatalogExtras = { wayExtrasById, masteryMeta, sideTreeMeta, notRunEffects };
+  const overlay = await loadDaoLocaleOverlay(locale, fetchOptional);
 
   onStatus("Fetching 8,066-node DaoDoTopology...");
-  const topology = await fetchDaoTopology(client);
-  const state = await fetchDaoState(client, personId);
-
-  const catalogs: DaoUiCatalogs = {
+  const topology = localizeDaoTopology(await fetchDaoTopology(client, locale), overlay);
+  const catalogs = localizeDaoCatalogs({
     edgeStyles, iconsCatalog, haloCatalog, masteryGroups, masteryGroupById,
     ways, sideTrees, nodeMetaById, capabilitiesById, extras,
-  };
+  }, overlay);
+  return { value: { topology, catalogs }, cacheable };
+}
 
+/** Connects Dao Do to the single shared `SimHost` session (zero duplicate Worker spawns). */
+export async function bootstrapDaoSession(
+  onStatus: (msg: string) => void,
+  personId: string | null = null,
+  localeOverride?: Locale,
+): Promise<DaoBootstrapBundle> {
+  onStatus("Connecting shared SimHost session...");
+  const rawClient = await waitForSharedClient();
+  const client = borrowSharedClient(rawClient);
+  aliasObjectIdentity(client, rawClient);
+
+  onStatus("Loading Dao Do v5, painted medallions & 301-Way definitions...");
+  await ensureSharedGameDataLoaded(onStatus);
+  await ensureSharedWorldLoaded(onStatus);
+
+  const locale = localeOverride ?? activeWireLocale();
+  const { topology, catalogs } = await staticDataCache.load(
+    [locale, getWindowRuntimeEpoch().worldResetEpoch, objectIdentityId(rawClient)],
+    () => loadDaoStaticData(client, locale, onStatus),
+  );
+  const state = await fetchDaoState(client, personId, catalogs.overlay);
   return { client, topology, state, catalogs };
 }
 
-export async function fetchDaoTopology(client: PortGameClient): Promise<DaoDoTopologyView> {
+async function fetchDaoTopology(client: PortGameClient, locale: Locale): Promise<DaoDoTopologyView> {
   const res = await client.post(
-    makeEnvelope({ kind: "view", view: { kind: "dao_do_topology" }, locale: activeWireLocale() }),
+    { ...makeEnvelope({ kind: "view", view: { kind: "dao_do_topology" }, locale }), locale },
     { timeoutMs: 60_000 },
   );
   if (!res.ok) throw new Error(res.error.message);
@@ -380,12 +427,15 @@ export async function fetchDaoTopology(client: PortGameClient): Promise<DaoDoTop
 export async function fetchDaoState(
   client: PortGameClient,
   personId: string | null = null,
+  overlay?: DaoLocaleOverlay,
 ): Promise<DaoDoView> {
+  const locale = activeWireLocale();
+  const { worldResetEpoch } = getWindowRuntimeEpoch();
   const res = await client.post(
     makeEnvelope({
       kind: "view",
       view: { kind: "dao_do_state", person_id: personId },
-      locale: activeWireLocale(),
+      locale,
     }),
   );
   if (!res.ok) throw new Error(res.error.message);
@@ -393,7 +443,7 @@ export async function fetchDaoState(
   if (reply.kind !== "dao_do_state") {
     throw new Error(`Expected dao_do_state, got ${reply.kind}`);
   }
-  return reply;
+  return localizeDaoState(reply, overlay ?? cachedOverlay(locale, worldResetEpoch));
 }
 
 export async function fetchDaoNodeDetail(
@@ -487,25 +537,28 @@ export async function fetchWayGraph(
     personId !== null && personId.length > 0
       ? { kind: "dao_way_graph", way_id: wayId, person_id: personId }
       : { kind: "dao_way_graph", way_id: wayId };
-  const res = await client.post(
-    makeEnvelope({
-      kind: "view",
-      view: viewPayload,
-      locale: activeWireLocale(),
-    }),
-  );
+  const locale = activeWireLocale();
+  const { worldResetEpoch } = getWindowRuntimeEpoch();
+  const res = await client.post(makeEnvelope({ kind: "view", view: viewPayload, locale }));
   if (!res.ok) throw new Error(res.error.message);
   const reply = parseReply(res.payloadJson);
   if (reply.kind !== "dao_way_graph") {
     throw new Error(`Expected dao_way_graph, got ${reply.kind}`);
   }
-  return reply;
+  return localizeWayGraph(reply, cachedOverlay(locale, worldResetEpoch));
 }
 
 export type DaoCommandPayload = Extract<
   WireRequest,
   { readonly kind: "command" }
 >["command"];
+
+let daoCommandSeq = 0;
+
+/** Commands sent from this screen; part of the hover cache key, since a standalone mount bumps no revision. */
+export function getDaoCommandSeq(): number {
+  return daoCommandSeq;
+}
 
 /** Dispatches one typed command directly to `SimHost` and returns status message or throws. */
 export async function sendDaoCommand(
@@ -520,6 +573,7 @@ export async function sendDaoCommand(
   }
   const reply = parseReply(res.payloadJson);
   if (reply.kind === "action_ack") {
+    daoCommandSeq += 1;
     notifySharedRevision(commandRevisionScope(command.kind));
     return reply.message;
   }
@@ -531,6 +585,7 @@ export async function sendDaoCommand(
   if (reply.kind === "sim_fault") {
     throw new Error(reply.reason);
   }
+  daoCommandSeq += 1;
   notifySharedRevision(commandRevisionScope(command.kind));
   return "Done";
 }

@@ -100,22 +100,28 @@ pub struct WorldSummaryView {
     #[serde(default = "default_retreat_max_seasons")]
     pub retreat_max_seasons: u32,
     /// Granular retreat wake toggle: approaching quest deadline.
-    #[serde(default)] #[ts(optional = nullable)]
+    #[serde(default)]
+    #[ts(optional = nullable)]
     pub retreat_wake_quest_deadline: Option<bool>,
     /// Granular retreat wake toggle: rising heart demon (`tam_ma`).
-    #[serde(default)] #[ts(optional = nullable)]
+    #[serde(default)]
+    #[ts(optional = nullable)]
     pub retreat_wake_heart_demon: Option<bool>,
     /// Granular retreat wake toggle: watched auction opening.
-    #[serde(default)] #[ts(optional = nullable)]
+    #[serde(default)]
+    #[ts(optional = nullable)]
     pub retreat_wake_watched_auction: Option<bool>,
     /// Granular retreat wake toggle: abode upkeep shortfall.
-    #[serde(default)] #[ts(optional = nullable)]
+    #[serde(default)]
+    #[ts(optional = nullable)]
     pub retreat_wake_upkeep_shortfall: Option<bool>,
     /// Granular retreat wake toggle: secret realm opening.
-    #[serde(default)] #[ts(optional = nullable)]
+    #[serde(default)]
+    #[ts(optional = nullable)]
     pub retreat_wake_open_secret_realm: Option<bool>,
     /// Granular retreat wake toggle: spirit herb ripening.
-    #[serde(default)] #[ts(optional = nullable)]
+    #[serde(default)]
+    #[ts(optional = nullable)]
     pub retreat_wake_ripe_herb: Option<bool>,
 }
 
@@ -234,13 +240,26 @@ pub struct MapTravelerCluster {
     pub sample_person_id: Option<String>,
     pub sample_name: String,
     pub has_watched: bool,
-    #[serde(default)] #[ts(optional = nullable)] pub lead_realm_tier: Option<u8>,
-    #[serde(default)] pub route_tiles: Vec<[i32; 2]>,
-    #[serde(default)] #[ts(optional = nullable)] pub member_ids: Vec<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub dest_name: Option<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub eta_seasons: Option<u32>,
-    #[serde(default)] #[ts(optional = nullable)] pub goal_label: Option<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub agency_visible: bool,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub lead_realm_tier: Option<u8>,
+    #[serde(default)]
+    pub route_tiles: Vec<[i32; 2]>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub member_ids: Vec<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub dest_name: Option<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub eta_seasons: Option<u32>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub goal_label: Option<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub agency_visible: bool,
 }
 
 /// Outliner rail entry resolved from persisted `FrontendBlock::outliner_pins`.
@@ -252,13 +271,42 @@ pub struct OutlinerEntry {
     pub title: String,
     pub subtitle: Option<String>,
     pub tile: Option<[i32; 2]>,
-    #[serde(default)] #[ts(optional = nullable)] pub stage: Option<i32>,
-    #[serde(default)] #[ts(optional = nullable)] pub stage_count: Option<i32>,
-    #[serde(default)] #[ts(optional = nullable)] pub seasons_left: Option<i32>,
-    #[serde(default)] #[ts(optional = nullable)] pub alive: Option<bool>,
-    #[serde(default)] #[ts(optional = nullable)] pub attitude: Option<i32>,
-    #[serde(default)] #[ts(optional = nullable)] pub urgent: bool,
-    #[serde(default)] #[ts(optional = nullable)] pub portrait_path: Option<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub stage: Option<i32>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub stage_count: Option<i32>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub seasons_left: Option<i32>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub alive: Option<bool>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub attitude: Option<i32>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub urgent: bool,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub portrait_path: Option<String>,
+    /// Server route-graph travel ETA in seasons from the active player's current location (`T-108`).
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub eta_seasons: Option<f64>,
+    /// Resolved visible target place ID when applicable (`T-108`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub place_id: Option<String>,
+    /// Structured companion/work/quest/person status tag (`"dead"`, `"hungry"`, `"urgent"`, etc.).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub status_tag: Option<String>,
 }
 
 /// Complete live map snapshot for the 705-province WebGL map and Rosewood HUD.
@@ -289,6 +337,40 @@ pub struct MapSnapshotView {
     /// Resolved region display labels keyed by region ID (`"r1"` -> name).
     #[serde(default)]
     pub region_labels: BTreeMap<String, String>,
+    /// Canonical place ID of the active player's cave abode when visible (`T-108`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub abode_place_id: Option<String>,
+    /// True resolved display name of the active player's cave abode (`T-108`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub abode_place_name: Option<String>,
+    /// Server route-graph travel ETA in seasons from the player's location to their abode (`T-108`).
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub abode_eta_seasons: Option<f64>,
+    /// Canonical HQ place ID of the active player's sect when affiliated (`T-108`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub sect_seat_place_id: Option<String>,
+    /// Resolved display name of the active player's sect HQ (`T-108`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub sect_seat_name: Option<String>,
+    /// Continent grid tile `[x, y]` of the active player's sect HQ (`T-108`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub sect_seat_tile: Option<[i32; 2]>,
+    /// Server route-graph travel ETA in seasons from the player's location to their sect HQ (`T-108`).
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub sect_seat_eta_seasons: Option<f64>,
 }
 
 /// Rich tooltip payload supporting `[[key|shown]]` cross-links and optional [`Breakdown`].

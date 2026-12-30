@@ -421,7 +421,8 @@ pub(super) fn build_all_side_trees(
                 &item_views,
                 db,
             );
-            let respec_cost_lt = super::dao_view_extras::side_tree_respec_cost_lt(person, game_data);
+            let respec_cost_lt =
+                super::dao_view_extras::side_tree_respec_cost_lt(person, game_data);
             side_trees.push(DaoSideTreeDto {
                 tree_id: desc.tree_id,
                 kind: desc.kind.to_owned(),

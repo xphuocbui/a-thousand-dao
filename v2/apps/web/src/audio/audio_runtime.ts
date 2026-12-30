@@ -34,6 +34,7 @@ import {
   TRIBULATION_OPENING_STEMS,
 } from "./combat_cues.js";
 import { ActiveBufferTracker, AsyncSfxLoader } from "./sfx_loader.js";
+import { EVENT_CUE_DUCKS, applyAudioDucking, readAudioDuckingPrefs } from "./audio_ducking.js";
 import {
   ALL_UI_CUE_IDS,
   AMBIENCE_POOL_FILES,
@@ -134,6 +135,7 @@ export class AudioRuntime {
       ...(options.fetchFn !== undefined ? { fetchFn: options.fetchFn } : {}),
     });
     if (this.attachBrowserEvents) this.attachWindowListeners();
+    applyAudioDucking(this.engine, readAudioDuckingPrefs());
   }
 
   getMusicDirector(): MusicDirector | null { return this.musicDirector; }
@@ -333,6 +335,8 @@ export class AudioRuntime {
     const alreadyCached = this.cache.get(stem) !== null;
     const res = this.cueRouter.playSfx(canonical, opts?.cooldownMs, opts?.pitchMult, opts?.volumeOffsetDb);
     if (res.played) {
+      const duck = EVENT_CUE_DUCKS[canonical];
+      if (duck !== undefined) this.engine.duckMusic(duck.db, duck.sec);
       this.applySfxStateTransition(canonical);
       if (!alreadyCached) this.playCueWithLateLoad("SFX", stem, res.pitchScale, res.gainDb);
     }
@@ -393,6 +397,7 @@ export class AudioRuntime {
       },
       onVoiceStop: (handle) => { this.tracker.stopVoice(handle); },
       onStopAll: () => this.tracker.stopByOrigin("combat"),
+      onStopAllCues: () => this.stopAllCues(),
     });
   }
 

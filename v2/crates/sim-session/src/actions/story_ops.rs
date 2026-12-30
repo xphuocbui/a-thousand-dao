@@ -525,6 +525,7 @@ pub fn interact_npc_cmd(
     };
     if out.ok {
         crate::actions::guards::sync_revealed_places_to_knowledge(ctx.db, ctx.session, pid);
+        crate::codex_discovery::note_met_npc_by_id(ctx.session, ctx.db, npc_id);
         if matches!(verb, "greet" | "talk" | "chat") {
             let _ = sim_story::quests::stages::on_greet_npc(ctx.db, pid, npc_id);
         }

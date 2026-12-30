@@ -680,17 +680,13 @@ fn history_lines(
     let Some(p) = person else {
         return (String::new(), String::new(), String::new());
     };
-    let picked = db
-        .events
-        .iter()
-        .filter(|(_, e)| {
-            !crate::events::l10n_chronicle::is_hidden_chronicle(db, e)
-                && (!e.text.trim().is_empty()
-                    || e.text_params.is_some()
-                    || e.data.as_ref().and_then(|d| d.get("l10n_id")).is_some())
-                && e.people.iter().any(|x| x.as_str() == Some(p.id.as_str()))
-        })
-        .last();
+    let picked = db.events.iter().rfind(|(_, e)| {
+        !crate::events::l10n_chronicle::is_hidden_chronicle(db, e)
+            && (!e.text.trim().is_empty()
+                || e.text_params.is_some()
+                || e.data.as_ref().and_then(|d| d.get("l10n_id")).is_some())
+            && e.people.iter().any(|x| x.as_str() == Some(p.id.as_str()))
+    });
     let Some((_, ev)) = picked else {
         return (
             "sống ẩn dật".to_owned(),

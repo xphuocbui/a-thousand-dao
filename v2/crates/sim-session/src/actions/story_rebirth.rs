@@ -663,6 +663,7 @@ pub(super) fn execute_rebirth_succession(
         "name": prev_name, "realm": prev_realm, "age": prev_age,
         "death_cause": prev_cause, "origin": prev_origin,
     }));
+    crate::codex_discovery::record_codex_knowledge_secrets(ctx.session, ctx.db);
     *ctx.observer_mode = false;
     ctx.session.playthrough_mode = "continue".to_owned();
     ctx.session.playthrough_status = "active".to_owned();
@@ -689,6 +690,7 @@ pub(super) fn execute_rebirth_succession(
         can_write_codex,
     );
     super::story_life_baselines::clear_stale_session_heir_baselines(ctx.session);
+    crate::codex_discovery::record_codex_player_variants(ctx.session, ctx.db);
     ctx.session.epitaph.clear();
     ctx.session.last_death.clear();
     ctx.session.pending_event = Value::Null;

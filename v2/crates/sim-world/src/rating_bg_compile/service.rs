@@ -105,6 +105,21 @@ impl RatingBgService {
         }
     }
 
+    /// Retires `pid` from active ratings and clears any pending batch entry (`RC-W4R4-04`).
+    pub fn retire_person(&mut self, pid: PersonId) {
+        self.active_ratings.shift_remove(&pid);
+        if let Some(res) = self.pending_result.as_mut() {
+            let pid_s = pid.to_string();
+            for (i, ppid) in res.panel_ids.iter().enumerate() {
+                if ppid == &pid_s
+                    && let Some(out) = res.panel_outputs.get_mut(i)
+                {
+                    out.completed = false;
+                }
+            }
+        }
+    }
+
     /// Configures `data_version`, `panel_budget_share`, and Elo knobs (`K_0`, `K_min`, `n_half`,
     /// `offset_cap`, `offset_keep`) from `gd.combat_rankings` (`RC6-03-P2-37`).
     pub fn configure_from_gd(&mut self, gd: &sim_data::GameData) {

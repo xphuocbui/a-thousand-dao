@@ -9,6 +9,7 @@ use super::super::super::{
     is_item_not_lost_or_destroyed, item_template_id, json_str, resolve_person_id,
 };
 use super::{collect_sealable_arts, home_work_eff_level};
+use crate::views::fight::fight_compile::CompileGraphs;
 
 /// Builds live [`TalismanDetailView`] from player talisman items and `GameData`.
 #[must_use]
@@ -16,6 +17,17 @@ pub fn build_talisman_detail(
     session: &SessionState,
     db: &WorldDb,
     gd: Option<&GameData>,
+) -> TalismanDetailView {
+    build_talisman_detail_with_graphs(session, db, gd, CompileGraphs::default())
+}
+
+/// Builds live [`TalismanDetailView`] using cached [`CompileGraphs`] (`RC-W4R7-06`).
+#[must_use]
+pub fn build_talisman_detail_with_graphs(
+    session: &SessionState,
+    db: &WorldDb,
+    gd: Option<&GameData>,
+    graphs: CompileGraphs<'_>,
 ) -> TalismanDetailView {
     let pid = resolve_person_id(None, session, db);
     let person = pid.and_then(|id| db.people.get(id));
@@ -86,6 +98,15 @@ pub fn build_talisman_detail(
                         min_level,
                         max_tier,
                         is_combat_slottable,
+                        draw_odds_pct: None,
+                        ink_cost_lt: None,
+                        ink_fail_refund_lt: None,
+                        v_mat_req: None,
+                        min_rarity: None,
+                        yield_base: None,
+                        expected_yield: None,
+                        xp_success: None,
+                        xp_fail: None,
                     }
                 })
                 .collect()
@@ -122,6 +143,15 @@ pub fn build_talisman_detail(
             min_level: 0,
             max_tier: 4,
             is_combat_slottable: false,
+            draw_odds_pct: None,
+            ink_cost_lt: None,
+            ink_fail_refund_lt: None,
+            v_mat_req: None,
+            min_rarity: None,
+            yield_base: None,
+            expected_yield: None,
+            xp_success: None,
+            xp_fail: None,
         });
     }
 
@@ -291,11 +321,35 @@ pub fn build_talisman_detail(
                 .and_then(DataVal::as_i64)
         })
         .map_or((2 + realm_idx).min(6) as u32, |v| v.max(1) as u32);
-    let draw_base_odds_pct =
-        (50.0 + f64::from(crafter_skill_level) * 5.0 + f64::from(altar_level) * 4.0)
+    let sealable_arts = collect_sealable_arts(person, gd);
+    let (venue_quote, phu_bao_quotes, draw_base_odds_pct, focus_yield_pct) = if let Some(data) = gd
+    {
+        let (vq, pbq, odds, foc) = super::quotes::build_talisman_quotes(
+            &super::quotes::TalismanQuoteCtx {
+                session,
+                db,
+                gd: data,
+                pid,
+                person,
+                sealable_arts: &sealable_arts,
+                graphs,
+            },
+            &mut patterns,
+        );
+        (Some(vq), pbq, odds, foc)
+    } else {
+        let odds = (50.0 + f64::from(crafter_skill_level) * 5.0 + f64::from(altar_level) * 4.0)
             .clamp(10.0, 95.0);
-    let focus_yield_pct =
-        (100.0 + f64::from(crafter_skill_level) * 8.0 + f64::from(altar_level) * 6.0).max(100.0);
+        let spent = person
+            .and_then(|p| p.season_time_used)
+            .unwrap_or(session.season_time_used);
+        (
+            None,
+            Vec::new(),
+            odds,
+            ((1.0 - spent).clamp(0.0, 1.0)) * 100.0,
+        )
+    };
 
     TalismanDetailView {
         player_id: pid.map(|id| id.to_string()),
@@ -327,7 +381,7 @@ pub fn build_talisman_detail(
         patterns,
         talismans,
         active_sealing_job_paused,
-        sealable_arts: collect_sealable_arts(person, gd),
+        sealable_arts,
         player_realm_index: person.map_or(0, |p| p.realm_index as i32),
         crafter_skill_level,
         crafter_skill_xp,
@@ -335,5 +389,7 @@ pub fn build_talisman_detail(
         pouch_cap,
         draw_base_odds_pct,
         focus_yield_pct,
+        venue_quote,
+        phu_bao_quotes,
     }
 }

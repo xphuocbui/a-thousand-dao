@@ -24,6 +24,36 @@ pub use self::pavilion::{
 use super::{SectActionResult, change_standing, holder_of, rank_order_opt, standing_key};
 use crate::demographics::AdmissionConfig;
 use crate::economy::data_val_to_json;
+use crate::sects::is_sect_active;
+
+/// Looks up a person's standing record for `sect_id` across canonical `{sid}:{pid}` and legacy
+/// `{pid}:{sid}`, `{key}:{pid}`, `{pid}:{key}` key formats (`RC-W4R3-10`).
+#[must_use]
+pub fn lookup_standing(
+    db: &WorldDb,
+    sect_id: SectId,
+    person_id: PersonId,
+) -> Option<&sim_data::StandingRecord> {
+    if let Some(rec) = db.standing.get(&standing_key(sect_id, person_id)) {
+        return Some(rec);
+    }
+    let rev = format!("{person_id}:{sect_id}");
+    if let Some(rec) = db.standing.get(&rev) {
+        return Some(rec);
+    }
+    let key = db.sects.get(sect_id).map(|s| s.key.as_str()).unwrap_or("");
+    if !key.is_empty() {
+        let by_key = format!("{key}:{person_id}");
+        if let Some(rec) = db.standing.get(&by_key) {
+            return Some(rec);
+        }
+        let rev_key = format!("{person_id}:{key}");
+        if let Some(rec) = db.standing.get(&rev_key) {
+            return Some(rec);
+        }
+    }
+    None
+}
 
 /// Data-driven sect membership, recruitment, and enforcement rules (`sects_members.json`).
 #[derive(Debug, Clone)]
@@ -321,11 +351,7 @@ pub fn buy_sect_item(
             "item costs must be finite and non-negative",
         ));
     }
-    if db
-        .sects
-        .get(sect_id)
-        .is_none_or(|s| s.status.as_deref() != Some("active"))
-    {
+    if db.sects.get(sect_id).is_none_or(|s| !is_sect_active(s)) {
         return Ok(SectActionResult::err("sect_inactive", "sect is not active"));
     }
     if !db
@@ -423,7 +449,7 @@ pub fn learn_sect_manual_checked(db: &mut WorldDb, req: &LearnManualReq<'_>) -> 
     let Some(sect_key_opt) = db
         .sects
         .get(sect_id)
-        .filter(|s| s.status.as_deref() == Some("active"))
+        .filter(|s| is_sect_active(s))
         .map(|s| s.key.clone())
     else {
         return SectActionResult::err("sect_inactive", "sect is not active");
@@ -549,11 +575,7 @@ pub fn dispatch_disciple_errand(
             "errand rewards must be finite and non-negative",
         ));
     }
-    if db
-        .sects
-        .get(sect_id)
-        .is_none_or(|s| s.status.as_deref() != Some("active"))
-    {
+    if db.sects.get(sect_id).is_none_or(|s| !is_sect_active(s)) {
         return Ok(SectActionResult::err("sect_inactive", "sect is not active"));
     }
     let sid_s = sect_id.to_string();

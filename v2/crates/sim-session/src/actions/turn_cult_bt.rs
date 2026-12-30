@@ -566,7 +566,11 @@ pub fn attempt_breakthrough_ex(
                     p.hoa_than_root_tier = Some(bc);
                     bc
                 };
-                if !sandbox_tainted {
+                let can_record_tiers = !sandbox_tainted
+                    && ctx.session.playthrough_mode != "observer"
+                    && ctx.session.playthrough_status != "observer"
+                    && p.birth_mode.as_deref() == Some("thien_dinh");
+                if can_record_tiers {
                     let mut tiers = ctx
                         .session
                         .knowledge
@@ -592,6 +596,9 @@ pub fn attempt_breakthrough_ex(
                 "breakthrough_talisman_used:{}",
                 p.realm_index.saturating_sub(1)
             ));
+        }
+        if !awakened.is_empty() {
+            crate::codex_discovery::record_codex_player_variants(ctx.session, ctx.db);
         }
         if did_realm_advance {
             ctx.db.mark_hook_dirty_with_pinned(pid);

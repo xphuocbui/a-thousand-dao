@@ -1,63 +1,22 @@
 //! Multi-season `Command::RunTurnVerb` execution extracted from `host_commands.rs`.
 
 use serde_json::{Value, json};
-use sim_api::{Reply, TurnVerb, WireError};
+use sim_api::{Reply, TurnVerb};
 use sim_core::{PersonId, PlaceId};
 use sim_data::DataVal;
 use sim_state::{Holder, MarketKey, MoneyCause, parse_prefixed_id};
 
 use crate::host::SimHost;
 use crate::ticker::turn_verbs::{
-    RetreatWakeSignals, check_granular_retreat_wake, exec_draw_talisman_turn_verb,
-    exec_explore_turn_verb, exec_mission_turn_verb, player_has_active_travel, player_has_ripe_herb,
-    start_travel_turn_verb,
+    evaluate_wake_stop_reason, exec_draw_talisman_turn_verb, exec_explore_turn_verb,
+    exec_mission_turn_verb, player_has_active_travel, player_has_ripe_herb, start_travel_turn_verb,
 };
 
+#[path = "host_turn_verbs_receipt.rs"]
+mod host_turn_verbs_receipt;
 #[path = "host_turn_verbs_rollover.rs"]
 mod host_turn_verbs_rollover;
-
-fn verb_err(code: &str, message: impl Into<String>) -> Reply {
-    Reply::Error {
-        error: WireError {
-            code: code.to_owned(),
-            message: message.into(),
-        },
-    }
-}
-
-fn mission_max_per_year(host: &SimHost) -> i64 {
-    host.game_data
-        .as_deref()
-        .and_then(|gd| {
-            gd.session_actions
-                .sections
-                .get("mission")?
-                .get("max_per_year")?
-                .as_i64()
-        })
-        .unwrap_or(4)
-        .max(1)
-}
-
-fn current_year_mission_count(host: &SimHost, pid: PersonId) -> i64 {
-    let (prev_yr, prev_cnt) = host.db.people.get(pid).map_or((-1, 0), |p| {
-        (
-            p.extras
-                .get("mission_year")
-                .and_then(Value::as_i64)
-                .unwrap_or(-1),
-            p.extras
-                .get("mission_count_year")
-                .and_then(Value::as_i64)
-                .unwrap_or(0),
-        )
-    });
-    if prev_yr == i64::from(host.year) {
-        prev_cnt
-    } else {
-        0
-    }
-}
+use host_turn_verbs_receipt::{current_year_mission_count, mission_max_per_year, verb_err};
 
 /// Pays a sectless wanderer (or visitor at a bounty board) from the local market pool (`RC5A-P1-01`).
 /// Returns `true` iff a mission was executed (guards against burning seasons past cap, `RC14-5A-14`).
@@ -216,35 +175,40 @@ impl SimHost {
         let Ok(pid) = self.session.player_id.parse::<PersonId>() else {
             return;
         };
-        let Some(p) = self.db.people.get_mut(pid) else {
-            return;
-        };
-        if let Some(posture) = route_posture.map(str::trim).filter(|s| !s.is_empty()) {
-            p.extras.insert(
-                "travel_route_posture".to_owned(),
-                Value::String(posture.to_owned()),
-            );
+        let mut mutated = false;
+        if let Some(p) = self.db.people.get_mut(pid) {
+            if let Some(posture) = route_posture.map(str::trim).filter(|s| !s.is_empty()) {
+                p.extras.insert(
+                    "travel_route_posture".to_owned(),
+                    Value::String(posture.to_owned()),
+                );
+                mutated = true;
+            }
+            if let Some(talis) = travel_talismans {
+                let vals: Vec<Value> = talis.iter().map(|s| Value::String(s.clone())).collect();
+                p.extras
+                    .insert("travel_talismans".to_owned(), Value::Array(vals));
+                let has_speed = talis.iter().any(|s| s == "suc_dia" || s == "than_hanh");
+                let has_conceal = talis.iter().any(|s| s == "an_than" || s == "an_khi");
+                if has_speed {
+                    p.extras
+                        .insert("utility_talisman:travel".to_owned(), Value::Bool(true));
+                } else {
+                    p.extras.shift_remove("utility_talisman:travel");
+                    p.extras.shift_remove("utility_talisman_item:travel");
+                }
+                if has_conceal {
+                    p.extras
+                        .insert("utility_talisman:conceal".to_owned(), Value::Bool(true));
+                } else {
+                    p.extras.shift_remove("utility_talisman:conceal");
+                    p.extras.shift_remove("utility_talisman_item:conceal");
+                }
+                mutated = true;
+            }
         }
-        if let Some(talis) = travel_talismans {
-            let vals: Vec<Value> = talis.iter().map(|s| Value::String(s.clone())).collect();
-            p.extras
-                .insert("travel_talismans".to_owned(), Value::Array(vals));
-            let has_speed = talis.iter().any(|s| s == "suc_dia" || s == "than_hanh");
-            let has_conceal = talis.iter().any(|s| s == "an_than" || s == "an_khi");
-            if has_speed {
-                p.extras
-                    .insert("utility_talisman:travel".to_owned(), Value::Bool(true));
-            } else {
-                p.extras.shift_remove("utility_talisman:travel");
-                p.extras.shift_remove("utility_talisman_item:travel");
-            }
-            if has_conceal {
-                p.extras
-                    .insert("utility_talisman:conceal".to_owned(), Value::Bool(true));
-            } else {
-                p.extras.shift_remove("utility_talisman:conceal");
-                p.extras.shift_remove("utility_talisman_item:conceal");
-            }
+        if mutated {
+            self.recompute_sim_hash();
         }
     }
 
@@ -314,12 +278,31 @@ impl SimHost {
                         self.recompute_sim_hash();
                     }
                     if roll_out.died || self.session.life_over || roll_out.blocker.is_some() {
-                        return self.outcome_to_season_report(roll_out);
+                        let stop = if roll_out.died || self.session.life_over {
+                            "life_over"
+                        } else {
+                            "modal_blocker"
+                        };
+                        return host_turn_verbs_receipt::attach_report_receipt(
+                            self.outcome_to_season_report(roll_out),
+                            verb,
+                            1,
+                            1,
+                            stop,
+                            None,
+                        );
                     }
                     if matches!(verb, TurnVerb::RetreatUntilRipe)
                         && player_has_ripe_herb(self, target_id)
                     {
-                        return self.outcome_to_season_report(roll_out);
+                        return host_turn_verbs_receipt::attach_report_receipt(
+                            self.outcome_to_season_report(roll_out),
+                            verb,
+                            1,
+                            1,
+                            "ripe_herb",
+                            None,
+                        );
                     }
                     rolled_to = Some((self.year, self.season));
                     let Some(refreshed) = self.db.people.get(player_pid).cloned() else {
@@ -338,8 +321,12 @@ impl SimHost {
 
         let mut max_steps = count.clamp(1, 400);
         let mut sectless_bounty = false;
+        let mut last_craft_outcome: Option<sim_api::CraftOutcomeDto> = None;
         let mode = match verb {
-            TurnVerb::Cultivate => "cultivate",
+            TurnVerb::Cultivate => {
+                max_steps = host_turn_verbs_receipt::cultivate_max_steps(self, count, target_id);
+                "cultivate"
+            }
             TurnVerb::ClosedDoor => "closed_door",
             TurnVerb::Explore => {
                 if let Some(t) = target_id.map(str::trim).filter(|s| !s.is_empty()) {
@@ -438,10 +425,9 @@ impl SimHost {
                 let Some(tpl) = target_id.filter(|s| !s.trim().is_empty()) else {
                     return r_err("unknown_talisman", "unknown talisman ''".to_owned());
                 };
-                if let Err((code, msg)) =
-                    exec_draw_talisman_turn_verb(self, tpl, manual_material_ids, catalyst_id)
-                {
-                    return r_err(code, msg);
+                match exec_draw_talisman_turn_verb(self, tpl, manual_material_ids, catalyst_id) {
+                    Ok(co) => last_craft_outcome = Some(co),
+                    Err((code, msg)) => return r_err(code, msg),
                 }
                 "draw_talisman"
             }
@@ -485,6 +471,8 @@ impl SimHost {
         };
 
         let mut last = None;
+        let mut seasons_elapsed: u32 = 0;
+        let mut stop_reason: &'static str = "completed";
         for step_idx in 0..max_steps {
             match verb {
                 TurnVerb::Explore => exec_explore_turn_verb(self),
@@ -493,10 +481,12 @@ impl SimHost {
                         && current_year_mission_count(self, player_pid)
                             >= mission_max_per_year(self)
                     {
+                        stop_reason = "mission_cap";
                         break;
                     }
                     if sectless_bounty {
                         if !exec_sectless_bounty_mission(self) {
+                            stop_reason = "mission_cap";
                             break;
                         }
                     } else {
@@ -504,41 +494,68 @@ impl SimHost {
                         if exec_mission_turn_verb(self).is_err()
                             || current_year_mission_count(self, player_pid) <= before_cnt
                         {
+                            stop_reason = "mission_cap";
                             break;
                         }
                     }
                 }
                 TurnVerb::DrawTalisman if step_idx > 0 => {
-                    if let Some(tpl) = target_id.filter(|s| !s.trim().is_empty())
-                        && exec_draw_talisman_turn_verb(self, tpl, manual_material_ids, catalyst_id)
-                            .is_err()
-                    {
-                        break;
+                    if let Some(tpl) = target_id.filter(|s| !s.trim().is_empty()) {
+                        match exec_draw_talisman_turn_verb(
+                            self,
+                            tpl,
+                            manual_material_ids,
+                            catalyst_id,
+                        ) {
+                            Ok(co) => last_craft_outcome = Some(co),
+                            Err(_) => {
+                                stop_reason = "craft_halted";
+                                break;
+                            }
+                        }
                     }
                 }
                 _ => {}
             }
-            let prev_tam_ma = self.db.people.get(player_pid).map_or(0.0, |p| p.tam_ma);
+            let wake_pre = host_turn_verbs_receipt::snapshot_wake_pre(self, player_pid);
             let mut out = self.step_with_observer(false, mode, None);
-            let retreat_wake = matches!(verb, TurnVerb::ClosedDoor | TurnVerb::RetreatUntilRipe)
-                && max_steps > 1
-                && check_granular_retreat_wake(
+            seasons_elapsed += 1;
+            let wake_reason = if matches!(
+                verb,
+                TurnVerb::Cultivate | TurnVerb::ClosedDoor | TurnVerb::RetreatUntilRipe
+            ) && (max_steps > 1
+                || (matches!(verb, TurnVerb::Cultivate)
+                    && crate::ticker::turn_verbs::is_open_cultivate_sentinel(target_id)))
+            {
+                evaluate_wake_stop_reason(
                     self,
                     player_pid,
                     verb,
                     target_id,
-                    RetreatWakeSignals {
-                        prev_tam_ma,
-                        known_death_occurred: !out.known_deaths.is_empty(),
-                        upkeep_shortfall: out.upkeep_shortfall,
-                    },
-                );
+                    host_turn_verbs_receipt::wake_signals(wake_pre, &out),
+                )
+            } else {
+                None
+            };
+            let ripe_stop =
+                matches!(verb, TurnVerb::RetreatUntilRipe) && player_has_ripe_herb(self, target_id);
+            let arrived_stop = matches!(verb, TurnVerb::Travel) && !player_has_active_travel(self);
+            if out.died || self.session.life_over {
+                stop_reason = "life_over";
+            } else if out.blocker.is_some() {
+                stop_reason = "modal_blocker";
+            } else if let Some(r) = wake_reason {
+                stop_reason = r;
+            } else if ripe_stop {
+                stop_reason = "ripe_herb";
+            } else if arrived_stop {
+                stop_reason = "travel_arrived";
+            }
             let done = out.blocker.is_some()
                 || out.died
-                || retreat_wake
-                || (matches!(verb, TurnVerb::RetreatUntilRipe)
-                    && player_has_ripe_herb(self, target_id))
-                || (matches!(verb, TurnVerb::Travel) && !player_has_active_travel(self));
+                || wake_reason.is_some()
+                || ripe_stop
+                || arrived_stop;
             if matches!(verb, TurnVerb::Explore) && !out.died && out.blocker.is_none() {
                 let at_secret_realm = self
                     .db
@@ -563,6 +580,7 @@ impl SimHost {
                     crate::views::resolve_person_id(None, &self.session, &self.db),
                 ) {
                     out.blocker = Some(blk);
+                    stop_reason = "modal_blocker";
                     self.recompute_sim_hash();
                     last = Some(out);
                     break;
@@ -583,6 +601,7 @@ impl SimHost {
                     crate::views::resolve_person_id(None, &self.session, &self.db),
                 ) {
                     out.blocker = Some(blk);
+                    stop_reason = "modal_blocker";
                     self.recompute_sim_hash();
                     last = Some(out);
                     break;
@@ -621,6 +640,7 @@ impl SimHost {
                         crate::views::resolve_person_id(None, &self.session, &self.db),
                     ) {
                         out.blocker = Some(blk);
+                        stop_reason = "modal_blocker";
                     }
                     self.recompute_sim_hash();
                 }
@@ -629,8 +649,16 @@ impl SimHost {
             }
             last = Some(out);
         }
+        let rolled_seasons = u32::from(rolled_to.is_some());
         match last {
-            Some(out) => self.outcome_to_season_report(out),
+            Some(out) => host_turn_verbs_receipt::attach_report_receipt(
+                self.outcome_to_season_report(out),
+                verb,
+                seasons_elapsed + rolled_seasons,
+                max_steps + rolled_seasons,
+                stop_reason,
+                last_craft_outcome,
+            ),
             None => verb_err("no_step", "no season executed"),
         }
     }

@@ -23,10 +23,11 @@ pub use economy::{
     seed_investment, total_cost, treasury_stock_for, upkeep,
 };
 pub use members::{
-    PavilionManualTerms, SectActionResult, adopt_disciple, apply_sect_lever, apply_sect_lever_at,
-    atone_sect_expulsion, buy_sect_item, change_standing, dispatch_disciple_errand,
-    is_at_sect_seat_or_hall, join_sect, learn_sect_manual, leave_sect, pavilion_manual_terms,
-    promote_member, standing_key, sync_rank_transition,
+    DetachOutcome, JoinEligibility, PavilionManualTerms, SectActionResult, adopt_disciple,
+    apply_sect_lever, apply_sect_lever_at, atone_sect_expulsion, buy_sect_item, change_standing,
+    detach_member, dispatch_disciple_errand, evaluate_sect_join_eligibility,
+    is_at_sect_seat_or_hall, join_sect, learn_sect_manual, leave_sect, lookup_standing,
+    pavilion_manual_terms, promote_member, standing_key, sync_rank_transition,
 };
 pub use politics::{
     FALLEN_DRIFT_BASE_CHANCE, FALLEN_DRIFT_ELDER_MULT, FALLEN_DRIFT_LEADER_MULT,
@@ -36,7 +37,7 @@ pub use politics::{
 };
 pub use succession::{
     challenge_sect_head, challenge_sect_head_with_duel, claim_sect_succession, force_succession,
-    pick_successor, record_sect_succession_change,
+    force_succession_from, pick_successor, record_sect_succession_change,
 };
 pub use wars::{
     DiplomacyAction, WarRecord, check_fall, conclude_war, conclude_war_failed, diplomacy_action,
@@ -48,6 +49,18 @@ pub use works::{
     SectWorkResult, WorkBuildCtx, WorkBuildOutcome, apply_work_action, build_best,
     build_best_with_gd, free_level, upkeep_works, upkeep_works_with_goods_frac, work_max,
 };
+
+/// Canonical active-sect predicate matching v1 `sect_members.gd` (`status` absent defaults to
+/// `"active"`, while `"fallen"` state or any `fell_year` marks the sect inactive; `RC-W4R3-04`).
+#[must_use]
+pub fn is_sect_active(sect: &sim_data::SectRecord) -> bool {
+    let st = sect
+        .status
+        .as_deref()
+        .or(sect.state.as_deref())
+        .unwrap_or("active");
+    st == "active" && sect.state.as_deref() != Some("fallen") && sect.fell_year.is_none()
+}
 
 fn resolve_active_market_pool_for_sect(
     db: &WorldDb,

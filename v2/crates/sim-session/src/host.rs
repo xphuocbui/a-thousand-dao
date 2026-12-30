@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use sim_api::{
     Command, FightPlaybackView, FrontendBlock, MapSnapshotView, Reply, SettingsView, TooltipView,
@@ -59,7 +60,9 @@ pub struct SimHost {
     pub(crate) pinned_replays: Vec<String>,
     pub(crate) active_diagram_preset: String,
     pub(crate) ticker_rt: WorldTickerRuntime,
-    pub(crate) cached_sim_hash: u64,
+    pub(crate) cached_sim_hash: AtomicU64,
+    pub(crate) sim_hash_dirty: AtomicBool,
+    pub(crate) sim_hash_recomputes: AtomicU64,
 }
 
 impl Clone for SimHost {
@@ -90,7 +93,9 @@ impl Clone for SimHost {
             pinned_replays: self.pinned_replays.clone(),
             active_diagram_preset: self.active_diagram_preset.clone(),
             ticker_rt: self.ticker_rt.clone(),
-            cached_sim_hash: self.cached_sim_hash,
+            cached_sim_hash: AtomicU64::new(self.cached_sim_hash.load(Ordering::Relaxed)),
+            sim_hash_dirty: AtomicBool::new(self.sim_hash_dirty.load(Ordering::Relaxed)),
+            sim_hash_recomputes: AtomicU64::new(0),
         }
     }
 }
@@ -121,7 +126,7 @@ impl SimHost {
             ..SessionState::default()
         };
 
-        let mut host = Self {
+        Self {
             host_uid: crate::god_mode::alloc_host_uid(),
             seed,
             year: 0,
@@ -145,10 +150,10 @@ impl SimHost {
             pinned_replays: Vec::new(),
             active_diagram_preset: "default".to_owned(),
             ticker_rt: WorldTickerRuntime::default(),
-            cached_sim_hash: 0,
-        };
-        host.recompute_sim_hash();
-        host
+            cached_sim_hash: AtomicU64::new(0),
+            sim_hash_dirty: AtomicBool::new(true),
+            sim_hash_recomputes: AtomicU64::new(0),
+        }
     }
 
     /// Installs non-empty EN / `zh_CN` dialogue overlays into the shared story data cache.
@@ -200,7 +205,8 @@ impl SimHost {
             .map(|e| EventEngine::new(e.templates, EventEngineConfig::default()));
         self.ticker_rt = WorldTickerRuntime::default();
         self.ticker_rt.event_engine = ee;
-        self.ticker_rt.share_host_cache(Arc::clone(&self.graph_cache));
+        self.ticker_rt
+            .share_host_cache(Arc::clone(&self.graph_cache));
     }
 
     /// Copies hashed host-level play state into `SessionState` before a save
@@ -331,7 +337,8 @@ impl SimHost {
         self.observer_mode = observer_mode;
         self.db = db;
         self.beasts_cache.invalidate();
-        self.ticker_rt.share_host_cache(Arc::clone(&self.graph_cache));
+        self.ticker_rt
+            .share_host_cache(Arc::clone(&self.graph_cache));
         self.ticker_rt
             .hydrate_after_load(&self.db, &self.session, self.game_data.as_deref());
         self.recompute_sim_hash();
@@ -368,9 +375,11 @@ impl SimHost {
     }
 
     /// Mutable access to the live authoritative [`WorldDb`] (for tests/CLI benchmarks).
-    /// Invalidates the cached `beasts_by_owner` index so subsequent reads never observe stale beasts.
+    /// Invalidates the cached `beasts_by_owner` index and marks `sim_hash` dirty so subsequent
+    /// reads never observe stale beasts or hashes.
     pub fn db_mut(&mut self) -> &mut WorldDb {
         self.beasts_cache.invalidate();
+        self.mark_sim_hash_dirty();
         &mut self.db
     }
 
@@ -393,7 +402,9 @@ impl SimHost {
     }
 
     /// Mutable access to the live [`SessionState`] envelope (for tests/CLI benchmarks).
+    /// Marks `sim_hash` dirty so any gameplay mutation is reflected on the next `sim_hash()` read.
     pub fn session_mut(&mut self) -> &mut SessionState {
+        self.mark_sim_hash_dirty();
         &mut self.session
     }
 
@@ -431,7 +442,70 @@ impl SimHost {
 
     /// Processes one UTF-8 JSON [`WireRequest`] and returns UTF-8 JSON [`Reply`].
     pub fn post(&mut self, bytes: &[u8]) -> Vec<u8> {
+        let reply = self.dispatch_wire_bytes(bytes);
+        serialize_reply(&reply)
+    }
+
+    /// Processes one UTF-8 JSON [`WireRequest`] and returns `(json_bytes, is_error)` for raw-bytes
+    /// Worker/WASM fast paths without requiring JS `JSON.parse` just to inspect error status (`T-147`).
+    pub fn post_with_status(&mut self, bytes: &[u8]) -> (Vec<u8>, bool) {
+        let reply = self.dispatch_wire_bytes(bytes);
+        let is_err = matches!(reply, Reply::Error { .. } | Reply::SimFault { .. });
+        (serialize_reply(&reply), is_err)
+    }
+
+    /// Processes a read-only `View` [`WireRequest`] (or bare [`sim_api::ViewReq`]) over `&self`
+    /// and returns `(json_bytes, is_error)` (`T-147` raw-bytes fast path).
+    #[must_use]
+    pub fn view_bytes_with_status(&self, bytes: &[u8]) -> (Vec<u8>, bool) {
         let reply = match serde_json::from_slice::<WireRequest>(bytes) {
+            Ok(WireRequest::View { view, locale }) => {
+                if !matches!(view, sim_api::ViewReq::Settings)
+                    && locale.as_deref().is_some_and(|l| {
+                        let t = l.trim();
+                        matches!(t, "en" | "vi" | "zh_CN" | "en_PSEUDO")
+                            && t != self.settings.locale
+                    })
+                {
+                    Reply::Error {
+                        error: WireError {
+                            code: "locale_override_requires_post".to_owned(),
+                            message: "Locale override on view_bytes requires post().".to_owned(),
+                        },
+                    }
+                } else {
+                    self.dispatch_view(view)
+                }
+            }
+            Ok(WireRequest::Command { .. }) => Reply::Error {
+                error: WireError {
+                    code: "command_requires_post".to_owned(),
+                    message: "Mutating commands must be dispatched via post().".to_owned(),
+                },
+            },
+            Err(_) => match serde_json::from_slice::<sim_api::ViewReq>(bytes) {
+                Ok(view) => self.dispatch_view(view),
+                Err(err) => Reply::Error {
+                    error: WireError {
+                        code: "bad_request".to_owned(),
+                        message: err.to_string(),
+                    },
+                },
+            },
+        };
+        let is_err = matches!(reply, Reply::Error { .. } | Reply::SimFault { .. });
+        (serialize_reply(&reply), is_err)
+    }
+
+    /// Processes a read-only `View` [`WireRequest`] (or bare [`sim_api::ViewReq`]) over `&self`
+    /// and returns raw UTF-8 JSON [`Reply`] bytes (`T-147` raw-bytes fast path).
+    #[must_use]
+    pub fn view_bytes(&self, bytes: &[u8]) -> Vec<u8> {
+        self.view_bytes_with_status(bytes).0
+    }
+
+    fn dispatch_wire_bytes(&mut self, bytes: &[u8]) -> Reply {
+        match serde_json::from_slice::<WireRequest>(bytes) {
             Ok(WireRequest::Command { command, locale }) => {
                 if matches!(command, Command::UpdateSettings { .. }) {
                     self.handle_command(command)
@@ -452,8 +526,7 @@ impl SimHost {
                     message: err.to_string(),
                 },
             },
-        };
-        serialize_reply(&reply)
+        }
     }
 
     fn with_request_locale<R>(
@@ -531,15 +604,59 @@ impl SimHost {
     }
 
     /// Deterministic 64-bit simulation state hash (strictly excludes `FrontendBlock`, ADR-0007).
+    ///
+    /// Lazily recomputes only when marked dirty by a simulation mutation (`T-147`), preserving
+    /// 100% bit-exact parity with eager hashing.
     #[must_use]
-    pub const fn sim_hash(&self) -> u64 {
-        self.cached_sim_hash
+    pub fn sim_hash(&self) -> u64 {
+        if self.sim_hash_dirty.load(Ordering::Relaxed) {
+            let h = self.compute_sim_hash_now();
+            self.cached_sim_hash.store(h, Ordering::Relaxed);
+            self.sim_hash_dirty.store(false, Ordering::Relaxed);
+            self.sim_hash_recomputes.fetch_add(1, Ordering::Relaxed);
+            h
+        } else {
+            self.cached_sim_hash.load(Ordering::Relaxed)
+        }
+    }
+
+    /// Snapshots the cached `sim_hash` ONLY when already clean (`None` if dirty), allowing
+    /// rollback guards to preserve cache state without forcing an eager full-table hash (`RC-W4R6-02`).
+    #[must_use]
+    pub(crate) fn snapshot_clean_sim_hash(&self) -> Option<u64> {
+        (!self.sim_hash_dirty.load(Ordering::Relaxed))
+            .then(|| self.cached_sim_hash.load(Ordering::Relaxed))
+    }
+
+    /// Restores a previously snapshotted `sim_hash` and clears the dirty flag (used by
+    /// non-sim checkpoint bookkeeping that must leave `sim_hash()` bit-identical).
+    pub(crate) fn restore_sim_hash(&self, h: u64) {
+        self.cached_sim_hash.store(h, Ordering::Relaxed);
+        self.sim_hash_dirty.store(false, Ordering::Relaxed);
     }
 
     /// Alias of [`Self::sim_hash`] used by existing wire handshake payloads.
     #[must_use]
-    pub const fn state_hash(&self) -> u64 {
+    pub fn state_hash(&self) -> u64 {
         self.sim_hash()
+    }
+
+    /// Returns `true` when the cached `sim_hash` has been invalidated and awaits lazy recompute.
+    #[must_use]
+    pub fn sim_hash_dirty(&self) -> bool {
+        self.sim_hash_dirty.load(Ordering::Relaxed)
+    }
+
+    /// Total number of full `sim_hash` table scans executed on this host instance (`T-147`).
+    #[must_use]
+    pub fn sim_hash_recompute_count(&self) -> u64 {
+        self.sim_hash_recomputes.load(Ordering::Relaxed)
+    }
+
+    /// Computes a fresh uncached `sim_hash` directly for deterministic parity verification.
+    #[must_use]
+    pub fn compute_sim_hash_uncached(&self) -> u64 {
+        self.compute_sim_hash_now()
     }
 
     /// Builds a legacy [`SavePayload`] skeleton snapshot from current header fields.

@@ -43,4 +43,4 @@ max_tier: number,
 /**
  * True when crafted talismans from this pattern can slot into combat pouches (`IC-W16-M1-04`).
  */
-is_combat_slottable: boolean, };
+is_combat_slottable: boolean, draw_odds_pct?: number | null, ink_cost_lt?: number | null, ink_fail_refund_lt?: number | null, v_mat_req?: number | null, min_rarity?: number | null, yield_base?: number | null, expected_yield?: number | null, xp_success?: number | null, xp_fail?: number | null, };

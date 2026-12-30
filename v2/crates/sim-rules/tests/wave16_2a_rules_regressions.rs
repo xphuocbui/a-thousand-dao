@@ -1021,13 +1021,14 @@ fn rc16_2a_p3_06_07_08_prose_filters_locale_case_char_limit_and_empty_vocative()
 fn rc16_2a_p3_09_11_12_and_ic_w16_m1_06_crafting_talismans_and_refinery() {
     let gd = load_real_gd().expect("GameData::load");
 
-    // RC16-2A-P3-09: `ink_cost` for `is_phu_bao == true` matches `plan_draw` Phù Bảo ink totals.
+    // RC16-2A-P3-09 / T-048: `ink_cost` for `is_phu_bao == true` matches `plan_draw` Phù Bảo ink
+    // totals at `phu_bao_ink_frac = 0.90` (`0.90 × V_appraised`).
     let sealable_art = gd
         .combat_arts
         .iter()
         .find_map(|(_, id, art)| talismans::is_sealable_art(art).ok().map(|()| id.to_owned()))
         .expect("sealable art");
-    for (tier, expected_ink) in [(2, 7_875), (3, 45_000), (4, 270_000)] {
+    for (tier, expected_ink) in [(2, 5_670), (3, 32_400), (4, 194_400)] {
         let uv = talismans::talisman_tier_value_gd(&gd, &sealable_art, tier, true)
             .expect("phu_bao tier value");
         let helper_ink = talismans::ink_cost(&gd, uv, 0.0, 0, true);

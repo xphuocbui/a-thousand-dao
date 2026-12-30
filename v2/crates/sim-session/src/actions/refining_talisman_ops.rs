@@ -1,14 +1,17 @@
 //! Refining material validation, catalyst checks, auto-picking, and XP grants.
 
-use serde_json::Value;
+use serde_json::{Value, json};
 use sim_api::Reply;
-use sim_core::{ItemId, PersonId};
+use sim_core::{ItemId, OrdMap, PersonId};
 use sim_data::{DataVal, GameData, ItemRecord};
-use sim_rules::crafting::refinery::{OP_COMMISSION, OP_NAMED, OP_TIER_RAISE};
+use sim_rules::crafting::refinery::{
+    OP_COMMISSION, OP_NAMED, OP_TIER_RAISE, artifact_affix_count_for_grade,
+    roll_weighted_affixes_gd,
+};
 
 use crate::actions::{ActionCtx, err, is_usable_craft_material, item_template_id, parse_item_id};
 
-use super::super::refining_quotes::{ELEMENT_TIE_ORDER, add_skill_xp};
+use super::super::refining_quotes::{ELEMENT_TIE_ORDER, add_skill_xp, artifact_base_roles};
 
 /// Validated refining material split separating structural mass from decoupled catalysts.
 #[derive(Debug, Default, Clone)]
@@ -409,7 +412,7 @@ pub(crate) fn grant_refining_xp_for_op(
     tier_idx: usize,
     op_slug: &str,
     succeeded: bool,
-) {
+) -> f64 {
     let (sk, ml, xpl, xb, om, ff) = ctx.game_data.map_or_else(
         || ("luyen_khi".to_owned(), 9_i64, 100.0, 40.0, 1.0, 0.5),
         |gd| {
@@ -445,5 +448,88 @@ pub(crate) fn grant_refining_xp_for_op(
         && let Some(p) = ctx.db.people.get_mut(pid)
     {
         add_skill_xp(p, &sk, amount, xpl, ml);
+        amount
+    } else {
+        0.0
     }
+}
+
+pub(crate) fn resolve_temper_lock(
+    old_affixes: &[Value],
+    extra_key: Option<&str>,
+) -> Result<Option<(usize, String)>, Box<Reply>> {
+    let Some(req_lock) = extra_key.map(str::trim).filter(|s| !s.is_empty()) else {
+        return Ok(None);
+    };
+    if old_affixes.len() <= 1 {
+        return Err(Box::new(err(
+            "cannot_lock_only_affix",
+            "Locking the only affix leaves nothing to re-roll.",
+        )));
+    }
+    if let Ok(idx) = req_lock.parse::<usize>() {
+        if idx < old_affixes.len() {
+            let aid = old_affixes[idx]
+                .get("id")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned();
+            return Ok(Some((idx, aid)));
+        }
+        return Err(Box::new(err(
+            "invalid_lock_affix",
+            format!("lock_index {idx} out of range"),
+        )));
+    }
+    for (idx, a) in old_affixes.iter().enumerate() {
+        if a.get("id").and_then(Value::as_str) == Some(req_lock) {
+            return Ok(Some((idx, req_lock.to_owned())));
+        }
+    }
+    Err(Box::new(err(
+        "invalid_lock_affix",
+        format!("Affix '{req_lock}' is not present on item."),
+    )))
+}
+
+pub(crate) fn roll_weighted_affixes_json(
+    ctx: &mut ActionCtx<'_>,
+    base_id: &str,
+    tier_idx: usize,
+    grade: usize,
+    element: &str,
+    affix_weights: &OrdMap<String, f64>,
+) -> Vec<Value> {
+    let Some(gd) = ctx.game_data else {
+        return Vec::new();
+    };
+    roll_weighted_affixes_count_json(
+        ctx,
+        base_id,
+        tier_idx,
+        artifact_affix_count_for_grade(gd, grade),
+        element,
+        affix_weights,
+    )
+}
+
+pub(crate) fn roll_weighted_affixes_count_json(
+    ctx: &mut ActionCtx<'_>,
+    base_id: &str,
+    tier_idx: usize,
+    count: usize,
+    element: &str,
+    affix_weights: &OrdMap<String, f64>,
+) -> Vec<Value> {
+    let Some(gd) = ctx.game_data else {
+        return Vec::new();
+    };
+    if count == 0 {
+        return Vec::new();
+    }
+    let roles = artifact_base_roles(gd, base_id);
+    roll_weighted_affixes_gd(gd, tier_idx.min(4), &roles, element, count, affix_weights, ctx.rng)
+        .into_iter()
+        .map(|a| json!({"id": a.id, "word": a.word, "stat": a.stat, "op": "add", "value": a.value, "scope": a.scope}))
+        .collect()
 }

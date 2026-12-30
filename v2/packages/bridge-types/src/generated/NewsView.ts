@@ -34,4 +34,9 @@ unread_ids?: Array<string> | null,
  * Per-row enriched metadata (`headline`, `tier`, `status`, `consequence`, `portrait_path`)
  * keyed by `NewsRowDto.id`.
  */
-row_meta?: { [key in string]: NewsRowMetaDto } | null, };
+row_meta?: { [key in string]: NewsRowMetaDto } | null, 
+/**
+ * Single-RPC per-category counts (`all`, `world`, `sects`, `cast`, `personal`, `chronicles`,
+ * `divine`, `major`, `watched`, `eras`) computed over all eligible news events.
+ */
+category_counts?: { [key in string]: number } | null, };

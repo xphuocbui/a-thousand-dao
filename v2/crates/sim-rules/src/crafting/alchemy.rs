@@ -167,21 +167,38 @@ pub fn success_chance(cfg: &AlchemyConfig, gd: &GameData, input: AlchemyOddsInpu
         .get("alchemy_success_per_purity")
         .copied()
         .unwrap_or(cfg.alchemy_success_per_purity);
+    let fin_nonneg = |v: f64| if v.is_finite() { v.max(0.0) } else { 0.0 };
+    let diff = if difficulty.is_finite() {
+        difficulty
+    } else {
+        50.0
+    };
     let mut b = Breakdown::new("alchemy_success_pct");
-    b.base("difficulty", 100.0 - difficulty);
+    b.base("difficulty", 100.0 - diff);
     b.add(
         "dan_dao_level",
         (skill_level.max(0) as f64) * cfg.skill_success_per_level,
     );
-    b.add("hoa_purity", hoa_purity * fx_per_pur);
-    b.add("ngo_tinh", ngo_tinh * cfg.ngo_tinh_success_per_point);
-    let alch = (alchemy_success_stat + seat_craft_divider_pts).max(0.0);
-    if alch > 0.0 {
+    b.add("hoa_purity", fin_nonneg(hoa_purity) * fx_per_pur);
+    b.add(
+        "ngo_tinh",
+        fin_nonneg(ngo_tinh) * cfg.ngo_tinh_success_per_point,
+    );
+    let stat_pts = if alchemy_success_stat.is_finite() {
+        alchemy_success_stat
+    } else {
+        0.0
+    };
+    let div_pts = fin_nonneg(seat_craft_divider_pts);
+    let alch = (stat_pts + div_pts).max(0.0);
+    if alch.is_finite() && alch > 0.0 {
         let fail = (100.0 - b.total).max(0.0);
-        b.add(
-            "alchemy_success_divider",
-            fail - fail / (1.0 + alch / 100.0),
-        );
+        if fail.is_finite() {
+            b.add(
+                "alchemy_success_divider",
+                fail - fail / (1.0 + alch / 100.0),
+            );
+        }
     }
     b.clamp_to(cfg.min_success, cfg.max_success, "alchemy_clamp", "range");
     b
@@ -311,6 +328,15 @@ pub fn plan_craft(cfg: &AlchemyConfig, gd: &GameData, input: &AlchemyCraftInput<
     let purse_lt = input.purse_lt;
     let kiln = input.kiln;
     let q = quote_attempt(cfg, recipe, purse_lt, kiln);
+    // Standing Layer-1 `dan_lo` seat bonus applies whenever `s_eff > 0` and access passes,
+    // intentionally not gated on `use_gp_kiln` / fee payment (`alchemy.gd:74-78`,
+    // `great_projects_perks.gd:1050-1116`, `RC17-2A-01`). Only `fee_lt`, `fuel_mult_gp`,
+    // and `alchemy_rho_bonus` are gated on `use_gp_kiln`.
+    let seat_craft_divider_pts = if kiln.craft_divider_pts.is_finite() {
+        kiln.craft_divider_pts.max(0.0)
+    } else {
+        0.0
+    };
     let chance_bd = success_chance(
         cfg,
         gd,
@@ -320,7 +346,7 @@ pub fn plan_craft(cfg: &AlchemyConfig, gd: &GameData, input: &AlchemyCraftInput<
             hoa_purity,
             ngo_tinh,
             alchemy_success_stat,
-            seat_craft_divider_pts: kiln.craft_divider_pts.max(0.0),
+            seat_craft_divider_pts,
         },
     );
     if skill_level + 1 < recipe.min_level {
@@ -379,7 +405,7 @@ pub fn plan_craft(cfg: &AlchemyConfig, gd: &GameData, input: &AlchemyCraftInput<
 
     let mut meta = OrdMap::new();
     meta.insert("need_value".to_owned(), format!("{need_tot:.4}"));
-    if q.use_gp_kiln && kiln.alchemy_rho_bonus > 0.0 {
+    if q.use_gp_kiln && kiln.alchemy_rho_bonus.is_finite() && kiln.alchemy_rho_bonus > 0.0 {
         meta.insert(
             "alchemy_rho_bonus".to_owned(),
             format!("{:.4}", kiln.alchemy_rho_bonus),

@@ -64,10 +64,14 @@ pub(super) fn parse_default_guard_text(guard_text: &str) -> Vec<Value> {
         if v > 1.0 { v / 100.0 } else { v }
     };
     if s.contains("spiritual") || s.contains("qi") || s.contains("linh") {
-        return vec![json!({"read": format!("{side}.qi_share"), "op": op, "value": extract_pct(0.50)})];
+        return vec![
+            json!({"read": format!("{side}.qi_share"), "op": op, "value": extract_pct(0.50)}),
+        ];
     }
     if s.contains("health") || s.contains("hp") {
-        return vec![json!({"read": format!("{side}.hp_share"), "op": op, "value": extract_pct(0.50)})];
+        return vec![
+            json!({"read": format!("{side}.hp_share"), "op": op, "value": extract_pct(0.50)}),
+        ];
     }
     if s.contains("time") {
         return vec![json!({"read": "time", "op": op, "value": extract_num(10.0)})];

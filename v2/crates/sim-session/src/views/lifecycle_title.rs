@@ -40,7 +40,7 @@ pub fn build_title_state_localized(p: &TitleStateParams<'_>) -> TitleStateView {
         .parse::<PersonId>()
         .ok()
         .and_then(|pid| db.people.get(pid));
-    let active_player_name = active_player.map(|p| p.name.clone());
+    let active_player_name = active_player.map(super::super::display_person_name);
     let unlocked_ach =
         gd.map(|d| lifecycle_achievements::unlocked_achievement_ids(active_player, session, db, d));
 

@@ -530,3 +530,61 @@ pub(super) fn plan_atomic_mastery_picks(
     }
     Ok((obj, plan.reallocate_fee_lt))
 }
+
+/// Unallocates one Dao Way node, spending a respec pill or spirit stones as requested.
+pub fn way_unallocate(
+    way_id: &str,
+    node_id: u32,
+    pay_with_pill: bool,
+    ctx: &mut crate::actions::ActionCtx<'_>,
+) -> sim_api::Reply {
+    use crate::actions::{ack, err};
+    use crate::views::dao::way_state_from_person;
+    use crate::views::resolve_person_id;
+    use sim_rules::dao::way::preview_respec as way_preview_respec;
+    use sim_state::MoneyCause;
+
+    let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
+        return err("no_player", "no active character");
+    };
+    let (Some(cat), Some(gd)) = (ctx.way_catalog, ctx.game_data) else {
+        return err(
+            "not_glimpsed",
+            format!("Way '{way_id}' has not been glimpsed."),
+        );
+    };
+    let Some(person) = ctx.db.people.get(pid).cloned() else {
+        return err("no_player", "character missing");
+    };
+    let state = way_state_from_person(&person, ctx.db);
+    let plan = match way_preview_respec(cat, &state, gd, way_id, node_id) {
+        Ok(pl) => pl,
+        Err((code, msg)) => return err(code, msg),
+    };
+    if pay_with_pill {
+        if let Err(msg) = consume_respec_pills(ctx.db, pid, 1) {
+            return err("no_respec_pill", msg);
+        }
+    } else if plan.cost_lt > 0 {
+        let holder = ctx.holder_of(pid);
+        let cause = MoneyCause::Custom("way_respec".to_owned());
+        if let Err(e) = ctx.db.ledger.burn(&holder, plan.cost_lt as f64, &cause) {
+            return err("insufficient_stones", e.to_string());
+        }
+    }
+    let mut open_map = state.way_nodes_open;
+    if let Some(list) = open_map.get_mut(&way_id.to_owned()) {
+        list.retain(|&id| id != node_id);
+    }
+    if let Some(p) = ctx.db.people.get_mut(pid) {
+        p.way_nodes_open = Some(encode_way_nodes_open(&open_map));
+        p.tree_points = Some(p.tree_points.unwrap_or(0) + i64::from(plan.refunded_points));
+    }
+    ack(
+        "way_unallocate",
+        format!(
+            "refunded {way_id}:{node_id} (+{} pts)",
+            plan.refunded_points
+        ),
+    )
+}

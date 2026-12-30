@@ -106,30 +106,21 @@ pub(super) fn apply_courtship_leave_sect(
             .people
             .get(pid)
             .and_then(sim_data::PersonRecord::parsed_sect_id);
-        let prev_sid = db
-            .people
-            .get(pid)
-            .and_then(|p| p.sect_id.clone())
-            .filter(|s| !s.is_empty());
-        let prev_rank = db
-            .people
-            .get(pid)
-            .and_then(|p| p.sect_rank.clone())
-            .filter(|s| !s.is_empty());
-        // Detach via `WorldDb::set_person_sect` FIRST so `by_sect` stays consistent (RC04-P0-04).
-        if db.set_person_sect(pid, None).is_err() {
+        let detach_out = if let Some(sid) = old_sect {
+            match sim_world::sects::members::detach_member(db, sid, pid, None, true) {
+                Ok(out) => Some((sid, out)),
+                Err(_) => continue,
+            }
+        } else if db.set_person_sect(pid, None).is_ok() {
+            if let Some(p) = db.people.get_mut(pid) {
+                p.sect_rank = None;
+                p.authored_rank = None;
+            }
+            None
+        } else {
             continue;
-        }
+        };
         if let Some(p) = db.people.get_mut(pid) {
-            if let Some(ps) = prev_sid {
-                p.former_sect_id = Some(ps.clone());
-                p.last_sect_id = Some(ps);
-            }
-            if let Some(pr) = prev_rank {
-                p.last_sect_rank = Some(pr);
-            }
-            p.sect_rank = None;
-            p.authored_rank = None;
             // Match v1 `cast_life_engine.gd:2171`: only clear `"vowed"`, never `"solitary"`.
             if clear_vow
                 && p.marital_status
@@ -139,20 +130,19 @@ pub(super) fn apply_courtship_leave_sect(
                 p.marital_status = Some("single".to_owned());
             }
         }
-        let mut need_succession = None;
-        if let Some(sid) = old_sect
-            && let Some(s) = db.sects.get_mut(sid)
+        if let Some((sid, out)) = detach_out
+            && out.was_leader
+            && out.sect_active
         {
-            let pid_s = pid.to_string();
-            s.members.retain(|m| m != &pid_s);
-            if s.leader_id.as_deref() == Some(pid_s.as_str()) {
-                s.leader_id = None;
-                need_succession = Some(sid);
-            }
-        }
-        if let Some(sid) = need_succession {
-            let _ =
-                sim_world::sects::succession::force_succession(db, sid, None, "left", year, season);
+            let _ = sim_world::sects::succession::force_succession_from(
+                db,
+                sid,
+                None,
+                Some(pid),
+                "left",
+                year,
+                season,
+            );
         }
         db.mark_hook_dirty(pid);
     }

@@ -225,6 +225,8 @@ fn lifecycle_possess_sandbox_end_playthrough_and_new_game_seam()
         Command::RunPracticeFight {
             opponent_id: None,
             seed: U64Str::from_u64(123),
+            opponent_tier: None,
+            exclude_consumables: None,
         },
     )? {
         Reply::FightPlayback(fp) => fp.fight_id,
@@ -581,6 +583,9 @@ fn all_18_wave4_view_builders_return_live_data() -> Result<(), Box<dyn std::erro
                 limit: 25,
                 in_active_drama: None,
                 trait_filter: None,
+                sort_by: None,
+                sort_dir: None,
+                known_only: None,
             }
         )?,
         Reply::CharacterFinder(v) if v.total > 5_000 && v.rows.len() == 25

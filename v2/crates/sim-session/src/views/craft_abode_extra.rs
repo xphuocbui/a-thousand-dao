@@ -28,7 +28,7 @@ fn peer_has_tier1_barter_stock(db: &WorldDb, npc_id: PersonId) -> bool {
     if sim_world::economy::barter::barter_partner_attitude(npc) < -20 {
         return false;
     }
-    let npc_protected = sim_world::economy::outbound::protected_item_ids(npc);
+    let npc_protected = sim_world::economy::outbound::protected_item_ids_in_db(db, npc);
     let npc_str = npc_id.to_string();
     db.items_by_owner(&npc_str).iter().copied().any(|id| {
         db.items.get(id).is_some_and(|it| {
@@ -141,7 +141,7 @@ pub fn build_barter_detail_for(
     };
     let loc_str = player_loc.as_deref().unwrap_or("");
     let player_items = if let Some(p) = player {
-        let protected = sim_world::economy::outbound::protected_item_ids(p);
+        let protected = sim_world::economy::outbound::protected_item_ids_in_db(db, p);
         db.items_by_owner(&self_key)
             .iter()
             .filter_map(|iid| db.items.get(*iid))
@@ -193,7 +193,7 @@ pub fn build_barter_detail_for(
     let tier1_buy: Vec<BarterItemDto> = if let (Some(npid), Some(npc)) = (partner_pid, partner)
         && partner_attitude >= -20
     {
-        let npc_protected = sim_world::economy::outbound::protected_item_ids(npc);
+        let npc_protected = sim_world::economy::outbound::protected_item_ids_in_db(db, npc);
         let npc_str = npid.to_string();
         db.items_by_owner(&npc_str)
             .iter()
@@ -267,7 +267,7 @@ pub fn build_barter_detail_for(
             let p = db.people.get(ppid)?;
             Some(BarterPeerDto {
                 person_id: p.id.clone(),
-                name: p.name.clone(),
+                name: crate::views::display_person_name(p),
                 age: p.age,
                 realm_index: p.realm_index as i32,
             })
@@ -286,7 +286,10 @@ pub fn build_barter_detail_for(
 
     BarterDetailView {
         partner_id,
-        partner_name: partner.map_or_else(|| "No Peer Available".to_owned(), |p| p.name.clone()),
+        partner_name: partner.map_or_else(
+            || "No Peer Available".to_owned(),
+            crate::views::display_person_name,
+        ),
         partner_ids,
         partner_attitude,
         player_items,
@@ -549,7 +552,7 @@ pub fn build_place_detail_with_data(
             let p = db.people.get(*pid)?;
             (p.alive && !p.is_beast).then(|| PlaceResidentSummaryDto {
                 person_id: p.id.clone(),
-                name: p.name.clone(),
+                name: crate::views::display_person_name(p),
             })
         })
         .collect();

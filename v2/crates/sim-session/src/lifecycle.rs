@@ -128,11 +128,11 @@ pub fn handle_save_to_slot(host: &mut SimHost, slot_id: &str, label: &str) -> Re
     };
     // RC15-5B-40 (`IC-W15-M3-03`) & RC16-1B-P1-04: sync clock, fight counter, and diagram preset.
     host.sync_persisted_host_fields();
-    // RC15-5B-37: persist "no pending event" as the v1 `{}` shape (`y200_prestate.json`).
+    // RC15-5B-37: persist "no pending event" as the v1 `{}` shape (`y200_prestate.json`),
+    // preserving the exact pre-save `pending_event` value so `sim_hash()` stays invariant (`RC-W4R6-06`).
     let no_event = !crate::actions::story::has_real_pending_event(&host.session.pending_event);
-    if no_event {
-        host.session.pending_event = json!({});
-    }
+    let prev_pending_event =
+        no_event.then(|| std::mem::replace(&mut host.session.pending_event, json!({})));
     // A#9: strip `__divine_*` keys during TTD2 serialization while preserving live checkpoints.
     let saved_cp_keys = crate::god_mode::take_divine_checkpoint_keys(&mut host.session);
     let input = WorldSaveInput {
@@ -146,8 +146,8 @@ pub fn handle_save_to_slot(host: &mut SimHost, slot_id: &str, label: &str) -> Re
     };
     let encoded = encode_world_ttd2(&meta, &input);
     crate::god_mode::restore_divine_checkpoint_keys(&mut host.session, saved_cp_keys);
-    if no_event {
-        host.session.pending_event = Value::Null;
+    if let Some(prev) = prev_pending_event {
+        host.session.pending_event = prev;
     }
     match encoded {
         Ok(archive) => {
@@ -427,9 +427,10 @@ pub fn handle_possess_npc(host: &mut SimHost, person_id: &str) -> Reply {
     let Ok(target) = person_id.trim().parse::<PersonId>() else {
         return err("invalid_person", format!("Invalid person ID '{person_id}'"));
     };
-    let Some((is_alive, is_beast, is_compacted, empty_name)) =
+    let Some((is_ascended, is_alive, is_beast, is_compacted, empty_name)) =
         host.db.people.get(target).map(|p| {
             (
+                p.extras.get("ascended").and_then(Value::as_bool) == Some(true),
                 p.alive,
                 p.is_beast,
                 p.cast_compacted == Some(true)
@@ -441,6 +442,12 @@ pub fn handle_possess_npc(host: &mut SimHost, person_id: &str) -> Reply {
     else {
         return err("not_found", format!("Person '{person_id}' not found"));
     };
+    if is_ascended {
+        return err(
+            "already_ascended",
+            format!("Cannot possess '{person_id}': already ascended beyond the mortal realm."),
+        );
+    }
     if !is_alive {
         return err(
             "dead_person",
@@ -571,7 +578,13 @@ pub fn handle_possess_npc(host: &mut SimHost, person_id: &str) -> Reply {
         obs.insert("detached_origin".to_owned(), Value::String(String::new()));
     }
     sync_observer_session_mode(&mut host.db, &host.session, false);
-    crate::ticker::helpers_cycles::unlock_observer_milestone(&mut host.db, "first_possession");
+    crate::ticker::helpers_cycles::unlock_observer_milestone_at(
+        &mut host.db,
+        "first_possession",
+        Some(host.year),
+        Some(host.season),
+        None,
+    );
     bump_state_revision(&mut host.db);
     host.recompute_sim_hash();
     ack(
@@ -699,6 +712,7 @@ fn ack(action: &str, message: String, state_hash: u64) -> Reply {
         audio_cues: vec![AudioCue::UiClick {
             cue_id: "button_click".to_owned(),
         }],
+        craft_outcome: None,
     }
 }
 

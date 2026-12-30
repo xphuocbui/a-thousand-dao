@@ -3,11 +3,22 @@
 //! Zero `serde_json::Value` escape hatches; zero bare `u64`/`i64` fields; no top-level
 //! `kind` fields on `*View` structs wrapped inside internally tagged [`crate::Reply`].
 
-use std::collections::BTreeMap;
-
 use serde::{Deserialize, Serialize};
-use sim_core::Breakdown;
 use ts_rs::TS;
+
+#[path = "view_craft_market.rs"]
+mod view_craft_market;
+#[path = "view_craft_quotes.rs"]
+mod view_craft_quotes;
+pub use view_craft_market::{
+    BarterAppraisalView, BarterAppraisedItemDto, BarterDetailView, BarterItemDto, BarterPeerDto,
+    DiscoveryClueDto, EconomyDetailView, EconomySpreadDto, PlaceDetailView,
+    PlaceResidentSummaryDto, SectTreasuryRowDto,
+};
+pub use view_craft_quotes::{
+    CraftOutcomeDto, CrafterVenueQuoteDto, PhuBaoTierQuoteDto, RefiningTierQuoteDto,
+    TurnLoopReceiptDto,
+};
 
 fn default_price_mult() -> f64 {
     1.0
@@ -87,22 +98,53 @@ pub struct AbodeDetailView {
     pub plots: Vec<AbodePlotDto>,
     pub works: Vec<AbodeWorkDto>,
     pub known_herbs: Vec<String>,
-    #[serde(default = "default_price_mult", serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    #[serde(
+        default = "default_price_mult",
+        serialize_with = "crate::breakdown_wire::serialize_finite_f64"
+    )]
     pub price_mult: f64,
-    #[serde(default)] pub is_rented: bool,
-    #[serde(default)] pub can_leave_abode: bool,
-    #[serde(default)] #[ts(optional = nullable)] pub here: bool,
-    #[serde(default)] #[ts(optional = nullable)] pub own_monument_id: Option<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub own_monument_kind: Option<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub own_monument_stage: i32,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
+    #[serde(default)]
+    pub is_rented: bool,
+    #[serde(default)]
+    pub can_leave_abode: bool,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub here: bool,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub own_monument_id: Option<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub own_monument_kind: Option<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub own_monument_stage: i32,
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_finite_f64"
+    )]
+    #[ts(optional = nullable)]
     pub own_monument_pool_lt: f64,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_finite_f64"
+    )]
+    #[ts(optional = nullable)]
     pub own_monument_target_lt: f64,
-    #[serde(default)] #[ts(optional = nullable)] pub nearby_ruins: Vec<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub dual_furnace_unlocked: bool,
-    #[serde(default)] #[ts(optional = nullable)] pub slot_cap: u32,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub nearby_ruins: Vec<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub dual_furnace_unlocked: bool,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub slot_cap: u32,
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_finite_f64"
+    )]
+    #[ts(optional = nullable)]
     pub upkeep_lt: f64,
 }
 
@@ -119,25 +161,57 @@ pub struct AuctionLotDto {
     #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub current_bid_lt: f64,
     pub leader_id: Option<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub leader_name: Option<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub leader_name: Option<String>,
     pub watched: bool,
     pub is_player_consigned: bool,
     pub status: String,
-    #[serde(default)] #[ts(optional = nullable)] pub live_log: Vec<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub spite_bid: bool,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64")]
-    #[ts(optional = nullable)] pub hammer: Option<f64>,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64")]
-    #[ts(optional = nullable)] pub fee_eff: Option<f64>,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64")]
-    #[ts(optional = nullable)] pub seller_net: Option<f64>,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64")]
-    #[ts(optional = nullable)] pub listing_fee: Option<f64>,
-    #[serde(default)] #[ts(optional = nullable)] pub delivery: Option<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub winner_id: Option<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub element: Option<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub rarity: i32,
-    #[serde(default)] #[ts(optional = nullable)] pub grade: i32,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub live_log: Vec<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub spite_bid: bool,
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub hammer: Option<f64>,
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub fee_eff: Option<f64>,
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub seller_net: Option<f64>,
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub listing_fee: Option<f64>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub delivery: Option<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub winner_id: Option<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub element: Option<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub rarity: i32,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub grade: i32,
 }
 
 /// Auction house session summary header.
@@ -152,9 +226,15 @@ pub struct AuctionSessionDto {
     pub season: u32,
     pub is_great_seat: bool,
     pub open_lots: u32,
-    #[serde(default)] #[ts(optional = nullable)] pub sealed_screen: bool,
-    #[serde(default)] #[ts(optional = nullable)] pub specialty_categories: Vec<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub watched: bool,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub sealed_screen: bool,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub specialty_categories: Vec<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub watched: bool,
 }
 
 /// Live Auction House detail view.
@@ -169,16 +249,31 @@ pub struct AuctionDetailView {
     pub reserved_fee_lt: f64,
     #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub player_balance: f64,
-    #[serde(default)] pub player_entered: bool,
-    #[serde(default)] pub claim_box_here_count: u32,
-    #[serde(default)] pub claim_box_place_ids: Vec<String>,
-    #[serde(default)] pub session_watched: bool,
-    #[serde(default)] pub claim_box_place_names: Vec<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub sealed_screen: bool,
-    #[serde(default)] #[ts(optional = nullable)] pub specialty_categories: Vec<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub live_log: Vec<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub consign_count: u32,
-    #[serde(default)] #[ts(optional = nullable)] pub consign_max_lots: u32,
+    #[serde(default)]
+    pub player_entered: bool,
+    #[serde(default)]
+    pub claim_box_here_count: u32,
+    #[serde(default)]
+    pub claim_box_place_ids: Vec<String>,
+    #[serde(default)]
+    pub session_watched: bool,
+    #[serde(default)]
+    pub claim_box_place_names: Vec<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub sealed_screen: bool,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub specialty_categories: Vec<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub live_log: Vec<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub consign_count: u32,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub consign_max_lots: u32,
 }
 
 /// Refining / alchemy recipe row.
@@ -201,6 +296,53 @@ pub struct RefiningRecipeDto {
     pub success_rate: f64,
     /// True when the player knows this blueprint.
     pub known: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional = nullable)]
+    pub min_skill_level: Option<i32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional = nullable)]
+    pub max_brews_per_season: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional = nullable)]
+    pub ingredients_ready: Option<bool>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub fuel_lt: Option<f64>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub gp_fee_lt: Option<f64>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub xp_success: Option<f64>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub xp_fail: Option<f64>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub v_mat_req: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional = nullable)]
+    pub min_rarity: Option<i32>,
 }
 
 /// Combat art eligible for Phu Bao or refining sealing (`IC-W15-M4-02`).
@@ -260,22 +402,57 @@ pub struct RefiningDetailView {
     pub known_blueprint_count: u32,
     pub recipes: Vec<RefiningRecipeDto>,
     pub items: Vec<RefiningItemDto>,
-    #[serde(default)] pub active_multi_job_paused: bool,
-    #[serde(default)] pub sealable_arts: Vec<SealableArtDto>,
-    #[serde(default)] pub qualified_variant_elems: Vec<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub crafter_skill_level: i32,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
+    #[serde(default)]
+    pub active_multi_job_paused: bool,
+    #[serde(default)]
+    pub sealable_arts: Vec<SealableArtDto>,
+    #[serde(default)]
+    pub qualified_variant_elems: Vec<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub crafter_skill_level: i32,
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_finite_f64"
+    )]
+    #[ts(optional = nullable)]
     pub crafter_skill_xp: f64,
-    #[serde(default)] #[ts(optional = nullable)] pub crafter_alchemy_level: i32,
-    #[serde(default)] #[ts(optional = nullable)] pub furnace_level: i32,
-    #[serde(default)] #[ts(optional = nullable)] pub kiln_active: bool,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub crafter_alchemy_level: i32,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub furnace_level: i32,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub kiln_active: bool,
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_finite_f64"
+    )]
+    #[ts(optional = nullable)]
     pub kiln_fee_lt: f64,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_finite_f64"
+    )]
+    #[ts(optional = nullable)]
     pub refining_success_stat: f64,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_finite_f64"
+    )]
+    #[ts(optional = nullable)]
     pub refining_grade_chance: f64,
-    #[serde(default)] #[ts(optional = nullable)] pub dual_furnace_unlocked: bool,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub dual_furnace_unlocked: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional = nullable)]
+    pub venue_quote: Option<CrafterVenueQuoteDto>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub forge_tier_quotes: Vec<RefiningTierQuoteDto>,
 }
 
 /// Known talisman pattern row.
@@ -306,6 +483,61 @@ pub struct TalismanPatternDto {
     /// True when crafted talismans from this pattern can slot into combat pouches (`IC-W16-M1-04`).
     #[serde(default)]
     pub is_combat_slottable: bool,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub draw_odds_pct: Option<f64>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub ink_cost_lt: Option<f64>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub ink_fail_refund_lt: Option<f64>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub v_mat_req: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional = nullable)]
+    pub min_rarity: Option<i32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional = nullable)]
+    pub yield_base: Option<u32>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub expected_yield: Option<f64>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub xp_success: Option<f64>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub xp_fail: Option<f64>,
 }
 
 /// Slotted or owned talisman item row.
@@ -370,18 +602,45 @@ pub struct TalismanDetailView {
     pub phu_bao_safety_latch: bool,
     pub patterns: Vec<TalismanPatternDto>,
     pub talismans: Vec<TalismanItemDto>,
-    #[serde(default)] pub active_sealing_job_paused: bool,
-    #[serde(default)] pub sealable_arts: Vec<SealableArtDto>,
-    #[serde(default)] pub player_realm_index: i32,
-    #[serde(default)] #[ts(optional = nullable)] pub crafter_skill_level: i32,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
+    #[serde(default)]
+    pub active_sealing_job_paused: bool,
+    #[serde(default)]
+    pub sealable_arts: Vec<SealableArtDto>,
+    #[serde(default)]
+    pub player_realm_index: i32,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub crafter_skill_level: i32,
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_finite_f64"
+    )]
+    #[ts(optional = nullable)]
     pub crafter_skill_xp: f64,
-    #[serde(default)] #[ts(optional = nullable)] pub altar_level: i32,
-    #[serde(default)] #[ts(optional = nullable)] pub pouch_cap: u32,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub altar_level: i32,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub pouch_cap: u32,
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_finite_f64"
+    )]
+    #[ts(optional = nullable)]
     pub draw_base_odds_pct: f64,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_finite_f64"
+    )]
+    #[ts(optional = nullable)]
     pub focus_yield_pct: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional = nullable)]
+    pub venue_quote: Option<CrafterVenueQuoteDto>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub phu_bao_quotes: Vec<PhuBaoTierQuoteDto>,
 }
 
 /// Spirit beast row.
@@ -397,19 +656,45 @@ pub struct BeastDto {
     pub is_natal: bool,
     #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub loyalty: f64,
-    #[serde(default = "default_true")] #[ts(optional = nullable)] pub alive: bool,
-    #[serde(default)] #[ts(optional = nullable)] pub stage: i32,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
+    #[serde(default = "default_true")]
+    #[ts(optional = nullable)]
+    pub alive: bool,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub stage: i32,
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_finite_f64"
+    )]
+    #[ts(optional = nullable)]
     pub tu_vi: f64,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_finite_f64"
+    )]
+    #[ts(optional = nullable)]
     pub age: f64,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_finite_f64"
+    )]
+    #[ts(optional = nullable)]
     pub lifespan: f64,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_finite_f64"
+    )]
+    #[ts(optional = nullable)]
     pub upkeep_lt: f64,
-    #[serde(default)] #[ts(optional = nullable)] pub element: Option<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub is_authored: bool,
-    #[serde(default)] #[ts(optional = nullable)] pub is_unique: bool,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub element: Option<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub is_authored: bool,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub is_unique: bool,
 }
 
 /// Insect colony / swarm row.
@@ -423,12 +708,24 @@ pub struct InsectColonyDto {
     pub mode: String,
     pub deployed: bool,
     pub stone_substitute: bool,
-    #[serde(default)] #[ts(optional = nullable)] pub breed_target: Option<u32>,
-    #[serde(default)] #[ts(optional = nullable)] pub realm_index: Option<i32>,
-    #[serde(default)] #[ts(optional = nullable)] pub deploy_count: i32,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub breed_target: Option<u32>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub realm_index: Option<i32>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub deploy_count: i32,
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_finite_f64"
+    )]
+    #[ts(optional = nullable)]
     pub upkeep_lt: f64,
-    #[serde(default)] #[ts(optional = nullable)] pub element: Option<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub element: Option<String>,
 }
 
 /// Live Spirit Beasts & Insect Colonies detail view.
@@ -438,275 +735,25 @@ pub struct BeastsDetailView {
     pub beasts: Vec<BeastDto>,
     pub colonies: Vec<InsectColonyDto>,
     pub feed_item_ids: Vec<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub mastery_level: i32,
-    #[serde(default)] #[ts(optional = nullable)] pub pen_level: i32,
-    #[serde(default)] #[ts(optional = nullable)] pub mount_beast_id: Option<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub swarm_load: i32,
-    #[serde(default)] #[ts(optional = nullable)] pub swarm_budget: i32,
-    #[serde(default)] #[ts(optional = nullable)] pub beast_cap: u32,
-    #[serde(default)] #[ts(optional = nullable)] pub colony_cap: u32,
-}
-
-/// Barterable item row for peer appraisal.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct BarterItemDto {
-    pub item_id: String,
-    pub name: String,
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub value_lt: f64,
-    pub category: String,
-    #[serde(default)] #[ts(optional = nullable)] pub rarity: i32,
-    #[serde(default)] #[ts(optional = nullable)] pub element: Option<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub is_natal: bool,
-    #[serde(default = "default_one_u32")] #[ts(optional = nullable)] pub qty: u32,
-    #[serde(default)] #[ts(optional = nullable)] pub grade: i32,
-    #[serde(default)] #[ts(optional = nullable)] pub set_id: Option<String>,
-}
-
-/// Nearby barter counterparty summary row.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct BarterPeerDto {
-    pub person_id: String,
-    pub name: String,
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub age: f64,
-    pub realm_index: i32,
-}
-
-/// Live peer-to-peer Barter view.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct BarterDetailView {
-    pub partner_id: Option<String>,
-    pub partner_name: String,
-    pub partner_ids: Vec<String>,
-    pub partner_attitude: i32,
-    pub player_items: Vec<BarterItemDto>,
-    pub partner_items: Vec<BarterItemDto>,
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub player_balance: f64,
-    #[serde(default)] pub peers: Vec<BarterPeerDto>,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64")]
-    #[ts(optional = nullable)] pub partner_age: Option<f64>,
-    #[serde(default)] #[ts(optional = nullable)] pub partner_realm_index: Option<i32>,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub partner_cash_max: f64,
-    #[serde(default)] #[ts(optional = nullable)] pub tier1_buy: Vec<BarterItemDto>,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
-    pub cargo_weight: f64,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
-    pub cargo_capacity: f64,
-    #[serde(default)] #[ts(optional = nullable)] pub tier1_haggled: bool,
-}
-
-/// Mirror-fight appraised item row returned inside [`BarterAppraisalView`].
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct BarterAppraisedItemDto {
-    pub item_id: String,
-    pub item_name: String,
-    pub kind: String,
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub v_appraised: f64,
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub evaluated_lt: f64,
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub multiplier: f64,
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub g_eval: f64,
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub fit_raw: f64,
-    pub is_upgrade: bool,
-    pub will_equip: bool,
-    pub wins_b: u32,
-    pub wins_a: u32,
-    pub draws: u32,
-    pub n_mirror: u32,
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub mean_hp_margin: f64,
-    pub used_proxy: bool,
-    #[serde(default)] #[ts(optional = nullable)] pub target_slot: Option<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub displaced_id: Option<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub provenance_cap: Option<String>,
-}
-
-/// Live mirror-fight appraisal view returned by `ViewReq::BarterAppraise`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct BarterAppraisalView {
-    pub valid: bool,
-    pub reason: String,
-    pub message: String,
-    pub partner_id: String,
-    pub partner_name: String,
-    pub attitude: i32,
-    pub band: String,
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub v_npc_received: f64,
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub v_npc_ask_total: f64,
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub balance_delta: f64,
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub cash_max: f64,
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub npc_boot_max: f64,
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub player_boot_max: f64,
-    pub will_accept_no_boot: bool,
-    pub cargo_ok: bool,
-    pub post_cargo_weight: i32,
-    pub post_cargo_capacity: i32,
-    pub mirror_fights_run: u32,
-    pub from_cache: bool,
-    pub warnings: Vec<String>,
-    pub player_items: Vec<BarterAppraisedItemDto>,
-    pub npc_items: Vec<BarterAppraisedItemDto>,
-}
-
-/// Regional price-spread entry inside Economy overview.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct EconomySpreadDto {
-    /// Market identifier.
-    pub market_id: String,
-    /// Region ID.
-    pub region_id: String,
-    /// Display label.
-    pub label: String,
-    /// Local price index scalar.
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub price_index: f64,
-    /// Estimated pool balance in Linh Thach.
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub pool_balance_lt: f64,
-}
-
-/// Active sect treasury summary row inside Economy overview.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct SectTreasuryRowDto {
-    /// Sect ID (`"s1"`).
-    pub sect_id: String,
-    /// Sect display name.
-    pub name: String,
-    /// Treasury balance in Linh Thach from `MoneyLedger`.
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub treasury_lt: f64,
-    /// Living member count.
-    pub member_count: u32,
-}
-
-/// Live world Economy & MoneyLedger conservation view.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct EconomyDetailView {
-    /// Total non-player money supply `M`.
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub total_money_m: f64,
-    /// Active player liquid Linh Thach balance.
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub player_balance: f64,
-    /// Formula H conservation gap (`|gap| < 1e-5`).
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub ledger_gap: f64,
-    /// Number of active regional markets.
-    pub market_count: u32,
-    /// Number of active sects with treasuries.
-    pub sect_treasury_count: u32,
-    /// Regional price spread rows.
-    pub spreads: Vec<EconomySpreadDto>,
-    /// Structured conservation breakdown.
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_breakdown")]
-    pub conservation: Breakdown,
-    /// Per-sect treasury summary rows.
-    #[serde(default)]
-    pub sect_treasuries: Vec<SectTreasuryRowDto>,
-    /// Active open tournament ID when one is accepting entries (`IC-W16-M1-04`).
-    #[serde(default)] #[ts(optional = nullable)] pub open_tournament_id: Option<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub player_market_id: Option<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub observer_mode: bool,
-    #[serde(default)] #[ts(optional = nullable)] pub active_auctions_count: u32,
-    #[serde(default)] #[ts(optional = nullable)] pub great_wonders_count: u32,
-    /// Real annual historical telemetry series from `w_world_ledgers["annual_series"]`.
-    #[serde(default)] #[ts(optional = nullable)] pub annual_series: Option<crate::view_observer_god::LedgerAnnualSeriesDto>,
-}
-
-/// Compact living resident summary row attached to [`PlaceDetailView`].
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct PlaceResidentSummaryDto {
-    /// Canonical person ID (`"p123"`).
-    pub person_id: String,
-    /// Resident display name.
-    pub name: String,
-}
-
-/// Discovery clue row attached to [`PlaceDetailView`] (`IC-W16-M1-04`).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct DiscoveryClueDto {
-    /// Canonical clue identifier.
-    pub clue_id: String,
-    /// Localized clue text.
-    pub text: String,
-    /// True when this clue has been resolved.
-    #[serde(default)]
-    pub resolved: bool,
-}
-
-/// Live single Place detail view powering `places_panel` and `PlaceLandPlate`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct PlaceDetailView {
-    /// Canonical place ID (`"l123"`).
-    pub place_id: String,
-    /// Display name.
-    pub name: String,
-    /// Place kind (`"sect_hall"`, `"town"`, `"ruin"`, ...).
-    pub place_kind: String,
-    /// Owning province ID.
-    pub province_id: Option<String>,
-    /// Owning region ID.
-    pub region_id: Option<String>,
-    /// Controlling sect ID.
-    pub owner_sect_id: Option<String>,
-    /// Controlling sect display name.
-    pub owner_sect_name: Option<String>,
-    /// Ambient qi density.
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub qi_density: f64,
-    /// Danger rating.
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub danger: f64,
-    /// True when a regional market is active here.
-    pub has_market: bool,
-    /// True when marked famous.
-    pub is_famous: bool,
-    /// Map coordinates `[x, y]` when available.
-    pub tile: Option<[i32; 2]>,
-    /// Living people count at this place.
-    pub resident_count: u32,
-    /// Resident sample names.
-    pub residents_sample: Vec<String>,
-    /// Optional Great Project ID anchored here.
-    pub great_project_id: Option<String>,
-    /// Owning sect ID when this place is a branch hall.
     #[serde(default)]
     #[ts(optional = nullable)]
-    pub hall_of: Option<String>,
-    /// Structured living residents list at this place.
+    pub mastery_level: i32,
     #[serde(default)]
-    pub residents: Vec<PlaceResidentSummaryDto>,
-    /// Discovery clues gathered or active at this place (`IC-W16-M1-04`).
-    #[serde(default)] pub clues: Vec<DiscoveryClueDto>,
-    #[serde(default)] #[ts(optional = nullable)] pub biome: Option<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub element_shares: BTreeMap<String, f64>,
-    #[serde(default)] #[ts(optional = nullable)] pub has_teleport_array: bool,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64")]
-    #[ts(optional = nullable)] pub teleport_fee_lt: Option<f64>,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64")]
-    #[ts(optional = nullable)] pub temp_c: Option<f64>,
+    #[ts(optional = nullable)]
+    pub pen_level: i32,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub mount_beast_id: Option<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub swarm_load: i32,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub swarm_budget: i32,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub beast_cap: u32,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub colony_cap: u32,
 }

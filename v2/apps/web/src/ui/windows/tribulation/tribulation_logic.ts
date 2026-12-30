@@ -9,6 +9,7 @@ import type {
   ItemCardDto,
   TalismanItemDto,
   TribulationDetailView,
+  TribulationWaveResultDto as WireTribulationWaveResultDto,
 } from "@ttd/bridge-types";
 
 /** Canonical breakthrough pill template IDs mapped to their target breakthrough realm index (`RC8B-P3-04`). */
@@ -31,28 +32,10 @@ export interface SuppressedHealSource {
   readonly detail: string;
 }
 
-export interface TribulationWaveResultDto {
-  readonly wave: number;
-  readonly boss_id: string;
-  readonly boss_name: string;
-  readonly phase?: number;
-  readonly cleared: boolean;
-  readonly ending: string;
-  readonly seconds: number;
-  readonly hp_end: number;
-  readonly hp_max: number;
-  readonly qi_end: number;
-  readonly qi_max: number;
+/** Wire wave result plus the locally synthesized `deciding_layer`. */
+export type TribulationWaveResultDto = Readonly<WireTribulationWaveResultDto> & {
   readonly deciding_layer?: number;
-  readonly main_kind?: string;
-  readonly m_eff?: number;
-  readonly m_capped?: boolean;
-  readonly run_pb_charges?: number;
-  readonly max_pb_charges?: number;
-  readonly run_remaining?: Readonly<Record<string, number>>;
-  readonly is_climax?: boolean;
-  readonly replay_fight_id?: string | null;
-}
+};
 
 export interface TribulationResultPayload {
   readonly survived: boolean;

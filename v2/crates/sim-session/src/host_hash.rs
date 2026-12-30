@@ -3,6 +3,8 @@
 //! `RC15-5A-08`: every typed world record is hashed through its full serde representation
 //! ([`host_hash_records::hash_serde`]) so no mutable gameplay field can drop out of `sim_hash`.
 
+use std::sync::atomic::Ordering;
+
 use serde_json::Value;
 use sim_core::OrdMap;
 use sim_core::rng::FNV1A_64_OFFSET_BASIS;
@@ -116,8 +118,23 @@ fn hash_opt_ord_json(h: u64, map: Option<&OrdMap<String, Value>>) -> u64 {
 }
 
 impl SimHost {
+    /// Marks the cached `sim_hash` dirty so the next [`Self::sim_hash`] read lazily recomputes it.
+    #[inline]
+    pub(crate) fn mark_sim_hash_dirty(&self) {
+        self.sim_hash_dirty.store(true, Ordering::Relaxed);
+    }
+
+    /// Invalidates the host beast owner cache and marks `sim_hash` dirty (`T-147` lazy hashing).
+    ///
+    /// Full-table FNV-1a hashing is deferred until [`Self::sim_hash`] is observed, avoiding
+    /// redundant full-DB passes inside multi-season loops while keeping bit-exact hash parity.
     pub(crate) fn recompute_sim_hash(&mut self) {
         self.beasts_cache.invalidate();
+        self.mark_sim_hash_dirty();
+    }
+
+    /// Computes the exact deterministic 64-bit simulation hash directly from live host state.
+    pub(crate) fn compute_sim_hash_now(&self) -> u64 {
         let mut h = FNV1A_64_OFFSET_BASIS;
         let s = &self.session;
         for b in [
@@ -203,7 +220,7 @@ impl SimHost {
         h = self.hash_ledger(h);
         h = self.hash_world_tables(h);
         // ADR-0007 invariant: `self.frontend` and `self.session.frontend` are NEVER mixed in.
-        self.cached_sim_hash = h;
+        h
     }
 
     /// World singleton blocks + per-world extras.
@@ -224,6 +241,7 @@ impl SimHost {
         // Board #420 & RC16-5A-15/35 (`IC-W16-M2-04`): exclude cache & observer-only keys so
         // Read-Only Observer watches, stars, milestones, replays, and archives are hash-pure.
         const OBSERVER_EXCLUDED_KEYS: &[&str] = &[
+            "id",
             "state_revision",
             "watched_targets",
             "watchlist_npcs",
@@ -236,6 +254,7 @@ impl SimHost {
             "archived_events",
             "memorials",
             "milestones",
+            "milestone_records",
             "observer_milestones",
         ];
         let kept_obs_count = w.w_observer_state.as_ref().map_or(0, |m| {

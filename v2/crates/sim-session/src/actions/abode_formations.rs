@@ -216,6 +216,7 @@ pub(super) fn op_formation_build(
             max_skill_lv,
         );
     }
+    crate::codex_discovery::note_recipe(ctx.session, ctx.db, fid);
     commit_season_budget(ctx, pid, next_season);
     // RC5A-P0-09: ONLY write `qi["abode"]` on true cave abodes (`kind == "abode"`) using `"owner"`
     // (NEVER corrupt non-abode towns and NEVER write `"owner_id"`!).

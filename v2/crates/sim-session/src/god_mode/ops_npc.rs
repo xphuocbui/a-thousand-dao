@@ -4,9 +4,7 @@ use std::sync::Arc;
 
 use serde_json::Value;
 use sim_core::ItemId;
-use sim_data::{
-    CopingTraitRecord, GainedTraitRecord, GameData, ItemRecord, NpcTraitsRecord, TalentTraitRecord,
-};
+use sim_data::{GameData, ItemRecord};
 use sim_rules::cultivation::ladder::{points_total, stage_first_level};
 use sim_state::{MoneyCause, parse_prefixed_id};
 
@@ -32,7 +30,9 @@ pub(super) fn exec_npc_op(
     match args.op.trim() {
         "grant_stones" => op_grant_stones(host, args).map(GodOpOutcome::Applied),
         "drain_stones" => op_drain_stones(host, args),
-        "grant_dao_points" => ops_npc_trib::op_grant_dao_points(host, args).map(GodOpOutcome::Applied),
+        "grant_dao_points" => {
+            ops_npc_trib::op_grant_dao_points(host, args).map(GodOpOutcome::Applied)
+        }
         "grant_mastery_points" => {
             ops_npc_trib::op_grant_mastery_points(host, args).map(GodOpOutcome::Applied)
         }
@@ -40,9 +40,13 @@ pub(super) fn exec_npc_op(
         "transfer_artifact" => op_transfer_artifact(host, args).map(GodOpOutcome::Applied),
         "advance_realm" => op_advance_realm(host, args),
         "grant_technique" => op_grant_technique(host, args),
-        "restore_vitality" => op_restore_vitality(host, args).map(GodOpOutcome::Applied),
-        "adjust_lifespan" => op_adjust_lifespan(host, args).map(GodOpOutcome::Applied),
-        "edit_trait" => op_edit_trait(host, args).map(GodOpOutcome::Applied),
+        "restore_vitality" => {
+            ops_npc_trib::op_restore_vitality(host, args).map(GodOpOutcome::Applied)
+        }
+        "adjust_lifespan" => {
+            ops_npc_trib::op_adjust_lifespan(host, args).map(GodOpOutcome::Applied)
+        }
+        "edit_trait" => ops_npc_trib::op_edit_trait(host, args).map(GodOpOutcome::Applied),
         "trigger_tribulation" => {
             ops_npc_trib::op_trigger_tribulation(host, args).map(GodOpOutcome::Applied)
         }
@@ -50,7 +54,7 @@ pub(super) fn exec_npc_op(
     }
 }
 
-fn refresh_person_power(host: &mut SimHost, pid: sim_core::PersonId, gd: &GameData) {
+pub(super) fn refresh_person_power(host: &mut SimHost, pid: sim_core::PersonId, gd: &GameData) {
     let cache = std::sync::Arc::clone(&host.graph_cache);
     if let Some(g) = cache.dao_graph() {
         let _ = sim_world::build_gen::generator::refresh_power_with_graph(&mut host.db, pid, g, gd);
@@ -425,25 +429,52 @@ fn op_advance_realm(
     args: &GodModeArgs<'_>,
 ) -> Result<GodOpOutcome, (&'static str, String)> {
     let pid = parse_living_person(host, args.target_id)?;
-    let max_realm = host.game_data.as_deref().map_or(4_i64, |gd| gd.realms.len().saturating_sub(1) as i64);
-    let (cur_realm, cur_stage) = host.db.people.get(pid).map_or((0, 0), |p| (p.realm_index, p.stage));
-    let target_realm = args.amount.map_or((cur_realm + 1).min(max_realm), |r| (r.floor() as i64).clamp(0, max_realm));
+    let max_realm = host
+        .game_data
+        .as_deref()
+        .map_or(4_i64, |gd| gd.realms.len().saturating_sub(1) as i64);
+    let (cur_realm, cur_stage) = host
+        .db
+        .people
+        .get(pid)
+        .map_or((0, 0), |p| (p.realm_index, p.stage));
+    let target_realm = args.amount.map_or((cur_realm + 1).min(max_realm), |r| {
+        (r.floor() as i64).clamp(0, max_realm)
+    });
     let parsed_stage = parse_god_stage(args.text);
     let target_stage = parsed_stage.unwrap_or(0);
     if target_realm < cur_realm && args.flag != Some(true) {
-        return Err(("realm_downgrade_not_allowed", format!("Cannot downgrade {pid} from realm {cur_realm} to {target_realm} without allow_downgrade.")));
+        return Err((
+            "realm_downgrade_not_allowed",
+            format!(
+                "Cannot downgrade {pid} from realm {cur_realm} to {target_realm} without allow_downgrade."
+            ),
+        ));
     }
     if target_realm == cur_realm && (parsed_stage.is_none() || target_stage == cur_stage) {
-        return Ok(GodOpOutcome::NoOp(format!("{pid} is already at realm {cur_realm} (no-op)")));
+        return Ok(GodOpOutcome::NoOp(format!(
+            "{pid} is already at realm {cur_realm} (no-op)"
+        )));
     }
-    let first_lvl = host.game_data.as_deref().map_or(target_realm * 3 + 1 + target_stage, |gd| stage_first_level(gd, target_realm, target_stage));
+    let first_lvl = host
+        .game_data
+        .as_deref()
+        .map_or(target_realm * 3 + 1 + target_stage, |gd| {
+            stage_first_level(gd, target_realm, target_stage)
+        });
     let gd_arc = host.game_data.clone();
-    let is_demotion = target_realm < cur_realm || (target_realm == cur_realm && target_stage < cur_stage);
-    let is_promotion = target_realm > cur_realm || (target_realm == cur_realm && target_stage > cur_stage);
+    let is_demotion =
+        target_realm < cur_realm || (target_realm == cur_realm && target_stage < cur_stage);
+    let is_promotion =
+        target_realm > cur_realm || (target_realm == cur_realm && target_stage > cur_stage);
     if let Some(p) = host.db.people.get_mut(pid) {
         if is_promotion || is_demotion {
             let old_lv = p.level;
-            let new_lv = if is_demotion { first_lvl } else { first_lvl.max(p.level) };
+            let new_lv = if is_demotion {
+                first_lvl
+            } else {
+                first_lvl.max(p.level)
+            };
             let delta_pts = if is_demotion {
                 0
             } else if let Some(gd) = gd_arc.as_deref() {
@@ -608,155 +639,4 @@ fn op_grant_technique(
     Ok(GodOpOutcome::Applied(format!(
         "granted technique {tech_id} to {pid}"
     )))
-}
-
-fn op_restore_vitality(
-    host: &mut SimHost,
-    args: &GodModeArgs<'_>,
-) -> Result<String, (&'static str, String)> {
-    let pid = parse_living_person(host, args.target_id)?;
-    if let Some(p) = host.db.people.get_mut(pid) {
-        p.vitality = 1.0;
-        p.dan_doc = (p.dan_doc - 25.0).max(0.0);
-        p.tam_ma = (p.tam_ma - 20.0).max(0.0);
-    }
-    mark_person_divine_touched(host, pid);
-    log_divine_event(
-        host,
-        "divine_restore_vitality",
-        vec![pid.to_string()],
-        format!("Divine grace restored full vitality to {pid}."),
-        host.db.people.get(pid).and_then(|p| p.location_id.clone()),
-    );
-    Ok(format!("restored vitality of {pid}"))
-}
-
-fn op_adjust_lifespan(
-    host: &mut SimHost,
-    args: &GodModeArgs<'_>,
-) -> Result<String, (&'static str, String)> {
-    let pid = parse_living_person(host, args.target_id)?;
-    let delta = args.amount.unwrap_or(20.0);
-    if !delta.is_finite() || delta.abs() > 2_000.0 {
-        return Err(("invalid_amount", format!("Invalid lifespan delta {delta}.")));
-    }
-    let next_bonus = if let Some(p) = host.db.people.get_mut(pid) {
-        let next = (p.lifespan_bonus + delta).clamp(-500.0, 2_000.0);
-        p.lifespan_bonus = next;
-        next
-    } else {
-        0.0
-    };
-    mark_person_divine_touched(host, pid);
-    log_divine_event(
-        host,
-        "divine_adjust_lifespan",
-        vec![pid.to_string()],
-        format!(
-            "Divine decree shifted lifespan of {pid} by {delta:+.0}y (bonus={next_bonus:+.0})."
-        ),
-        host.db.people.get(pid).and_then(|p| p.location_id.clone()),
-    );
-    Ok(format!("adjusted lifespan of {pid} by {delta:+.0}y"))
-}
-
-fn op_edit_trait(
-    host: &mut SimHost,
-    args: &GodModeArgs<'_>,
-) -> Result<String, (&'static str, String)> {
-    let pid = parse_living_person(host, args.target_id)?;
-    let trait_id = args.text.map(str::trim).unwrap_or("");
-    let trait_cat = if trait_id.is_empty() || trait_id.starts_with("__") {
-        None
-    } else {
-        host.game_data.as_deref().and_then(|gd| {
-            gd.traits
-                .get_by_key(trait_id)
-                .or_else(|| {
-                    gd.traits
-                        .iter()
-                        .find(|(_, _, td)| td.id == trait_id)
-                        .map(|(_, _, td)| td)
-                })
-                .map(|td| td.category.clone())
-        })
-    };
-    let Some(category) = trait_cat else {
-        return Err(("unknown_trait", format!("Unknown trait '{trait_id}'.")));
-    };
-    let add = args.flag.unwrap_or(true);
-    // Union of `traits_meta.opposed_v2` groups and per-trait `TraitDef.opposed` (`RC15-5B-03`).
-    let opposed: Vec<String> = if add {
-        host.game_data.as_deref().map_or_else(Vec::new, |gd| {
-            crate::ticker::gd_bridge::trait_conflict_map(gd)
-                .remove(trait_id)
-                .map(|s| s.into_iter().collect())
-                .unwrap_or_default()
-        })
-    } else {
-        Vec::new()
-    };
-    let abs_s = abs_season(host);
-    if let Some(p) = host.db.people.get_mut(pid) {
-        let nt = p.npc_traits.get_or_insert_with(NpcTraitsRecord::default);
-        if add {
-            for opp in &opposed {
-                crate::ticker::helpers_state::remove_trait_everywhere(nt, opp);
-                p.traits.retain(|v| v.as_str() != Some(opp.as_str()));
-            }
-            crate::ticker::helpers_state::remove_trait_everywhere(nt, trait_id);
-            let tid = trait_id.to_owned();
-            match category.as_str() {
-                "callings" | "calling" => nt.calling = Some(tid),
-                "upbringing" => nt.upbringing = Some(tid),
-                "lifestyle" => nt.lifestyle = Some(tid),
-                "fate" => nt.fate.push(tid),
-                "path" => nt.path.push(tid),
-                "health" => nt.health.push(tid),
-                "talent" => nt.talent.push(TalentTraitRecord { id: tid, tier: 1 }),
-                "gained" => nt.gained.push(GainedTraitRecord {
-                    id: tid,
-                    expires: -1,
-                    target: String::new(),
-                    authored: false,
-                }),
-                "coping" => {
-                    nt.coping = Some(CopingTraitRecord {
-                        id: tid,
-                        expires: -1,
-                        refreshes: 0,
-                        hardened: false,
-                    });
-                }
-                _ => nt.personality.push(tid),
-            }
-        } else {
-            crate::ticker::helpers_state::remove_trait_everywhere(nt, trait_id);
-            p.traits.retain(|v| v.as_str() != Some(trait_id));
-        }
-    }
-    if matches!(category.as_str(), "gained" | "coping") || !opposed.is_empty() {
-        let gd = host.game_data.clone();
-        let _ =
-            sim_world::build_gen::sync_natal_pause_with_gd(&mut host.db, gd.as_deref(), pid, abs_s);
-    }
-    mark_person_divine_touched(host, pid);
-    if let Some(gd) = host.game_data.clone() {
-        refresh_person_power(host, pid, &gd);
-    }
-    host.db.mark_hook_dirty(pid);
-    log_divine_event(
-        host,
-        "divine_edit_trait",
-        vec![pid.to_string()],
-        format!(
-            "Divine decree {} trait {trait_id} on {pid}.",
-            if add { "bestowed" } else { "removed" }
-        ),
-        host.db.people.get(pid).and_then(|p| p.location_id.clone()),
-    );
-    Ok(format!(
-        "{} trait {trait_id} on {pid}",
-        if add { "added" } else { "removed" }
-    ))
 }

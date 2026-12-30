@@ -220,7 +220,9 @@ pub(crate) fn compute_treasury_copay_lt(
     if copay <= 0.0 || treasury - copay + 1e-9 < floor {
         return Err((
             "copay_solvency_floor",
-            format!("Treasury ({treasury:.0} LT) cannot cover {copay:.0} LT co-pay above {floor:.0} LT floor."),
+            format!(
+                "Treasury ({treasury:.0} LT) cannot cover {copay:.0} LT co-pay above {floor:.0} LT floor."
+            ),
         ));
     }
     Ok(copay)
@@ -278,7 +280,7 @@ pub fn diplomacy_cmd(
     let Some(target_sect) = ctx.db.sects.get(target_sid) else {
         return err("unknown_sect", "unknown target sect");
     };
-    if target_sect.status.as_deref() != Some("active") {
+    if !sim_world::sects::is_sect_active(target_sect) {
         return err("sect_fallen", "Target sect is no longer active.");
     }
     let at_war_pair = active_war_between(ctx.db, actor_sid, Some(target_sid));
@@ -334,10 +336,7 @@ pub fn diplomacy_cmd(
     };
     let player_need = (costs.stone_cost - copay_lt).max(0.0);
     if ctx.db.ledger.balance(&payer) + 1e-9 < player_need {
-        return err(
-            "insufficient_stones",
-            format!("Need {player_need:.0} LT."),
-        );
+        return err("insufficient_stones", format!("Need {player_need:.0} LT."));
     }
     if copay_lt > 0.0
         && let Err(e) = ctx.db.ledger.transfer(
@@ -448,7 +447,7 @@ pub fn lever_cmd(
         .db
         .sects
         .get(sid)
-        .is_none_or(|s| s.status.as_deref().unwrap_or("active") != "active")
+        .is_none_or(|s| !sim_world::sects::is_sect_active(s))
     {
         return err("sect_inactive", "This sect is no longer active.");
     }

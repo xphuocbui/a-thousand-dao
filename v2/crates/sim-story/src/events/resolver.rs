@@ -67,6 +67,9 @@ pub struct ResolveOutcome {
     /// True when the player chose a synthesized broke/all-locked `free_exit` choice (`T-062`).
     #[serde(default)]
     pub free_exit: bool,
+    /// Authored World History chronicle IDs uncovered by `uncover_chronicle` effects (`T-087`).
+    #[serde(default)]
+    pub uncovered_chronicles: Vec<String>,
 }
 
 /// Resolves `choice_index` on `event`, routing all currency deltas strictly through `MoneyLedger`.
@@ -756,7 +759,8 @@ fn apply_effect(
             effect_type,
             payload,
         } => {
-            let cctx = crate::events::effects_apply::CustomEffectCtx {
+            use crate::events::effects_apply::{CustomEffectCtx, apply_custom_effect};
+            let cctx = CustomEffectCtx {
                 gd: ctx.gd,
                 root_pid,
                 root_holder,
@@ -765,14 +769,7 @@ fn apply_effect(
                 season: ctx.season,
                 abs_season,
             };
-            crate::events::effects_apply::apply_custom_effect(
-                db,
-                rng,
-                &cctx,
-                effect_type,
-                payload,
-                out,
-            );
+            apply_custom_effect(db, rng, &cctx, effect_type, payload, out);
         }
     }
 }

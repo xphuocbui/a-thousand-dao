@@ -349,22 +349,15 @@ pub(super) fn scan_effect_flags(
 /// pills, carried ground L4 points, and ranking consumable exclusion; `RC14-5C-21`).
 #[derive(Clone, Copy, Debug, Default)]
 pub struct FightCompileContext<'a> {
-    /// Encounter situation override (`"foreseen"`, `"ambush"`, or `"blind"`).
     pub situation: Option<&'a str>,
-    /// Explicit multi-slot combat belt pill tokens (item IDs or recipe template IDs).
     pub belt_pills: Option<&'a [String]>,
-    /// Carried-ground L4 bonus points scaled by situation share.
     pub carried_l4_pts: Option<f64>,
-    /// When `true`, excludes all finite consumables while allowing formations to lay.
     pub for_ranking: bool,
-    /// Pure arena (`IC-W15-M3-INT-03`): suppresses every consumable, fight and Dao prep, and Phu
-    /// Bao, and never lays the carried diagram, so tournament fights are decided by build alone.
     pub pure_arena: bool,
-    /// Tribulation compile (`IC-W15-M3-INT-03`): excludes combat belt pills (NPC + player) only.
     pub exclude_belt_pills: bool,
-    /// Forces the situation preset used for fight-prep resolution (e.g. `"foreseen"` for
-    /// tribulations) instead of the person's stored `fight_prep.situation`.
     pub prep_preset_override: Option<&'a str>,
+    /// Explicitly ignores stale `person.extras` pure-arena/ranking flags (`RC-W4R5-08`).
+    pub force_allow_consumables: bool,
 }
 
 /// Resolves `(is_blind, for_ranking, situation)` for the current compile pass, honoring an
@@ -452,7 +445,9 @@ pub(super) fn apply_track_c_pre_json(
         carried_l4_override,
         for_ranking,
     } = ctx;
-    let fp = (!for_ranking).then(|| person.extras.get("fight_prep").and_then(Value::as_object)).flatten();
+    let fp = (!for_ranking)
+        .then(|| person.extras.get("fight_prep").and_then(Value::as_object))
+        .flatten();
     let carried_l4 = carried_l4_override
         .or_else(|| {
             fp.and_then(|m| m.get("carried_l4_pts"))
@@ -532,7 +527,9 @@ pub(super) fn apply_track_c_pre_json(
             push_jade_str(jid, arts);
         }
     }
-    if for_ranking && let Some(m) = life.as_object_mut() { m.insert("_for_ranking".to_owned(), json!(true)); }
+    if for_ranking && let Some(m) = life.as_object_mut() {
+        m.insert("_for_ranking".to_owned(), json!(true));
+    }
 }
 
 /// Applies Track C post-JSON fields (`diagram_always`, `prep_choices`, `alt_arts`,
@@ -548,9 +545,15 @@ pub(super) fn apply_track_c_post_json(
         out["diagram_always"] = json!(true);
     }
 
-    let for_ranking = out.get_mut("life").and_then(Value::as_object_mut)
-        .and_then(|m| m.remove("_for_ranking")).and_then(|v| v.as_bool()).unwrap_or(false);
-    let fp = (!for_ranking).then(|| person.extras.get("fight_prep").and_then(Value::as_object)).flatten();
+    let for_ranking = out
+        .get_mut("life")
+        .and_then(Value::as_object_mut)
+        .and_then(|m| m.remove("_for_ranking"))
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+    let fp = (!for_ranking)
+        .then(|| person.extras.get("fight_prep").and_then(Value::as_object))
+        .flatten();
     let suppress_dao_prep = fp
         .and_then(|m| m.get("exclude_dao_prep"))
         .and_then(Value::as_bool)

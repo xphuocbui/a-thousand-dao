@@ -92,6 +92,8 @@ export class AudioBusEngine {
   private musicPauseDuckDb = 0;
   private ambienceDuckDb = 0;
   private ambiencePauseDuckDb = 0;
+  /** Player's ducking strength (`0..1`) on combat/event ducks; the pause-menu dip ignores it. */
+  private duckScale = 1;
   private readonly mediaSources = new MediaElementSourceTracker();
   private unlocked = false;
   private suspendedByVisibility = false;
@@ -281,9 +283,18 @@ export class AudioBusEngine {
     return this.masterMuted;
   }
 
-  /** Returns the current temporary Music duck offset in dB (`<= 0`). */
+  /** Sets how much of every combat/event duck is applied (`0` = ducking off, `1` = authored depth), live. */
+  setDuckScale(scale: number, fadeSec: number = 0.05): void {
+    const next = Number.isFinite(scale) ? clampNum(scale, 0, 1) : 1;
+    if (next === this.duckScale) return;
+    this.duckScale = next;
+    this.applyMusicDuckGain(fadeSec, "linear");
+    this.applyAmbienceDuckGain(fadeSec);
+  }
+
+  /** Returns the temporary Music duck offset in dB as heard (`<= 0`, after the player's ducking strength). */
   currentMusicDuckDb(): number {
-    return this.musicDuckDb;
+    return this.musicDuckDb * this.duckScale || 0;
   }
 
   /** Returns the current pause-menu Music duck offset in dB (`<= 0`). */
@@ -293,7 +304,7 @@ export class AudioBusEngine {
 
   /** Returns the current total Ambience duck offset in dB (`<= 0`, fight + pause duck combined). */
   currentAmbienceDuckDb(): number {
-    return clampNum(this.ambienceDuckDb + this.ambiencePauseDuckDb, MIN_AMBIENCE_DUCK_DB, 0);
+    return clampNum(this.ambienceDuckDb * this.duckScale + this.ambiencePauseDuckDb, MIN_AMBIENCE_DUCK_DB, 0);
   }
 
   /** Returns the current pause-menu Ambience duck offset in dB (`<= 0`). */
@@ -436,7 +447,7 @@ export class AudioBusEngine {
 
   /** Read-only diagnostic snapshot of all 5 buses. */
   snapshot(): Record<BusName, BusSnapshot> {
-    const musicDuckTotal = this.musicDuckDb + this.musicPauseDuckDb;
+    const musicDuckTotal = this.currentMusicDuckDb() + this.musicPauseDuckDb;
     const makeEntry = (bus: BusName, extraDuckDb: number): BusSnapshot => {
       const pct = this.volumesPct[bus];
       const baseDb = percentToDb(pct);
@@ -487,7 +498,7 @@ export class AudioBusEngine {
     this.ctx = ctx;
     const graph = buildAudioBusGraph(
       ctx,
-      this.musicDuckDb + this.musicPauseDuckDb,
+      this.currentMusicDuckDb() + this.musicPauseDuckDb,
       this.currentAmbienceDuckDb(),
     );
     this.masterLimiter = graph.masterLimiter;
@@ -534,7 +545,7 @@ export class AudioBusEngine {
   private applyMusicDuckGain(fadeSec: number, mode: "target" | "linear"): void {
     const duckNode = this.duckGains.Music;
     if (duckNode === undefined || this.ctx === null) return;
-    const target = dbToGain(Math.max(MIN_DB, this.musicDuckDb + this.musicPauseDuckDb));
+    const target = dbToGain(Math.max(MIN_DB, this.currentMusicDuckDb() + this.musicPauseDuckDb));
     const now = this.ctx.currentTime;
     const dur = Math.max(0, fadeSec);
     const prevRamp = this.duckRamps.Music ?? constantGain(1);

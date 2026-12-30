@@ -36,7 +36,7 @@ fn preset_or_err(raw: &str) -> Result<String, Box<Reply>> {
 
 /// `true` when `lay_mode` keeps the formation carried instead of laying it.
 fn is_lay_off(mode: &str) -> bool {
-    matches!(mode, "" | "off" | "none" | "unlaid" | "disabled")
+    matches!(mode, "" | "off" | "none" | "unlaid" | "disabled" | "save")
 }
 
 fn knows_diagram(p: &PersonRecord, diagram_id: &str, gd: &GameData) -> bool {
@@ -171,14 +171,15 @@ pub fn set_diagram_lay(preset_slot: &str, lay_mode: &str, ctx: &mut ActionCtx<'_
         Err(r) => return *r,
     };
     let preset_slot = preset_slot.as_str();
-    let trimmed = lay_mode.trim();
+    let trimmed = lay_mode.trim().to_ascii_lowercase();
     if !matches!(
-        trimmed,
+        trimmed.as_str(),
         "" | "auto"
             | "manual"
             | "always"
             | "foreseen"
             | "ambush"
+            | "save"
             | "off"
             | "none"
             | "unlaid"
@@ -186,7 +187,7 @@ pub fn set_diagram_lay(preset_slot: &str, lay_mode: &str, ctx: &mut ActionCtx<'_
     ) {
         return err("invalid_lay_mode", format!("Unknown lay mode '{trimmed}'."));
     }
-    if preset_slot == "ambush" && !is_lay_off(trimmed) {
+    if preset_slot == "ambush" && !is_lay_off(trimmed.as_str()) {
         return err(
             "ambush_always_carried",
             "The ambush formation is always carried and cannot be laid.",
@@ -206,10 +207,17 @@ pub fn set_diagram_lay(preset_slot: &str, lay_mode: &str, ctx: &mut ActionCtx<'_
     if !has_owned {
         return err("no_diagram", "Set a formation diagram first.");
     }
-    update_diagram_field(ctx, preset_slot, |diag| {
-        diag.lay_mode = Some(trimmed.to_owned());
-        diag.lay = !is_lay_off(trimmed);
-    })
+    let reply = update_diagram_field(ctx, preset_slot, |diag| {
+        diag.lay_mode = Some(trimmed.clone());
+        diag.lay = !is_lay_off(trimmed.as_str());
+    });
+    if preset_slot == "foreseen"
+        && let Some(person) = ctx.db.people.get_mut(pid)
+        && let Some(foreseen) = person.diagram_preset_foreseen.clone()
+    {
+        person.diagram = Some(foreseen);
+    }
+    reply
 }
 
 pub fn place_diagram_art(

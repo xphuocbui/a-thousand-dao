@@ -340,6 +340,7 @@ fn character_finder_filters_before_pagination_and_excludes_beasts() {
             location_filter: Some("l99"),
             in_active_drama: None,
             trait_filter: None,
+            ..CharacterFinderQuery::default()
         },
         &db,
     );
@@ -361,6 +362,7 @@ fn character_finder_filters_before_pagination_and_excludes_beasts() {
             location_filter: None,
             in_active_drama: None,
             trait_filter: None,
+            ..CharacterFinderQuery::default()
         },
         &db,
     );
@@ -887,6 +889,7 @@ fn w21_00_finder_sect_place_search_and_market_object_regions_showcase() {
             location_filter: None,
             in_active_drama: None,
             trait_filter: None,
+            ..CharacterFinderQuery::default()
         },
         &db,
         None,
@@ -908,6 +911,7 @@ fn w21_00_finder_sect_place_search_and_market_object_regions_showcase() {
             location_filter: None,
             in_active_drama: None,
             trait_filter: None,
+            ..CharacterFinderQuery::default()
         },
         &db,
         None,
@@ -930,6 +934,7 @@ fn w21_00_finder_sect_place_search_and_market_object_regions_showcase() {
             location_filter: None,
             in_active_drama: None,
             trait_filter: None,
+            ..CharacterFinderQuery::default()
         },
         &db,
         None,

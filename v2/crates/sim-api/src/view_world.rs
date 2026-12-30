@@ -39,227 +39,13 @@ pub struct NewsRowDto {
     pub entity_labels: BTreeMap<String, String>,
 }
 
-/// Active sect war or diplomatic relation row.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct SectWarDto {
-    /// Counterparty sect ID.
-    pub sect_id: String,
-    /// Counterparty sect display name.
-    pub sect_name: String,
-    /// Relation state (`"war"`, `"truce"`, `"ally"`, `"rival"`, `"neutral"`).
-    pub status: String,
-    /// Relation score.
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub relation_score: f64,
-    /// True when the counterparty sect is a vassal of this sect.
-    #[serde(default)]
-    pub is_vassal: bool,
-    /// Stable slug key of the counterparty sect.
-    #[serde(default)]
-    pub sect_key: String,
-    /// Compact breach score accrued against the Northern Star Compact (`IC-W15-M4-04`).
-    #[serde(
-        default,
-        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
-    )]
-    #[ts(optional = nullable)]
-    pub compact_breach: Option<f64>,
-    /// Counterparty sect kind (`"great"`, `"minor"`, ...).
-    #[serde(default)]
-    pub sect_kind: String,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64")]
-    #[ts(optional = nullable)]
-    pub loyalty: Option<f64>,
-    #[serde(default)] #[ts(optional = nullable)] pub truce_seasons_left: Option<i32>,
-    #[serde(default)] #[ts(optional = nullable)] pub war_role: Option<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub war_goal: Option<String>,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64")]
-    #[ts(optional = nullable)]
-    pub warscore: Option<f64>,
-    #[serde(default)] #[ts(optional = nullable)] pub war_began_year: Option<i32>,
-}
+#[path = "view_world_sect.rs"]
+mod view_world_sect;
 
-/// Member row inside a sect roster.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct SectMemberRowDto {
-    pub person_id: String,
-    pub name: String,
-    pub rank: String,
-    pub realm_index: i32,
-    pub level: i32,
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub age: f64,
-    #[serde(default)] #[ts(optional = nullable)] pub attitude: Option<i32>,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64")]
-    #[ts(optional = nullable)]
-    pub contribution: Option<f64>,
-    #[serde(default)] #[ts(optional = nullable)] pub portrait_path: Option<String>,
-}
-
-/// Sect institutional work/project summary row.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct SectWorkDto {
-    /// Work key.
-    pub id: String,
-    /// Display label.
-    pub label: String,
-    /// Saved progress in Linh Thach.
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub saved_lt: f64,
-    /// Total cost/due in Linh Thach.
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub due_lt: f64,
-}
-
-/// Configurable sect policy lever.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct SectLeverDto {
-    /// Lever identifier.
-    pub id: String,
-    /// Display label.
-    pub label: String,
-    /// Current numeric value.
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub value: f64,
-    /// Minimum allowed value.
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub min: f64,
-    /// Maximum allowed value.
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub max: f64,
-}
-
-/// Sect treasury shop item entry.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct SectShopItemDto {
-    /// Shop item or template identifier.
-    pub item_id: String,
-    /// Display name.
-    pub name: String,
-    /// Price in Linh Thach.
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub cost_lt: f64,
-    /// Price in sect contribution points.
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub cost_contrib: f64,
-    /// Minimum sect rank slug required.
-    pub min_rank: String,
-    /// Remaining stock count (`null` when unlimited).
-    pub stock: Option<u32>,
-    /// Minimum realm index required (`0..=4`).
-    pub min_realm: i32,
-    /// Minimum skill level required.
-    pub min_skill: i32,
-}
-
-/// Live sect detail view.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct SectView {
-    /// Sect ID (`"s1"`).
-    pub sect_id: String,
-    /// Stable slug key.
-    pub key: String,
-    /// Display name.
-    pub name: String,
-    /// Sect kind (`"great"`, `"minor"`, ...). Renamed from `kind` to avoid colliding with `Reply`'s serde tag.
-    pub sect_kind: String,
-    /// Status (`"active"`, `"fallen"`, ...).
-    pub status: String,
-    /// Alignment token.
-    pub alignment: String,
-    /// Current leader person ID.
-    pub leader_id: Option<String>,
-    /// Current leader display name.
-    pub leader_name: Option<String>,
-    /// HQ place ID.
-    pub hq_place_id: Option<String>,
-    /// Treasury balance owned by `MoneyLedger`.
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub treasury_lt: f64,
-    /// Gross seasonal income.
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub gross_income_lt: f64,
-    /// Current living member count.
-    pub member_count: u32,
-    /// Member capacity.
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub capacity: f64,
-    /// Hegemony rank (`0` if unranked).
-    pub hegemony_rank: i32,
-    /// Active wars and diplomatic stances.
-    pub diplomacy: Vec<SectWarDto>,
-    /// Living member roster.
-    pub members: Vec<SectMemberRowDto>,
-    /// Institutional works.
-    pub works: Vec<SectWorkDto>,
-    /// Adjustable policy levers.
-    pub levers: Vec<SectLeverDto>,
-    /// True when the active player belongs to this sect.
-    pub player_is_member: bool,
-    /// Purchasable sect treasury shop catalog entries.
-    #[serde(default)]
-    pub treasury_shop: Vec<SectShopItemDto>,
-    /// True when the active player has been expelled from this sect.
-    #[serde(default)]
-    pub player_expelled: bool,
-    /// Active player's contribution points in this sect when applicable (`IC-W15-M4-04`).
-    #[serde(
-        default,
-        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
-    )]
-    #[ts(optional = nullable)]
-    pub player_contribution: Option<f64>,
-    /// Active player's standing score with this sect when applicable.
-    #[serde(
-        default,
-        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
-    )]
-    #[ts(optional = nullable)]
-    pub player_standing: Option<f64>,
-    /// Pinned wonder ID when a sect wonder is prioritized (`IC-W16-M1-04`).
-    #[serde(default)]
-    #[ts(optional = nullable)]
-    pub pinned_wonder_id: Option<String>,
-    /// Pinned institutional work key when prioritized (`IC-W16-M1-04`).
-    #[serde(default)]
-    #[ts(optional = nullable)]
-    pub pinned_work_key: Option<String>,
-    /// Candidate sect wonders eligible to be pinned (`IC-W16-M1-04`).
-    #[serde(default)]
-    pub pinnable_wonders: Vec<SectWorkDto>,
-    #[serde(default)] #[ts(optional = nullable)] pub founded_year: Option<i32>,
-    #[serde(default)] #[ts(optional = nullable)] pub holds_count: u32,
-    #[serde(default)] #[ts(optional = nullable)] pub seat_facilities: Vec<String>,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
-    pub war_weariness: f64,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64")]
-    #[ts(optional = nullable)]
-    pub compact_breach: Option<f64>,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
-    pub beast_hall_price_lt: f64,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
-    pub beast_hall_min_standing: f64,
-    #[serde(default)] #[ts(optional = nullable)] pub talisman_hall_level: i32,
-    #[serde(default)] #[ts(optional = nullable)] pub enforcement_warning: Option<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub enforcement_warning_count: u32,
-    #[serde(default)] #[ts(optional = nullable)] pub atonement_cooldown_left: i32,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
-    pub atonement_stone_cost: f64,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
-    pub yearly_stipend_lt: f64,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
-    pub yearly_stipend_cp: f64,
-    #[serde(default)] #[ts(optional = nullable)] pub treasury_copay_eligible: bool,
-    #[serde(default)] #[ts(optional = nullable)] pub treasury_copay_used: bool,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
-    pub treasury_copay_floor_lt: f64,
-}
+pub use view_world_sect::{
+    SectJoinEligibilityDto, SectLeverDto, SectMemberRowDto, SectShopItemDto, SectView, SectWarDto,
+    SectWorkDto,
+};
 
 /// Place row inside a `ProvinceDetailView`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -300,11 +86,19 @@ pub struct ProvinceBuildingDto {
     pub id: String,
     pub name: String,
     pub level: i32,
-    #[serde(default)] #[ts(optional = nullable)] pub state: Option<String>,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64")]
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub state: Option<String>,
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
     #[ts(optional = nullable)]
     pub saved_lt: Option<f64>,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64")]
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
     #[ts(optional = nullable)]
     pub due_lt: Option<f64>,
 }
@@ -327,8 +121,12 @@ pub struct ProvinceIncomingTravelerDto {
     pub person_id: String,
     pub name: String,
     pub realm_index: i32,
-    #[serde(default)] #[ts(optional = nullable)] pub dest_place_id: Option<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub eta_seasons: Option<u32>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub dest_place_id: Option<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub eta_seasons: Option<u32>,
 }
 
 /// Buildable provincial Great Project option (`IC-W16-M1-04`).
@@ -391,14 +189,30 @@ pub struct GreatProjectSummaryDto {
     /// True when the project is damaged and requires repair (`IC-W16-M1-04`).
     #[serde(default)]
     pub needs_repair: bool,
-    #[serde(default)] #[ts(optional = nullable)] pub refinement: i32,
-    #[serde(default)] #[ts(optional = nullable)] pub max_stages: i32,
-    #[serde(default)] #[ts(optional = nullable)] pub seasons_left: i32,
-    #[serde(default)] #[ts(optional = nullable)] pub damaged_stage: i32,
-    #[serde(default)] #[ts(optional = nullable)] pub unpaid_seasons: i32,
-    #[serde(default)] #[ts(optional = nullable)] pub work_phase: Option<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub work_mode: Option<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub player_pass_active: bool,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub refinement: i32,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub max_stages: i32,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub seasons_left: i32,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub damaged_stage: i32,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub unpaid_seasons: i32,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub work_phase: Option<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub work_mode: Option<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub player_pass_active: bool,
 }
 
 /// Full live province detail view.
@@ -449,20 +263,48 @@ pub struct ProvinceDetailView {
     /// Maximum provincial construction slots (`IC-W16-M1-04`).
     #[serde(default)]
     pub slots_cap: u32,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_finite_f64"
+    )]
+    #[ts(optional = nullable)]
     pub dev: f64,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_finite_f64"
+    )]
+    #[ts(optional = nullable)]
     pub pop_cap: f64,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_finite_f64"
+    )]
+    #[ts(optional = nullable)]
     pub access_pct: f64,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_finite_f64"
+    )]
+    #[ts(optional = nullable)]
     pub qi_density: f64,
-    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_finite_f64"
+    )]
+    #[ts(optional = nullable)]
     pub upkeep_lt: f64,
-    #[serde(default)] #[ts(optional = nullable)] pub states: Vec<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub good_outputs: Vec<ProvinceGoodOutputDto>,
-    #[serde(default)] #[ts(optional = nullable)] pub incoming_travelers: Vec<ProvinceIncomingTravelerDto>,
-    #[serde(default)] #[ts(optional = nullable)] pub market_id: Option<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub states: Vec<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub good_outputs: Vec<ProvinceGoodOutputDto>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub incoming_travelers: Vec<ProvinceIncomingTravelerDto>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub market_id: Option<String>,
 }
 
 /// One row on the `T-1` combat power rankings ladder.
@@ -506,6 +348,97 @@ pub struct RankingRowDto {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub portrait_path: Option<String>,
+    /// Base rating before seasonal offset (`T-082`).
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub base_rating: Option<f64>,
+    /// Seasonal rating offset (`T-082`).
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub offset_rating: Option<f64>,
+    /// True when rating is provisional (`matches < 5` or `state == "provisional"`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub provisional: Option<bool>,
+    /// Number of global #1 Apex/Realm champion titles held.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub champion_count: Option<u32>,
+    /// Visible current place ID when known (subject to Mortal FoW).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub location_id: Option<String>,
+}
+
+/// Authoritative full-world continental Sect Hegemony standing row embedded on [`RankingsView`]
+/// (`T-082`, v1 `game_query.gd:15313-15481`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct SectHegemonyDto {
+    /// Canonical sect ID (`"s1"`).
+    pub sect_id: String,
+    /// Display name.
+    pub name: String,
+    /// 1-based continental hegemony rank.
+    pub rank: u32,
+    /// Previous recorded hegemony rank (`null` when unrecorded).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub prev_rank: Option<u32>,
+    /// Signed rank change (`prev_rank - rank`; positive = rose).
+    #[serde(default)]
+    pub rank_delta: i32,
+    /// Sect kind slug (`"great"`, `"minor"`, ...).
+    #[serde(default)]
+    pub sect_kind: String,
+    /// Hegemony tier label (`"Great"`, `"Major"`, `"Minor"`).
+    #[serde(default)]
+    pub tier: String,
+    /// Controlled province/region count.
+    #[serde(default)]
+    pub provinces: u32,
+    /// Controlled place count.
+    #[serde(default)]
+    pub places: u32,
+    /// Living sect member count.
+    #[serde(default)]
+    pub member_count: u32,
+    /// Living rated cultivator count in this sect.
+    #[serde(default)]
+    pub ranked_count: u32,
+    /// Authoritative composite power score.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub power_score: f64,
+    /// Authoritative sect treasury balance from `MoneyLedger`.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub treasury_lt: f64,
+    /// Living champion count in this sect.
+    #[serde(default)]
+    pub champions: u32,
+    /// Active war count involving this sect (excluding active truces).
+    #[serde(default)]
+    pub active_wars: u32,
+    /// Current sect leader person ID when known.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub leader_id: Option<String>,
+    /// Current sect leader display name when known.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub leader_name: Option<String>,
+    /// HQ place ID when known.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub hq_place_id: Option<String>,
+    /// True when the active player belongs to this sect.
+    #[serde(default)]
+    pub is_player_sect: bool,
 }
 
 /// Paginated `T-1` combat ratings ladder.
@@ -524,6 +457,27 @@ pub struct RankingsView {
     pub total: u32,
     /// Ranked entries.
     pub rows: Vec<RankingRowDto>,
+    /// 1-based authoritative rank of the active player/subject across the full filtered ladder
+    /// (supports Jump-to-Me past row 500, `T-082`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub subject_rank: Option<u32>,
+    /// Materialized row for the active player/subject even when outside `[offset, offset + limit)`.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub subject_row: Option<RankingRowDto>,
+    /// Authoritative full-world Sect Hegemony standings independent of rankings page slice.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub sect_hegemony: Option<Vec<SectHegemonyDto>>,
+    /// Applied sort key (`"rating"`, `"matches"`, `"age"`, `"name"`, `"realm"`, `"delta"`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub sort_by: Option<String>,
+    /// Applied sort direction (`"asc"` or `"desc"`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub sort_dir: Option<String>,
 }
 
 /// Regional bulk commodity quote.
@@ -552,7 +506,9 @@ pub struct MarketPriceDto {
         serialize_with = "crate::breakdown_wire::serialize_finite_f64"
     )]
     pub base_value_lt: f64,
-    #[serde(default)] #[ts(optional = nullable)] pub chronic_shortage: bool,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub chronic_shortage: bool,
 }
 
 /// Showcase item lot available in a regional market.
@@ -565,13 +521,27 @@ pub struct MarketShowcaseLotDto {
     pub grade: i32,
     #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub price_lt: f64,
-    #[serde(default)] #[ts(optional = nullable)] pub place_id: Option<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub place_name: Option<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub rarity: i32,
-    #[serde(default)] #[ts(optional = nullable)] pub element: Option<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub affixes: Vec<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub granted_arts: Vec<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub set_id: Option<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub place_id: Option<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub place_name: Option<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub rarity: i32,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub element: Option<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub affixes: Vec<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub granted_arts: Vec<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub set_id: Option<String>,
 }
 
 /// Unclaimed settled item waiting inside the market/auction claim box.
@@ -582,9 +552,15 @@ pub struct MarketClaimBoxItemDto {
     pub name: String,
     pub kind: String,
     pub qty: u32,
-    #[serde(default)] #[ts(optional = nullable)] pub auction_id: Option<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub place_id: Option<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub weight_unit: i32,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub auction_id: Option<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub place_id: Option<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub weight_unit: i32,
 }
 
 /// Active or upcoming periodic auction summary.
@@ -685,9 +661,19 @@ pub struct MarketView {
     /// True when the player is at the exact place hosting this market (`IC-W16-M1-04`).
     #[serde(default)]
     pub is_exact_place: bool,
-    #[serde(default)] #[ts(optional = nullable)] pub claim_box_items: Vec<MarketClaimBoxItemDto>,
-    #[serde(default)] #[ts(optional = nullable)] pub chronic_shortage: Vec<String>,
-    #[serde(default)] #[ts(optional = nullable)] pub war_severed_links: u32,
-    #[serde(default)] #[ts(optional = nullable)] pub consign_count: u32,
-    #[serde(default)] #[ts(optional = nullable)] pub consign_max_lots: u32,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub claim_box_items: Vec<MarketClaimBoxItemDto>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub chronic_shortage: Vec<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub war_severed_links: u32,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub consign_count: u32,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub consign_max_lots: u32,
 }

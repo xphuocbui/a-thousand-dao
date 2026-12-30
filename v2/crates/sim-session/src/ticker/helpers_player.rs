@@ -476,57 +476,94 @@ fn pay_from_sect(db: &mut WorldDb, sid: SectId, pid: PersonId, amt: f64, cause: 
     }
 }
 
+/// Authoritative yearly sect stipend `(yearly_lt, yearly_cp, rank_mult)` resolved strictly from
+/// `assets/data/session_actions.json` (`sect` section), unifying ticker payouts and `SectView`
+/// (`T-066`).
+#[must_use]
+pub(crate) fn compute_player_sect_stipend(
+    gd: Option<&GameData>,
+    realm_index: i64,
+    raw_rank: &str,
+) -> (f64, f64, f64) {
+    const FALLBACK_SLUGS: [&str; 5] = ["luyen_khi", "truc_co", "ket_dan", "nguyen_anh", "hoa_than"];
+    const FALLBACK_BASE_LT: [f64; 5] = [12.0, 80.0, 200.0, 1_300.0, 10_000.0];
+    let max_r = gd
+        .filter(|d| !d.realms.is_empty())
+        .map_or(4_usize, |d| d.realms.len() - 1);
+    let r_idx = (realm_index.max(0) as usize).min(max_r);
+    let slug = gd
+        .and_then(|d| d.realms.iter().nth(r_idx).map(|(_, _, r)| r.id.as_str()))
+        .unwrap_or(FALLBACK_SLUGS[r_idx.min(4)]);
+    let clean_rank = raw_rank.trim();
+    let lookup_rank = if clean_rank.is_empty() {
+        "ngoai_mon".to_owned()
+    } else {
+        crate::views::canonical_sect_rank_slug(clean_rank)
+    };
+    let fb_rank = if lookup_rank == "chan_truyen" {
+        "chan_truyen"
+    } else {
+        sim_world::sects::succession::canonical_ladder_rank(&lookup_rank)
+    };
+    let cfg = gd.and_then(|d| d.session_actions.sections.get("sect"));
+    let num = |k: &str, sub: &str| cfg.and_then(|s| s.get(k)?.get(sub)?.as_f64());
+    let base_lt = num("stipend_per_year_by_realm", slug)
+        .unwrap_or(FALLBACK_BASE_LT[r_idx.min(4)])
+        .max(0.0);
+    let fallback_mult = match fb_rank {
+        "tong_chu" => 3.0,
+        "truong_lao" => 2.5,
+        "chan_truyen" => 2.0,
+        "noi_mon" => 1.5,
+        _ => 1.0,
+    };
+    let rank_mult = num("stipend_rank_mult", &lookup_rank)
+        .or_else(|| num("stipend_rank_mult", fb_rank))
+        .unwrap_or(fallback_mult)
+        .max(0.0);
+    let fallback_cp = match fb_rank {
+        "tong_chu" => 100.0,
+        "truong_lao" => 70.0,
+        "chan_truyen" => 45.0,
+        "noi_mon" => 25.0,
+        _ => 10.0,
+    };
+    let yearly_cp = num("stipend_contribution_per_year_by_rank", &lookup_rank)
+        .or_else(|| num("stipend_contribution_per_year_by_rank", fb_rank))
+        .unwrap_or(fallback_cp)
+        .max(0.0)
+        .round();
+    let yearly_lt = (base_lt * rank_mult).round();
+    (yearly_lt, yearly_cp, rank_mult)
+}
+
 pub(crate) fn pay_player_sect_stipend(
     db: &mut WorldDb,
     gd: Option<&GameData>,
     player_id: PersonId,
 ) {
-    let max_r = gd.map_or(4_usize, |d| d.realms.len().saturating_sub(1));
     let Some((sid, realm_idx, rank)) = db.people.get(player_id).and_then(|p| {
         let sid = p.parsed_sect_id()?;
         db.sects
             .get(sid)
-            .is_some_and(|s| s.status.as_deref() == Some("active"))
+            .is_some_and(sim_world::sects::is_sect_active)
             .then_some(())?;
         Some((
             sid,
-            (p.realm_index.max(0) as usize).min(max_r),
+            p.realm_index,
             p.sect_rank
-                .clone()
-                .unwrap_or_else(|| "ngoai_mon".to_owned()),
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .unwrap_or("ngoai_mon")
+                .to_owned(),
         ))
     }) else {
         return;
     };
-    let slug = gd
-        .and_then(|d| {
-            d.realms
-                .iter()
-                .nth(realm_idx)
-                .map(|(_, _, r)| r.id.as_str())
-        })
-        .unwrap_or(["luyen_khi", "truc_co", "ket_dan", "nguyen_anh", "hoa_than"][realm_idx]);
-    let cfg = gd.and_then(|d| d.session_actions.sections.get("sect"));
-    let num =
-        |k: &str, sub: &str, fb: f64| cfg.and_then(|s| s.get(k)?.get(sub)?.as_f64()).unwrap_or(fb);
-    pay_from_sect(
-        db,
-        sid,
-        player_id,
-        num(
-            "stipend_per_year_by_realm",
-            slug,
-            [12.0, 80.0, 200.0, 1_300.0, 10_000.0][realm_idx],
-        ) * num("stipend_rank_mult", &rank, 1.0),
-        "stipend",
-    );
-    let _ = change_standing(
-        db,
-        sid,
-        player_id,
-        0.5,
-        num("stipend_contribution_per_year_by_rank", &rank, 10.0),
-    );
+    let (yearly_lt, yearly_cp, _) = compute_player_sect_stipend(gd, realm_idx, &rank);
+    pay_from_sect(db, sid, player_id, yearly_lt, "stipend");
+    let _ = change_standing(db, sid, player_id, 0.5, yearly_cp);
 }
 
 fn pick_errand_herb<'a>(

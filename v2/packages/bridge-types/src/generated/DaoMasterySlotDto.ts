@@ -19,4 +19,8 @@ active_mastery_id: string | null,
 /**
  * Allocated node count inside the cluster.
  */
-open_nodes_in_cluster: number, };
+open_nodes_in_cluster: number, 
+/**
+ * True when at least one notable in this cluster is allocated (authoritative unlock check).
+ */
+unlocked?: boolean, };

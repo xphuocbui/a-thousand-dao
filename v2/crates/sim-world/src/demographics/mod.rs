@@ -455,7 +455,7 @@ fn npc_death_inner(
     if !is_beast
         && let Some(sid) = sect_opt
         && let Some(s) = db.sects.get_mut(sid)
-        && s.status.as_deref() == Some("active")
+        && crate::sects::is_sect_active(s)
     {
         let pid_s = pid.to_string();
         s.members.retain(|m| m != &pid_s);
@@ -468,7 +468,7 @@ fn npc_death_inner(
         let led_sect = sect_opt
             .filter(|&sid| {
                 db.sects.get(sid).is_some_and(|s| {
-                    s.status.as_deref() == Some("active")
+                    crate::sects::is_sect_active(s)
                         && s.leader_id.as_deref() == Some(pid_s.as_str())
                 })
             })
@@ -476,7 +476,7 @@ fn npc_death_inner(
                 db.sects
                     .iter()
                     .find(|(_, s)| {
-                        s.status.as_deref() == Some("active")
+                        crate::sects::is_sect_active(s)
                             && s.leader_id.as_deref() == Some(pid_s.as_str())
                     })
                     .map(|(sid, _)| sid)
@@ -494,7 +494,7 @@ fn npc_death_inner(
         }
     }
 
-    if !is_beast {
+    if !is_beast && req.cause_key != "ascended" {
         death_events::record_killer_kill(db, req.killer, pid, is_beast);
         let abs_season = i64::from(req.year) * 4 + i64::from(req.season);
         traits_grant::apply_bereavement_traits(db, pid, req.killer, req.cause_key, abs_season);

@@ -9,8 +9,8 @@ use sim_data::{GameData, ItemRecord, PersonRecord};
 
 use super::beasts::BeastRecordView;
 use super::rules::base_thien_phu;
-use super::stat_sheet_meta::StatSheetMeta;
 pub use super::stat_sheet_meta::clear_stat_sheet_meta_cache;
+use super::stat_sheet_meta::{StatSheetMeta, cmp_scope_key, has_base_effect, merge_tagged_held};
 use super::stat_sheet_phases::{apply_phase7_items, apply_phase8_post_item_sheet_from};
 pub use super::stat_sheet_phases::{
     build, build_combat_pre_item, build_numeric, build_numeric_with_meta, build_with_context,
@@ -380,28 +380,8 @@ impl StatSheet {
                     + self.other_breakthrough()
                     + (untracked_q as f64) / u;
             }
-            if self.is_curved_or_capped(stat) {
-                let mut pos_q = self.num_pos.get(stat).copied().unwrap_or(0);
-                let mut neg_q = self.num_neg.get(stat).copied().unwrap_or(0);
-                let untracked = total_q - (pos_q + neg_q);
-                if untracked > 0 {
-                    pos_q += untracked;
-                } else if untracked < 0 {
-                    neg_q += untracked;
-                }
-                let pos_val = (pos_q as f64) / u;
-                let neg_val = (neg_q as f64) / u;
-                if let Some(k) = self.curve_of(stat) {
-                    let curved = if pos_val > 0.0 {
-                        k * gmath::ln(1.0 + pos_val / k)
-                    } else {
-                        0.0
-                    };
-                    return curved + neg_val;
-                }
-                if let Some(ceil) = self.ceiling_of(stat) {
-                    return pos_val.min(ceil) + neg_val;
-                }
+            if let Some(v) = self.curved_or_capped_total(stat) {
+                return v;
             }
             return (total_q as f64) / u;
         }
@@ -415,17 +395,8 @@ impl StatSheet {
         if stat == "breakthrough_chance" {
             return self.tree_breakthrough() + self.other_breakthrough() + self.perk_breakthrough();
         }
-        if let Some(k) = self.curve_of(stat) {
-            let pos = self.positive(stat);
-            let curved = if pos > 0.0 {
-                k * gmath::ln(1.0 + pos / k)
-            } else {
-                0.0
-            };
-            return curved + self.negative(stat);
-        }
-        if let Some(ceil) = self.ceiling_of(stat) {
-            return self.positive(stat).min(ceil) + self.negative(stat);
+        if let Some(v) = self.curved_or_capped_total(stat) {
+            return v;
         }
         let u = self.units_for(stat);
         let sum_q: i64 = list.iter().map(|m| gmath::roundf(m.value * u) as i64).sum();
@@ -574,7 +545,11 @@ impl StatSheet {
     pub fn explain(&self, stat: &str) -> Breakdown {
         let mut b = Breakdown::new(stat);
         b.base("Base", 0.0);
-        if let Some(list) = self.mods.get(stat) {
+        if self.numeric {
+            if let Some(&q) = self.num_sums.get(stat) {
+                b.add("total", (q as f64) / self.units_for(stat));
+            }
+        } else if let Some(list) = self.mods.get(stat) {
             let mut sorted: Vec<(&str, f64)> =
                 list.iter().map(|m| (m.source.as_str(), m.value)).collect();
             sorted.sort_by(|a, b| a.0.cmp(b.0).then_with(|| a.1.to_bits().cmp(&b.1.to_bits())));
@@ -589,8 +564,76 @@ impl StatSheet {
                 "Đạo Đồ: Sun That Never Sets (Bất Lạc Nhật)",
                 "ceil",
             );
+            return b;
+        }
+        let expected = gmath::norm_zero(self.total(stat));
+        if let Some((label, delta)) = self.explain_adjustment(stat) {
+            b.add(label, delta);
+        }
+        b.total = expected;
+        if let Some(last) = b.steps.last_mut() {
+            last.after = Some(expected);
         }
         b
+    }
+
+    fn effective_pos_neg(&self, stat: &str) -> (f64, f64) {
+        if !self.numeric {
+            return (self.positive(stat), self.negative(stat));
+        }
+        let Some(total_q) = self.num_sums.get(stat).copied() else {
+            return (0.0, 0.0);
+        };
+        let mut pos_q = self.num_pos.get(stat).copied().unwrap_or(0);
+        let mut neg_q = self.num_neg.get(stat).copied().unwrap_or(0);
+        let untracked = total_q - (pos_q + neg_q);
+        if untracked > 0 {
+            pos_q += untracked;
+        } else if untracked < 0 {
+            neg_q += untracked;
+        }
+        let u = self.units_for(stat);
+        ((pos_q as f64) / u, (neg_q as f64) / u)
+    }
+
+    fn curved_or_capped_total(&self, stat: &str) -> Option<f64> {
+        if let Some(k) = self.curve_of(stat) {
+            let (pos, neg) = self.effective_pos_neg(stat);
+            let curved = if pos > 0.0 {
+                k * gmath::ln(1.0 + pos / k)
+            } else {
+                0.0
+            };
+            return Some(curved + neg);
+        }
+        if let Some(ceil) = self.ceiling_of(stat) {
+            let (pos, neg) = self.effective_pos_neg(stat);
+            return Some(pos.min(ceil) + neg);
+        }
+        None
+    }
+
+    fn explain_adjustment(&self, stat: &str) -> Option<(&'static str, f64)> {
+        if stat == "breakthrough_chance" {
+            let raw = self.tree_breakthrough_raw();
+            let delta = self.tree_breakthrough() - raw;
+            return (raw > 0.0 && self.meta.tree_bt_k > 0.0 && delta != 0.0)
+                .then_some(("breakthrough_tree_curve", delta));
+        }
+        if let Some(k) = self.curve_of(stat) {
+            let (pos, _) = self.effective_pos_neg(stat);
+            if pos > 0.0 {
+                let delta = k * gmath::ln(1.0 + pos / k) - pos;
+                if delta != 0.0 {
+                    return Some(("bonus_curve", delta));
+                }
+            }
+            return None;
+        }
+        self.ceiling_of(stat).and_then(|ceil| {
+            let (pos, _) = self.effective_pos_neg(stat);
+            (pos > ceil).then_some(("bonus_ceiling", ceil - pos))
+        })
     }
 
     /// Returns all scoped modifier lines.
@@ -653,7 +696,7 @@ impl StatSheet {
             .bonus_curves
             .get(stat)
             .copied()
-            .filter(|k| *k > 0.0)
+            .filter(|k| k.is_finite() && *k > 0.0)
     }
 
     fn ceiling_of(&self, stat: &str) -> Option<f64> {
@@ -661,7 +704,7 @@ impl StatSheet {
             .bonus_ceilings
             .get(stat)
             .copied()
-            .filter(|c| *c >= 0.0)
+            .filter(|c| c.is_finite() && *c >= 0.0)
     }
 
     fn track_numeric_sign(&mut self, stat: &str, q: i64) {
@@ -724,38 +767,5 @@ impl StatSheet {
 
     pub(super) fn set_cached_control(&mut self, ctrl: ControlResult) {
         self.cached_control = Some(ctrl);
-    }
-}
-
-/// Zero-allocation comparator matching oracle `stat + "|" + ",".join(scope)` (`stat_sheet.gd:267`).
-fn scope_key_bytes(m: &ModSource) -> impl Iterator<Item = u8> + '_ {
-    let scope_iter = m
-        .scope
-        .iter()
-        .enumerate()
-        .flat_map(|(i, s)| (i > 0).then_some(b',').into_iter().chain(s.bytes()));
-    m.stat
-        .bytes()
-        .chain(std::iter::once(b'|'))
-        .chain(scope_iter)
-}
-
-fn cmp_scope_key(a: &ModSource, b: &ModSource) -> std::cmp::Ordering {
-    scope_key_bytes(a).cmp(scope_key_bytes(b))
-}
-
-fn has_base_effect(list: &[String], effect: &str) -> bool {
-    let base = crate::dao::base_effect_name(effect);
-    list.iter().any(|e| crate::dao::base_effect_name(e) == base)
-}
-
-fn merge_tagged_held(held: &mut Vec<String>, tagged: &mut Vec<String>, effects: &[String]) {
-    for ef in effects {
-        if !has_base_effect(held, ef) {
-            held.push(ef.clone());
-            if !has_base_effect(tagged, ef) {
-                tagged.push(ef.clone());
-            }
-        }
     }
 }
