@@ -55,6 +55,38 @@ export function buildPointsTooltipContent(
 
   lines.push(...pendingLines);
 
+  const waySubRem = Math.max(0, daoState?.way_insight_subsidy_remaining ?? 0);
+  if (waySubRem > 0) {
+    lines.push(
+      trUiText(
+        locale,
+        `Way Insight subsidy: ${waySubRem} free Way pt(s) remaining (not charged to shared pool).`,
+        `Trợ cấp Lĩnh Ngộ Đại Đạo: còn ${waySubRem} điểm Đại Đạo miễn phí (không trừ quỹ chung).`,
+        `大道悟道补贴：剩余 ${waySubRem} 点免费大道点数（不消耗共享点数池）。`,
+      ),
+    );
+  }
+  const freeTokens = Math.max(0, daoState?.free_respec_tokens ?? 0);
+  if (daoState?.respec_unit_cost_lt === 0) {
+    lines.push(
+      trUiText(
+        locale,
+        "Qi Refining respec: Free (0 LT, 0 pills; tokens preserved).",
+        "Tẩy điểm Luyện Khí: Miễn phí (0 LT, 0 đan; giữ nguyên lệnh tẩy).",
+        "炼气期洗点：免费（0 灵石、0 丹药；保留免费洗点令牌）。",
+      ),
+    );
+  } else if (freeTokens > 0) {
+    lines.push(
+      trUiText(
+        locale,
+        `Breakthrough free respec tokens: ${freeTokens} (waives LT fee on next paid respec).`,
+        `Lệnh tẩy miễn phí khi đột phá: ${freeTokens} (miễn phí LT lần tẩy có phí kế tiếp).`,
+        `突破免费洗点令牌：${freeTokens} 枚（抵免下一次付费洗点灵石）。`,
+      ),
+    );
+  }
+
   let btRaw = 0;
   if (daoState !== null && catalogs !== null) {
     for (const nid of daoState.open_nodes) {
@@ -202,7 +234,128 @@ export function buildMasteryBadgeTooltipContent(
   };
 }
 
-/** Computes a live 9-pt BFS neighborhood preview for a Start node option. */
+export interface StartNeighborhood9Pt {
+  readonly markCount: number;
+  readonly clusterCount: number;
+  readonly notables: readonly string[];
+  readonly keystones: readonly string[];
+  readonly topStatKeys: readonly string[];
+}
+
+interface StartTopologyIndex {
+  readonly denseById: ReadonlyMap<number, number>;
+  readonly adj: ReadonlyMap<number, readonly number[]>;
+}
+
+const startTopologyCache = new WeakMap<DaoDoTopologyView, StartTopologyIndex>();
+const startBfsCacheByTopology = new WeakMap<
+  DaoDoTopologyView,
+  WeakMap<object, Map<number, StartNeighborhood9Pt>>
+>();
+const NO_CATALOGS_KEY: object = {};
+let startBfsComputeCount = 0;
+
+/** Diagnostic counter for unit tests verifying memoized 9-pt Start BFS cache hits (`T-034`). */
+export function getStartBfsComputeCount(): number {
+  return startBfsComputeCount;
+}
+
+function getStartTopologyIndex(topology: DaoDoTopologyView): StartTopologyIndex {
+  const cached = startTopologyCache.get(topology);
+  if (cached !== undefined) return cached;
+  const denseById = new Map<number, number>();
+  for (let i = 0; i < topology.node_count; i += 1) {
+    const id = topology.node_ids[i];
+    if (id !== undefined) denseById.set(id, i);
+  }
+  const adj = new Map<number, number[]>();
+  for (let e = 0; e < topology.edge_count; e += 1) {
+    const u = topology.edge_from[e];
+    const v = topology.edge_to[e];
+    if (u === undefined || v === undefined) continue;
+    const lu = adj.get(u);
+    if (lu === undefined) adj.set(u, [v]);
+    else lu.push(v);
+    const lv = adj.get(v);
+    if (lv === undefined) adj.set(v, [u]);
+    else lv.push(u);
+  }
+  const idx: StartTopologyIndex = { denseById, adj };
+  startTopologyCache.set(topology, idx);
+  return idx;
+}
+
+/** Memoized 9-pt BFS neighborhood summary for a Start node, keyed by `(topology, catalogs, startId)`. */
+export function computeStartNeighborhood9Pt(
+  startId: number,
+  topology: DaoDoTopologyView | null,
+  catalogs: DaoUiCatalogs | null,
+): StartNeighborhood9Pt | null {
+  if (topology === null || topology.node_count <= 0) return null;
+  let byCatalog = startBfsCacheByTopology.get(topology);
+  if (byCatalog === undefined) {
+    byCatalog = new WeakMap();
+    startBfsCacheByTopology.set(topology, byCatalog);
+  }
+  const catKey: object = catalogs ?? NO_CATALOGS_KEY;
+  let byStart = byCatalog.get(catKey);
+  if (byStart === undefined) {
+    byStart = new Map();
+    byCatalog.set(catKey, byStart);
+  }
+  const cached = byStart.get(startId);
+  if (cached !== undefined) return cached;
+
+  const { denseById, adj } = getStartTopologyIndex(topology);
+  if (!denseById.has(startId)) return null;
+  startBfsComputeCount += 1;
+  const dist = new Map<number, number>([[startId, 0]]);
+  const queue: number[] = [startId];
+  for (let qh = 0; qh < queue.length; qh += 1) {
+    const cur = queue[qh]!;
+    const d = dist.get(cur) ?? 0;
+    if (d >= 9) continue;
+    for (const nxt of adj.get(cur) ?? []) {
+      if (!dist.has(nxt)) {
+        dist.set(nxt, d + 1);
+        queue.push(nxt);
+      }
+    }
+  }
+  const clusters = new Set<number>();
+  const notables: string[] = [];
+  const keystones: string[] = [];
+  const statFreq = new Map<string, number>();
+  for (const nid of dist.keys()) {
+    const idx = denseById.get(nid);
+    if (idx === undefined) continue;
+    const cid = topology.node_clusters[idx] ?? 0;
+    if (cid > 0) clusters.add(cid);
+    const kind = (topology.node_kinds[idx] ?? "").toLowerCase();
+    const nm = (topology.node_names[idx] ?? "").trim();
+    if (kind === "notable" && nm.length > 0 && notables.length < 4) notables.push(nm);
+    if (kind === "keystone" && nm.length > 0 && keystones.length < 3) keystones.push(nm);
+    const meta = catalogs?.nodeMetaById.get(nid);
+    for (const sk of meta?.statKeys ?? []) {
+      statFreq.set(sk, (statFreq.get(sk) ?? 0) + 1);
+    }
+  }
+  const topStatKeys = [...statFreq.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([k]) => k);
+  const summary: StartNeighborhood9Pt = {
+    markCount: Math.max(0, dist.size - 1),
+    clusterCount: clusters.size,
+    notables,
+    keystones,
+    topStatKeys,
+  };
+  byStart.set(startId, summary);
+  return summary;
+}
+
+/** Computes a memoized 9-pt BFS neighborhood preview for a Start node option (`T-034`). */
 export function buildStartPreviewTooltipContent(
   startId: number,
   label: string,
@@ -212,80 +365,25 @@ export function buildStartPreviewTooltipContent(
   locale: SupportedUiLocale = "en",
 ): RichTipContent {
   const lines: string[] = [];
-  if (topology !== null && topology.node_count > 0) {
-    const denseById = new Map<number, number>();
-    for (let i = 0; i < topology.node_count; i += 1) {
-      const id = topology.node_ids[i];
-      if (id !== undefined) denseById.set(id, i);
+  const summary = computeStartNeighborhood9Pt(startId, topology, catalogs);
+  if (summary !== null) {
+    lines.push(
+      trUiText(
+        locale,
+        `Within 9 pts: ${summary.markCount} marks across ${summary.clusterCount} clusters`,
+        `Trong 9 điểm: ${summary.markCount} nút qua ${summary.clusterCount} cụm`,
+        `9 点范围内：横跨 ${summary.clusterCount} 个星簇共 ${summary.markCount} 节点`,
+      ),
+    );
+    if (summary.notables.length > 0) {
+      lines.push(trUiText(locale, `Nearby notables: ${summary.notables.join(", ")}`, `Nút lớn gần: ${summary.notables.join(", ")}`, `附近要穴：${summary.notables.join("、")}`));
     }
-    const startIdx = denseById.get(startId);
-    if (startIdx !== undefined) {
-      const adj = new Map<number, number[]>();
-      for (let e = 0; e < topology.edge_count; e += 1) {
-        const u = topology.edge_from[e];
-        const v = topology.edge_to[e];
-        if (u === undefined || v === undefined) continue;
-        const lu = adj.get(u) ?? [];
-        lu.push(v);
-        adj.set(u, lu);
-        const lv = adj.get(v) ?? [];
-        lv.push(u);
-        adj.set(v, lv);
-      }
-      const dist = new Map<number, number>([[startId, 0]]);
-      const queue: number[] = [startId];
-      let qh = 0;
-      while (qh < queue.length) {
-        const cur = queue[qh]!;
-        qh += 1;
-        const d = dist.get(cur) ?? 0;
-        if (d >= 9) continue;
-        for (const nxt of adj.get(cur) ?? []) {
-          if (!dist.has(nxt)) {
-            dist.set(nxt, d + 1);
-            queue.push(nxt);
-          }
-        }
-      }
-      const clusters = new Set<number>();
-      const notables: string[] = [];
-      const keystones: string[] = [];
-      const statFreq = new Map<string, number>();
-      for (const nid of dist.keys()) {
-        const idx = denseById.get(nid);
-        if (idx === undefined) continue;
-        const cid = topology.node_clusters[idx] ?? 0;
-        if (cid > 0) clusters.add(cid);
-        const kind = (topology.node_kinds[idx] ?? "").toLowerCase();
-        const nm = (topology.node_names[idx] ?? "").trim();
-        if (kind === "notable" && nm.length > 0 && notables.length < 4) notables.push(nm);
-        if (kind === "keystone" && nm.length > 0 && keystones.length < 3) keystones.push(nm);
-        const meta = catalogs?.nodeMetaById.get(nid);
-        for (const sk of meta?.statKeys ?? []) {
-          statFreq.set(sk, (statFreq.get(sk) ?? 0) + 1);
-        }
-      }
-      lines.push(
-        trUiText(
-          locale,
-          `Within 9 pts: ${Math.max(0, dist.size - 1)} marks across ${clusters.size} clusters`,
-          `Trong 9 điểm: ${Math.max(0, dist.size - 1)} nút qua ${clusters.size} cụm`,
-          `9 点范围内：横跨 ${clusters.size} 个星簇共 ${Math.max(0, dist.size - 1)} 节点`,
-        ),
-      );
-      if (notables.length > 0) {
-        lines.push(trUiText(locale, `Nearby notables: ${notables.join(", ")}`, `Nút lớn gần: ${notables.join(", ")}`, `附近要穴：${notables.join("、")}`));
-      }
-      if (keystones.length > 0) {
-        lines.push(trUiText(locale, `Nearby keystones: ${keystones.join(", ")}`, `Then chốt gần: ${keystones.join(", ")}`, `附近核心：${keystones.join("、")}`));
-      }
-      const topStats = [...statFreq.entries()]
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 3)
-        .map(([k]) => humanizeSlug(k.replace(/_pct$/, "")));
-      if (topStats.length > 0) {
-        lines.push(trUiText(locale, `Stat focus: ${topStats.join(", ")}`, `Trọng tâm: ${topStats.join(", ")}`, `属性侧重：${topStats.join("、")}`));
-      }
+    if (summary.keystones.length > 0) {
+      lines.push(trUiText(locale, `Nearby keystones: ${summary.keystones.join(", ")}`, `Then chốt gần: ${summary.keystones.join(", ")}`, `附近核心：${summary.keystones.join("、")}`));
+    }
+    if (summary.topStatKeys.length > 0) {
+      const topStats = summary.topStatKeys.map((k) => humanizeSlug(k.replace(/_pct$/, "")));
+      lines.push(trUiText(locale, `Stat focus: ${topStats.join(", ")}`, `Trọng tâm: ${topStats.join(", ")}`, `属性侧重：${topStats.join("、")}`));
     }
   }
 

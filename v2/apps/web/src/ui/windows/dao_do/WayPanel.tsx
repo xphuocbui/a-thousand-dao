@@ -17,13 +17,13 @@ import { WATERMARK_BAGUA_URL } from "../../components/asset_resolvers.js";
 import { InlineSymbol } from "../../components/InlineSymbol.js";
 import { getWindowL10n, useWindowLocale } from "../../components/window_runtime.js";
 import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
-import { formatDaoKindLabel, formatScaledModLine, formatStatTextLine } from "./dao_card_format.js";
+import { formatDaoKindLabel, formatScaledModLine, formatStatTextLine, resolveDaoNodeTitle } from "./dao_card_format.js";
 import { DEFAULT_WAY_NODE_COST, type WayExtraMeta } from "./dao_catalog_extras.js";
 import type { WayCatalogEntry } from "./dao_data_client.js";
 import { resolvePendingGlimpseOffers } from "./dao_logic.js";
 import type { WayPlan } from "./dao_plan_store.js";
 import { describeTabPlan, formatPlanPoints, type DaoTabPlan } from "./dao_plan_summary.js";
-import { resolveDaoRespecCosts, withRespecCost } from "./dao_respec_costs.js";
+import { resolveDaoRespecCosts, withRespecCostAndToken } from "./dao_respec_costs.js";
 import { resolveWayEmblem, WayAdvisorStrip, WayHeaderPlaque } from "./WayHeaderPlaque.js";
 
 export { resolvePendingGlimpseOffers };
@@ -132,11 +132,19 @@ export function WayPanel({
   const planCount = wayPlan?.nodeIds.length ?? 0;
   const planWayName = wayPlan === null ? null : (state.unlocked_ways.find((w) => w.way_id === wayPlan.wayId)?.name ?? wayPlan.wayId);
   const blockReason = plan?.blockReason ?? "";
-  const canAffordNode = state.budget.unspent >= nodeCost;
+  const activeWaySummary = activeWay !== null ? (state.unlocked_ways.find((w) => w.way_id === activeWay.way_id) ?? null) : null;
+  const activeWayFreeAvail = Math.max(0, activeWaySummary?.free_available ?? 0);
+  const activeWayFreeSpent = Math.max(0, activeWaySummary?.free_spent ?? 0);
+  const activeWayFreeRem = Math.max(0, activeWaySummary?.free_remaining ?? 0);
+  const canAffordNode = state.budget.unspent + activeWayFreeRem >= nodeCost;
   const activeExtra = activeWay ? wayExtrasById?.get(activeWay.way_id) : undefined;
   const activeCatMeta = activeWay ? waysCatalog.find((w) => w.id === activeWay.way_id) : undefined;
   const activeIsUnlocked = activeWay !== null && unlockedSet.has(activeWay.way_id);
-  const unallocCostLt = resolveDaoRespecCosts(state).way;
+  const activeWayNonStartOpen = activeWay !== null ? activeWay.open_nodes.filter((id) => id !== activeWay.start_id).length : 0;
+  const unallocIsSubsidized = activeWayFreeSpent > 0 && activeWayNonStartOpen * nodeCost <= activeWayFreeSpent;
+  const baseWayUnallocCostLt = resolveDaoRespecCosts(state).way;
+  const unallocCostLt = unallocIsSubsidized ? 0 : baseWayUnallocCostLt;
+  const freeRespecTokens = Math.max(0, state.free_respec_tokens ?? 0);
   const effectiveRespecPills = Math.max(0, respecPills ?? state.respec_pills ?? 0);
   const selectedMods = selectedWayNode?.mods ?? [];
   const selectedModLines = selectedMods.length > 0
@@ -273,6 +281,17 @@ export function WayPanel({
                     </div>
                     <div className="dao-muted" style={{ fontVariantNumeric: "tabular-nums" }}>
                       {w.open_nodes.length}/{totalN} ({pct}%)
+                      {(w.free_available ?? 0) > 0 && (
+                        <span className="dao-subsidy-pill" data-testid={`way-subsidy-badge-${w.way_id}`}>
+                          {" · "}{trUiText(
+                            locale,
+                            `Insight ${w.free_remaining ?? 0}/${w.free_available ?? 0} free`,
+                            `Ngộ ${w.free_remaining ?? 0}/${w.free_available ?? 0} miễn phí`,
+                            `悟道免费 ${w.free_remaining ?? 0}/${w.free_available ?? 0}`,
+                            l10n,
+                          )}
+                        </span>
+                      )}
                     </div>
                   </div>
                 </button>
@@ -339,10 +358,25 @@ export function WayPanel({
             </div>
           )}
 
+          {activeWayFreeAvail > 0 && (
+            <div className="dao-subsidy-banner" data-testid="way-active-subsidy-banner">
+              <InlineSymbol id="badge_star_dao" size={13} gapRight={4} />
+              <span>
+                {trUiText(
+                  locale,
+                  `Way Insight subsidy: ${activeWayFreeRem} free pt remaining (${activeWayFreeSpent}/${activeWayFreeAvail} used)`,
+                  `Trợ cấp Lĩnh Ngộ Đại Đạo: còn ${activeWayFreeRem} điểm miễn phí (${activeWayFreeSpent}/${activeWayFreeAvail} đã dùng)`,
+                  `大道悟道补贴：剩余 ${activeWayFreeRem} 免费点（已用 ${activeWayFreeSpent}/${activeWayFreeAvail}）`,
+                  l10n,
+                )}
+              </span>
+            </div>
+          )}
+
           {selectedWayNode !== null && (
             <div style={{ paddingTop: 6, borderTop: "1px solid var(--ttd-gilt)" }}>
               <strong style={{ color: "var(--ttd-amber-wood)" }}>
-                {selectedWayNode.label || `${trUiText(locale, "Node", "Nút", "节点", l10n)} #${selectedWayNode.id}`}
+                {resolveDaoNodeTitle(selectedWayNode.label, selectedWayNode.kind, locale)}
               </strong>
               <div className="dao-muted">
                 #{selectedWayNode.id} · {formatDaoKindLabel(selectedWayNode.kind, locale)} ·{" "}
@@ -358,11 +392,13 @@ export function WayPanel({
                   type="button"
                   className="ttd-btn ttd-btn-compact ttd-btn-commit"
                   disabled={busy || readOnly || selectedWayNode.open || !unlockedSet.has(activeWay.way_id) || !canAffordNode}
-                  title={!unlockedSet.has(activeWay.way_id) ? trUiText(locale, "Unlock this Way via Glimpse before allocating nodes.", "Hãy mở khóa Đại Đạo này qua Cảm Ngộ trước khi phân bổ nút.", "请先通过感悟开启此大道再分配节点。", l10n) : !canAffordNode ? trUiText(locale, `Costs ${nodeCost} points; you have ${state.budget.unspent}.`, `Tốn ${nodeCost} điểm; bạn có ${state.budget.unspent}.`, `需 ${nodeCost} 点，你有 ${state.budget.unspent} 点。`, l10n) : undefined}
+                  title={!unlockedSet.has(activeWay.way_id) ? trUiText(locale, "Unlock this Way via Glimpse before allocating nodes.", "Hãy mở khóa Đại Đạo này qua Cảm Ngộ trước khi phân bổ nút.", "请先通过感悟开启此大道再分配节点。", l10n) : !canAffordNode ? trUiText(locale, `Costs ${nodeCost} points; you have ${state.budget.unspent + activeWayFreeRem}.`, `Tốn ${nodeCost} điểm; bạn có ${state.budget.unspent + activeWayFreeRem}.`, `需 ${nodeCost} 点，你有 ${state.budget.unspent + activeWayFreeRem} 点。`, l10n) : undefined}
                   data-testid="btn-way-apply-node"
                   onClick={() => onApplyNode(activeWay.way_id, selectedWayNode.id)}
                 >
-                  {trUiText(locale, "Allocate Node", "Phân Bổ Nút", "分配节点", l10n)}
+                  {activeWayFreeRem >= nodeCost
+                    ? trUiText(locale, "Allocate Node (Free)", "Phân Bổ Nút (Miễn phí)", "分配节点（免费）", l10n)
+                    : trUiText(locale, "Allocate Node", "Phân Bổ Nút", "分配节点", l10n)}
                 </button>
                 {!selectedWayNode.open && unlockedSet.has(activeWay.way_id) && (
                   <button
@@ -399,9 +435,9 @@ export function WayPanel({
                         onUnallocateNode(activeWay.way_id, selectedWayNode.id, false);
                       }}
                     >
-                      {withRespecCost(trUiText(locale, "Confirm", "Xác nhận", "确认", l10n), unallocCostLt, locale)}
+                      {withRespecCostAndToken(trUiText(locale, "Confirm", "Xác nhận", "确认", l10n), unallocCostLt, locale, freeRespecTokens)}
                     </button>
-                    {effectiveRespecPills > 0 && (
+                    {effectiveRespecPills > 0 && unallocCostLt !== 0 && (
                       <button
                         type="button"
                         className="ttd-btn ttd-btn-compact"

@@ -22,10 +22,11 @@ import { bindMapCanvasEvents, isMapInputBlocked } from "./map_input.js";
 import { buildMapLabelAnchors, defaultRegionSlot, type LabelAnchor, type MapFloatingLabel } from "./map_labels.js";
 import { MAP_RENDER_ORDER } from "./map_layers.js";
 import { MapMarkerLayers } from "./map_markers.js";
+import { NOISE_TEX_SIZE, loadTerrainNoiseRgbaAsync } from "./map_noise.js";
 import { PALETTE_TEX_WIDTH, collectProjectProvinceIds, fillProvincePaletteBuffer, getLensShaderParams, normalizeLensId, type MapLensId } from "./map_palettes.js";
 import { MapProgressiveCache, type ProgressiveCacheStats } from "./map_progressive_cache.js";
 import { MapProvinceOutlineLayer } from "./map_province_outline.js";
-import { bindTerrainExtraTextures, buildBorderLookupMaps, buildTerrainUniforms, classifyBorderKinds, computeMapAuditStats, computeProvinceQiNorms, createMapMountTextures, makeMapDataTex, registerMapAuditHook, seasonSnowShiftC, syncBorderMaterialUniforms, syncTerrainLensUniforms, unregisterMapAuditHook, type MapAuditStats, type MapContextMenuEvent } from "./map_scene_helpers.js";
+import { bindTerrainExtraTextures, buildBorderLookupMaps, buildTerrainUniforms, classifyBorderKinds, computeMapAuditStats, computeProvinceQiNorms, createMapMountTextures, makeMapDataTex, makeTerrainNoiseTex, registerMapAuditHook, seasonSnowShiftC, syncBorderMaterialUniforms, syncTerrainLensUniforms, unregisterMapAuditHook, type MapAuditStats, type MapContextMenuEvent } from "./map_scene_helpers.js";
 import { MapLensTransition, computeSceneLabelsWithObstacles, computeViewTileRect, emitMapContextPick, isClientPointOnCanvas, pickMapAtScreen, readDocumentLocale, resolveMapProvinceName, syncCameraViewport, type MapClickEvent, type MapHoverEvent } from "./map_scene_interact.js";
 import { BORDER_FRAG, BORDER_VERT, TERRAIN_FRAG, TERRAIN_VERT } from "./map_shaders.js";
 import { MapSymbolLayers, loadSymbolAtlasCanvas } from "./map_symbols.js";
@@ -81,7 +82,7 @@ export class MapScene implements ManagedScene {
   private qiNormByProv: ReadonlyMap<number, number> | undefined = undefined;
 
   private staticData: MapStaticData | null = null; private terrainExtra: TerrainExtraData | null = null;
-  private staticApplied = false; private extraApplied = false;
+  private staticApplied = false; private extraApplied = false; private noiseApplied = false;
   private borderKinds: readonly BorderKind[] = []; private borderRegions: ReadonlyMap<number, number> = new Map();
   private lastEffectiveProvs: readonly MapProvinceCell[] = [];
   private labelAnchors: readonly LabelAnchor[] = []; private seatTiles: readonly (readonly [number, number])[] = [];
@@ -149,7 +150,7 @@ export class MapScene implements ManagedScene {
 
   mount(scope: ResourceScope, scene: THREE.Scene, camera: THREE.PerspectiveCamera): void {
     const restoring = this.restoringContext;
-    this.restoringContext = false; this.disposed = false; this.staticApplied = false; this.extraApplied = false;
+    this.restoringContext = false; this.disposed = false; this.staticApplied = false; this.extraApplied = false; this.noiseApplied = false;
     this.scope = scope; this.sceneRef = scene; this.cameraRef = camera;
     this.mountToken += 1;
     const token = this.mountToken;
@@ -159,10 +160,9 @@ export class MapScene implements ManagedScene {
     }
     this.markCameraDirty(); this.syncCameraToThree();
 
-    const { fallbackTex, noiseTex, idTex, coastTex, dummyRgba, dummyR8, dummyR16f, paletteTex, borderAccentTex } =
+    const { fallbackTex, noiseTex, noiseLoaded, idTex, coastTex, dummyRgba, dummyR8, dummyR16f, paletteTex, borderAccentTex } =
       createMapMountTextures(scope, this.paletteBytes, this.borderAccentBytes);
-    this.paletteTex = paletteTex;
-    this.borderAccentTex = borderAccentTex;
+    this.noiseApplied = noiseLoaded; this.paletteTex = paletteTex; this.borderAccentTex = borderAccentTex;
 
     const lp = getLensShaderParams(normalizeLensId(this.snapshot?.lens ?? "sect_realms"));
     const camSnap = this.cameraCtrl.snapshot();
@@ -392,6 +392,7 @@ export class MapScene implements ManagedScene {
   }
 
   private async loadAssetsAsync(token: number): Promise<void> {
+    const noiseTask = this.noiseApplied ? Promise.resolve() : this.attachTerrainNoise(token);
     if (!this.staticApplied) {
       try {
         const staticData = await loadMapStaticData();
@@ -403,12 +404,17 @@ export class MapScene implements ManagedScene {
         // Fallback sea canvas remains visible without throwing unhandled rejections.
       }
     }
-    await Promise.all([
-      this.attachOverview(token),
-      this.attachSeaRipple(token),
-      this.attachSymbolAtlas(token),
-      this.extraApplied ? Promise.resolve() : this.attachTerrainExtra(token),
-    ]);
+    await Promise.all([noiseTask, this.attachOverview(token), this.attachSeaRipple(token), this.attachSymbolAtlas(token), this.extraApplied ? Promise.resolve() : this.attachTerrainExtra(token)]);
+  }
+
+  private async attachTerrainNoise(token: number): Promise<void> {
+    if (this.noiseApplied) return;
+    const rgba = await loadTerrainNoiseRgbaAsync();
+    if (this.disposed || this.mountToken !== token || this.scope === null || this.noiseApplied) return;
+    this.noiseApplied = true;
+    const uNoise = this.terrainMat?.uniforms["uNoiseTex"];
+    if (uNoise !== undefined) uNoise.value = makeTerrainNoiseTex(this.scope, rgba, NOISE_TEX_SIZE);
+    this.callbacks.onAssetReady?.();
   }
 
   private async attachOverview(token: number): Promise<void> {
@@ -418,7 +424,6 @@ export class MapScene implements ManagedScene {
     const uTex = this.terrainMat?.uniforms["uFarTex"]; if (uTex !== undefined) uTex.value = tex;
     this.alive?.setBaseTexture(tex); this.callbacks.onAssetReady?.();
   }
-
   private async attachSeaRipple(token: number): Promise<void> {
     const img = await loadSeaRippleBitmap();
     if (this.disposed || this.mountToken !== token || this.scope === null || img === null) { releasePicture(img); return; }
@@ -427,7 +432,6 @@ export class MapScene implements ManagedScene {
     const uSea = this.terrainMat?.uniforms["uSeaRippleTex"]; if (uSea !== undefined) uSea.value = tex;
     this.syncUniform("uHasSeaRippleTex", 1); this.callbacks.onAssetReady?.();
   }
-
   private async attachTerrainExtra(token: number): Promise<void> {
     const extra = await loadTerrainExtraData();
     if (this.disposed || this.mountToken !== token || this.scope === null || extra === null || this.extraApplied) return;
@@ -435,7 +439,6 @@ export class MapScene implements ManagedScene {
     if (this.staticData !== null) this.refreshPaletteAndMarkers();
     this.callbacks.onAssetReady?.();
   }
-
   private applyTerrainExtra(extra: TerrainExtraData): void {
     if (this.scope === null || this.terrainMat === null || this.extraApplied) return;
     this.extraApplied = true;
@@ -443,7 +446,6 @@ export class MapScene implements ManagedScene {
     if (this.staticData !== null) this.qiNormByProv = computeProvinceQiNorms(this.staticData.provinces, extra);
     this.alive?.bindTerrainData(extra);
   }
-
   private async attachSymbolAtlas(token: number): Promise<void> {
     const canvas = await loadSymbolAtlasCanvas();
     if (this.disposed || this.mountToken !== token || this.scope === null || canvas === null) return;

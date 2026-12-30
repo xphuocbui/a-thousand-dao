@@ -10,7 +10,13 @@
  */
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import type { AutoPauseConfig } from "@ttd/bridge-types";
+import type {
+  AutoPauseConfig,
+  ObserverPausePacingMetaDto,
+  ObserverRunUntilStateDto,
+  ObserverWatchlistItemDto,
+  ObserverWatchlistRefillDto,
+} from "@ttd/bridge-types";
 import { PSEUDO_LOCALE, pseudoTransform } from "../../l10n/index.js";
 import { fold } from "../../l10n/text_norm.js";
 import { CapsuleSwitch } from "../components/CapsuleSwitch.js";
@@ -19,6 +25,7 @@ import {
   type AutoPauseTriggerKey,
   type NamedAutoPausePresetId,
 } from "../overlays/observer_auto_pause_presets.js";
+import { projectHeadlineDramas } from "../overlays/observer_hud_projections.js";
 import {
   isCoveredByHigherSurface,
   isImeComposingEvent,
@@ -27,7 +34,9 @@ import {
   registerHudPopoverEsc,
 } from "../input/input_guards.js";
 import { UncontrolledTextInput } from "../input/UncontrolledTextInput.js";
+import { buildInlineTooltip, createTooltipTriggerProps } from "../tooltip/use_tooltip_trigger.js";
 import { dispatchWindowCommand, formatUserCommandError } from "../components/window_runtime.js";
+import { buildDismissWatchlistRefillCommand, dispatchObserverMiscOp } from "./observer_clock_run_until.js";
 import { useWatchlistMaxHeight } from "./observer_dock_hooks.js";
 import {
   mergeDramaEntries,
@@ -36,6 +45,7 @@ import {
   toObserverLang,
   useObserverDashboard,
 } from "./observer_live_data.js";
+import { ObserverPacingSummaryStrip, ObserverWatchlistRefillPanel } from "./ObserverRefillSection.js";
 import { WatchStarButton, WatchStarLegend, watchStarMeta } from "./observer_star_semantics.js";
 import { WatchlistAutoPauseTab } from "./observer_watchlist_autopause.js";
 import {
@@ -65,6 +75,10 @@ export interface ObserverWatchlistPopoverProps {
   readonly arcs: readonly WatchlistEntry[];
   readonly memorials: readonly WatchlistEntry[];
   readonly onesToWatch?: readonly OneToWatchEntry[];
+  readonly headlineDramas?: readonly ObserverWatchlistItemDto[];
+  readonly refillSuggestions?: readonly ObserverWatchlistRefillDto[];
+  readonly pausePacing?: ObserverPausePacingMetaDto | null;
+  readonly runUntilState?: ObserverRunUntilStateDto | null;
   readonly autoPausePreset: AutoPausePresetId;
   readonly autoPauseConfig?: AutoPauseConfig | null;
   readonly spoilerSafeDuels: boolean;
@@ -109,6 +123,10 @@ export function ObserverWatchlistPopover({
   arcs: baseArcs,
   memorials: baseMemorials,
   onesToWatch = [],
+  headlineDramas: headlineDramasProp,
+  refillSuggestions: refillSuggestionsProp,
+  pausePacing: pausePacingProp,
+  runUntilState: runUntilStateProp,
   autoPausePreset,
   autoPauseConfig = null,
   spoilerSafeDuels,
@@ -129,6 +147,7 @@ export function ObserverWatchlistPopover({
 }: ObserverWatchlistPopoverProps) {
   const [tab, setTab] = useState<WatchlistTabId>("npcs");
   const [searchText, setSearchText] = useState("");
+  const [dismissedRefillIds, setDismissedRefillIds] = useState<ReadonlySet<string>>(() => new Set());
   const lang = toObserverLang(locale);
   const dashboard = useObserverDashboard(open);
   const popoverRef = useRef<HTMLElement | null>(null);
@@ -154,13 +173,47 @@ export function ObserverWatchlistPopover({
 
   if (!open) return null;
 
-  const arcs = mergeDramaEntries(baseArcs, dashboard);
+  const mergedArcs = mergeDramaEntries(baseArcs, dashboard);
+  const headlineDramas =
+    headlineDramasProp && headlineDramasProp.length > 0
+      ? headlineDramasProp.slice(0, 5)
+      : projectHeadlineDramas(dashboard);
+  const headlineById = new Map(headlineDramas.map((h) => [h.id, h]));
+  const arcs: readonly WatchlistEntry[] = mergedArcs.map((entry) => {
+    const h = headlineById.get(entry.id);
+    if (h === undefined) return entry;
+    return {
+      ...entry,
+      ...(typeof h.headline_rank === "number" ? { headlineRank: h.headline_rank } : {}),
+      ...(h.is_headline !== undefined && h.is_headline !== null ? { isHeadline: h.is_headline } : {}),
+      ...(typeof h.drama_score === "number" ? { dramaScore: h.drama_score } : {}),
+    };
+  });
   const memorials = mergeMemorialEntries(baseMemorials, dashboard);
   const dramaUsage = resolveWatchedDramaUsage(arcs, dashboard);
+  const activeRefills = (refillSuggestionsProp ?? dashboard?.watchlist_refill_suggestions ?? []).filter(
+    (r) => !dismissedRefillIds.has(r.fallen_person_id),
+  );
+  const watchedPersonIds = new Set(npcs.map((n) => n.id));
+  const livePacing = pausePacingProp ?? dashboard?.pause_pacing ?? null;
+  const liveRunUntil = runUntilStateProp ?? dashboard?.run_until ?? null;
   const handleToggleWatchArc = (arcId: string, watched: boolean): void => {
     void dispatchWindowCommand({ kind: "observer_watch", watch_kind: "arc", target_id: arcId, watched }).then((res) => {
       if (!res.ok) window.dispatchEvent(new CustomEvent("ttd:toast", { detail: { kind: "warning", title: formatUserCommandError(res, lang) } }));
     });
+  };
+  const handleWatchRefillCandidate = (personId: string): void => {
+    if (onToggleWatchPerson !== undefined) {
+      onToggleWatchPerson(personId, true);
+      return;
+    }
+    void dispatchWindowCommand({ kind: "observer_watch", watch_kind: "person", target_id: personId, watched: true }).then((res) => {
+      if (!res.ok) window.dispatchEvent(new CustomEvent("ttd:toast", { detail: { kind: "warning", title: formatUserCommandError(res, lang) } }));
+    });
+  };
+  const handleDismissRefill = (fallenPersonId: string): void => {
+    setDismissedRefillIds((prev) => new Set(prev).add(fallenPersonId));
+    dispatchObserverMiscOp(buildDismissWatchlistRefillCommand(fallenPersonId), locale);
   };
   const listByTab = { npcs, sects, places, arcs, memorials } as const;
   const queryFolded = fold(searchText);
@@ -184,6 +237,18 @@ export function ObserverWatchlistPopover({
     { id: "ones_to_watch", label: obsText(locale, "Ones to Watch", "Đáng chú ý", "值得关注"), icon: "/assets/icons/ui/badge_watch_star.png" },
     { id: "auto_pause", label: obsText(locale, "Auto-Pause", "Tự dừng", "自动暂停"), icon: "/assets/icons/ui/badge_auto_pause_gear.png" },
   ];
+
+  const refillBanner = (
+    <ObserverWatchlistRefillPanel
+      refills={activeRefills}
+      watchedPersonIds={watchedPersonIds}
+      busy={busy}
+      locale={locale}
+      onWatchCandidate={handleWatchRefillCandidate}
+      {...(onSelectEntity !== undefined ? { onInspectPerson: (pid) => onSelectEntity("npcs", pid) } : {})}
+      onDismissRefill={handleDismissRefill}
+    />
+  );
 
   const busyHint = obsText(locale, "Finishing current season...", "Đang hoàn tất mùa hiện tại...", "正在结算本季...");
 
@@ -316,6 +381,7 @@ export function ObserverWatchlistPopover({
               />
             </div>
             <WatchStarLegend lang={lang} />
+            <ObserverPacingSummaryStrip pausePacing={livePacing} runUntil={liveRunUntil} locale={locale} />
             <WatchlistAutoPauseTab
               autoPausePreset={autoPausePreset}
               autoPauseConfig={autoPauseConfig}
@@ -339,6 +405,7 @@ export function ObserverWatchlistPopover({
         ) : tab === "arcs" ? (
           <WatchlistDramasTab
             arcs={arcs}
+            headlineDramas={headlineDramas}
             usage={dramaUsage}
             searchFolded={queryFolded}
             busy={busy}
@@ -350,24 +417,32 @@ export function ObserverWatchlistPopover({
             onToggleWatchArc={handleToggleWatchArc}
           />
         ) : tab === "memorials" ? (
-          <WatchlistMemorialsTab
-            memorials={filteredMemorials}
-            busy={busy}
-            locale={locale}
-            {...(onSelectEntity !== undefined ? { onSelectEntity } : {})}
-            {...(onRemove !== undefined ? { onRemove } : {})}
-          />
+          <>
+            {refillBanner}
+            <WatchlistMemorialsTab
+              memorials={filteredMemorials}
+              busy={busy}
+              locale={locale}
+              {...(onSelectEntity !== undefined ? { onSelectEntity } : {})}
+              {...(onRemove !== undefined ? { onRemove } : {})}
+            />
+          </>
         ) : activeEntries.length === 0 ? (
-          <div style={{ padding: 10, display: "flex", flexDirection: "column", gap: 6, color: "var(--ttd-ink-muted)", fontSize: "var(--ttd-text-compact)" }}>
-            <span>{obsText(locale, "No watched entries.", "Danh sách trống.", "暂无关注条目。")}</span>
-            {tab === "npcs" && onOpenFinder !== undefined && (
-              <button type="button" className="ttd-wood-btn" style={{ alignSelf: "flex-start" }} onClick={onOpenFinder}>
-                {obsText(locale, "Browse Cultivators in Character Finder", "Tìm tu sĩ trong Tìm Nhân Vật", "前往寻人录挑选修士")}
-              </button>
-            )}
-          </div>
+          <>
+            {tab === "npcs" && refillBanner}
+            <div style={{ padding: 10, display: "flex", flexDirection: "column", gap: 6, color: "var(--ttd-ink-muted)", fontSize: "var(--ttd-text-compact)" }}>
+              <span>{obsText(locale, "No watched entries.", "Danh sách trống.", "暂无关注条目。")}</span>
+              {tab === "npcs" && onOpenFinder !== undefined && (
+                <button type="button" className="ttd-wood-btn" style={{ alignSelf: "flex-start" }} onClick={onOpenFinder}>
+                  {obsText(locale, "Browse Cultivators in Character Finder", "Tìm tu sĩ trong Tìm Nhân Vật", "前往寻人录挑选修士")}
+                </button>
+              )}
+            </div>
+          </>
         ) : (
-          activeEntries.map((entry) => (
+          <>
+            {tab === "npcs" && refillBanner}
+            {activeEntries.map((entry) => (
             <div
               key={entry.id}
               style={{
@@ -439,20 +514,22 @@ export function ObserverWatchlistPopover({
                   <WatchStarButton id={entry.id} name={entry.name} star={entry.starLevel} busy={busy} lang={lang} onCycle={(next) => onCycleStar(tab, entry.id, next)} />
                 )}
                 {onRemove !== undefined && (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    title={busy ? busyHint : undefined}
-                    aria-label={obsText(locale, `Remove ${entry.name} from watchlist`, `Bỏ ${entry.name} khỏi danh sách theo dõi`, `将 ${entry.name} 移出关注列表`)}
-                    onClick={() => onRemove(tab, entry.id)}
-                    style={{ border: "1px solid var(--ttd-sepia-line)", backgroundColor: "var(--ttd-parchment-tab)", color: "var(--ttd-ink-dark)", borderRadius: 2, cursor: busy ? "not-allowed" : "pointer", padding: "2px 6px", fontWeight: 700, opacity: busy ? 0.55 : 1 }}
-                  >
-                    ×
-                  </button>
+                  <span style={{ display: "inline-flex" }} {...(busy ? createTooltipTriggerProps<HTMLSpanElement>({ entityKey: "ui:watchlist:busy", inlineFallback: buildInlineTooltip("ui:watchlist:busy", busyHint, busyHint) }) : {})}>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      aria-label={obsText(locale, `Remove ${entry.name} from watchlist`, `Bỏ ${entry.name} khỏi danh sách theo dõi`, `将 ${entry.name} 移出关注列表`)}
+                      onClick={() => onRemove(tab, entry.id)}
+                      style={{ border: "1px solid var(--ttd-sepia-line)", backgroundColor: "var(--ttd-parchment-tab)", color: "var(--ttd-ink-dark)", borderRadius: 2, cursor: busy ? "not-allowed" : "pointer", padding: "2px 6px", fontWeight: 700, opacity: busy ? 0.55 : 1 }}
+                    >
+                      ×
+                    </button>
+                  </span>
                 )}
               </div>
             </div>
-          ))
+            ))}
+          </>
         )}
       </div>
 

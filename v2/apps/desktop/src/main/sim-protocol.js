@@ -22,6 +22,7 @@ const WORLD_REPLACE_COMMANDS = new Set([
   "possess_npc",
   "end_playthrough",
   "finalize_sandbox_death",
+  "birth_into_evolved_era",
 ]);
 const WORLD_REPLACE_MISC_OPS = new Set(["retire_peacefully", "end_playthrough"]);
 // World replacements whose resulting world is already on disk: stay clean after the command.

@@ -50,6 +50,8 @@ export interface SimSessionContextValue {
   readonly viewError?: QueryErrorSource | null;
   /** Repeats the failed boot step (connect, load game data, or read the world) behind the title's boot notice. */
   readonly retryBoot?: () => void;
+  /** Live unspent Dao points for the living player (0 when dead, observer, or no world). */
+  readonly unspentDaoPoints?: number;
 }
 
 const DEFAULT_CONTEXT_VALUE: SimSessionContextValue = {

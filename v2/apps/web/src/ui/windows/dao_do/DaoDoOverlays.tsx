@@ -20,6 +20,8 @@ import {
   BENCHMARK_SAMPLE_COUNT,
   DaoDoBenchmarkPanel,
   DaoDoBuildSeedsPanel,
+  type BenchmarkTierMode,
+  type DaoBenchmarkBaseline,
   type DaoBenchmarkResult,
 } from "./DaoDoSeedsBenchmarkPanel.js";
 import type { DaoTabId } from "./DaoDoToolbar.js";
@@ -146,12 +148,18 @@ export interface DaoDoStageOverlaysProps {
   readonly benchOpen: boolean;
   readonly benchBusy: boolean;
   readonly benchProgress: number;
+  readonly benchTotal?: number;
   readonly benchResult: DaoBenchmarkResult | null;
+  readonly benchTierMode?: BenchmarkTierMode;
+  readonly benchBaseline?: DaoBenchmarkBaseline | null;
   readonly onRunCommand: (cmd: DaoCommandPayload, refreshWay?: boolean) => Promise<boolean>;
   readonly respecPills?: number;
   readonly onCloseMastery: () => void;
   readonly onPickSeedElement: (elem: string) => void;
   readonly onCloseSeeds: () => void;
+  readonly onSelectBenchTierMode?: (mode: BenchmarkTierMode) => void;
+  readonly onPinBenchBaseline?: () => void;
+  readonly onClearBenchBaseline?: () => void;
   readonly onRerunBenchmark: () => void;
   readonly onCancelBenchmark: () => void;
   readonly onCloseBenchmark: () => void;
@@ -172,18 +180,25 @@ export function DaoDoStageOverlays({
   benchOpen,
   benchBusy,
   benchProgress,
+  benchTotal = BENCHMARK_SAMPLE_COUNT,
   benchResult,
+  benchTierMode = "peer",
+  benchBaseline = null,
   onRunCommand,
   respecPills = 0,
   onCloseMastery,
   onPickSeedElement,
   onCloseSeeds,
+  onSelectBenchTierMode,
+  onPinBenchBaseline,
+  onClearBenchBaseline,
   onRerunBenchmark,
   onCancelBenchmark,
   onCloseBenchmark,
 }: DaoDoStageOverlaysProps) {
   const { stagedMasteries } = plans.plan;
   const mastery = masteryPopoverCluster !== null ? plans.masterySlot(masteryPopoverCluster) : null;
+  const freeRespecTokens = Math.max(0, daoState?.free_respec_tokens ?? 0);
   return (
     <>
       {masteryPopoverCluster !== null && mastery !== null && bundle !== null && activeTab === "dao_do" && (
@@ -199,6 +214,7 @@ export function DaoDoStageOverlays({
           masteryPointsLeft={daoState !== null ? masteryPointsRemaining(daoState) : null}
           reallocateCostLt={resolveDaoRespecCosts(daoState).mastery}
           respecPills={respecPills}
+          freeRespecTokens={freeRespecTokens}
           busy={busy}
           readOnly={readOnly}
           onStageMastery={plans.stageMastery}
@@ -231,10 +247,15 @@ export function DaoDoStageOverlays({
         <DaoDoBenchmarkPanel
           running={benchBusy}
           progress={benchProgress}
-          total={BENCHMARK_SAMPLE_COUNT}
+          total={benchTotal}
           result={benchResult}
+          tierMode={benchTierMode}
+          baseline={benchBaseline}
           locale={locale}
           readOnly={readOnly}
+          {...(onSelectBenchTierMode !== undefined ? { onSelectTierMode: onSelectBenchTierMode } : {})}
+          {...(onPinBenchBaseline !== undefined ? { onPinBaseline: onPinBenchBaseline } : {})}
+          {...(onClearBenchBaseline !== undefined ? { onClearBaseline: onClearBenchBaseline } : {})}
           onRerun={onRerunBenchmark}
           onCancel={onCancelBenchmark}
           onClose={onCloseBenchmark}

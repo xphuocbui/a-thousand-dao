@@ -399,7 +399,7 @@ export function BuildPreflightStrip({
         <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
           {visibleItems.map((item) => {
             const palette = toneVars(item.tone, colorblind);
-            const clickable = onSelectItem !== undefined || item.targetKind !== undefined;
+            const clickable = onSelectItem !== undefined || (item.targetKind !== undefined && item.targetKind.length > 0);
             const iconKind =
               item.icon ??
               (item.tone === "error" ? "lock" : item.tone === "warn" ? "warn" : "ok");
@@ -426,22 +426,58 @@ export function BuildPreflightStrip({
                 }
               : undefined;
 
+            const showInlineDetail = item.detail !== undefined && (!compact || expanded);
             const content = (
               <>
                 <img src={PREFLIGHT_ICON_URLS[iconKind]} alt="" aria-hidden="true" width={13} height={13} style={{ flexShrink: 0, objectFit: "contain", display: "block" }} />
                 <span style={labelStyle} data-strikethrough={item.strikethrough ? "true" : undefined}>{item.label}</span>
-                {item.detail !== undefined && !compact && <span style={{ opacity: 0.85 }}>· {item.detail}</span>}
+                {showInlineDetail && <span style={{ opacity: 0.85 }}>· {item.detail}</span>}
               </>
             );
             const ariaLabel = item.detail ? `${item.label} — ${item.detail}` : item.label;
-            return clickable ? (
-              <button key={item.id} type="button" style={badgeStyle} aria-label={ariaLabel} data-testid={`preflight-badge-${item.id}`} data-tone={item.tone} onClick={() => handleClick(item)}>
+            const detailTitle = item.detail ?? undefined;
+            const tipProps =
+              compact && item.detail !== undefined
+                ? createTooltipTriggerProps<HTMLSpanElement>({
+                    entityKey: `ui:preflight:${item.id}`,
+                    inlineFallback: buildInlineTooltip(
+                      `ui:preflight:${item.id}`,
+                      item.label,
+                      item.detail,
+                    ),
+                  })
+                : undefined;
+            const badgeNode = clickable ? (
+              <button
+                key={item.id}
+                type="button"
+                style={badgeStyle}
+                aria-label={ariaLabel}
+                data-testid={`preflight-badge-${item.id}`}
+                data-tone={item.tone}
+                data-detail={detailTitle}
+                onClick={() => handleClick(item)}
+              >
                 {content}
               </button>
             ) : (
-              <span key={item.id} style={badgeStyle} aria-label={ariaLabel} data-testid={`preflight-badge-${item.id}`} data-tone={item.tone}>
+              <span
+                key={item.id}
+                style={badgeStyle}
+                aria-label={ariaLabel}
+                data-testid={`preflight-badge-${item.id}`}
+                data-tone={item.tone}
+                data-detail={detailTitle}
+              >
                 {content}
               </span>
+            );
+            return tipProps !== undefined ? (
+              <span key={item.id} tabIndex={clickable ? undefined : 0} style={{ display: "inline-flex" }} {...tipProps}>
+                {badgeNode}
+              </span>
+            ) : (
+              badgeNode
             );
           })}
           {hiddenCount > 0 && (
@@ -452,6 +488,16 @@ export function BuildPreflightStrip({
               style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: compact ? "2px 6px" : "3px 8px", borderRadius: 3, border: "1px dashed var(--ttd-brass-line)", backgroundColor: "var(--ttd-surface-card)", color: "var(--ttd-surface-ink)", fontFamily: "var(--ttd-font-body)", fontSize: "var(--ttd-text-xs)", fontWeight: 700, cursor: "pointer" }}
             >
               +{hiddenCount} {uiText(lang, "more", "nữa", "项更多")}
+            </button>
+          )}
+          {expanded && maxVisible !== undefined && items.length > maxVisible && (
+            <button
+              type="button"
+              data-testid="preflight-overflow-collapse"
+              onClick={() => setExpanded(false)}
+              style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: compact ? "2px 6px" : "3px 8px", borderRadius: 3, border: "1px dashed var(--ttd-brass-line)", backgroundColor: "var(--ttd-surface-card)", color: "var(--ttd-surface-ink)", fontFamily: "var(--ttd-font-body)", fontSize: "var(--ttd-text-xs)", fontWeight: 600, cursor: "pointer" }}
+            >
+              {uiText(lang, "Less", "Thu gọn", "收起")}
             </button>
           )}
         </div>

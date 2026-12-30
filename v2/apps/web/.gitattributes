@@ -1,0 +1,2 @@
+*.woff2 -text !eol diff=binary
+*.bin -text !eol diff=binary

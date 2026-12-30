@@ -4,6 +4,7 @@
  */
 
 import { useMemo, useState, type CSSProperties } from "react";
+import type { ObserverWatchlistItemDto } from "@ttd/bridge-types";
 import { PSEUDO_LOCALE, pseudoTransform } from "../../l10n/index.js";
 import { fold } from "../../l10n/text_norm.js";
 import {
@@ -12,6 +13,7 @@ import {
   toObserverLang,
   type WatchedDramaUsage,
 } from "./observer_live_data.js";
+import { ObserverHeadlineDramasStrip } from "./ObserverRefillSection.js";
 import { WatchStarButton } from "./observer_star_semantics.js";
 
 function obsText(locale: string, en: string, vi: string, zh: string): string {
@@ -59,6 +61,9 @@ export interface WatchlistEntry {
   readonly latestHeadline?: string;
   readonly nextBeat?: string;
   readonly participants?: readonly WatchlistArcParticipant[];
+  readonly headlineRank?: number;
+  readonly isHeadline?: boolean;
+  readonly dramaScore?: number;
   // Rich Memorials metadata
   readonly deathYear?: number;
   readonly ascended?: boolean;
@@ -225,6 +230,7 @@ export function WatchlistOnesToWatchTab({
 /** Rich `Dramas` (`Arcs`) tab with scope/climax/family filters, pagination, 44px family art, stage pips & leads. */
 export function WatchlistDramasTab({
   arcs,
+  headlineDramas = [],
   usage,
   searchFolded,
   busy,
@@ -236,6 +242,7 @@ export function WatchlistDramasTab({
   onLocatePlace,
 }: {
   readonly arcs: readonly WatchlistEntry[];
+  readonly headlineDramas?: readonly ObserverWatchlistItemDto[];
   readonly usage: WatchedDramaUsage;
   readonly searchFolded: string;
   readonly busy: boolean;
@@ -274,6 +281,16 @@ export function WatchlistDramasTab({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6 }} data-testid="watchlist-dramas-tab">
+      {searchFolded.length === 0 && (
+        <ObserverHeadlineDramasStrip
+          headlines={headlineDramas}
+          capReached={capReached}
+          busy={busy}
+          locale={locale}
+          {...(onSelectEntity !== undefined ? { onInspectArc: (id) => onSelectEntity("arcs", id) } : {})}
+          {...(onToggleWatchArc !== undefined ? { onToggleWatchArc } : {})}
+        />
+      )}
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4 }}>
         <button type="button" style={scope === "all" ? CHIP_ACTIVE : CHIP_BTN} data-testid="btn-dramas-scope-all" onClick={() => { setScope("all"); setPage(0); }}>
           {obsText(locale, `All Active (${arcs.length})`, `Đang diễn (${arcs.length})`, `全部进行中 (${arcs.length})`)}
@@ -319,7 +336,14 @@ export function WatchlistDramasTab({
                 />
                 <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 4 }}>
-                    <strong style={{ fontSize: "var(--ttd-text-compact)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{arc.name}</strong>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 4, minWidth: 0 }}>
+                      {arc.headlineRank !== undefined && (
+                        <span data-testid={`drama-headline-rank-${arc.id}`} style={{ padding: "0 4px", borderRadius: 2, border: "1px solid var(--ttd-brass-bright)", backgroundColor: "var(--ttd-tab-active-bg)", color: "var(--ttd-tab-active-fg)", fontSize: "var(--ttd-text-xs)", fontWeight: 700, flexShrink: 0 }}>
+                          #{arc.headlineRank}
+                        </span>
+                      )}
+                      <strong style={{ fontSize: "var(--ttd-text-compact)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{arc.name}</strong>
+                    </span>
                     <span data-testid={`drama-stage-pips-${arc.id}`} style={{ display: "inline-flex", gap: 2, flexShrink: 0 }}>
                       {ARC_STAGE_ROMAN.map((rom, idx) => (
                         <span

@@ -98,7 +98,7 @@ function summarizeMain({ plan, state, mainPayload, catalogs, areaScales, locale 
   for (const rawId of plan.mainRoute) {
     const dense = mainPayload?.denseByRaw.get(rawId);
     const name = dense !== undefined ? (mainPayload?.names[dense] ?? "") : "";
-    lines.push(`+ ${name.trim().length > 0 ? resolveDaoNodeTitle(name, "small", locale) : `#${rawId}`}`);
+    lines.push(`+ ${resolveDaoNodeTitle(name, "small", locale)}`);
     const scale = areaScales.get(dense !== undefined ? (mainPayload?.areas[dense] ?? "") : "") ?? 1;
     for (const m of catalogs?.nodeMetaById.get(rawId)?.mods ?? []) {
       mods.push({ stat: m.stat, value: m.value * scale, ...(m.scope !== undefined ? { scope: m.scope } : {}) });
@@ -150,16 +150,19 @@ function summarizeSide({ plan, state, locale }: DaoPlanSummaryInput): DaoTabPlan
 
 function summarizeWay({ plan, state, activeWay, catalogs, locale }: DaoPlanSummaryInput): DaoTabPlan {
   const nodeIds = plan.way?.nodeIds ?? [];
-  const pointCost = nodeIds.length * (catalogs?.extras?.wayNodeCost ?? DEFAULT_WAY_NODE_COST);
+  const rawPointCost = nodeIds.length * (catalogs?.extras?.wayNodeCost ?? DEFAULT_WAY_NODE_COST);
   const lines: string[] = [];
   const mods: PlanMod[] = [];
   const texts: string[] = [];
   const wayId = plan.way?.wayId;
-  const targetName = state?.unlocked_ways.find((w) => w.way_id === wayId)?.name ?? wayId ?? "";
+  const waySummary = state?.unlocked_ways.find((w) => w.way_id === wayId);
+  const freeRem = Math.max(0, waySummary?.free_remaining ?? 0);
+  const pointCost = Math.max(0, rawPointCost - freeRem);
+  const targetName = waySummary?.name ?? wayId ?? "";
   if (plan.way !== null && activeWay?.way_id === plan.way.wayId) {
     for (const id of nodeIds) {
       const node = activeWay.nodes.find((n) => n.id === id);
-      lines.push(`+ ${node !== undefined ? resolveDaoNodeTitle(node.label, node.kind, locale) : `#${id}`}`);
+      lines.push(`+ ${resolveDaoNodeTitle(node?.label, node?.kind ?? "minor", locale)}`);
       if (node?.mods !== undefined && node.mods !== null && node.mods.length > 0) mods.push(...node.mods);
       else for (const text of node?.mod_summaries ?? []) texts.push(formatStatTextLine(text, locale));
     }
@@ -248,10 +251,16 @@ export function describeWayNodePlan(
   if (planned.includes(node.id)) {
     return trUiText(locale, "In the plan · click to take it and later steps out", "Trong kế hoạch · nhấp để bỏ nút này và các bước sau", "已在规划中 · 点击移除此节点及其后步骤");
   }
-  if (!state.unlocked_ways.some((w) => w.way_id === way.way_id)) return "";
+  const waySummary = state.unlocked_ways.find((w) => w.way_id === way.way_id);
+  if (waySummary === undefined) return "";
   const reason = wayNodeBlockReason(way, node, new Set([...wayOpenIds(way), ...planned]), state, locale);
   if (reason.length > 0) return reason;
   if (hoverRoute.length === 0) return "";
-  const cost = formatPlanPoints(hoverRoute.length * nodeCost, locale);
+  const freeLeftForNext = Math.max(0, (waySummary.free_remaining ?? 0) - planned.length * nodeCost);
+  const netCost = Math.max(0, hoverRoute.length * nodeCost - freeLeftForNext);
+  if (netCost === 0) {
+    return trUiText(locale, "Click to plan (Free · Way Insight)", "Nhấp để dự kiến (Miễn phí · Lĩnh Ngộ)", "点击规划（免费 · 大道悟道）");
+  }
+  const cost = formatPlanPoints(netCost, locale);
   return trUiText(locale, `Click to plan (${cost})`, `Nhấp để dự kiến (${cost})`, `点击规划（${cost}）`);
 }

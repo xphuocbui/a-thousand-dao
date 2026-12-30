@@ -27,6 +27,72 @@ import {
 } from "./dao_card_format.js";
 
 export type DaoKindFilter = "all" | "notable" | "keystone" | "mastery" | "capability";
+export type DaoStatFamily = "all" | "offense" | "defense" | "sustain" | "cultivation" | "craft";
+
+export interface DaoStatFamilyOption {
+  readonly id: DaoStatFamily;
+  readonly en: string;
+  readonly vi: string;
+  readonly zh: string;
+}
+
+export const DAO_STAT_FAMILY_FILTERS: readonly DaoStatFamilyOption[] = [
+  { id: "offense", en: "Offense", vi: "Công", zh: "攻伐" },
+  { id: "defense", en: "Defense", vi: "Thủ", zh: "防御" },
+  { id: "sustain", en: "Sustain", vi: "Hồi Phục", zh: "续航" },
+  { id: "cultivation", en: "Cultivation", vi: "Tu Luyện", zh: "修炼" },
+  { id: "craft", en: "Craft", vi: "Bách Nghệ", zh: "百艺" },
+];
+
+const STAT_FAMILY_MAP: Readonly<Record<string, Exclude<DaoStatFamily, "all">>> = {
+  attack_pct: "offense", artifact_attack_pct: "offense", artifact_power_pct: "offense",
+  crit_chance_pct: "offense", crit_damage_pct: "offense", accuracy_pct: "offense",
+  pierce_pct: "offense", resist_pen_pct: "offense", x_soul: "offense", convert_pct: "offense",
+  art_speed_pct: "offense", basic_speed_pct: "offense", companion_power_pct: "offense",
+  companion_speed_pct: "offense", talisman_power_pct: "offense", formation_power_pct: "offense",
+  stack_effect_pct: "offense", stack_grant: "offense", stack_duration_pct: "offense",
+  curse_effect_pct: "offense", status_duration_pct: "offense",
+  defense_pct: "defense", artifact_defense_pct: "defense", block_rating: "defense",
+  evade_pct: "defense", ward_efficiency_pct: "defense", ward_bill_pct: "defense",
+  cast_ward_duration_pct: "defense", body_shield_pct: "defense", resist_pct: "defense",
+  soul_res_pct: "defense", status_resist_pct: "defense", timer_resist_pct: "defense",
+  recharge_delay_pct: "defense", escape_pct: "defense",
+  khi_huyet_pct: "sustain", health_regen_pct: "sustain", health_regen_inc_pct: "sustain",
+  leech_health_pct: "sustain", healing_pct: "sustain", healing_taken_pct: "sustain",
+  linh_luc_pct: "sustain", linh_luc_regen_pct: "sustain", linh_luc_regen_inc_pct: "sustain",
+  linh_luc_on_hit_pct: "sustain", linh_luc_on_crit_pct: "sustain", leech_linh_luc_pct: "sustain",
+  art_cost_pct: "sustain", art_cost_health_pct: "sustain", reserve_eff_pct: "sustain",
+  companion_health_pct: "sustain",
+  cultivation_speed_pct: "cultivation", cultivation_speed_per_element_pct: "cultivation",
+  breakthrough_chance: "cultivation", safe_failure: "cultivation", density_bonus: "cultivation",
+  lifespan_pct: "cultivation", lifespan_years: "cultivation", dan_doc_resist_pct: "cultivation",
+  dan_doc_decay: "cultivation", dan_doc_no_penalty: "cultivation", tam_ma_resist_pct: "cultivation",
+  qi_deviation_pct: "cultivation", pill_effect_pct: "cultivation", ngo_tinh: "cultivation",
+  can_cot: "cultivation", than_hon: "cultivation", khi_van: "cultivation", dao_tam: "cultivation",
+  mi_luc: "cultivation", than_thuc_pct: "cultivation", than_thuc_cost_pct: "cultivation",
+  element_affinity_pct: "cultivation", co_duyen_pct: "cultivation",
+  alchemy_success: "craft", alchemy_yield: "craft", pill_quality_chance: "craft",
+  herb_growth_pct: "craft", field_plots: "craft", refining_success: "craft",
+  refining_furnace: "craft", refine_grade_chance: "craft", talisman_success: "craft",
+  talisman_altar: "craft", talisman_ink_pct: "craft", talisman_keep_pct: "craft",
+  talisman_stock: "craft", taming_chance: "craft", beast_slots: "craft",
+  swarm_control_pct: "craft", mission_income_pct: "craft", travel_speed_pct: "craft",
+  stealth: "craft", artifact_slots: "craft", single_artifact: "craft",
+  bonus_slots: "craft", free_slots: "craft", formation_upkeep_pct: "craft",
+};
+
+/** Classifies a Dao Do stat key into its player-facing stat family filter bucket (`T-034`). */
+export function classifyDaoStatFamily(statKey: string): Exclude<DaoStatFamily, "all"> | null {
+  const k = statKey.trim().toLowerCase();
+  const direct = STAT_FAMILY_MAP[k];
+  if (direct !== undefined) return direct;
+  if (k.includes("attack") || k.includes("crit") || k.includes("pierce") || k.includes("pen") || k.includes("damage")) return "offense";
+  if (k.includes("def") || k.includes("ward") || k.includes("shield") || k.includes("block") || k.includes("evade") || k.includes("resist")) return "defense";
+  if (k.includes("health") || k.includes("khi_huyet") || k.includes("linh_luc") || k.includes("heal") || k.includes("regen") || k.includes("leech")) return "sustain";
+  if (k.includes("cultivat") || k.includes("breakthrough") || k.includes("lifespan") || k.includes("dan_doc") || k.includes("tam_ma")) return "cultivation";
+  if (k.includes("alchem") || k.includes("refin") || k.includes("talisman") || k.includes("herb") || k.includes("taming") || k.includes("mission")) return "craft";
+  return null;
+}
 
 interface DaoElementFilter { readonly id: string; readonly label: string }
 
@@ -147,11 +213,13 @@ export function computeFilteredMatches(
   foldedQuery: string,
   kindFilter: DaoKindFilter,
   elementFilter: string,
+  statFamilyFilter: DaoStatFamily = "all",
 ): { readonly matchIds: Set<number> | null; readonly orderedMatches: number[] } {
   const hasQuery = foldedQuery.trim().length > 0;
   const hasKind = kindFilter !== "all";
   const hasElem = elementFilter !== "all";
-  if (!hasQuery && !hasKind && !hasElem) {
+  const hasStatFamily = statFamilyFilter !== "all";
+  if (!hasQuery && !hasKind && !hasElem && !hasStatFamily) {
     return { matchIds: null, orderedMatches: [] };
   }
 
@@ -179,9 +247,19 @@ export function computeFilteredMatches(
       }
     }
 
+    const meta = payload.mode === "main" ? catalogs.nodeMetaById.get(rawId) : undefined;
+    if (hasStatFamily) {
+      const statKeys =
+        meta !== undefined && meta.statKeys.length > 0
+          ? meta.statKeys
+          : payload.primaryStats?.[i]
+            ? [payload.primaryStats[i]!]
+            : [];
+      if (!statKeys.some((sk) => classifyDaoStatFamily(sk) === statFamilyFilter)) continue;
+    }
+
     if (hasQuery) {
       const name = payload.names[i] ?? "";
-      const meta = payload.mode === "main" ? catalogs.nodeMetaById.get(rawId) : undefined;
       const aliasText = meta?.statKeys
         .map((sk) => SEARCH_STAT_ALIASES[sk] ?? "")
         .filter((s) => s.length > 0)

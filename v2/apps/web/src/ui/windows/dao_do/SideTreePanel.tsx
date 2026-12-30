@@ -29,7 +29,7 @@ import type { SideTreeCatalogEntry } from "./dao_data_client.js";
 import { formatSideTreeKind } from "./dao_filters.js";
 import type { SideTreePlan } from "./dao_plan_store.js";
 import { describeTabPlan, formatPlanPoints, type DaoTabPlan } from "./dao_plan_summary.js";
-import { resolveDaoRespecCosts, resolveTreeRespecCostLt, withRespecCost } from "./dao_respec_costs.js";
+import { resolveDaoRespecCosts, resolveTreeRespecCostLt, withRespecCostAndToken } from "./dao_respec_costs.js";
 import {
   buildDecoratedSideNodeModLines,
   canPlanSideTreeNode,
@@ -125,6 +125,7 @@ export function SideTreePanel({
   };
 
   const baseRespecCostLt = resolveTreeRespecCostLt(activeTree, resolveDaoRespecCosts(state));
+  const freeRespecTokens = Math.max(0, state.free_respec_tokens ?? 0);
   const blockReason = plan?.blockReason ?? "";
   const effectiveRespecPills = Math.max(0, respecPills ?? state.respec_pills ?? 0);
   const effRanks = activeTree ? computeEffectiveSideRanks(activeTree.nodes, activePlan) : new Map<string, number>();
@@ -259,8 +260,13 @@ export function SideTreePanel({
                         style={{ flexShrink: 0, objectFit: "contain" }}
                       />
                       <div style={{ minWidth: 0, flex: 1 }}>
-                        <div style={{ fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                          {tree.title}
+                        <div style={{ fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: "flex", alignItems: "center", gap: 5 }}>
+                          <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{tree.title}</span>
+                          {tree.is_natal === true && (
+                            <span className="dao-natal-badge" data-testid={`sidetree-natal-badge-${tree.tree_id}`}>
+                              {trUiText(locale, "Natal", "Bản Mệnh", "本命", l10n)}
+                            </span>
+                          )}
                         </div>
                         <div className="dao-muted">
                           {formatSideTreeKind(tree.kind, locale)} · {trUiText(
@@ -340,7 +346,14 @@ export function SideTreePanel({
                     <img src={resolveItemIcon(activeTree.tree_id, activeTree.kind)} alt="" aria-hidden="true" width={24} height={24} style={{ objectFit: "contain" }} />
                   </span>
                   <div>
-                    <h3 className="dao-card-title" style={{ margin: 0 }}>{activeTree.title}</h3>
+                    <div className="dao-row" style={{ gap: 6 }}>
+                      <h3 className="dao-card-title" style={{ margin: 0 }}>{activeTree.title}</h3>
+                      {activeTree.is_natal === true && (
+                        <span className="dao-natal-badge" data-testid="sidetree-active-natal-badge">
+                          {trUiText(locale, `Natal Artifact (+${activeTree.free_available} free)`, `Bản Mệnh Pháp Bảo (+${activeTree.free_available} miễn phí)`, `本命法宝（+${activeTree.free_available} 免费）`, l10n)}
+                        </span>
+                      )}
+                    </div>
                     <div className="dao-muted">
                       {formatSideTreeKind(activeTree.kind, locale)} · {trUiText(
                         locale,
@@ -501,7 +514,7 @@ export function SideTreePanel({
                               onUnallocate(activeTree.tree_id, activeNode.id, false);
                             }}
                           >
-                            {withRespecCost(trUiText(locale, "Confirm", "Xác nhận", "确认", l10n), unallocCheck.costLt, locale)}
+                            {withRespecCostAndToken(trUiText(locale, "Confirm", "Xác nhận", "确认", l10n), unallocCheck.costLt, locale, freeRespecTokens)}
                           </button>
                           {unallocCheck.refundsShared && unallocCheck.costLt !== 0 && effectiveRespecPills > 0 && (
                             <button

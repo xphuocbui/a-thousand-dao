@@ -149,87 +149,39 @@ export function resolveWindowIconUrl(kind: string): string {
 }
 
 const WRAP_STYLE: CSSProperties = {
-  position: "absolute",
-  top: 90,
-  right: 16,
-  display: "flex",
-  flexDirection: "column",
-  alignItems: "flex-end",
-  gap: 3,
-  zIndex: 28,
-  pointerEvents: "auto",
+  position: "absolute", top: 90, right: 16, display: "flex", flexDirection: "column",
+  alignItems: "flex-end", gap: 3, zIndex: 28, pointerEvents: "auto",
 };
-
-const RAIL_COL_STYLE: CSSProperties = {
-  display: "flex",
-  flexDirection: "column",
-  alignItems: "stretch",
-  gap: 3,
-  width: 220,
-};
-
-const RAIL_GRID_STYLE: CSSProperties = {
-  display: "grid",
-  gridTemplateColumns: "repeat(2, 52px)",
-  gap: 3,
-};
-
+const RAIL_COL_STYLE: CSSProperties = { display: "flex", flexDirection: "column", alignItems: "stretch", gap: 3, width: 220 };
+const RAIL_GRID_STYLE: CSSProperties = { display: "grid", gridTemplateColumns: "repeat(2, 52px)", gap: 3 };
 const MEDALLION_STYLE: CSSProperties = {
-  position: "relative",
-  width: 52,
-  height: 38,
-  padding: 0,
-  borderRadius: 5,
+  position: "relative", width: 52, height: 38, padding: 0, borderRadius: 5,
   background: "linear-gradient(180deg, var(--ttd-lacquer-elevated), var(--ttd-lacquer-deep))",
-  border: "1.5px solid var(--ttd-brass-bright)",
-  boxShadow: "inset 0 0 0 1px var(--ttd-brass-dim), 0 3px 8px var(--ttd-shadow)",
-  display: "inline-flex",
-  alignItems: "center",
-  justifyContent: "center",
-  cursor: "pointer",
+  border: "1.5px solid var(--ttd-brass-bright)", boxShadow: "inset 0 0 0 1px var(--ttd-brass-dim), 0 3px 8px var(--ttd-shadow)",
+  display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer",
 };
-
-const MEDALLION_ACTIVE_STYLE: CSSProperties = {
-  boxShadow: "0 0 0 2px var(--ttd-gold-tab), 0 0 10px var(--ttd-brass-dim)",
-};
-
+const MEDALLION_ACTIVE_STYLE: CSSProperties = { boxShadow: "0 0 0 2px var(--ttd-gold-tab), 0 0 10px var(--ttd-brass-dim)" };
 const DRAWER_STYLE: CSSProperties = {
-  position: "absolute",
-  top: 0,
-  right: 232,
-  width: 174,
-  maxHeight: "calc(100vh - 200px)",
-  overflowY: "auto",
-  padding: 6,
-  display: "flex",
-  flexDirection: "column",
-  gap: 4,
-  borderRadius: 5,
-  backgroundColor: "var(--ttd-lacquer-translucent)",
-  border: "1.5px solid var(--ttd-brass-bright)",
-  boxShadow: "0 10px 24px var(--ttd-shadow)",
+  position: "absolute", top: 0, right: 232, width: 174, maxHeight: "calc(100vh - 200px)", overflowY: "auto",
+  padding: 6, display: "flex", flexDirection: "column", gap: 4, borderRadius: 5,
+  backgroundColor: "var(--ttd-lacquer-translucent)", border: "1.5px solid var(--ttd-brass-bright)", boxShadow: "0 10px 24px var(--ttd-shadow)",
 };
-
 const DRAWER_BTN_STYLE: CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  gap: 7,
-  width: "100%",
-  padding: "4px 7px",
-  borderRadius: 4,
-  backgroundColor: "var(--ttd-lacquer-bg)",
-  border: "1px solid var(--ttd-brass-line)",
-  color: "var(--ttd-gold-text)",
-  fontFamily: "var(--ttd-font-body)",
-  fontSize: "var(--ttd-text-compact)",
-  textAlign: "left",
-  cursor: "pointer",
+  display: "flex", alignItems: "center", gap: 7, width: "100%", padding: "4px 7px", borderRadius: 4,
+  backgroundColor: "var(--ttd-lacquer-bg)", border: "1px solid var(--ttd-brass-line)", color: "var(--ttd-gold-text)",
+  fontFamily: "var(--ttd-font-body)", fontSize: "var(--ttd-text-compact)", textAlign: "left", cursor: "pointer",
 };
 
 export const OBSERVER_Z2_HIDDEN_KINDS: ReadonlySet<string> = new Set([
   "character", "inventory", "relationships", "quests", "dao_do", "abode",
   "outliner", "barter", "beasts", "refining", "talismans", "tribulation", "succession",
 ]);
+
+const DAO_UNSPENT_BADGE_STYLE: CSSProperties = {
+  backgroundColor: "var(--ttd-lacquer-elevated)",
+  borderColor: "var(--ttd-amber-wood)",
+  color: "var(--ttd-gold-tab)",
+};
 
 export interface WindowIconRailProps {
   readonly activePanelKind: string | null;
@@ -242,6 +194,7 @@ export interface WindowIconRailProps {
   readonly viewportWidth?: number;
   readonly viewportHeight?: number;
   readonly newsUnreadCount?: number;
+  readonly unspentDaoPoints?: number;
   readonly onToggleOutliner?: () => void;
   readonly onOpen: (kind: string, label: string, surface: "panel" | "full_screen") => void;
 }
@@ -274,11 +227,14 @@ export function WindowIconRail({
   viewportWidth: viewportWidthProp,
   viewportHeight: viewportHeightProp,
   newsUnreadCount = 0,
+  unspentDaoPoints,
   onToggleOutliner,
   onOpen,
 }: WindowIconRailProps) {
-  const { closeOverlay, activeOverlays } = useSimSession();
+  const { closeOverlay, activeOverlays, unspentDaoPoints: sessionUnspentDaoPoints = 0 } = useSimSession();
   const locale = useWindowLocale();
+  const effectiveUnspentDao = observerMode ? 0 : Math.max(0, Math.floor(unspentDaoPoints ?? sessionUnspentDaoPoints));
+  const daoBadgeLabel = effectiveUnspentDao > 99 ? "99+" : String(effectiveUnspentDao);
   const [moreOpen, setMoreOpen] = useState(false);
   const navRef = useRef<HTMLElement | null>(null);
   const [measuredVw, setMeasuredVw] = useState<number>(() =>
@@ -485,6 +441,9 @@ export function WindowIconRail({
                     {item.kind === "news" && newsUnreadCount > 0 && (
                       <span className="ttd-news-unread-badge" data-testid="news-unread-badge">{unreadLabel}</span>
                     )}
+                    {item.kind === "dao_do" && effectiveUnspentDao > 0 && (
+                      <span className="ttd-news-unread-badge" style={DAO_UNSPENT_BADGE_STYLE} data-testid="dao-unspent-rail-badge">{daoBadgeLabel}</span>
+                    )}
                   </button>
                 </span>
                 {showDivider && <div className="ttd-rail-cluster-divider" aria-hidden="true" />}
@@ -527,6 +486,9 @@ export function WindowIconRail({
                   {hk !== undefined && <span className="ttd-rail-hotkey" aria-hidden="true">{hk}</span>}
                   {item.kind === "news" && newsUnreadCount > 0 && (
                     <span className="ttd-news-unread-badge" data-testid="news-unread-badge">{unreadLabel}</span>
+                  )}
+                  {item.kind === "dao_do" && effectiveUnspentDao > 0 && (
+                    <span className="ttd-news-unread-badge" style={DAO_UNSPENT_BADGE_STYLE} data-testid="dao-unspent-rail-badge">{daoBadgeLabel}</span>
                   )}
                 </button>
               </span>

@@ -42,7 +42,7 @@ export function resolveRpcTimeoutMs(
   return defaultTimeoutMs;
 }
 
-/** Canonical 10-command set that replaces the active world/player lifecycle and cancels active step runs (matches `sim-protocol.js`). */
+/** Canonical 11-command set that replaces the active world/player lifecycle and cancels active step runs (matches `sim-protocol.js`). */
 export const WORLD_REPLACE_COMMANDS: ReadonlySet<Command["kind"]> = new Set([
   "new_game",
   "import_godot_json",
@@ -54,6 +54,7 @@ export const WORLD_REPLACE_COMMANDS: ReadonlySet<Command["kind"]> = new Set([
   "end_playthrough",
   "finalize_sandbox_death",
   "possess_npc",
+  "birth_into_evolved_era",
 ]);
 
 /** `world_misc_op` operations that replace/end the active playthrough (`IC-W14-M3-02`). */

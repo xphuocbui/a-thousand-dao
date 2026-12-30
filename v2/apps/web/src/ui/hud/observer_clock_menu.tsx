@@ -1,10 +1,22 @@
 /**
- * Extracted 5-predicate `Run Until...` popup menu for `ObserverClockBar.tsx`.
+ * Extracted 5-predicate `Run Until...` popup menu for `ObserverClockBar.tsx` (`CL-04` + `T-080`).
+ * Supports selectable `40 / 120 / 400` season caps, `watched_and_top` / `watched_only` / `world`
+ * scope toggles, and live `ObserverRunUntilStateDto` progress while preserving `CL-04` portaling.
  */
 
 import { useLayoutEffect, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
+import type { ObserverRunUntilStateDto } from "@ttd/bridge-types";
 import { PSEUDO_LOCALE, pseudoTransform } from "../../l10n/index.js";
+import type { UiLang } from "../components/panel_styles.js";
+import {
+  RUN_UNTIL_CAP_OPTIONS,
+  formatRunUntilScopeLabel,
+  normalizeRunUntilCap,
+  normalizeRunUntilScope,
+  type RunUntilCapSeasons,
+  type RunUntilScope,
+} from "../overlays/observer_hud_projections.js";
 
 function obsText(locale: string, en: string, vi: string, zh: string): string {
   if (locale === PSEUDO_LOCALE) return pseudoTransform(en);
@@ -13,8 +25,14 @@ function obsText(locale: string, en: string, vi: string, zh: string): string {
   return en;
 }
 
+function toLang(locale: string): UiLang {
+  return locale === "vi" || locale === "zh_CN" || locale === PSEUDO_LOCALE ? locale : "en";
+}
+
 /** Widest the menu gets, plus the screen margin. */
 const MENU_RESERVE_PX = 260;
+
+const SCOPE_OPTIONS: readonly RunUntilScope[] = ["watched_and_top", "watched_only", "world"];
 
 /** Fixed position under `anchor`, kept on screen, and above a full screen when the top bar itself is. */
 function placeUnder(anchor: HTMLElement): { readonly left: number; readonly top: number; readonly zIndex: string } {
@@ -36,6 +54,16 @@ export interface ObserverRunUntilMenuProps {
   readonly selectedNpcName: string;
   readonly btnStyle: CSSProperties;
   readonly disabledStyle: CSSProperties;
+  /** Selectable season safety cap options (`[40, 120, 400]`, `T-080`). */
+  readonly capOptions?: readonly number[];
+  /** Currently selected Run Until cap (`40 | 120 | 400`, `T-080`). */
+  readonly selectedCap?: RunUntilCapSeasons;
+  /** Currently selected Run Until scope (`watched_and_top | watched_only | world`, `T-080`). */
+  readonly selectedScope?: RunUntilScope;
+  /** Authoritative server Run Until state when armed (`T-080`). */
+  readonly serverRunUntil?: ObserverRunUntilStateDto | null;
+  readonly onSelectCap?: (cap: RunUntilCapSeasons) => void;
+  readonly onSelectScope?: (scope: RunUntilScope) => void;
   readonly onChangeYearInput: (val: string) => void;
   readonly onSelectPredicate: (predicate: string) => void;
   readonly onTriggerYear: () => void;
@@ -50,6 +78,12 @@ export function ObserverRunUntilMenu({
   selectedNpcName,
   btnStyle,
   disabledStyle,
+  capOptions,
+  selectedCap,
+  selectedScope,
+  serverRunUntil = null,
+  onSelectCap,
+  onSelectScope,
   onChangeYearInput,
   onSelectPredicate,
   onTriggerYear,
@@ -62,6 +96,29 @@ export function ObserverRunUntilMenu({
     window.addEventListener("resize", place);
     return () => window.removeEventListener("resize", place);
   }, [anchorEl]);
+
+  const lang = toLang(locale);
+  const activeCap = normalizeRunUntilCap(selectedCap ?? serverRunUntil?.cap_seasons ?? 40);
+  const activeScope = normalizeRunUntilScope(selectedScope ?? serverRunUntil?.scope ?? "watched_and_top");
+  const caps: readonly RunUntilCapSeasons[] =
+    capOptions && capOptions.length > 0
+      ? Array.from(new Set(capOptions.map((c) => normalizeRunUntilCap(c))))
+      : RUN_UNTIL_CAP_OPTIONS;
+  const maxYear = Math.trunc(currentYear) + Math.max(10, Math.ceil(activeCap / 4));
+  const chipStyle: CSSProperties = {
+    ...btnStyle,
+    flex: 1,
+    height: 24,
+    padding: "0 5px",
+    justifyContent: "center",
+    fontSize: "var(--ttd-text-xs)",
+  };
+  const chipActiveStyle: CSSProperties = {
+    ...chipStyle,
+    backgroundColor: "var(--ttd-tab-active-bg)",
+    border: "1px solid var(--ttd-brass-bright)",
+    color: "var(--ttd-gold-tab)",
+  };
 
   const menu = (
     <div
@@ -100,7 +157,7 @@ export function ObserverRunUntilMenu({
         <input
           type="number"
           min={Math.trunc(currentYear) + 1}
-          max={Math.trunc(currentYear) + 40}
+          max={maxYear}
           value={yearInput}
           onChange={(ev) => onChangeYearInput(ev.target.value)}
           data-testid="input-run-until-year"
@@ -142,8 +199,78 @@ export function ObserverRunUntilMenu({
           : obsText(locale, "Selected cultivator: breakthrough or death", "Tu sĩ đã chọn: đột phá hoặc tử vong", "所选修士：破境或陨落")}
       </button>
 
-      <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)", paddingTop: 2 }}>
-        {obsText(locale, "Safety cap: 40 seasons", "Giới hạn an toàn: 40 mùa", "安全上限：40 季")}
+      {/* T-080 Selectable 40 / 120 / 400s Run-Until Cap */}
+      <div style={{ display: "flex", flexDirection: "column", gap: 3, paddingTop: 4, borderTop: "1px solid var(--ttd-brass-line)" }}>
+        <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)", fontWeight: 600 }}>
+          {obsText(locale, "Safety cap (seasons)", "Giới hạn an toàn (mùa)", "安全上限（季）")}
+        </span>
+        <div style={{ display: "flex", gap: 4 }} role="group" aria-label={obsText(locale, "Run Until safety cap", "Giới hạn Chạy Tới", "运行至安全上限")}>
+          {caps.map((cap) => (
+            <button
+              key={cap}
+              type="button"
+              aria-pressed={activeCap === cap}
+              data-testid={`btn-run-until-cap-${cap}`}
+              style={activeCap === cap ? chipActiveStyle : chipStyle}
+              onClick={() => onSelectCap?.(cap)}
+            >
+              {cap}s
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* T-080 Event Scope Selector */}
+      <div style={{ display: "flex", flexDirection: "column", gap: 3, paddingTop: 2 }}>
+        <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)", fontWeight: 600 }}>
+          {obsText(locale, "Event scope", "Phạm vi sự kiện", "触发范围")}
+        </span>
+        <div style={{ display: "flex", gap: 4 }} role="group" aria-label={obsText(locale, "Run Until event scope", "Phạm vi Chạy Tới", "运行至触发范围")}>
+          {SCOPE_OPTIONS.map((sc) => (
+            <button
+              key={sc}
+              type="button"
+              aria-pressed={activeScope === sc}
+              data-testid={`btn-run-until-scope-${sc}`}
+              style={activeScope === sc ? chipActiveStyle : chipStyle}
+              onClick={() => onSelectScope?.(sc)}
+            >
+              {sc === "watched_and_top"
+                ? obsText(locale, "Top+Watch", "Top+Theo", "焦点+关注")
+                : sc === "watched_only"
+                  ? obsText(locale, "Watched", "Theo dõi", "仅关注")
+                  : obsText(locale, "World", "Thế giới", "全界")}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {serverRunUntil?.active && (
+        <div
+          data-testid="run-until-progress"
+          style={{
+            fontSize: "var(--ttd-text-xs)",
+            color: "var(--ttd-gold-tab)",
+            paddingTop: 2,
+            borderTop: "1px solid var(--ttd-brass-line)",
+          }}
+        >
+          {obsText(
+            locale,
+            `Armed: ${serverRunUntil.elapsed_seasons}/${serverRunUntil.cap_seasons}s (${serverRunUntil.remaining_seasons} left)`,
+            `Đang chạy: ${serverRunUntil.elapsed_seasons}/${serverRunUntil.cap_seasons} mùa (còn ${serverRunUntil.remaining_seasons})`,
+            `进行中：${serverRunUntil.elapsed_seasons}/${serverRunUntil.cap_seasons} 季（余 ${serverRunUntil.remaining_seasons} 季）`,
+          )}
+        </div>
+      )}
+
+      <div data-testid="run-until-cap-summary" style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)", paddingTop: 2 }}>
+        {obsText(
+          locale,
+          `Safety cap: ${activeCap} seasons · ${formatRunUntilScopeLabel(activeScope, lang)}`,
+          `Giới hạn an toàn: ${activeCap} mùa · ${formatRunUntilScopeLabel(activeScope, lang)}`,
+          `安全上限：${activeCap} 季 · ${formatRunUntilScopeLabel(activeScope, lang)}`,
+        )}
       </div>
     </div>
   );

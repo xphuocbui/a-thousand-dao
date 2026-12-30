@@ -23,6 +23,7 @@ import {
   isProvisionalCombatRating,
   resolveSocialStatusBadge,
 } from "./character_header_helpers.js";
+import { computeFlooredLifespanMetrics } from "./character_display_helpers.js";
 
 export interface CharacterHeaderStripProps {
   readonly data: CharacterView;
@@ -32,6 +33,7 @@ export interface CharacterHeaderStripProps {
 /** Renders the top status strip directly on warm aged parchment matching v1 `_build_header`. */
 export function CharacterHeaderStrip({ data, lang }: CharacterHeaderStripProps) {
   const lifeInfo = computeLifespanHeaderInfo(data);
+  const lifeFloor = computeFlooredLifespanMetrics(data.age, data.lifespan_max);
   const ratingInfo = formatCombatRating(data.combat_rating, lang, 0);
   const hasNumericRating =
     data.combat_rating !== null && Number.isFinite(data.combat_rating) && data.combat_rating > 0;
@@ -46,7 +48,7 @@ export function CharacterHeaderStrip({ data, lang }: CharacterHeaderStripProps) 
     inlineFallback: {
       key: `ui:char:lifespan:${data.person_id}`,
       title: trChar(lang, "Lifespan (Thọ Nguyên)", "Thọ Nguyên", "寿元"),
-      subtitle: `${formatNum(data.age, 0)} / ${formatNum(data.lifespan_max, 0)} (${lifeInfo.remainingPct}%)`,
+      subtitle: `${formatNum(lifeFloor.ageFloor, 0)} / ${formatNum(lifeFloor.maxFloor, 0)} (${lifeInfo.remainingPct}%)`,
       body_markup: lifeInfo.warn
         ? trChar(
             lang,
@@ -138,7 +140,7 @@ export function CharacterHeaderStrip({ data, lang }: CharacterHeaderStripProps) 
       >
         <img src="/assets/icons/hud/res_lifespan.png" alt="" width={16} height={16} decoding="sync" style={{ objectFit: "contain" }} />
         <span>
-          {trChar(lang, "Age", "Tuổi", "年龄")} {formatNum(data.age, 0)} / {formatNum(data.lifespan_max, 0)}{" "}
+          {trChar(lang, "Age", "Tuổi", "年龄")} {formatNum(lifeFloor.ageFloor, 0)} / {formatNum(lifeFloor.maxFloor, 0)}{" "}
           <span style={{ color: lifeInfo.warn ? "var(--ttd-delta-neg)" : "var(--ttd-ink-muted)" }}>
             ({trChar(
               lang,

@@ -3,23 +3,83 @@
  * respecting per-kind mutes (`SettingsAlertMuteGrid.tsx`) and per-season snoozes.
  */
 
-import type { AbodeDetailView, AuctionDetailView, BeastsDetailView, CharacterView, DaoDoView, PlaceDetailView, QuestsView } from "@ttd/bridge-types";
+import { useSyncExternalStore } from "react";
+import type {
+  AbodeDetailView,
+  AdvisorSummaryDto,
+  AuctionDetailView,
+  BeastsDetailView,
+  CharacterView,
+  DaoDoView,
+  PlaceDetailView,
+  QuestsView,
+} from "@ttd/bridge-types";
 import { uiText, type UiLang } from "../components/panel_styles.js";
 import type { HudAlertItem } from "../hud/AlertRow.js";
 const MUTE_STORAGE_KEY = "ttd2_muted_alert_kinds_v1";
+const ALERT_MUTES_CHANGED_EVENT = "ttd:alert-mutes-changed";
+const EMPTY_MUTED_SET: ReadonlySet<string> = new Set();
+
+let cachedMutedRaw: string | null | undefined = undefined;
+let cachedMutedSet: ReadonlySet<string> = EMPTY_MUTED_SET;
+
+function parseMutedAlertKinds(raw: string): ReadonlySet<string> {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return EMPTY_MUTED_SET;
+    const valid = parsed.filter((s): s is string => typeof s === "string");
+    return valid.length > 0 ? new Set(valid) : EMPTY_MUTED_SET;
+  } catch {
+    return EMPTY_MUTED_SET;
+  }
+}
 
 /** Reads persisted alert mute IDs without importing `.tsx` UI components (`SettingsAlertMuteGrid.tsx`). */
 function readMutedAlertKinds(): ReadonlySet<string> {
-  if (typeof window === "undefined") return new Set();
+  if (typeof window === "undefined") return EMPTY_MUTED_SET;
   try {
     const raw = window.localStorage.getItem(MUTE_STORAGE_KEY);
-    if (raw === null) return new Set();
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return new Set();
-    return new Set(parsed.filter((s): s is string => typeof s === "string"));
+    if (cachedMutedRaw === raw) return cachedMutedSet;
+    cachedMutedRaw = raw;
+    cachedMutedSet = raw === null ? EMPTY_MUTED_SET : parseMutedAlertKinds(raw);
+    return cachedMutedSet;
   } catch {
-    return new Set();
+    cachedMutedRaw = null;
+    cachedMutedSet = EMPTY_MUTED_SET;
+    return EMPTY_MUTED_SET;
   }
+}
+
+function subscribeMutedAlertKinds(onStoreChange: () => void): () => void {
+  if (typeof window === "undefined") return () => undefined;
+  const onChange = (): void => {
+    cachedMutedRaw = undefined;
+    onStoreChange();
+  };
+  const onStorage = (ev: StorageEvent): void => {
+    if (ev.key === null || ev.key === MUTE_STORAGE_KEY) onChange();
+  };
+  window.addEventListener(ALERT_MUTES_CHANGED_EVENT, onChange);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener(ALERT_MUTES_CHANGED_EVENT, onChange);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+/** Clears the cached alert-mute snapshot for deterministic unit tests. */
+export function resetMutedAlertKindsCache(): void {
+  cachedMutedRaw = undefined;
+  cachedMutedSet = EMPTY_MUTED_SET;
+}
+
+/** Subscribes reactively to persisted alert mutes (`ttd:alert-mutes-changed` + `storage`, `RC-W5B6-06`). */
+export function useMutedAlertKinds(): ReadonlySet<string> {
+  return useSyncExternalStore(
+    subscribeMutedAlertKinds,
+    readMutedAlertKinds,
+    () => EMPTY_MUTED_SET,
+  );
 }
 
 export interface AdvisorSignals {
@@ -37,6 +97,76 @@ export interface AdvisorSignals {
   readonly unequippedGearSlot?: boolean;
   readonly greatProjectPending?: boolean;
   readonly tribulationReady?: boolean;
+}
+
+export interface AdvisorFoldSection {
+  readonly id: "warnings" | "opportunities";
+  readonly title: string;
+  readonly iconUrl: string;
+  readonly defaultExpanded: boolean;
+  readonly items: readonly HudAlertItem[];
+}
+
+/**
+ * Projects the server-folded `WorldSummaryView.advisor` (`AdvisorSummaryDto`, `T-109`)
+ * directly into `AdvisorSignals`, eliminating all 6 per-tick HUD advisor RPCs.
+ */
+export function advisorSignalsFromSummary(
+  advisor: AdvisorSummaryDto | null | undefined,
+): AdvisorSignals {
+  if (advisor === null || advisor === undefined) return {};
+  return {
+    ripeHerbCount: advisor.ripe_herb_count,
+    alchemyReady: advisor.alchemy_ready,
+    unspentDaoPoints: advisor.unspent_dao_points,
+    claimBoxCount: advisor.claim_box_count,
+    activeAuctionCount: advisor.active_auction_count,
+    sectDutyAvailable: advisor.sect_duty_available,
+    urgentQuestCount: advisor.urgent_quest_count,
+    injured: advisor.injured,
+    beastReadyCount: advisor.beast_ready_count,
+    formationIssue: advisor.formation_issue,
+    abodeUpkeepShortfall: advisor.abode_upkeep_shortfall,
+    unequippedGearSlot: advisor.unequipped_gear_slot,
+    greatProjectPending: advisor.great_project_pending,
+    tribulationReady: advisor.tribulation_ready,
+  };
+}
+
+/**
+ * Groups server-authored `AdvisorSummaryDto` recommendations into collapsible
+ * Warnings and Opportunities sections for `AdvisorFoldPopover` (`T-109`).
+ */
+export function buildAdvisorFoldSections(
+  lang: UiLang,
+  player: CharacterView | null,
+  advisor: AdvisorSummaryDto | null | undefined,
+  mutedKindsOverride?: ReadonlySet<string>,
+): readonly AdvisorFoldSection[] {
+  const alerts = buildGameplayAdvisorAlerts(
+    lang,
+    player,
+    advisorSignalsFromSummary(advisor),
+    mutedKindsOverride,
+  );
+  const warnings = alerts.filter((a) => a.severity === "blocking" || a.severity === "warning");
+  const opportunities = alerts.filter((a) => a.severity === "opportunity");
+  return [
+    {
+      id: "warnings",
+      title: uiText(lang, "Urgent & Warnings", "Cảnh Báo Khẩn", "紧急与警示"),
+      iconUrl: "/assets/icons/ui/badge_warn_brass.png",
+      defaultExpanded: warnings.length > 0,
+      items: warnings,
+    },
+    {
+      id: "opportunities",
+      title: uiText(lang, "Opportunities & Counsel", "Cơ Duyên & Khuyến Nghị", "机缘与建议"),
+      iconUrl: "/assets/icons/ui/badge_star_dao.png",
+      defaultExpanded: warnings.length === 0 && opportunities.length > 0,
+      items: opportunities,
+    },
+  ];
 }
 
 /** Derives live `AdvisorSignals` from lightweight read-only host DTOs so all 18 alert categories fire in live play. */

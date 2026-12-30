@@ -11,6 +11,7 @@ import type { NewsRowDto, NewsView, ObserverDashboardView } from "@ttd/bridge-ty
 import { fold } from "../../../l10n/text_norm.js";
 import { playUiCue } from "../../../audio/ui_cues.js";
 import { useSimSession } from "../../hud/use_world_session.js";
+import { markNewsUnreadRead } from "../../hud/advisor_news_sync.js";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
 import { WindowHostFooter, useWindowDynamicTitle } from "../../shell/WindowHostFooterContext.js";
 import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
@@ -165,6 +166,15 @@ function NewsPanel(_props: WindowRouteProps) {
 
   const data = query.data;
   const chronData = chroniclesQuery.data;
+
+  // Synchronize advisor & topbar News unread badges whenever NewsPanel is opened or receives live data (`RC-W5B6-03`).
+  useEffect(() => {
+    markNewsUnreadRead();
+  }, []);
+
+  useEffect(() => {
+    if (data !== null) markNewsUnreadRead();
+  }, [data]);
 
   // Capture initial seen IDs so subsequent live arrivals display `NEW` pill (`MAJOR #16`).
   useEffect(() => {

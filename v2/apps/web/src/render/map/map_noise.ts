@@ -8,7 +8,7 @@
  * Zero `three`, DOM, and React dependencies.
  */
 
-import { PREBAKED_TERRAIN_NOISE_RGB_BASE64 } from "./map_noise_baked.js";
+import { TERRAIN_NOISE_BIN_URL, decodeTerrainNoiseBin } from "./map_terrain_bin.js";
 
 export const NOISE_TEX_SIZE = 256;
 export const NOISE_SEEDS = [11, 37, 73] as const;
@@ -159,11 +159,15 @@ export function bakeSeamlessChannel(seed: number, size: number = NOISE_TEX_SIZE)
 }
 
 let cachedNoise: Uint8Array | null = null;
+let cachedNoisePromise: Promise<Uint8Array> | null = null;
 
-/** Decodes the pre-baked 256x256 RGB8 base64 payload into a 256x256 RGBA8 buffer (`alpha = 255`). */
-export function decodePrebakedNoiseRgba(
-  rgbBase64: string = PREBAKED_TERRAIN_NOISE_RGB_BASE64,
-): Uint8Array {
+/** Resets cached terrain noise state (used only by unit tests verifying `.bin` vs lazy fallback). */
+export function resetTerrainNoiseCacheForTest(): void {
+  cachedNoise = null;
+  cachedNoisePromise = null;
+}
+
+function decodeBase64RgbToRgba(rgbBase64: string): Uint8Array | null {
   const expectedRgb = NOISE_TEX_SIZE * NOISE_TEX_SIZE * 3;
   const rgba = new Uint8Array(NOISE_TEX_SIZE * NOISE_TEX_SIZE * 4);
   if (typeof Buffer !== "undefined") {
@@ -189,6 +193,41 @@ export function decodePrebakedNoiseRgba(
       return rgba;
     }
   }
+  return null;
+}
+
+/** Reads `public/map/terrain_noise_256.bin` synchronously under Node (zero static Node imports). */
+function tryReadPrebakedNoiseBinSync(): Uint8Array | null {
+  const proc = (globalThis as { process?: { getBuiltinModule?: (id: string) => unknown } }).process;
+  if (typeof proc?.getBuiltinModule !== "function") return null;
+  try {
+    const fsMod = proc.getBuiltinModule("node:fs") as {
+      existsSync?: (p: string) => boolean;
+      readFileSync?: (p: string) => Uint8Array;
+    } | null;
+    const pathMod = proc.getBuiltinModule("node:path") as {
+      dirname?: (p: string) => string;
+      resolve?: (...parts: string[]) => string;
+    } | null;
+    const urlMod = proc.getBuiltinModule("node:url") as {
+      fileURLToPath?: (u: string) => string;
+    } | null;
+    if (!fsMod?.existsSync || !fsMod.readFileSync || !pathMod?.dirname || !pathMod.resolve || !urlMod?.fileURLToPath) {
+      return null;
+    }
+    const here = pathMod.dirname(urlMod.fileURLToPath(import.meta.url));
+    const binPath = pathMod.resolve(here, "../../../public/map/terrain_noise_256.bin");
+    if (!fsMod.existsSync(binPath)) return null;
+    const raw = fsMod.readFileSync(binPath);
+    return decodeTerrainNoiseBin(new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength), NOISE_TEX_SIZE);
+  } catch {
+    return null;
+  }
+}
+
+/** Procedurally bakes all 3 seamless channels (`seeds 11, 37, 73`) as a fallback when pre-baked data is absent. */
+export function bakeTerrainNoiseRgbaProcedural(): Uint8Array {
+  const rgba = new Uint8Array(NOISE_TEX_SIZE * NOISE_TEX_SIZE * 4);
   rgba.fill(255);
   const n = NOISE_TEX_SIZE * NOISE_TEX_SIZE;
   NOISE_SEEDS.forEach((seed, c) => {
@@ -196,6 +235,95 @@ export function decodePrebakedNoiseRgba(
     for (let i = 0; i < n; i += 1) rgba[i * 4 + c] = ch[i] ?? 0;
   });
   return rgba;
+}
+
+/** Returns a tiny neutral `2x2` RGBA8 stand-in while `/map/terrain_noise_256.bin` streams in (< 2 ms). */
+export function createNeutralNoisePlaceholderRgba(): Uint8Array {
+  return new Uint8Array([
+    128, 128, 128, 255, 128, 128, 128, 255,
+    128, 128, 128, 255, 128, 128, 128, 255,
+  ]);
+}
+
+/** Returns the already-cached `256x256` RGBA8 terrain noise buffer if loaded, otherwise `null`. */
+export function getCachedTerrainNoiseRgba(): Uint8Array | null {
+  return cachedNoise;
+}
+
+/**
+ * Decodes pre-baked `256x256` RGB8 terrain noise into an RGBA8 buffer (`alpha = 255`):
+ * - Explicit `rgbBase64` argument decodes that base64 payload.
+ * - Omitted argument loads pre-baked `/map/terrain_noise_256.bin` synchronously in Node or falls back to procedural bake.
+ */
+export function decodePrebakedNoiseRgba(rgbBase64?: string): Uint8Array {
+  if (rgbBase64 !== undefined) {
+    const fromB64 = decodeBase64RgbToRgba(rgbBase64);
+    if (fromB64 !== null) return fromB64;
+  } else {
+    const fromBin = tryReadPrebakedNoiseBinSync();
+    if (fromBin !== null) return fromBin;
+  }
+  return bakeTerrainNoiseRgbaProcedural();
+}
+
+/** Default fetch + body-read timeout (ms) for `/map/terrain_noise_256.bin` (`RC-W6BT150-03`). */
+export const TERRAIN_NOISE_FETCH_TIMEOUT_MS = 15_000;
+
+/**
+ * Loads the pre-baked `256x256` RGBA8 terrain noise asynchronously without bundling the 262 KiB
+ * base64 string into the initial web entry chunk (`T-150` / `RC-W6BT152-05`).
+ * Priority: in-memory cache -> `/map/terrain_noise_256.bin` -> lazy `map_noise_baked` chunk -> procedural bake.
+ */
+export function loadTerrainNoiseRgbaAsync(
+  timeoutMs: number = TERRAIN_NOISE_FETCH_TIMEOUT_MS,
+): Promise<Uint8Array> {
+  if (cachedNoise !== null) return Promise.resolve(cachedNoise);
+  if (cachedNoisePromise !== null) return cachedNoisePromise;
+  cachedNoisePromise = (async (): Promise<Uint8Array> => {
+    const syncBin = tryReadPrebakedNoiseBinSync();
+    if (syncBin !== null) {
+      cachedNoise = syncBin;
+      return syncBin;
+    }
+    if (typeof fetch === "function") {
+      const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timer =
+        ctrl !== null && Number.isFinite(timeoutMs) && timeoutMs > 0
+          ? setTimeout(() => ctrl.abort(), timeoutMs)
+          : null;
+      try {
+        const res = await fetch(
+          TERRAIN_NOISE_BIN_URL,
+          ctrl === null ? undefined : { signal: ctrl.signal },
+        );
+        if (res.ok) {
+          const decoded = decodeTerrainNoiseBin(new Uint8Array(await res.arrayBuffer()), NOISE_TEX_SIZE);
+          if (decoded !== null) {
+            cachedNoise = decoded;
+            return decoded;
+          }
+        }
+      } catch {
+        // Fall through to lazy base64 chunk / procedural bake.
+      } finally {
+        if (timer !== null) clearTimeout(timer);
+      }
+    }
+    try {
+      const mod = await import("./map_noise_baked.js");
+      const fromChunk = decodeBase64RgbToRgba(mod.PREBAKED_TERRAIN_NOISE_RGB_BASE64);
+      if (fromChunk !== null) {
+        cachedNoise = fromChunk;
+        return fromChunk;
+      }
+    } catch {
+      // Fall through to procedural bake.
+    }
+    const procedural = bakeTerrainNoiseRgbaProcedural();
+    cachedNoise = procedural;
+    return procedural;
+  })();
+  return cachedNoisePromise;
 }
 
 /** Returns (once per session) the pre-baked 256x256 RGBA8 repeating noise the terrain shader samples. */

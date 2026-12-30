@@ -11,7 +11,7 @@
  * Strictly zero raw `#hex`/`rgb`/`hsl` literals — uses CSS custom properties via `character_styles.ts`.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CharacterView, CongPhapSlotDto } from "@ttd/bridge-types";
 import { playUiCue } from "../../../audio/ui_cues.js";
 import {
@@ -26,14 +26,18 @@ import {
   type WindowCommandResult,
 } from "../../components/index.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
+import { canMutatePlayerCharacter } from "./character_display_helpers.js";
 import {
+  buildCongPhapProgressSummary,
   buildUnlockedCongPhapSlots,
   collectCongPhapChooserRows,
+  formatCongPhapDisableReason,
+  formatCongPhapHarmonyBadge,
   getCachedCongPhapMetaCatalog,
   isManualUsableForCharacter,
   loadCongPhapMetaCatalog,
   resolveCongPhapMaxLayers,
-  type ChooserDisableReason,
+  resolveCongPhapSlotWireMetrics,
   type CongPhapExtendedDto,
   type CongPhapTemplateMeta,
 } from "./character_logic.js";
@@ -57,7 +61,9 @@ import { BrassDivider } from "./CharacterPortraitFrame.js";
 export interface CharacterOverviewCongPhapCardProps {
   readonly data: CharacterView;
   readonly lang: UiLang;
+  readonly containerWidth?: number;
   readonly locked?: boolean;
+  readonly observerMode?: boolean;
 }
 
 function TechniqueSlotIcon({
@@ -92,78 +98,15 @@ function TechniqueSlotIcon({
   );
 }
 
-function formatDisableReason(reason: ChooserDisableReason, lang: UiLang): string {
-  switch (reason) {
-    case "unusable":
-      return trChar(
-        lang,
-        "unusable — your root lacks what it names",
-        "không thể tu — linh căn thiếu hệ yêu cầu",
-        "不可修炼——灵根缺少所需属性",
-      );
-    case "already_slotted":
-      return trChar(lang, "already in another slot", "đang ở ô khác", "已装备于其他槽位");
-    case "in_this_slot":
-      return trChar(lang, "in this slot now", "đang ở ô này", "当前已在此槽");
-    default:
-      return "";
-  }
-}
-
-function buildManualProgressSummary(
-  slot: CongPhapExtendedDto,
-  maxLayers: number,
-  realmIndex: number,
-  catalog: ReadonlyMap<string, CongPhapTemplateMeta> | null,
-  lang: UiLang,
-): { readonly shortBadge: string | null; readonly fullLine: string } {
-  const layer = Math.max(1, Math.trunc(slot.layer));
-  const tid = (slot.tech_id ?? "").trim();
-  const meta = tid.length > 0 ? catalog?.get(tid) : undefined;
-  const isGreatCompletion = layer >= maxLayers && (slot.next_cost === undefined || slot.next_cost === null || slot.next_cost <= 0);
-  const isGated =
-    typeof slot.gated === "boolean"
-      ? slot.gated
-      : meta !== undefined && realmIndex < meta.maxRealmIndex && layer >= Math.min(maxLayers, (realmIndex + 1) * 3);
-
-  const parts: string[] = [`L${layer}/${maxLayers}`];
-  let shortBadge: string | null = null;
-
-  if (typeof slot.next_cost === "number" && slot.next_cost > 0) {
-    const m = typeof slot.mastery === "number" ? slot.mastery : 0;
-    const mText = trChar(
-      lang,
-      `Mastery ${formatNum(m, 0)}/${formatNum(slot.next_cost, 0)}`,
-      `Thuần thục ${formatNum(m, 0)}/${formatNum(slot.next_cost, 0)}`,
-      `熟练度 ${formatNum(m, 0)}/${formatNum(slot.next_cost, 0)}`,
-    );
-    parts.push(
-      isGated
-        ? `${mText} (${trChar(lang, "gated: higher realm", "chặn: cần cảnh giới cao hơn", "受限：需更高境界")})`
-        : mText,
-    );
-    shortBadge = isGated
-      ? trChar(lang, "Gated (higher realm)", "Cần cảnh giới cao", "需高境界")
-      : `${formatNum(m, 0)}/${formatNum(slot.next_cost, 0)}`;
-  } else if (isGreatCompletion) {
-    const gc = trChar(lang, "Great Completion", "Đại Viên Mãn", "大圆满");
-    parts.push(gc);
-    shortBadge = gc;
-  } else if (isGated) {
-    const gt = trChar(lang, "Gated (higher realm)", "Cần cảnh giới cao", "需高境界");
-    parts.push(gt);
-    shortBadge = gt;
-  }
-
-  return { shortBadge, fullLine: parts.join(" · ") };
-}
-
-/** v1-parity `CÔNG PHÁP` section with dynamic layer denominators, mastery/gated/unusable readouts & chooser. */
+/** v1-parity `CÔNG PHÁP` section with dynamic layer denominators, server speed/harmony/beyond-realm & chooser. */
 export function CharacterOverviewCongPhapCard({
   data,
   lang,
+  containerWidth = 0,
   locked = false,
+  observerMode = false,
 }: CharacterOverviewCongPhapCardProps) {
+  const canMutate = canMutatePlayerCharacter(data, observerMode);
   const [chooserSlot, setChooserSlot] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<WindowCommandResult | null>(null);
@@ -175,9 +118,14 @@ export function CharacterOverviewCongPhapCard({
     readonly techId: string | null;
     readonly message: string;
   } | null>(null);
+  const activePersonRef = useRef(data.person_id);
+  activePersonRef.current = data.person_id;
+  const reqSeqRef = useRef(0);
 
   useEffect(() => {
+    reqSeqRef.current += 1;
     setChooserSlot(null);
+    setBusy(false);
     setStatus(null);
     setPendingConfirm(null);
   }, [data.person_id]);
@@ -207,10 +155,12 @@ export function CharacterOverviewCongPhapCard({
 
   const mainSlot = (slots.find((s) => s.slot === "main" && isCongPhapSlotFilled(s)) ?? filled[0] ?? null) as CongPhapExtendedDto | null;
   const mainMaxLayers = mainSlot !== null ? resolveCongPhapMaxLayers(mainSlot, catalog) : 6;
+  const mainWire = mainSlot !== null ? resolveCongPhapSlotWireMetrics(mainSlot) : null;
   const speedPct = findStatTotal(data, "cultivation_speed_pct") ?? 0;
-  const speedFactor = Math.max(0.01, 1 + speedPct / 100);
+  const speedFactor = mainWire?.manualSpeedFactor ?? Math.max(0.01, 1 + speedPct / 100);
   const mainName =
     mainSlot !== null ? mainSlot.name.trim() || humanizeSlug(mainSlot.tech_id ?? "") : null;
+  const slotCols = containerWidth > 0 && containerWidth < 520 ? 2 : Math.min(4, Math.max(3, slots.length));
 
   const slottedIds = new Set(filled.map((s) => (s.tech_id ?? "").trim()).filter((id) => id.length > 0));
   const spareManuals = data.known_manuals.filter((m) => {
@@ -219,12 +169,16 @@ export function CharacterOverviewCongPhapCard({
   }) as readonly CongPhapExtendedDto[];
 
   const applySlot = async (slotKey: string, techId: string | null, confirmed = false): Promise<void> => {
+    if (!canMutate || locked || busy) return;
+    const targetPersonId = data.person_id;
+    const reqSeq = ++reqSeqRef.current;
     setBusy(true);
     setStatus(null);
     const cmd = confirmed
       ? buildConfirmCongPhapSlotCommand(slotKey, techId)
       : ({ kind: "set_cong_phap_slot", slot: slotKey, tech_id: techId } as const);
     const res = await dispatchWindowCommand(cmd);
+    if (activePersonRef.current !== targetPersonId || reqSeq !== reqSeqRef.current) return;
     setBusy(false);
     if (!res.ok && res.errorCode === "needs_confirm") {
       setPendingConfirm({ slotKey, techId, message: res.message });
@@ -263,16 +217,24 @@ export function CharacterOverviewCongPhapCard({
       </div>
       <BrassDivider height={6} />
 
-      <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: "var(--ttd-text-small)", color: "var(--ttd-ink-dark)", fontVariantNumeric: "tabular-nums", lineHeight: 1.15 }}>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 5, fontSize: "var(--ttd-text-small)", color: "var(--ttd-ink-dark)", fontVariantNumeric: "tabular-nums", lineHeight: 1.15 }}>
         <img src="/assets/icons/hud/res_cultivation.png" alt="" width={15} height={15} style={{ objectFit: "contain" }} />
         {mainName !== null && mainSlot !== null ? (
-          <span>
+          <span data-testid="cong-phap-main-speed-line">
             {trChar(lang, "Speed factor:", "Hệ số tốc độ:", "修炼倍率：")}{" "}
             <strong>{mainName}</strong>{" "}
             <span style={{ color: "var(--ttd-ink-muted)" }}>
               ({trChar(lang, "layer", "tầng", "层")} {Math.max(1, mainSlot.layer)}/{mainMaxLayers})
             </span>{" "}
-            = <strong>×{formatNum(speedFactor, 2)}</strong>
+            = <strong>×{speedFactor.toFixed(2)}</strong>
+            {mainWire?.beyondRealm && (
+              <span
+                data-testid="cong-phap-main-beyond-realm"
+                style={{ marginLeft: 6, color: "var(--ttd-delta-neg)", fontSize: "var(--ttd-text-xs)", fontWeight: 700 }}
+              >
+                · {trChar(lang, "Beyond manual tier (penalized)", "Vượt tầng công pháp (bị phạt)", "超出功法品阶（效率衰减）")}
+              </span>
+            )}
           </span>
         ) : (
           <span style={{ color: "var(--ttd-ink-muted)", fontStyle: "italic" }}>
@@ -309,13 +271,14 @@ export function CharacterOverviewCongPhapCard({
         </div>
       )}
 
-      <div style={{ display: "grid", gridTemplateColumns: `repeat(${Math.min(4, Math.max(3, slots.length))}, minmax(0, 1fr))`, gap: 5 }}>
+      <div style={{ display: "grid", gridTemplateColumns: `repeat(${slotCols}, minmax(0, 1fr))`, gap: 5 }}>
         {slots.map((rawSlot) => {
           const slot = rawSlot as CongPhapExtendedDto;
           const hasManual = isCongPhapSlotFilled(slot);
           const isChooserOpen = chooserSlot === slot.slot;
           const maxLayers = hasManual ? resolveCongPhapMaxLayers(slot, catalog) : 6;
-          const progress = hasManual ? buildManualProgressSummary(slot, maxLayers, data.realm_index, catalog, lang) : null;
+          const progress = hasManual ? buildCongPhapProgressSummary(slot, maxLayers, data.realm_index, catalog, lang) : null;
+          const wire = hasManual ? resolveCongPhapSlotWireMetrics(slot) : null;
           const usable = !hasManual || (typeof slot.usable === "boolean" ? slot.usable : isManualUsableForCharacter(slot.elements, data));
           const label = hasManual
             ? slot.name.trim() || humanizeSlug(slot.tech_id ?? "")
@@ -326,11 +289,21 @@ export function CharacterOverviewCongPhapCard({
           const tipBody = hasManual
             ? [
                 progress?.fullLine ?? `L${Math.max(1, slot.layer)}/${maxLayers}`,
+                wire?.manualSpeedFactor !== null && wire !== null
+                  ? `${trChar(lang, "Speed", "Tốc độ", "倍率")} ×${formatNum(wire.manualSpeedFactor, 2)}`
+                  : "",
+                wire?.harmonyMult !== null && wire !== null
+                  ? `${trChar(lang, "Harmony", "Tương sinh", "五行和合")} ×${formatNum(wire.harmonyMult, 2)}`
+                  : "",
+                wire?.beyondRealm
+                  ? trChar(lang, "Beyond manual tier — realm exceeds manual cap.", "Vượt tầng công pháp — cảnh giới cao hơn giới hạn.", "超出功法品阶上限，修炼速率衰减。")
+                  : "",
                 slot.elements.length > 0 ? slot.elements.join(", ") : "",
-                !usable ? formatDisableReason("unusable", lang) : "",
+                !usable ? formatCongPhapDisableReason("unusable", lang) : "",
                 lore ?? "",
               ].filter((s) => s.length > 0).join(" · ")
             : trChar(lang, "Empty cultivation manual slot.", "Ô công pháp đang trống.", "空置功法槽位。");
+          const harmonyBadgeText = formatCongPhapHarmonyBadge(wire, lang);
           return (
             <div key={slot.slot} style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
               <div
@@ -374,30 +347,53 @@ export function CharacterOverviewCongPhapCard({
                 >
                   {label}
                 </span>
-                {hasManual && (!usable || progress?.shortBadge) && (
-                  <span
-                    style={{
-                      fontSize: "var(--ttd-text-xs)",
-                      color: !usable ? "var(--ttd-delta-neg)" : "var(--ttd-ink-gilt)",
-                      fontWeight: 600,
-                      lineHeight: 1.1,
-                      maxWidth: "100%",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    {!usable ? trChar(lang, "Unusable root", "Linh căn kỵ", "灵根不符") : progress?.shortBadge}
-                  </span>
+                {hasManual && (wire?.beyondRealm || harmonyBadgeText !== null || !usable || progress?.shortBadge) && (
+                  <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "1px 4px", maxWidth: "100%" }}>
+                    {!usable && (
+                      <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-delta-neg)", fontWeight: 700 }}>
+                        {trChar(lang, "Unusable root", "Linh căn kỵ", "灵根不符")}
+                      </span>
+                    )}
+                    {wire?.beyondRealm && (
+                      <span
+                        data-testid={`cong-phap-beyond-realm-${slot.slot}`}
+                        style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-delta-neg)", fontWeight: 700 }}
+                      >
+                        {trChar(lang, "Beyond realm", "Vượt cảnh", "超境")}
+                      </span>
+                    )}
+                    {harmonyBadgeText !== null && (
+                      <span
+                        data-testid={`cong-phap-harmony-${slot.slot}`}
+                        style={{
+                          fontSize: "var(--ttd-text-xs)",
+                          fontWeight: 700,
+                          color:
+                            wire?.harmonyTone === "pos"
+                              ? "var(--ttd-delta-pos)"
+                              : wire?.harmonyTone === "neg"
+                                ? "var(--ttd-delta-neg)"
+                                : "var(--ttd-ink-muted)",
+                        }}
+                      >
+                        {harmonyBadgeText}
+                      </span>
+                    )}
+                    {usable && !wire?.beyondRealm && harmonyBadgeText === null && progress?.shortBadge && (
+                      <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-gilt)", fontWeight: 600 }}>
+                        {progress.shortBadge}
+                      </span>
+                    )}
+                  </div>
                 )}
               </div>
-              {data.is_player && (
+              {canMutate && (
                 <button
                   type="button"
                   className={isChooserOpen ? "ttd-wood-btn" : "ttd-btn ttd-btn-compact"}
                   disabled={locked || busy}
                   data-testid={`btn-change-cong-phap-${slot.slot}`}
-                  style={{ width: "100%", paddingTop: 0, paddingBottom: 0, lineHeight: 1.25 }}
+                  style={{ width: "100%", minHeight: 32, paddingTop: 2, paddingBottom: 2, lineHeight: 1.25 }}
                   onClick={() => setChooserSlot(isChooserOpen ? null : slot.slot)}
                 >
                   {trChar(lang, "Change", "Đổi", "更换")}
@@ -408,7 +404,7 @@ export function CharacterOverviewCongPhapCard({
         })}
       </div>
 
-      {data.is_player && activeChooserObj !== null && (
+      {canMutate && activeChooserObj !== null && (
         <div
           style={{
             padding: "6px 8px",
@@ -443,7 +439,7 @@ export function CharacterOverviewCongPhapCard({
               </button>
             )}
             {chooserRows.map((opt) => {
-              const reasonText = formatDisableReason(opt.disableReason, lang);
+              const reasonText = formatCongPhapDisableReason(opt.disableReason, lang);
               const isRowDisabled = busy || locked || opt.disableReason !== null;
               const tipBody = [
                 `L${Math.max(1, opt.layer)}/${opt.maxLayers}`,
@@ -498,7 +494,7 @@ export function CharacterOverviewCongPhapCard({
           spareManuals.map((m) => {
             const maxL = resolveCongPhapMaxLayers(m, catalog);
             const usable = typeof m.usable === "boolean" ? m.usable : isManualUsableForCharacter(m.elements, data);
-            const prog = buildManualProgressSummary(m, maxL, data.realm_index, catalog, lang);
+            const prog = buildCongPhapProgressSummary(m, maxL, data.realm_index, catalog, lang);
             const lore = m.lore ?? (m.tech_id ? catalog?.get(m.tech_id)?.lore : null) ?? null;
             return (
               <div
@@ -510,7 +506,7 @@ export function CharacterOverviewCongPhapCard({
                   inlineFallback: buildInlineTooltip(
                     `manual:${m.tech_id ?? m.name}`,
                     m.name.trim() || humanizeSlug(m.tech_id ?? ""),
-                    [prog.fullLine, !usable ? formatDisableReason("unusable", lang) : "", lore ?? ""].filter((s) => s.length > 0).join(" · "),
+                    [prog.fullLine, !usable ? formatCongPhapDisableReason("unusable", lang) : "", lore ?? ""].filter((s) => s.length > 0).join(" · "),
                   ),
                 })}
               >
@@ -523,7 +519,7 @@ export function CharacterOverviewCongPhapCard({
                 <span style={{ color: "var(--ttd-ink-muted)", fontVariantNumeric: "tabular-nums" }}>{prog.fullLine}</span>
                 {!usable && (
                   <span style={{ color: "var(--ttd-delta-neg)", fontSize: "var(--ttd-text-xs)", fontWeight: 600 }}>
-                    — {formatDisableReason("unusable", lang)}
+                    — {formatCongPhapDisableReason("unusable", lang)}
                   </span>
                 )}
               </div>

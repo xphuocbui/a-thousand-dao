@@ -40,6 +40,7 @@ import {
   type DaoUiCatalogs,
 } from "./dao_data_client.js";
 import { localizeClusterMastery, localizeNodeDetail } from "./dao_locale_overlay.js";
+import { resolveDaoNodeTitle } from "./dao_card_format.js";
 import { computeWayRoute } from "./dao_plan_logic.js";
 import { HoverDebouncer, LruCache, objectIdentityId } from "./dao_session_cache.js";
 
@@ -179,16 +180,29 @@ export interface UseDaoHoverCardArgs {
   readonly setStatusMsg: Dispatch<SetStateAction<string>>;
 }
 
+function humanNodeTitle(payload: GraphScenePayload | null, rawId: number, locale: SupportedUiLocale): string {
+  const dense = payload?.denseByRaw.get(rawId);
+  if (payload === null || dense === undefined) return resolveDaoNodeTitle("", "small", locale);
+  return resolveDaoNodeTitle(payload.names[dense], kindCodeToStr(payload.kindCodes[dense] ?? 0), locale);
+}
+
 export interface DaoHoverCardController {
   readonly hoverNodeId: number | null;
   readonly hoveredClusterId: number | null;
   readonly hoverRoute: readonly number[];
   readonly cardPinned: boolean;
+  readonly pinnedNodeId: number | null;
   readonly cardAnchor: { readonly x: number; readonly y: number };
   readonly hoverNodeDetail: DaoDoNodeDetailView | null;
   readonly hoverMasteryDetail: DaoDoClusterMasteryView | null;
   readonly hoverWayNode: DaoWayGraphNodeDto | null;
   readonly hoverCardMode: DaoHoverCardMode | null;
+  /** Secondary live hover preview rendered while another node card is pinned (`T-034`). */
+  readonly liveHoverCardMode: DaoHoverCardMode | null;
+  readonly liveHoverAnchor: { readonly x: number; readonly y: number };
+  readonly liveHoverNodeDetail: DaoDoNodeDetailView | null;
+  readonly liveHoverMasteryDetail: DaoDoClusterMasteryView | null;
+  readonly liveHoverWayNode: DaoWayGraphNodeDto | null;
   readonly clearHoverCard: () => void;
   readonly handleHoverPick: (pick: DaoPickResult, sx: number, sy: number) => void;
   readonly handleHoverNode: (rawId: number, sx: number, sy: number) => void;
@@ -214,18 +228,28 @@ export function useDaoHoverCard(args: UseDaoHoverCardArgs): DaoHoverCardControll
 
   const nodeDetailReqSeqRef = useRef(0);
   const masteryReqSeqRef = useRef(0);
+  const liveNodeReqSeqRef = useRef(0);
+  const liveMasteryReqSeqRef = useRef(0);
   const lastFetchedNodeIdRef = useRef<number | null>(null);
   const lastFetchedClusterIdRef = useRef<number | null>(null);
+  const lastLiveNodeIdRef = useRef<number | null>(null);
+  const lastLiveClusterIdRef = useRef<number | null>(null);
 
   const [hoverNodeId, setHoverNodeId] = useState<number | null>(null);
   const [hoveredClusterId, setHoveredClusterId] = useState<number | null>(null);
   const [hoverRoute, setHoverRoute] = useState<number[]>([]);
   const [cardPinned, setCardPinned] = useState(false);
+  const [pinnedNodeId, setPinnedNodeId] = useState<number | null>(null);
   const [cardAnchor, setCardAnchor] = useState({ x: 320, y: 120 });
   const [hoverNodeDetail, setHoverNodeDetail] = useState<DaoDoNodeDetailView | null>(null);
   const [hoverMasteryDetail, setHoverMasteryDetail] = useState<DaoDoClusterMasteryView | null>(null);
+  const [liveHoverAnchor, setLiveHoverAnchor] = useState({ x: 320, y: 120 });
+  const [liveHoverNodeDetail, setLiveHoverNodeDetail] = useState<DaoDoNodeDetailView | null>(null);
+  const [liveHoverMasteryDetail, setLiveHoverMasteryDetail] = useState<DaoDoClusterMasteryView | null>(null);
   const cardPinnedRef = useRef(cardPinned);
   cardPinnedRef.current = cardPinned;
+  const pinnedNodeIdRef = useRef(pinnedNodeId);
+  pinnedNodeIdRef.current = pinnedNodeId;
   /** Mark reached with Shift+Arrow that Enter would plan; any other hover, selection or clear drops it. */
   const steppedNodeRef = useRef<number | null>(null);
   /** One timer for marks and clusters: the pointer rests on at most one of them. */
@@ -235,43 +259,69 @@ export function useDaoHoverCard(args: UseDaoHoverCardArgs): DaoHoverCardControll
     hoverDebounce.cancel();
     nodeDetailReqSeqRef.current += 1;
     masteryReqSeqRef.current += 1;
+    liveNodeReqSeqRef.current += 1;
+    liveMasteryReqSeqRef.current += 1;
     lastFetchedNodeIdRef.current = null;
     lastFetchedClusterIdRef.current = null;
+    lastLiveNodeIdRef.current = null;
+    lastLiveClusterIdRef.current = null;
   }, [activeTab, hoverDebounce, locale, subjectPersonId]);
   // A tab or person set from outside (glimpse, deep link) must not keep the previous graph's card and route.
   useEffect(() => {
     setHoverNodeDetail(null);
     setHoverMasteryDetail(null);
+    setLiveHoverNodeDetail(null);
+    setLiveHoverMasteryDetail(null);
+    setPinnedNodeId(null);
     setHoverRoute((route) => (route.length > 0 ? [] : route));
   }, [activeTab, subjectPersonId]);
+
+  const clearLiveHover = useCallback(() => {
+    liveNodeReqSeqRef.current += 1;
+    liveMasteryReqSeqRef.current += 1;
+    lastLiveNodeIdRef.current = null;
+    lastLiveClusterIdRef.current = null;
+    setLiveHoverNodeDetail(null);
+    setLiveHoverMasteryDetail(null);
+    setHoverRoute([]);
+  }, []);
 
   const clearHoverCard = useCallback(() => {
     hoverDebounce.cancel();
     steppedNodeRef.current = null;
     nodeDetailReqSeqRef.current += 1;
     masteryReqSeqRef.current += 1;
+    liveNodeReqSeqRef.current += 1;
+    liveMasteryReqSeqRef.current += 1;
     lastFetchedNodeIdRef.current = null;
     lastFetchedClusterIdRef.current = null;
+    lastLiveNodeIdRef.current = null;
+    lastLiveClusterIdRef.current = null;
     setCardPinned(false);
+    setPinnedNodeId(null);
     setSelectedNodeId(null);
     setHoverNodeId(null);
     setHoveredClusterId(null);
     setHoverNodeDetail(null);
     setHoverMasteryDetail(null);
+    setLiveHoverNodeDetail(null);
+    setLiveHoverMasteryDetail(null);
     setHoverRoute([]);
   }, [hoverDebounce, setSelectedNodeId]);
 
   /** Shows `rawId`: from the cache at once, else a preview plus a request (debounced for hovers, not for clicks). */
   const requestMainNodeDetail = useCallback(
-    (rawId: number, pendingForQuery: readonly number[], isHover: boolean) => {
+    (rawId: number, pendingForQuery: readonly number[], isHover: boolean, toLiveSlot = false) => {
       hoverDebounce.cancel();
       const b = bundleRef.current;
       const mp = mainPayloadRef.current;
       if (b === null || mp === null) return;
-      const seq = ++nodeDetailReqSeqRef.current;
+      const seqRef = toLiveSlot ? liveNodeReqSeqRef : nodeDetailReqSeqRef;
+      const setDetail = toLiveSlot ? setLiveHoverNodeDetail : setHoverNodeDetail;
+      const seq = ++seqRef.current;
       const showDetail = (detail: DaoDoNodeDetailView, catalogs: DaoUiCatalogs): void => {
-        if (seq !== nodeDetailReqSeqRef.current) return;
-        setHoverNodeDetail(localizeNodeDetail(detail, catalogs));
+        if (seq !== seqRef.current) return;
+        setDetail(localizeNodeDetail(detail, catalogs));
         if (isHover) setHoverRoute(!detail.open && detail.ok ? detail.route : []);
       };
       const cached = nodeDetailCache.get(nodeDetailKey(b.client, rawId, pendingForQuery, subjectPersonId));
@@ -288,12 +338,12 @@ export function useDaoHoverCard(args: UseDaoHoverCardArgs): DaoHoverCardControll
       const preview = buildInstantNodeDetailPreview(
         mp, b.catalogs, rawId, openSet, plannedSet, instantRoute, chaosOpen,
       );
-      if (preview !== null) setHoverNodeDetail(preview);
+      if (preview !== null) setDetail(preview);
       if (isHover) setHoverRoute(instantRoute);
       // Runs after the debounce: the client, revision or locale may have changed since, so read them again.
       const send = (): void => {
         const live = bundleRef.current;
-        if (live === null || seq !== nodeDetailReqSeqRef.current) return;
+        if (live === null || seq !== seqRef.current) return;
         const key = nodeDetailKey(live.client, rawId, pendingForQuery, subjectPersonId);
         const ready = nodeDetailCache.get(key);
         if (ready !== undefined) {
@@ -311,15 +361,17 @@ export function useDaoHoverCard(args: UseDaoHoverCardArgs): DaoHoverCardControll
   );
 
   const requestClusterMasteryCard = useCallback(
-    (clusterId: number) => {
+    (clusterId: number, toLiveSlot = false) => {
       const b = bundleRef.current;
       if (b === null) return;
-      const seq = ++masteryReqSeqRef.current;
+      const seqRef = toLiveSlot ? liveMasteryReqSeqRef : masteryReqSeqRef;
+      const setMastery = toLiveSlot ? setLiveHoverMasteryDetail : setHoverMasteryDetail;
+      const seq = ++seqRef.current;
       hoverDebounce.schedule(() => {
         void fetchDaoClusterMastery(b.client, clusterId, plannedRoute, subjectPersonId)
           .then((dto) => {
-            if (seq !== masteryReqSeqRef.current) return;
-            setHoverMasteryDetail(dto.valid ? localizeClusterMastery(dto, b.catalogs.overlay) : null);
+            if (seq !== seqRef.current) return;
+            setMastery(dto.valid ? localizeClusterMastery(dto, b.catalogs.overlay) : null);
           })
           .catch((err: unknown) => warnBackgroundFailure("dao_cluster_mastery", err));
       });
@@ -332,8 +384,10 @@ export function useDaoHoverCard(args: UseDaoHoverCardArgs): DaoHoverCardControll
       const l10n = getWindowL10n();
       hoverDebounce.cancel();
       steppedNodeRef.current = null;
+      clearLiveHover();
       setCardAnchor({ x: sx, y: sy });
       setCardPinned(true);
+      setPinnedNodeId(rawId);
       setSelectedNodeId(rawId);
       masteryReqSeqRef.current += 1;
       setHoverMasteryDetail(null);
@@ -345,10 +399,11 @@ export function useDaoHoverCard(args: UseDaoHoverCardArgs): DaoHoverCardControll
       }
       let nextPlan: number[] = [...plannedRoute];
       const mp = mainPayloadRef.current;
+      const nodeLabel = humanNodeTitle(mp, rawId, locale);
       if (readOnly || busyRef?.current === true) {
         // The plan store refuses edits now, so the card and the status line must not announce one.
         setHoverRoute([]);
-        setStatusMsg(trUiText(locale, `Selected node #${rawId}`, `Đã chọn nút #${rawId}`, `已选中节点 #${rawId}`, l10n));
+        setStatusMsg(trUiText(locale, `Selected ${nodeLabel}`, `Đã chọn ${nodeLabel}`, `已选中 ${nodeLabel}`, l10n));
       } else if (mp !== null) {
         const planIdx = plannedRoute.indexOf(rawId);
         if (planIdx >= 0) {
@@ -363,49 +418,57 @@ export function useDaoHoverCard(args: UseDaoHoverCardArgs): DaoHoverCardControll
           if (path.length > 0) {
             nextPlan = [...plannedRoute, ...path.filter((id) => !plannedRoute.includes(id))];
             setPlannedRoute(nextPlan);
-            setStatusMsg(trUiText(locale, `Planned ${nextPlan.length} step(s) (+${path.length} to #${rawId})`, `Dự kiến ${nextPlan.length} bước (+${path.length} tới #${rawId})`, `已规划 ${nextPlan.length} 步（新增 ${path.length} 步至 #${rawId}）`, l10n));
+            setStatusMsg(trUiText(locale, `Planned ${nextPlan.length} step(s) (+${path.length} to ${nodeLabel})`, `Dự kiến ${nextPlan.length} bước (+${path.length} tới ${nodeLabel})`, `已规划 ${nextPlan.length} 步（新增 ${path.length} 步至 ${nodeLabel}）`, l10n));
           } else {
-            setStatusMsg(trUiText(locale, `Node #${rawId} unreachable from open graph`, `Nút #${rawId} chưa thể nối từ các nút đã mở`, `节点 #${rawId} 无法从已解锁路径连通`, l10n));
+            setStatusMsg(trUiText(locale, `${nodeLabel} unreachable from open graph`, `${nodeLabel} chưa thể nối từ các nút đã mở`, `${nodeLabel} 无法从已解锁路径连通`, l10n));
           }
           setHoverRoute([]);
         } else {
           setHoverRoute([]);
-          setStatusMsg(trUiText(locale, `Selected open node #${rawId}`, `Đã chọn nút mở #${rawId}`, `已选中已解锁节点 #${rawId}`, l10n));
+          setStatusMsg(trUiText(locale, `Selected open mark: ${nodeLabel}`, `Đã chọn dấu ấn đã mở: ${nodeLabel}`, `已选中已解锁道纹：${nodeLabel}`, l10n));
         }
       }
       lastFetchedNodeIdRef.current = rawId;
-      requestMainNodeDetail(rawId, nextPlan, false);
+      requestMainNodeDetail(rawId, nextPlan, false, false);
     },
-    [activeTab, busyRef, daoState?.chaos_gate_open, hoverDebounce, locale, mainPayloadRef, openSet, plannedRoute, readOnly, requestMainNodeDetail, setPlannedRoute, setSelectedNodeId, setSelectedWayNodeId, setStatusMsg],
+    [activeTab, busyRef, clearLiveHover, daoState?.chaos_gate_open, hoverDebounce, locale, mainPayloadRef, openSet, plannedRoute, readOnly, requestMainNodeDetail, setPlannedRoute, setSelectedNodeId, setSelectedWayNodeId, setStatusMsg],
   );
 
   const handleHoverNode = useCallback(
     (rawId: number, sx: number, sy: number) => {
       steppedNodeRef.current = null;
-      setCardPinned(false);
+      const toLive = cardPinnedRef.current;
+      if (toLive && rawId === pinnedNodeIdRef.current) { clearLiveHover(); return; }
+      if (!toLive) { setCardPinned(false); setPinnedNodeId(null); }
       setHoverNodeId(rawId);
-      setCardAnchor({ x: sx, y: sy });
-      masteryReqSeqRef.current += 1;
-      setHoverMasteryDetail(null);
-      lastFetchedClusterIdRef.current = null;
+      (toLive ? setLiveHoverAnchor : setCardAnchor)({ x: sx, y: sy });
+      (toLive ? liveMasteryReqSeqRef : masteryReqSeqRef).current += 1;
+      (toLive ? setLiveHoverMasteryDetail : setHoverMasteryDetail)(null);
+      (toLive ? lastLiveClusterIdRef : lastFetchedClusterIdRef).current = null;
       if (activeTab === "dao_do") {
-        lastFetchedNodeIdRef.current = rawId;
-        requestMainNodeDetail(rawId, plannedRoute, true);
+        (toLive ? lastLiveNodeIdRef : lastFetchedNodeIdRef).current = rawId;
+        requestMainNodeDetail(rawId, plannedRoute, true, toLive);
       } else if (activeTab === "the_way" && wayPayloadRef.current !== null) {
         setHoverRoute(previewWayRoute(rawId));
       }
     },
-    [activeTab, plannedRoute, previewWayRoute, requestMainNodeDetail, wayPayloadRef],
+    [activeTab, clearLiveHover, plannedRoute, previewWayRoute, requestMainNodeDetail, wayPayloadRef],
   );
 
   const handleStepNode = useCallback(
     (rawId: number, sx: number, sy: number) => {
       if (activeTab === "the_way") { handleSelectNode(rawId, sx, sy); return; }
+      setCardPinned(false);
+      setPinnedNodeId(null);
+      clearLiveHover();
       setSelectedNodeId(rawId);
-      handleHoverNode(rawId, sx, sy);
+      setHoverNodeId(rawId);
+      setCardAnchor({ x: sx, y: sy });
+      lastFetchedNodeIdRef.current = rawId;
+      requestMainNodeDetail(rawId, plannedRoute, true, false);
       steppedNodeRef.current = rawId;
     },
-    [activeTab, handleHoverNode, handleSelectNode, setSelectedNodeId],
+    [activeTab, clearLiveHover, handleSelectNode, plannedRoute, requestMainNodeDetail, setSelectedNodeId],
   );
   const planSteppedNode = (selectedNodeId: number | null): boolean => {
     const rawId = steppedNodeRef.current;
@@ -421,53 +484,71 @@ export function useDaoHoverCard(args: UseDaoHoverCardArgs): DaoHoverCardControll
       if (pick.nodeRawId !== steppedNodeRef.current) steppedNodeRef.current = null;
       setHoverNodeId(pick.nodeRawId);
       setHoveredClusterId(pick.clusterId);
-      if (cardPinnedRef.current) return;
+      const toLive = cardPinnedRef.current;
+      const pinnedId = activeTab === "the_way" ? selectedWayNodeId : pinnedNodeIdRef.current;
+      const setAnchor = toLive ? setLiveHoverAnchor : setCardAnchor;
+      const nodeSeqRef = toLive ? liveNodeReqSeqRef : nodeDetailReqSeqRef;
+      const mastSeqRef = toLive ? liveMasteryReqSeqRef : masteryReqSeqRef;
+      const lastNodeRef = toLive ? lastLiveNodeIdRef : lastFetchedNodeIdRef;
+      const lastClusterRef = toLive ? lastLiveClusterIdRef : lastFetchedClusterIdRef;
+      const setNodeDetail = toLive ? setLiveHoverNodeDetail : setHoverNodeDetail;
+      const setMasteryDetail = toLive ? setLiveHoverMasteryDetail : setHoverMasteryDetail;
+
       if (activeTab === "the_way") {
-        if (pick.nodeRawId !== null) {
-          setCardAnchor({ x: sx, y: sy });
+        if (pick.nodeRawId !== null && (!toLive || pick.nodeRawId !== pinnedId)) {
+          setAnchor({ x: sx, y: sy });
           setHoverRoute(previewWayRoute(pick.nodeRawId));
+        } else if (toLive) {
+          clearLiveHover();
         } else {
           setHoverRoute([]);
         }
         return;
       }
-      if (pick.nodeRawId !== null) {
-        setCardAnchor({ x: sx, y: sy });
-        masteryReqSeqRef.current += 1;
-        setHoverMasteryDetail(null);
-        lastFetchedClusterIdRef.current = null;
-        if (pick.nodeRawId !== lastFetchedNodeIdRef.current) {
-          lastFetchedNodeIdRef.current = pick.nodeRawId;
-          requestMainNodeDetail(pick.nodeRawId, plannedRoute, true);
+      if (pick.nodeRawId !== null && (!toLive || pick.nodeRawId !== pinnedId)) {
+        setAnchor({ x: sx, y: sy });
+        mastSeqRef.current += 1;
+        setMasteryDetail(null);
+        lastClusterRef.current = null;
+        if (pick.nodeRawId !== lastNodeRef.current) {
+          lastNodeRef.current = pick.nodeRawId;
+          requestMainNodeDetail(pick.nodeRawId, plannedRoute, true, toLive);
         }
-      } else if (pick.clusterId !== null) {
-        setCardAnchor({ x: sx, y: sy });
-        nodeDetailReqSeqRef.current += 1;
-        lastFetchedNodeIdRef.current = null;
-        setHoverNodeDetail(null);
+      } else if (pick.nodeRawId === null && pick.clusterId !== null) {
+        setAnchor({ x: sx, y: sy });
+        nodeSeqRef.current += 1;
+        lastNodeRef.current = null;
+        setNodeDetail(null);
         setHoverRoute([]);
-        if (pick.clusterId !== lastFetchedClusterIdRef.current) {
-          lastFetchedClusterIdRef.current = pick.clusterId;
-          requestClusterMasteryCard(pick.clusterId);
+        if (pick.clusterId !== lastClusterRef.current) {
+          lastClusterRef.current = pick.clusterId;
+          requestClusterMasteryCard(pick.clusterId, toLive);
         }
       } else {
         hoverDebounce.cancel();
-        nodeDetailReqSeqRef.current += 1;
-        masteryReqSeqRef.current += 1;
-        lastFetchedNodeIdRef.current = null;
-        lastFetchedClusterIdRef.current = null;
-        setHoverNodeDetail(null);
-        setHoverMasteryDetail(null);
+        if (toLive) { clearLiveHover(); return; }
+        nodeSeqRef.current += 1;
+        mastSeqRef.current += 1;
+        lastNodeRef.current = null;
+        lastClusterRef.current = null;
+        setNodeDetail(null);
+        setMasteryDetail(null);
         setHoverRoute([]);
       }
     },
-    [activeTab, hoverDebounce, plannedRoute, previewWayRoute, requestClusterMasteryCard, requestMainNodeDetail],
+    [activeTab, clearLiveHover, hoverDebounce, plannedRoute, previewWayRoute, requestClusterMasteryCard, requestMainNodeDetail, selectedWayNodeId],
   );
 
   const hoverWayNode = useMemo(() => {
     if (activeTab !== "the_way" || activeWay === null) return null;
     const targetId = cardPinned ? selectedWayNodeId : hoverNodeId;
     return targetId !== null ? (activeWay.nodes.find((n) => n.id === targetId) ?? null) : null;
+  }, [activeTab, activeWay, cardPinned, hoverNodeId, selectedWayNodeId]);
+
+  const liveHoverWayNode = useMemo(() => {
+    if (!cardPinned || activeTab !== "the_way" || activeWay === null) return null;
+    if (hoverNodeId === null || hoverNodeId === selectedWayNodeId) return null;
+    return activeWay.nodes.find((n) => n.id === hoverNodeId) ?? null;
   }, [activeTab, activeWay, cardPinned, hoverNodeId, selectedWayNodeId]);
 
   const hoverCardMode: DaoHoverCardMode | null =
@@ -479,9 +560,20 @@ export function useDaoHoverCard(args: UseDaoHoverCardArgs): DaoHoverCardControll
           ? "mastery"
           : null;
 
+  const liveHoverCardMode: DaoHoverCardMode | null = !cardPinned
+    ? null
+    : activeTab === "the_way" && liveHoverWayNode !== null
+      ? "way"
+      : activeTab === "dao_do" && liveHoverNodeDetail !== null
+        ? "node"
+        : activeTab === "dao_do" && liveHoverMasteryDetail !== null && liveHoverMasteryDetail.valid
+          ? "mastery"
+          : null;
+
   return {
-    hoverNodeId, hoveredClusterId, hoverRoute, cardPinned, cardAnchor,
+    hoverNodeId, hoveredClusterId, hoverRoute, cardPinned, pinnedNodeId, cardAnchor,
     hoverNodeDetail, hoverMasteryDetail, hoverWayNode, hoverCardMode,
+    liveHoverCardMode, liveHoverAnchor, liveHoverNodeDetail, liveHoverMasteryDetail, liveHoverWayNode,
     clearHoverCard, handleHoverPick, handleHoverNode, handleSelectNode, handleStepNode, planSteppedNode,
   };
 }

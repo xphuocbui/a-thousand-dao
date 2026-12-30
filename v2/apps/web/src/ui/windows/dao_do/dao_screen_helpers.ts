@@ -14,17 +14,48 @@ import type {
   WireReply,
   WireRequest,
 } from "@ttd/bridge-types";
+import { playDaoActionCue } from "../../../audio/dao_do_cues.js";
+import { playGameSfx, playUiCue } from "../../../audio/ui_cues.js";
 import type { PortGameClient } from "../../../client/port_protocol.js";
+import type { SupportedUiLocale } from "../../../l10n/ui_text.js";
 import type { DaoCanvasBindOptions, DaoDoScene } from "../../../render/dao_do/dao_scene.js";
 import { MAX_PROJECTED_LABELS } from "../../../render/dao_do/dao_scene.js";
 import { NODE_KIND_KEYSTONE, NODE_KIND_START, type GraphScenePayload, type ProjectedNodeLabel } from "../../../render/dao_do/types.js";
 import type { ResourceScope } from "../../../render/resource_scope.js";
 import type { WebGLHost } from "../../../render/webgl_host.js";
+import { formatUserCommandError } from "../../components/window_runtime.js";
 import {
   fetchWayGraph,
   type DaoCommandPayload,
   type DaoUiCatalogs,
 } from "./dao_data_client.js";
+
+/** Formats a thrown Dao Do command/view error into a localized player-facing notice. */
+export function formatDaoErr(err: unknown, locale: SupportedUiLocale): string {
+  const errorCode =
+    typeof err === "object" && err !== null && typeof (err as { errorCode?: unknown }).errorCode === "string"
+      ? (err as { errorCode: string }).errorCode
+      : null;
+  const message = err instanceof Error ? err.message : String(err);
+  return formatUserCommandError({ ok: false, message, errorCode }, locale);
+}
+
+/** Dispatches the matching Rosewood audio cue for a committed Dao Do command. */
+export function playDaoCommandSfx(cmd: DaoCommandPayload, newlyUnlocked: boolean): void {
+  if (cmd.kind === "dao_choose_start") playDaoActionCue("choose_start");
+  else if (cmd.kind === "side_tree_apply") playDaoActionCue("side_tree_apply");
+  else if (cmd.kind === "side_tree_unallocate") playDaoActionCue("side_tree_unallocate");
+  else if (cmd.kind === "way_unallocate") playDaoActionCue("way_unallocate");
+  else if (cmd.kind === "way_apply" && cmd.way_id !== "decline") {
+    playGameSfx(newlyUnlocked ? "sfx_way_unlock_guqin" : "sfx_daodo_mark_allocate");
+  } else if (cmd.kind === "dao_apply_mastery") {
+    playGameSfx("sfx_daodo_notable_unlock");
+  } else if (cmd.kind === "dao_unallocate_mastery") {
+    playGameSfx("sfx_respec_meridian_clear");
+  } else if (cmd.kind === "way_apply") {
+    playUiCue("button_click");
+  }
+}
 
 /** Writes projected Dao node labels into the preallocated DOM label pool (0 idle allocations). */
 export function applyProjectedLabelsToPool(

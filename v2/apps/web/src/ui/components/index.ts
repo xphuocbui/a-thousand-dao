@@ -24,7 +24,29 @@ export { FocusComparison, type ComparisonMetricRow, type ComparisonSubject, type
 export { IllustratedFrame, type IllustratedFrameProps } from "./IllustratedFrame.js";
 export { TextPanel, type TextPanelProps, type TextPanelSection } from "./TextPanel.js";
 export { BuildPreflightStrip, type BuildPreflightStripProps, type PreflightBadgeItem, type PreflightIconKind, type PreflightTone } from "./BuildPreflightStrip.js";
-export { PlaceholderArt, type PlaceholderArtProps } from "./PlaceholderArt.js";
+export {
+  ArtImageWithFallback,
+  PlaceholderArt,
+  type ArtImageWithFallbackProps,
+  type PlaceholderArtKind,
+  type PlaceholderArtProps,
+  type PlaceholderArtVariant,
+} from "./PlaceholderArt.js";
+export {
+  TraitPill,
+  TraitPillList,
+  formatReadableTraitLabel,
+  resolveTraitIconForPill,
+  resolveTraitPillColors,
+  resolveTraitPillTier,
+  resolveTraitTone,
+  type TraitPillColors,
+  type TraitPillData,
+  type TraitPillListProps,
+  type TraitPillProps,
+  type TraitPillSurface,
+  type TraitPillTone,
+} from "./TraitPill.js";
 export { VirtualList, type VirtualListProps } from "./VirtualList.js";
 export {
   NAMED_ITEM_ICON_SET,

@@ -3,7 +3,7 @@
  * localized `PreflightBadgeItem[]` for `<BuildPreflightStrip />` in EN/VI/ZH.
  */
 
-import type { BuildPreflightDto } from "@ttd/bridge-types";
+import type { BuildPreflightDto, PreflightScopedMatchDto } from "@ttd/bridge-types";
 import type { PreflightBadgeItem } from "../../components/BuildPreflightStrip.js";
 import type { UiLang } from "../../components/index.js";
 import { humanizeSlug, uiText } from "../../components/index.js";
@@ -25,6 +25,114 @@ export {
   severityToTone,
   type PreflightSeverity,
 };
+
+const PREFLIGHT_SCOPE_LABELS: Readonly<Record<string, readonly [string, string, string]>> = {
+  kim: ["Metal", "Kim", "金"], metal: ["Metal", "Kim", "金"],
+  moc: ["Wood", "Mộc", "木"], wood: ["Wood", "Mộc", "木"],
+  thuy: ["Water", "Thủy", "水"], water: ["Water", "Thủy", "水"],
+  hoa: ["Fire", "Hỏa", "火"], fire: ["Fire", "Hỏa", "火"],
+  tho: ["Earth", "Thổ", "土"], earth: ["Earth", "Thổ", "土"],
+  bang: ["Ice", "Băng", "冰"], ice: ["Ice", "Băng", "冰"], cold: ["Ice", "Băng", "冰"],
+  loi: ["Thunder", "Lôi", "雷"], thunder: ["Thunder", "Lôi", "雷"], lightning: ["Thunder", "Lôi", "雷"],
+  phong: ["Wind", "Phong", "风"], wind: ["Wind", "Phong", "风"],
+  quang: ["Light", "Quang", "光"], light: ["Light", "Quang", "光"],
+  am: ["Dark", "Ám", "暗"], dark: ["Dark", "Ám", "暗"],
+  huyet: ["Blood", "Huyết", "血"], blood: ["Blood", "Huyết", "血"],
+  hu_khong: ["Void", "Hư Không", "虚空"], void: ["Void", "Hư Không", "虚空"],
+  hon_don: ["Chaos", "Hỗn Độn", "混沌"], chaos: ["Chaos", "Hỗn Độn", "混沌"],
+  physical: ["Physical", "Vật Lý", "物理"], over_time: ["Over Time", "Theo Thời Gian", "持续"],
+  sword: ["Sword", "Kiếm", "剑"], blade: ["Blade", "Đao", "刀"], bow: ["Bow", "Cung", "弓"],
+  palm: ["Palm", "Chưởng", "掌"], spear: ["Spear", "Thương", "枪"],
+  burn: ["Burn", "Thiêu Đốt", "灼烧"], poison: ["Poison", "Độc", "剧毒"], bleed: ["Bleed", "Chảy Máu", "流血"],
+  soul: ["Soul", "Thần Hồn", "神魂"], companion: ["Companion", "Linh Thú", "灵兽"],
+  formation: ["Formation", "Trận Pháp", "阵法"], talisman: ["Talisman", "Phù Lục", "符箓"],
+  pill: ["Pill", "Đan Dược", "丹药"], buff: ["Buff", "Tăng Ích", "增益"],
+  debuff: ["Debuff", "Suy Yếu", "减益"], curse: ["Curse", "Nguyền Rủa", "诅咒"],
+  heal: ["Heal", "Hồi Phục", "疗伤"], ward: ["Ward", "Hộ Thuẫn", "护盾"], stance: ["Stance", "Thế", "身法"],
+};
+
+/** Formats one raw preflight scope slug into a clean localized label (zero raw snake_case or `el:` slugs). */
+export function formatPreflightScopeToken(raw: string, lang: UiLang, serverLabel?: string): string {
+  const clean = raw.trim().toLowerCase().replace(/^(?:el|var|tag|scope):/, "");
+  if (clean.includes(">")) {
+    return clean
+      .split(">")
+      .map((part) => formatPreflightScopeToken(part, lang))
+      .filter((p) => p.length > 0)
+      .join(" → ");
+  }
+  const hit = PREFLIGHT_SCOPE_LABELS[clean];
+  if (hit !== undefined) return uiText(lang, hit[0], hit[1], hit[2]);
+  if (serverLabel !== undefined && serverLabel.trim().length > 0 && !serverLabel.includes("_")) {
+    return serverLabel.trim();
+  }
+  return humanizeSlug(clean || raw);
+}
+
+function formatScopedMatchTags(sc: PreflightScopedMatchDto, lang: UiLang): string {
+  const sep = lang === "zh_CN" ? "、" : ", ";
+  const serverLabels = sc.scope_labels ?? null;
+  if (sc.scope.length > 0) {
+    return sc.scope
+      .map((tok, i) => formatPreflightScopeToken(tok, lang, serverLabels?.[i]))
+      .filter((p) => p.length > 0)
+      .join(sep);
+  }
+  if (serverLabels !== null && serverLabels.length > 0) {
+    return serverLabels
+      .map((lbl) => (lbl.includes("_") ? formatPreflightScopeToken(lbl, lang) : lbl.trim()))
+      .filter((p) => p.length > 0)
+      .join(sep);
+  }
+  return "";
+}
+
+function formatPreflightStatName(stat: string): string {
+  const clean = stat.trim().toLowerCase();
+  if (clean.endsWith("_pct")) {
+    return `${humanizeSlug(clean.slice(0, -4))} %`;
+  }
+  return humanizeSlug(clean);
+}
+
+function resolveDeadHealingTarget(
+  rawTarget: string | null | undefined,
+): { readonly targetKind: string; readonly targetSection?: string } {
+  const clean = (rawTarget ?? "").trim().toLowerCase();
+  if (clean === "dao_do") return { targetKind: "dao_do" };
+  if (clean === "fight") return { targetKind: "fight", targetSection: "formation" };
+  return { targetKind: "inventory" };
+}
+
+function formatDeadHealingDetail(targetKind: string, lang: UiLang): string {
+  if (targetKind === "dao_do") {
+    return uiText(
+      lang,
+      "No active heal art — respec healing marks in Đạo Đồ or slot a healing art.",
+      "Chưa có thuật hồi phục — tẩy điểm hồi phục trong Đạo Đồ hoặc khảm thuật hồi phục.",
+      "当前无生效疗伤术法——可在道图洗去疗伤道纹或装配疗伤术法。",
+    );
+  }
+  if (targetKind === "fight") {
+    return uiText(
+      lang,
+      "No active heal art — slot a healing art in Formation Board.",
+      "Chưa có thuật hồi phục — hãy khảm pháp thuật hồi phục trong Trận Đồ.",
+      "当前无生效疗伤术法——请在阵盘装配疗伤术法。",
+    );
+  }
+  return uiText(
+    lang,
+    "No active heal art or heal effect in loadout.",
+    "Không có pháp thuật hoặc hiệu ứng hồi phục nào đang kích hoạt.",
+    "当前配置中没有生效的疗伤术法或效果。",
+  );
+}
+
+function formatPhantomCompanionSource(raw: string): string {
+  const clean = raw.trim().replace(/^(?:stat|tree|item|tech):/i, "");
+  return humanizeSlug(clean || raw);
+}
 
 export interface BuildPreflightMapOptions {
   readonly healingPct?: number | null;
@@ -66,7 +174,7 @@ export function buildPreflightBadgeItems(
   for (const s of preflight.stripped_arts.slice(0, strippedCap)) {
     const artName = s.art_name.trim() || humanizeSlug(s.art_id);
     const src = s.source_name.trim() || "only_tag";
-    const tag = s.only_tag.trim();
+    const tag = s.only_tag.trim().length > 0 ? formatPreflightScopeToken(s.only_tag, lang) : "";
     items.push(
       makePreflightBadge(
         `stripped-${s.art_id}`,
@@ -143,7 +251,10 @@ export function buildPreflightBadgeItems(
   // 4. E9 phantom companion bonuses
   if (preflight.phantom_companion_sources.length > 0) {
     const count = preflight.phantom_companion_sources.length;
-    const first = humanizeSlug(preflight.phantom_companion_sources[0] ?? "");
+    const labels = (preflight.phantom_companion_labels ?? []).filter((s) => s.trim().length > 0);
+    const first =
+      labels[0]?.trim() ??
+      formatPhantomCompanionSource(preflight.phantom_companion_sources[0] ?? "");
     items.push(
       makePreflightBadge(
         "phantom-companions",
@@ -161,15 +272,18 @@ export function buildPreflightBadgeItems(
     );
   }
 
-  // 5. E9 dead healing investment (includes exact healing % when known)
+  // 5. E9 dead healing investment (consumes `BuildPreflightDto.healing_pct` & `dead_healing_target`)
   if (preflight.dead_healing) {
-    const pct =
-      options.healingPct !== undefined &&
-      options.healingPct !== null &&
-      Number.isFinite(options.healingPct) &&
-      options.healingPct > 0
-        ? Math.round(options.healingPct)
-        : null;
+    const rawHealPct =
+      options.healingPct !== undefined && options.healingPct !== null && Number.isFinite(options.healingPct)
+        ? options.healingPct
+        : preflight.healing_pct !== undefined &&
+            preflight.healing_pct !== null &&
+            Number.isFinite(preflight.healing_pct)
+          ? preflight.healing_pct
+          : null;
+    const pct = rawHealPct !== null && rawHealPct > 0 ? Math.round(rawHealPct) : null;
+    const target = resolveDeadHealingTarget(preflight.dead_healing_target);
     items.push(
       makePreflightBadge(
         "dead-healing",
@@ -183,13 +297,9 @@ export function buildPreflightBadgeItems(
               `疗伤加成未生效（+${pct}%）`,
             )
           : uiText(lang, "Unused healing bonus", "Bổ trợ hồi phục bị thừa", "疗伤加成未生效"),
-        uiText(
-          lang,
-          "No active heal art or heal effect in loadout.",
-          "Không có pháp thuật hoặc hiệu ứng hồi phục nào đang kích hoạt.",
-          "当前配置中没有生效的疗伤术法或效果。",
-        ),
-        "inventory",
+        formatDeadHealingDetail(target.targetKind, lang),
+        target.targetKind,
+        target.targetSection,
       ),
     );
   }
@@ -252,19 +362,25 @@ export function buildPreflightBadgeItems(
 
   // 8. E10 clock-window / sequence-breaker conflicts
   const clockCap = 4;
+  const clockDetails = preflight.clock_conflict_details ?? [];
   for (const [idx, clockSummary] of preflight.clock_conflict_summaries.slice(0, clockCap).entries()) {
+    const rawDetail = (clockDetails[idx] ?? "").trim();
+    const fallbackDetail = uiText(
+      lang,
+      "Cooldown or casting order disrupts this sequence.",
+      "Hồi chiêu hoặc thứ tự thi triển làm đứt nhịp chuỗi thuật này.",
+      "冷却时间或施放顺序会打断此连招节拍。",
+    );
+    const detail = rawDetail.length > 0 && rawDetail !== clockSummary.trim()
+      ? rawDetail
+      : fallbackDetail;
     items.push(
       makePreflightBadge(
         `clock-conflict-${idx}`,
         "warn",
         "warn",
         uiText(lang, `Timing conflict: ${clockSummary}`, `Xung khắc nhịp: ${clockSummary}`, `节拍冲突：${clockSummary}`),
-        uiText(
-          lang,
-          "Cooldown or casting order disrupts this sequence.",
-          "Hồi chiêu hoặc thứ tự thi triển làm đứt nhịp chuỗi thuật này.",
-          "冷却时间或施放顺序会打断此连招节拍。",
-        ),
+        detail,
         "fight",
         "formation",
       ),
@@ -285,7 +401,8 @@ export function buildPreflightBadgeItems(
   const inactiveScoped = preflight.scoped_matches.filter((m) => m.inactive);
   for (const [idx, sc] of inactiveScoped.slice(0, scopedCap).entries()) {
     const srcName = sc.source_name.trim() || humanizeSlug(sc.source_id);
-    const scopeList = sc.scope.join(lang === "zh_CN" ? "、" : ", ");
+    const scopeList = formatScopedMatchTags(sc, lang);
+    const statLabel = formatPreflightStatName(sc.stat);
     const target = resolveScopedTarget(sc.source_id);
     items.push(
       makePreflightBadge(
@@ -295,9 +412,9 @@ export function buildPreflightBadgeItems(
         uiText(lang, `${srcName} matches 0 arts`, `${srcName} khớp 0 pháp thuật`, `${srcName} 匹配 0 门术法`),
         uiText(
           lang,
-          `Scope [${scopeList}] (${humanizeSlug(sc.stat)})`,
-          `Phạm vi [${scopeList}] (${humanizeSlug(sc.stat)})`,
-          `范围 [${scopeList}]（${humanizeSlug(sc.stat)}）`,
+          `Scope [${scopeList}] (${statLabel})`,
+          `Phạm vi [${scopeList}] (${statLabel})`,
+          `范围 [${scopeList}]（${statLabel}）`,
         ),
         target.targetKind,
         target.targetSection,
@@ -319,7 +436,8 @@ export function buildPreflightBadgeItems(
   for (const [idx, sc] of activeScoped.slice(0, posScopedCap).entries()) {
     const srcName = sc.source_name.trim() || humanizeSlug(sc.source_id);
     const cnt = sc.matched_art_count;
-    const scopeList = sc.scope.join(lang === "zh_CN" ? "、" : ", ");
+    const scopeList = formatScopedMatchTags(sc, lang);
+    const statLabel = formatPreflightStatName(sc.stat);
     const target = resolveScopedTarget(sc.source_id);
     items.push(
       makePreflightBadge(
@@ -334,9 +452,9 @@ export function buildPreflightBadgeItems(
         ),
         uiText(
           lang,
-          `Scope [${scopeList}] (${humanizeSlug(sc.stat)})`,
-          `Phạm vi [${scopeList}] (${humanizeSlug(sc.stat)})`,
-          `范围 [${scopeList}]（${humanizeSlug(sc.stat)}）`,
+          `Scope [${scopeList}] (${statLabel})`,
+          `Phạm vi [${scopeList}] (${statLabel})`,
+          `范围 [${scopeList}]（${statLabel}）`,
         ),
         target.targetKind,
         target.targetSection,

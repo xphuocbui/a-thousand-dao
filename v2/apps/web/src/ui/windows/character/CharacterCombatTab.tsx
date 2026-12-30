@@ -12,7 +12,7 @@
  * Strictly zero raw `#hex`/`rgb`/`hsl` literals — uses CSS custom properties via `character_styles.ts`.
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { CharacterView } from "@ttd/bridge-types";
 import { BreakdownTable } from "../../tooltip/BreakdownTable.js";
 import { createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
@@ -36,6 +36,7 @@ import {
   buildPreflightBadgeItems,
   extractStatOverridesFromPreflight,
 } from "./build_preflight_mapper.js";
+import { canMutatePlayerCharacter, useContainerWidth } from "./character_display_helpers.js";
 import { buildReorderPlainArtCommand } from "./character_interact_catalog.js";
 import { formatStatLabel } from "./portrait_resolver.js";
 import {
@@ -134,11 +135,17 @@ export function CharacterCombatTab({
   data,
   lang,
   locked = false,
+  observerMode = false,
 }: {
   readonly data: CharacterView;
   readonly lang: UiLang;
   readonly locked?: boolean;
+  readonly observerMode?: boolean;
 }) {
+  const canMutate = canMutatePlayerCharacter(data, observerMode);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const containerWidth = useContainerWidth(rootRef);
+  const statGridCols = containerWidth > 0 && containerWidth < 560 ? 2 : containerWidth > 0 && containerWidth < 760 ? 3 : 4;
   const { groupedActive, activeCombat, activeOther, zeroStats, combatTotal } = useMemo(() => {
     const { active, zero } = partitionCombatStats(data.stats);
     const groups = new Map<CombatGroupId, CharacterView["stats"][number][]>(GROUP_META.map((m) => [m.id, []]));
@@ -271,7 +278,7 @@ export function CharacterCombatTab({
       <summary style={{ cursor: "pointer", fontSize: "var(--ttd-text-compact)", color: "var(--ttd-ink-muted)", fontWeight: 600, padding: "4px 2px" }}>
         {title}
       </summary>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 5, margin: "4px 0" }}>
+      <div style={{ display: "grid", gridTemplateColumns: `repeat(${statGridCols}, minmax(0, 1fr))`, gap: 5, margin: "4px 0" }}>
         {rows.map(renderStatTile)}
       </div>
       {renderExpandedBreakdown(rows)}
@@ -312,7 +319,7 @@ export function CharacterCombatTab({
   }, [data.plain_arts]);
 
   const handleReorderPlainArt = async (artId: string, nextIdx: number): Promise<void> => {
-    if (locked || reorderBusy) return;
+    if (!canMutate || locked || reorderBusy) return;
     setReorderBusy(true);
     setReorderStatus(null);
     const res = await dispatchWindowCommand(buildReorderPlainArtCommand(artId, nextIdx));
@@ -321,7 +328,7 @@ export function CharacterCombatTab({
   };
 
   return (
-    <div style={CHAR_GROUND_STYLE} data-testid="character-combat-tab">
+    <div ref={rootRef} style={CHAR_GROUND_STYLE} data-testid="character-combat-tab">
       <section style={CHAR_INSET_STYLE}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -365,11 +372,12 @@ export function CharacterCombatTab({
         data={data}
         lang={lang}
         locked={locked}
+        observerMode={observerMode}
       />
 
-      <CharacterCombatSustainSection data={data} lang={lang} locked={locked} />
+      <CharacterCombatSustainSection data={data} lang={lang} locked={locked || !canMutate} />
 
-      {data.is_player && (
+      {canMutate && (
         <section style={CHAR_INSET_STYLE} data-testid="character-plain-arts-section">
           <div style={CHAR_SUBHEAD_STYLE}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
@@ -412,6 +420,7 @@ export function CharacterCombatTab({
                     <button
                       type="button"
                       className="ttd-btn ttd-btn-compact"
+                      style={{ minWidth: 32, minHeight: 32 }}
                       disabled={locked || reorderBusy || idx === 0}
                       aria-label={`Move ${art.name} up`}
                       data-testid={`btn-reorder-plain-art-up-${art.id}`}
@@ -422,6 +431,7 @@ export function CharacterCombatTab({
                     <button
                       type="button"
                       className="ttd-btn ttd-btn-compact"
+                      style={{ minWidth: 32, minHeight: 32 }}
                       disabled={locked || reorderBusy || idx === plainArts.length - 1}
                       aria-label={`Move ${art.name} down`}
                       data-testid={`btn-reorder-plain-art-down-${art.id}`}
@@ -455,7 +465,7 @@ export function CharacterCombatTab({
                   <img src={grp.icon} alt="" width={14} height={14} decoding="sync" style={{ objectFit: "contain" }} />
                   <span>{trChar(lang, grp.en, grp.vi, grp.zh)}</span>
                 </div>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 5 }}>
+                <div style={{ display: "grid", gridTemplateColumns: `repeat(${statGridCols}, minmax(0, 1fr))`, gap: 5 }}>
                   {rows.map(renderStatTile)}
                 </div>
                 {renderExpandedBreakdown(rows)}

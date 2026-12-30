@@ -9,9 +9,14 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
+import type { SeclusionSeasonReceiptDto } from "@ttd/bridge-types";
 import { PSEUDO_LOCALE, pseudoTransform } from "../../l10n/index.js";
 import { useActiveFullScreenKind } from "../shell/WindowHostFooterContext.js";
 import { computeToastPlacement } from "./hud_layout_math.js";
+import {
+  buildSeclusionReceiptToasts,
+  type SeclusionReceiptsEventDetail,
+} from "./seclusion_digest_format.js";
 
 export type ToastKind = "achievement" | "notice" | "warning" | "milestone";
 
@@ -22,10 +27,14 @@ export interface ToastItem {
   readonly detail?: string;
   readonly iconUrl?: string;
   readonly durationMs?: number;
+  /** True when projected from a `T-059` `SeclusionSeasonReceiptDto` burst. */
+  readonly isSeclusionReceipt?: boolean;
 }
 
 export interface ToastStackProps {
   readonly toasts: readonly ToastItem[];
+  /** Optional `T-059` per-season seclusion receipts rendered cleanly with anti-spam coalescing. */
+  readonly seclusionReceipts?: readonly SeclusionSeasonReceiptDto[];
   readonly deferred?: boolean;
   readonly compact?: boolean;
   readonly reducedMotion?: boolean;
@@ -134,9 +143,10 @@ const DETAIL_WRAP_STYLE: CSSProperties = {
   overflowWrap: "anywhere",
 };
 
-/** Renders up to 3 stacked HUD toast cards with multi-line wrapping & domain icons. */
+/** Renders up to 3 stacked HUD toast cards with multi-line wrapping, domain icons & `T-059` seclusion receipts. */
 export function ToastStack({
   toasts,
+  seclusionReceipts,
   deferred = false,
   compact = false,
   reducedMotion = false,
@@ -151,10 +161,74 @@ export function ToastStack({
   const onDismissRef = useRef(onDismiss);
   onDismissRef.current = onDismiss;
   const [staggerCap, setStaggerCap] = useState(MAX_VISIBLE_TOASTS);
+  const [eventReceiptToasts, setEventReceiptToasts] = useState<readonly ToastItem[]>([]);
+  const [dismissedReceiptIds, setDismissedReceiptIds] = useState<ReadonlySet<string>>(() => new Set());
+  const receiptSeqRef = useRef(0);
+
+  const receiptCap = compact ? 2 : MAX_VISIBLE_TOASTS;
+  const propReceiptToasts = useMemo(
+    () =>
+      seclusionReceipts && seclusionReceipts.length > 0
+        ? buildSeclusionReceiptToasts(seclusionReceipts, locale, { maxToasts: receiptCap })
+        : [],
+    [locale, receiptCap, seclusionReceipts],
+  );
+  const propReceiptIdsRef = useRef<ReadonlySet<string>>(new Set());
+  propReceiptIdsRef.current = new Set(propReceiptToasts.map((item) => item.id));
+
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const onReceipts = (ev: Event): void => {
+      const detail = (ev as CustomEvent<SeclusionReceiptsEventDetail | undefined>).detail;
+      if (!detail || !Array.isArray(detail.receipts) || detail.receipts.length === 0) return;
+      receiptSeqRef.current += 1;
+      const prefix = detail.idPrefix ?? `seclusion-receipt-ev-${receiptSeqRef.current}`;
+      const projected = buildSeclusionReceiptToasts(detail.receipts, detail.locale ?? locale, {
+        maxToasts: receiptCap,
+        idPrefix: prefix,
+      });
+      setEventReceiptToasts(projected);
+      setDismissedReceiptIds((prev) => {
+        if (prev.size === 0) return prev;
+        const retained = new Set<string>();
+        for (const id of prev) {
+          if (propReceiptIdsRef.current.has(id)) retained.add(id);
+        }
+        return retained;
+      });
+    };
+    window.addEventListener("ttd:seclusion-receipts", onReceipts);
+    return () => window.removeEventListener("ttd:seclusion-receipts", onReceipts);
+  }, [locale, receiptCap]);
+
+  const cappedEventReceipts = useMemo(
+    () => eventReceiptToasts.slice(0, receiptCap),
+    [eventReceiptToasts, receiptCap],
+  );
+
+  const receiptIdSet = useMemo(
+    () =>
+      new Set(
+        [...propReceiptToasts, ...cappedEventReceipts]
+          .filter((item) => item.isSeclusionReceipt === true)
+          .map((item) => item.id),
+      ),
+    [cappedEventReceipts, propReceiptToasts],
+  );
+  const receiptIdSetRef = useRef<ReadonlySet<string>>(receiptIdSet);
+  receiptIdSetRef.current = receiptIdSet;
+
+  const combinedToasts = useMemo(() => {
+    const activeReceiptToasts = [...propReceiptToasts, ...cappedEventReceipts].filter(
+      (item) => !dismissedReceiptIds.has(item.id),
+    );
+    if (activeReceiptToasts.length === 0) return toasts;
+    return [...toasts, ...activeReceiptToasts];
+  }, [cappedEventReceipts, dismissedReceiptIds, propReceiptToasts, toasts]);
 
   const deduped = useMemo(() => {
     const out: Array<{ readonly toast: ToastItem; readonly ids: readonly string[]; readonly count: number }> = [];
-    for (const t of toasts) {
+    for (const t of combinedToasts) {
       const prev = out[out.length - 1];
       if (prev !== undefined && prev.toast.kind === t.kind && prev.toast.title === t.title && (prev.toast.detail ?? "") === (t.detail ?? "")) {
         out[out.length - 1] = { toast: t, ids: [...prev.ids, t.id], count: prev.count + 1 };
@@ -163,9 +237,19 @@ export function ToastStack({
       out.push({ toast: t, ids: [t.id], count: 1 });
     }
     return out;
-  }, [toasts]);
+  }, [combinedToasts]);
 
   const dismissGroup = (ids: readonly string[]): void => {
+    const receiptIds = ids.filter((id) => receiptIdSetRef.current.has(id));
+    if (receiptIds.length > 0) {
+      const removed = new Set(receiptIds);
+      setDismissedReceiptIds((prev) => {
+        const next = new Set(prev);
+        for (const id of removed) next.add(id);
+        return next;
+      });
+      setEventReceiptToasts((prev) => prev.filter((item) => !removed.has(item.id)));
+    }
     for (const id of ids) onDismissRef.current(id);
   };
 
@@ -273,7 +357,14 @@ export function ToastStack({
             key={toast.id}
             data-testid={`toast-item-${toast.id}`}
             data-toast-kind={toast.kind}
-            style={{ ...CARD_BASE_STYLE, width: place.widthPx, borderColor: meta.border, transition: reducedMotion ? "none" : "opacity 180ms ease" }}
+            data-seclusion-receipt={toast.isSeclusionReceipt ? "true" : undefined}
+            style={{
+              ...CARD_BASE_STYLE,
+              ...(compact ? { padding: "6px 9px" } : {}),
+              width: place.widthPx,
+              borderColor: meta.border,
+              transition: reducedMotion ? "none" : "opacity 180ms ease",
+            }}
           >
             <img src={resolvedIcon} alt="" width={28} height={28} style={{ objectFit: "contain", flexShrink: 0, marginTop: 2 }} />
             <div style={{ flex: 1, minWidth: 0 }}>

@@ -23,16 +23,30 @@ import {
   fetchDaoSeedPurities,
   mapCombatBenchmarkViewToResult,
   runLiveDaoBenchmark as runLiveDaoBenchmarkCore,
+  type BenchmarkTierMode,
   type DaoBenchmarkBucket,
+  type DaoBenchmarkLadderStep,
   type DaoBenchmarkResult,
 } from "./dao_logic.js";
+import {
+  formatBenchmarkErrorMessage,
+  formatSignedPctDelta,
+  formatSignedSecDelta,
+  resolveLadderStepDelta,
+  resolveResultBucketDelta,
+  type DaoBenchmarkBaseline,
+  type DaoBenchmarkDelta,
+} from "./dao_benchmark_diff.js";
 
 export {
   BENCHMARK_SAMPLE_COUNT,
   classifyBenchmarkWinCode,
   fetchDaoSeedPurities,
   mapCombatBenchmarkViewToResult,
+  type BenchmarkTierMode,
+  type DaoBenchmarkBaseline,
   type DaoBenchmarkBucket,
+  type DaoBenchmarkLadderStep,
   type DaoBenchmarkResult,
 };
 
@@ -103,7 +117,7 @@ const SEED_CATALOG: Readonly<Record<BuildSeedSpec["id"], BuildSeedSpec>> = {
   },
 };
 
-/** Runs `samples` live arena sparring bouts through `SimHost` and bumps shared session revision on finish. */
+/** Runs `samples` live arena sparring bouts through `SimHost` with tier mode (`T-039`). */
 export async function runLiveDaoBenchmark(
   client: PortGameClient,
   samples: number,
@@ -111,6 +125,7 @@ export async function runLiveDaoBenchmark(
   shouldCancel: () => boolean,
   opponentIds: readonly string[] = [],
   locale: Locale = "en",
+  tierMode: BenchmarkTierMode = "peer",
 ): Promise<DaoBenchmarkResult> {
   return runLiveDaoBenchmarkCore(
     client,
@@ -120,6 +135,7 @@ export async function runLiveDaoBenchmark(
     opponentIds,
     locale,
     () => notifySharedRevision("sim"),
+    tierMode,
   );
 }
 
@@ -208,56 +224,78 @@ export interface DaoDoBenchmarkPanelProps {
   readonly progress: number;
   readonly total: number;
   readonly result: DaoBenchmarkResult | null;
+  readonly tierMode?: BenchmarkTierMode;
+  readonly baseline?: DaoBenchmarkBaseline | null;
   readonly locale: SupportedUiLocale;
   readonly readOnly?: boolean;
+  readonly onSelectTierMode?: (mode: BenchmarkTierMode) => void;
+  readonly onPinBaseline?: () => void;
+  readonly onClearBaseline?: () => void;
   readonly onRerun: () => void;
   readonly onCancel: () => void;
   readonly onClose: () => void;
 }
 
-/** Floating v1-style Arena Benchmark (24 Fights) summary panel. */
+const TIER_OPTIONS: ReadonlyArray<{ readonly id: BenchmarkTierMode; readonly en: string; readonly vi: string; readonly zh: string }> = [
+  { id: "peer", en: "Peer", vi: "Cùng Bậc", zh: "同阶" },
+  { id: "plus_one", en: "+1 Realm", vi: "+1 Cảnh Giới", zh: "+1 境界" },
+  { id: "ladder", en: "5-Realm Ladder", vi: "Thang 5 Cảnh Giới", zh: "五境天梯" },
+];
+
+function DeltaBadge({ delta, testId, locale }: { readonly delta: DaoBenchmarkDelta; readonly testId: string; readonly locale: SupportedUiLocale }) {
+  const winTone = delta.winPctDelta > 0.05 ? "var(--ttd-jade)" : delta.winPctDelta < -0.05 ? "var(--ttd-cinnabar-light)" : "var(--ttd-bone-muted)";
+  const durTone = delta.durationSecDelta < -0.05 ? "var(--ttd-jade)" : delta.durationSecDelta > 0.05 ? "var(--ttd-amber-wood)" : "var(--ttd-bone-muted)";
+  return (
+    <span className="dao-bench-delta" data-testid={testId}>
+      <span style={{ color: winTone }}>Δ {trUiText(locale, "Win", "Thắng", "胜")} {formatSignedPctDelta(delta.winPctDelta)}</span>
+      {" · "}
+      <span style={{ color: durTone }}>Δ {trUiText(locale, "Dur", "Thời gian", "时长")} {formatSignedSecDelta(delta.durationSecDelta)}</span>
+    </span>
+  );
+}
+
+/** Floating v1-style Arena Benchmark panel with tier selector, 5-realm ladder & Baseline Δ diff (`T-039`). */
 export function DaoDoBenchmarkPanel({
   running,
   progress,
   total,
   result,
+  tierMode = "peer",
+  baseline = null,
   locale,
   readOnly = false,
+  onSelectTierMode,
+  onPinBaseline,
+  onClearBaseline,
   onRerun,
   onCancel,
   onClose,
 }: DaoDoBenchmarkPanelProps) {
   const l10n = getWindowL10n();
-  const buckets: ReadonlyArray<{ readonly key: string; readonly title: string; readonly bucket: DaoBenchmarkBucket }> = (() => {
-    const out: Array<{ key: string; title: string; bucket: DaoBenchmarkBucket }> = [];
+  const activeTier = result?.tierMode ?? tierMode;
+  const bucketPrefix = activeTier === "plus_one"
+    ? trUiText(locale, "+1 Realm", "+1 Cảnh Giới", "高一境", l10n)
+    : trUiText(locale, "Realm", "Cùng Cảnh Giới", "同阶", l10n);
+  const buckets: ReadonlyArray<{ readonly key: "typical" | "topEnd" | "overall"; readonly testKey: string; readonly title: string; readonly bucket: DaoBenchmarkBucket }> = (() => {
+    const out: Array<{ key: "typical" | "topEnd" | "overall"; testKey: string; title: string; bucket: DaoBenchmarkBucket }> = [];
     if (result?.typical) {
-      out.push({
-        key: "typical",
-        title: trUiText(locale, "Typical Realm Foe", "Địch Cùng Cảnh Giới (Phổ Thông)", "同阶典型对手", l10n),
-        bucket: result.typical,
-      });
+      out.push({ key: "typical", testKey: "typical", title: `${trUiText(locale, "Typical", "Phổ Thông", "典型", l10n)} ${bucketPrefix}`, bucket: result.typical });
     }
     if (result?.topEnd) {
-      out.push({
-        key: "top_end",
-        title: trUiText(locale, "Top-End Realm Foe", "Địch Cùng Cảnh Giới (Đỉnh Cấp)", "同阶顶尖对手", l10n),
-        bucket: result.topEnd,
-      });
+      out.push({ key: "topEnd", testKey: "top_end", title: `${trUiText(locale, "Top-End", "Đỉnh Cấp", "顶尖", l10n)} ${bucketPrefix}`, bucket: result.topEnd });
     }
     if (out.length === 0 && result?.overall) {
-      out.push({
-        key: "overall",
-        title: trUiText(locale, "Live Practice Benchmark", "Thực Chiến Chuẩn", "实战基准评测", l10n),
-        bucket: result.overall,
-      });
+      out.push({ key: "overall", testKey: "overall", title: trUiText(locale, "Live Practice Benchmark", "Thực Chiến Chuẩn", "实战基准评测", l10n), bucket: result.overall });
     }
     return out;
   })();
+  const overallDelta = resolveResultBucketDelta(result, baseline, "overall");
+  const ladderSteps = result?.ladderSteps ?? null;
 
   return (
     <aside
-      className="dao-popover"
-      style={{ left: "auto", right: 14, top: 12, width: 410, maxWidth: "calc(100% - 28px)" }}
+      className="dao-popover dao-benchmark-popover"
+      style={{ left: "auto", right: 14, top: 12, width: 440, maxWidth: "calc(100% - 28px)" }}
       data-testid="dao-benchmark-panel"
     >
       <div className="dao-popover-head">
@@ -267,22 +305,58 @@ export function DaoDoBenchmarkPanel({
         <button type="button" className="ttd-btn ttd-btn-compact" onClick={onClose} aria-label="Close Benchmark">×</button>
       </div>
       <div className="dao-popover-body">
+        <div className="dao-row" data-testid="dao-benchmark-tier-selector">
+          {TIER_OPTIONS.map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              className={`ttd-btn ttd-btn-compact ${tierMode === opt.id ? "ttd-btn-active" : ""}`}
+              disabled={running || readOnly}
+              data-testid={`btn-bench-tier-${opt.id}`}
+              aria-pressed={tierMode === opt.id}
+              onClick={() => onSelectTierMode?.(opt.id)}
+            >
+              {trUiText(locale, opt.en, opt.vi, opt.zh, l10n)}
+            </button>
+          ))}
+        </div>
+
+        {(baseline !== null || (result !== null && result.ok)) && (
+          <div className="dao-row" style={{ justifyContent: "space-between" }} data-testid="dao-benchmark-baseline-bar">
+            <span className="dao-muted" data-testid="dao-benchmark-baseline-banner">
+              {baseline !== null
+                ? baseline.pinned
+                  ? trUiText(locale, "Baseline: Pinned", "Mốc so sánh: Đã ghim", "基准：已固定", l10n)
+                  : trUiText(locale, "Baseline: Previous Run", "Mốc so sánh: Lần chạy trước", "基准：上次评测", l10n)
+                : trUiText(locale, "Baseline: none", "Mốc so sánh: chưa có", "基准：无", l10n)}
+            </span>
+            <div className="dao-row">
+              {result !== null && result.ok && onPinBaseline !== undefined && (
+                <button type="button" className="ttd-btn ttd-btn-compact" disabled={running} data-testid="btn-dao-benchmark-pin-baseline" onClick={onPinBaseline}>
+                  {trUiText(locale, "Pin Baseline", "Ghim Mốc", "固定基准", l10n)}
+                </button>
+              )}
+              {baseline !== null && onClearBaseline !== undefined && (
+                <button type="button" className="ttd-btn ttd-btn-compact" disabled={running} data-testid="btn-dao-benchmark-clear-baseline" onClick={onClearBaseline}>
+                  {trUiText(locale, "Clear Baseline", "Xóa Mốc", "清除基准", l10n)}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
         {running && (
           <div className="dao-card" data-testid="dao-benchmark-progress">
-            <div>
-              {trUiText(locale, `Running bout ${progress} / ${total}...`, `Đang chạy trận ${progress} / ${total}...`, `正在进行第 ${progress} / ${total} 场...`, l10n)}
-            </div>
+            <div>{trUiText(locale, `Running bout ${progress} / ${total}...`, `Đang chạy trận ${progress} / ${total}...`, `正在进行第 ${progress} / ${total} 场...`, l10n)}</div>
             <div style={{ marginTop: 6 }}>
-              <button type="button" className="ttd-btn ttd-btn-compact" onClick={onCancel}>
-                {trUiText(locale, "Cancel", "Hủy", "取消", l10n)}
-              </button>
+              <button type="button" className="ttd-btn ttd-btn-compact" onClick={onCancel}>{trUiText(locale, "Cancel", "Hủy", "取消", l10n)}</button>
             </div>
           </div>
         )}
 
         {!running && result !== null && !result.ok && (
-          <div className="dao-card" style={{ borderColor: "var(--ttd-cinnabar-light)" }}>
-            {result.errorMessage ?? trUiText(locale, "Benchmark unavailable for the current build.", "Không thể chạy đánh giá cho hiện trạng.", "当前构筑无法运行评测。", l10n)}
+          <div className="dao-card" style={{ borderColor: "var(--ttd-cinnabar-light)" }} data-testid="dao-benchmark-error">
+            {formatBenchmarkErrorMessage(result.errorMessage, locale)}
           </div>
         )}
 
@@ -293,65 +367,84 @@ export function DaoDoBenchmarkPanel({
                 {trUiText(locale, "Cached build result", "Kết quả lưu đệm theo bộ build", "缓存的当前构筑评测结果", l10n)}
               </div>
             )}
-            {buckets.map(({ key, title, bucket }) => (
-              <div key={key} className="dao-card" data-testid={`dao-benchmark-bucket-${key}`}>
-                <div style={{ fontWeight: 700, color: "var(--ttd-gold-text)", marginBottom: 4 }}>
-                  {title} ({bucket.samples})
-                </div>
-                <div style={{ color: "var(--ttd-amber-wood)", fontVariantNumeric: "tabular-nums" }}>
-                  {trUiText(locale, "Win", "Thắng", "胜", l10n)} {bucket.winPct.toFixed(1)}% ·{" "}
-                  {trUiText(locale, "Draw", "Hòa", "平", l10n)} {bucket.drawPct.toFixed(1)}% ·{" "}
-                  {trUiText(locale, "Score", "Điểm", "综合", l10n)} {bucket.scorePct.toFixed(1)}% ± {bucket.ciHalfPct.toFixed(1)}% (95% CI)
-                  {bucket.flights > 0
-                    ? ` · ${trUiText(locale, "Flight", "Độn tẩu", "遁走", l10n)} ${bucket.flightPct.toFixed(1)}%`
-                    : ""}
-                </div>
-                <div className="dao-muted" style={{ marginTop: 3, fontVariantNumeric: "tabular-nums" }}>
-                  {bucket.wins}W / {bucket.draws}D / {bucket.losses}L
-                  {bucket.flights > 0
-                    ? ` (${trUiText(locale, `${bucket.flights} fled`, `${bucket.flights} độn tẩu`, `${bucket.flights} 遁走`, l10n)})`
-                    : ""} ·{" "}
-                  {trUiText(locale, "Median", "Trung vị", "中位时长", l10n)} {bucket.medianSec.toFixed(1)}s · OOM {bucket.oomPct.toFixed(1)}%
-                  {typeof bucket.avgHpLeftPct === "number" ? ` · HP ${bucket.avgHpLeftPct.toFixed(1)}%` : ""}
-                  {typeof bucket.avgDps === "number" ? ` · DPS ${bucket.avgDps.toFixed(1)}` : ""}
-                </div>
+            {overallDelta !== null && (
+              <div className="dao-card" data-testid="dao-benchmark-overall-delta">
+                <strong style={{ color: "var(--ttd-gold-text)", marginRight: 6 }}>
+                  {trUiText(locale, "Overall vs Baseline:", "Tổng thể so với Mốc:", "总体对比基准：", l10n)}
+                </strong>
+                <DeltaBadge delta={overallDelta} testId="dao-benchmark-delta-overall-badge" locale={locale} />
               </div>
-            ))}
+            )}
+            {buckets.map(({ key, testKey, title, bucket }) => {
+              const delta = resolveResultBucketDelta(result, baseline, key);
+              return (
+                <div key={testKey} className="dao-card" data-testid={`dao-benchmark-bucket-${testKey}`}>
+                  <div className="dao-row" style={{ justifyContent: "space-between", marginBottom: 4 }}>
+                    <span style={{ fontWeight: 700, color: "var(--ttd-gold-text)" }}>{title} ({bucket.samples})</span>
+                    {delta !== null && <DeltaBadge delta={delta} testId={`dao-benchmark-delta-${testKey}`} locale={locale} />}
+                  </div>
+                  <div style={{ color: "var(--ttd-amber-wood)", fontVariantNumeric: "tabular-nums" }}>
+                    {trUiText(locale, "Win", "Thắng", "胜", l10n)} {bucket.winPct.toFixed(1)}% ·{" "}
+                    {trUiText(locale, "Draw", "Hòa", "平", l10n)} {bucket.drawPct.toFixed(1)}% ·{" "}
+                    {trUiText(locale, "Score", "Điểm", "综合", l10n)} {bucket.scorePct.toFixed(1)}% ± {bucket.ciHalfPct.toFixed(1)}% (95% CI)
+                    {bucket.flights > 0 ? ` · ${trUiText(locale, "Flight", "Độn tẩu", "遁走", l10n)} ${bucket.flightPct.toFixed(1)}%` : ""}
+                  </div>
+                  <div className="dao-muted" style={{ marginTop: 3, fontVariantNumeric: "tabular-nums" }}>
+                    {bucket.wins}W / {bucket.draws}D / {bucket.losses}L
+                    {bucket.flights > 0 ? ` (${trUiText(locale, `${bucket.flights} fled`, `${bucket.flights} độn tẩu`, `${bucket.flights} 遁走`, l10n)})` : ""} ·{" "}
+                    {trUiText(locale, "Median", "Trung vị", "中位时长", l10n)} {bucket.medianSec.toFixed(1)}s · OOM {bucket.oomPct.toFixed(1)}%
+                    {typeof bucket.avgHpLeftPct === "number" ? ` · HP ${bucket.avgHpLeftPct.toFixed(1)}%` : ""}
+                    {typeof bucket.avgDps === "number" ? ` · DPS ${bucket.avgDps.toFixed(1)}` : ""}
+                  </div>
+                </div>
+              );
+            })}
+            {ladderSteps !== null && ladderSteps.length > 0 && (
+              <div className="dao-card" data-testid="dao-benchmark-ladder" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                <strong style={{ color: "var(--ttd-brass-bright)", fontSize: "var(--ttd-text-xs)" }}>
+                  {trUiText(locale, "5-Realm Fixed Ladder", "Thang Cố Định 5 Cảnh Giới", "五境固定天梯", l10n)}
+                </strong>
+                {ladderSteps.map((step) => {
+                  const isOwn = step.realmIndex === result?.realmIndex;
+                  const sDelta = resolveLadderStepDelta(step, baseline);
+                  return (
+                    <div
+                      key={step.realmIndex}
+                      className={`dao-bench-ladder-row ${isOwn ? "dao-bench-ladder-own" : ""}`}
+                      data-testid={`dao-benchmark-ladder-step-${step.realmIndex}`}
+                    >
+                      <div className="dao-row" style={{ justifyContent: "space-between" }}>
+                        <strong>{step.realmName}{isOwn ? ` (${trUiText(locale, "You", "Bạn", "当前", l10n)})` : ""}</strong>
+                        <span className="dao-muted" style={{ fontVariantNumeric: "tabular-nums" }}>
+                          {trUiText(locale, "Typ", "Thường", "典型", l10n)} {step.typical.winPct.toFixed(0)}% ({step.typical.medianSec.toFixed(1)}s) ·{" "}
+                          {trUiText(locale, "Top", "Đỉnh", "顶尖", l10n)} {step.topEnd.winPct.toFixed(0)}% ({step.topEnd.medianSec.toFixed(1)}s)
+                        </span>
+                      </div>
+                      {sDelta !== null && (
+                        <div className="dao-muted" style={{ fontSize: "var(--ttd-text-xs)", fontVariantNumeric: "tabular-nums" }} data-testid={`dao-benchmark-ladder-delta-${step.realmIndex}`}>
+                          {trUiText(locale, "Typ", "Thường", "典型", l10n)} Δ {formatSignedPctDelta(sDelta.typical.winPctDelta)} / {formatSignedSecDelta(sDelta.typical.durationSecDelta)} ·{" "}
+                          {trUiText(locale, "Top", "Đỉnh", "顶尖", l10n)} Δ {formatSignedPctDelta(sDelta.topEnd.winPctDelta)} / {formatSignedSecDelta(sDelta.topEnd.durationSecDelta)}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
             {result !== null && result.failedBouts > 0 && (
-              <div
-                style={{ marginTop: 2, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-cinnabar-light)" }}
-                data-testid="dao-benchmark-failed-bouts"
-              >
-                {trUiText(
-                  locale,
-                  `${result.failedBouts} bout(s) dropped due to playback fetch errors.`,
-                  `${result.failedBouts} trận bị bỏ qua do lỗi tải diễn biến.`,
-                  `有 ${result.failedBouts} 场因回放拉取失败而未计入。`,
-                  l10n,
-                )}
+              <div style={{ marginTop: 2, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-cinnabar-light)" }} data-testid="dao-benchmark-failed-bouts">
+                {trUiText(locale, `${result.failedBouts} bout(s) dropped due to playback fetch errors.`, `${result.failedBouts} trận bị bỏ qua do lỗi tải diễn biến.`, `有 ${result.failedBouts} 场因回放拉取失败而未计入。`, l10n)}
               </div>
             )}
           </div>
         )}
 
-        <div className="dao-muted" data-testid="dao-benchmark-exclude-note">
-          {trUiText(
-            locale,
-            "Pure-arena benchmark (exclude_consumables: consumables & talismans excluded; matches Power Rankings).",
-            "Đánh giá thuần lôi đài (exclude_consumables: không tính đan dược & phù lục; đồng bộ Bảng Xếp Hạng).",
-            "纯擂台基准评测（exclude_consumables：不含消耗品与符箓；与战力榜口径一致）。",
-            l10n,
-          )}
+        <div className="dao-muted" data-testid="dao-benchmark-exclude-note" data-rule="exclude_consumables">
+          {trUiText(locale, "Pure-arena benchmark: consumables & talismans excluded (matches Power Rankings).", "Đánh giá thuần lôi đài: không tính đan dược & phù lục (đồng bộ Bảng Xếp Hạng).", "纯擂台基准评测：不含消耗品与符箓（与战力榜口径一致）。", l10n)}
         </div>
 
         {!running && (
-          <button
-            type="button"
-            className="ttd-btn ttd-btn-compact ttd-btn-active"
-            disabled={readOnly}
-            onClick={onRerun}
-            data-testid="btn-dao-benchmark-rerun"
-          >
+          <button type="button" className="ttd-btn ttd-btn-compact ttd-btn-active" disabled={readOnly} onClick={onRerun} data-testid="btn-dao-benchmark-rerun">
             {trUiText(locale, `Run ${total} Fights`, `Chạy ${total} Trận`, `运行 ${total} 场`, l10n)}
           </button>
         )}

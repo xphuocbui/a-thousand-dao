@@ -12,8 +12,9 @@
  * - No duplicate `dateLabel` inside the clock bar (date lives once in TopHudBar)
  */
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import type { ObserverPausePacingMetaDto, ObserverRunUntilStateDto } from "@ttd/bridge-types";
 import { PSEUDO_LOCALE, pseudoTransform } from "../../l10n/index.js";
 import {
   buildInlineTooltip,
@@ -27,7 +28,27 @@ import {
   isTopHudPopoverEsc,
   registerHudPopoverEsc,
 } from "../input/input_guards.js";
+import {
+  normalizeRunUntilCap,
+  normalizeRunUntilScope,
+  type RunUntilCapSeasons,
+  type RunUntilScope,
+} from "../overlays/observer_hud_projections.js";
+import { BirthIntoEraModal, resolveBirthIntoEraEligibility } from "./BirthIntoEraModal.js";
 import { ObserverRunUntilMenu } from "./observer_clock_menu.js";
+import {
+  CLOCK_BTN_ACTIVE_STYLE as BTN_ACTIVE_STYLE,
+  CLOCK_BTN_DISABLED_STYLE as DISABLED_STYLE,
+  CLOCK_BTN_STYLE as BTN_STYLE,
+  CLOCK_BUSY_BANNER_STYLE,
+  buildClearRunUntilCommand,
+  buildClockToolbarStyle,
+  buildSetRunUntilCapCommand,
+  buildSetRunUntilCommand,
+  dispatchObserverMiscOp,
+  formatRunUntilTooltipBody,
+} from "./observer_clock_run_until.js";
+import { useObserverDashboard } from "./observer_live_data.js";
 import { useCompactToFit, useTopbarObserverSlot } from "./observer_topbar_slot.js";
 
 export type ObserverClockSpeed = "pause" | "1x" | "4x" | "10x";
@@ -39,30 +60,6 @@ function obsText(locale: string, en: string, vi: string, zh: string): string {
   if (locale === "zh_CN") return zh;
   return en;
 }
-
-const BTN_STYLE: CSSProperties = {
-  display: "inline-flex",
-  alignItems: "center",
-  gap: 5,
-  height: 28,
-  padding: "0 8px",
-  borderRadius: 2,
-  backgroundColor: "var(--ttd-lacquer-elevated)",
-  border: "1px solid var(--ttd-brass-line)",
-  color: "var(--ttd-gold-text)",
-  fontFamily: "var(--ttd-font-body)",
-  fontSize: "var(--ttd-text-caption)",
-  fontWeight: 600,
-  cursor: "pointer",
-  whiteSpace: "nowrap",
-};
-
-const BTN_ACTIVE_STYLE: CSSProperties = {
-  ...BTN_STYLE,
-  backgroundColor: "var(--ttd-tab-active-bg)",
-  border: "1px solid var(--ttd-brass-bright)",
-  color: "var(--ttd-gold-tab)",
-};
 
 export interface ObserverClockBarProps {
   readonly speed: ObserverClockSpeed;
@@ -79,6 +76,10 @@ export interface ObserverClockBarProps {
   readonly decreeCount?: number;
   readonly runUntilActive?: boolean;
   readonly runUntilLabel?: string;
+  readonly pausePacing?: ObserverPausePacingMetaDto | null;
+  readonly serverRunUntil?: ObserverRunUntilStateDto | null;
+  readonly canBirthIntoEra?: boolean;
+  readonly birthIntoEraReason?: string | null;
   readonly selectedNpcId?: string;
   readonly selectedNpcName?: string;
   readonly ratingsFreshnessLabel?: string;
@@ -87,7 +88,7 @@ export interface ObserverClockBarProps {
   readonly locale?: string;
   readonly onSelectSpeed: (speed: ObserverClockSpeed) => void;
   readonly onStep: () => void;
-  readonly onRunUntil?: (predicate: string) => void;
+  readonly onRunUntil?: (predicate: string, opts?: { readonly cap: RunUntilCapSeasons; readonly scope: RunUntilScope }) => void;
   readonly onCancelRunUntil?: () => void;
   readonly onExitPeek?: () => void;
   readonly onToggleWatchlist: () => void;
@@ -114,6 +115,10 @@ export function ObserverClockBar({
   decreeCount = 0,
   runUntilActive = false,
   runUntilLabel,
+  pausePacing: pausePacingProp,
+  serverRunUntil: serverRunUntilProp,
+  canBirthIntoEra,
+  birthIntoEraReason,
   selectedNpcId = "",
   selectedNpcName = "",
   ratingsFreshnessLabel,
@@ -133,6 +138,23 @@ export function ObserverClockBar({
   onOpenRankings,
 }: ObserverClockBarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [birthModalOpen, setBirthModalOpen] = useState(false);
+  const dashboard = useObserverDashboard(true);
+  const livePacing = pausePacingProp ?? dashboard?.pause_pacing ?? null;
+  const liveRunUntil = serverRunUntilProp ?? dashboard?.run_until ?? null;
+  const serverCap = normalizeRunUntilCap(liveRunUntil?.cap_seasons ?? livePacing?.active_run_until_cap ?? 40);
+  const serverScope = normalizeRunUntilScope(liveRunUntil?.scope ?? livePacing?.run_until_scope ?? "watched_and_top");
+  const [capOverride, setCapOverride] = useState<RunUntilCapSeasons | null>(null);
+  const [scopeOverride, setScopeOverride] = useState<RunUntilScope | null>(null);
+  useEffect(() => { setCapOverride(null); }, [serverCap]);
+  useEffect(() => { setScopeOverride(null); }, [serverScope]);
+  const activeRunUntilCap: RunUntilCapSeasons = capOverride ?? serverCap;
+  const activeRunUntilScope: RunUntilScope = scopeOverride ?? serverScope;
+  const birthEligibility = resolveBirthIntoEraEligibility({
+    dashboard, peekOnly, sandboxMode, decreeCount, locale,
+    ...(canBirthIntoEra !== undefined ? { overrideEligible: canBirthIntoEra } : {}),
+    ...(birthIntoEraReason !== undefined ? { overrideReason: birthIntoEraReason } : {}),
+  });
   const slotEl = useTopbarObserverSlot(portalIntoTopbar);
   const barRef = useRef<HTMLDivElement | null>(null);
   const runUntilBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -149,7 +171,7 @@ export function ObserverClockBar({
   const slotTooNarrow = useCompactToFit(
     slotEl,
     barRef,
-    [locale, narrowViewport, displayEra, watchCount, watchCap, speed === "pause", peekOnly, sandboxMode, decreeCount, runUntilActive, runUntilLabel ?? ""].join("|"),
+    [locale, narrowViewport, displayEra, watchCount, watchCap, speed === "pause", peekOnly, sandboxMode, decreeCount, runUntilActive, runUntilLabel ?? "", birthEligibility.eligible].join("|"),
   );
   const isCompact = compactProp ?? (narrowViewport || slotTooNarrow);
   const clockDisabled = busy || peekOnly;
@@ -159,7 +181,7 @@ export function ObserverClockBar({
     "Quan Sát Tạm chỉ đọc — tách sang Quan Sát hoặc quay lại phàm trần để qua mùa.",
     "观想预览为只读模式——脱离角色或返回凡尘后方可推进季节。",
   );
-  const disabledStyle: CSSProperties = { ...BTN_STYLE, opacity: 0.55, cursor: "not-allowed" };
+  const disabledStyle = DISABLED_STYLE;
 
   useEffect(() => {
     setYearInput((prev) => {
@@ -221,7 +243,19 @@ export function ObserverClockBar({
   });
   const runUntilTip = useTooltipTrigger<HTMLSpanElement>({
     entityKey: "ui:observer:run_until",
-    inlineFallback: buildInlineTooltip("ui:observer:run_until", obsText(locale, "Run Until", "Tới khi...", "运行至..."), peekOnly ? peekTip : obsText(locale, "Fast-forward until the selected milestone, target year, or cultivator event (40-season safety cap).", "Tua nhanh tới cột mốc, năm mục tiêu hoặc biến cố tu sĩ đã chọn (giới hạn 40 mùa).", "快进至所选节点、目标年份或修士大事（40 季安全上限）。")),
+    inlineFallback: buildInlineTooltip(
+      "ui:observer:run_until",
+      obsText(locale, "Run Until", "Tới khi...", "运行至..."),
+      peekOnly ? peekTip : formatRunUntilTooltipBody(activeRunUntilCap, activeRunUntilScope, livePacing, speed === "pause" ? resumeTarget : speed, locale),
+    ),
+  });
+  const birthEraTip = useTooltipTrigger<HTMLSpanElement>({
+    entityKey: "ui:observer:birth_into_era",
+    inlineFallback: buildInlineTooltip(
+      "ui:observer:birth_into_era",
+      obsText(locale, "Birth Into This Evolved Era", "Nhập Thế Kỷ Nguyên Này", "入世此演进纪元"),
+      birthEligibility.reasonText,
+    ),
   });
   const peekReturnTip = useTooltipTrigger<HTMLSpanElement>({
     entityKey: "ui:observer:exit_peek",
@@ -265,12 +299,43 @@ export function ObserverClockBar({
     if (next !== "pause") lastRunSpeedRef.current = next;
     onSelectSpeed(next);
   };
-
+  const handleSelectCap = (cap: RunUntilCapSeasons): void => {
+    const prev = capOverride;
+    setCapOverride(cap);
+    dispatchObserverMiscOp(buildSetRunUntilCapCommand(cap, activeRunUntilScope), locale, () => setCapOverride(prev));
+  };
+  const handleSelectScope = (scope: RunUntilScope): void => {
+    const prev = scopeOverride;
+    setScopeOverride(scope);
+    dispatchObserverMiscOp(buildSetRunUntilCapCommand(activeRunUntilCap, scope), locale, () => setScopeOverride(prev));
+  };
+  const armRunUntil = (pred: string): void => {
+    setMenuOpen(false);
+    if (pred === "next_watched_event" && watchCount === 0 && activeRunUntilScope !== "world") {
+      if (onRunUntil !== undefined) {
+        onRunUntil(pred, { cap: activeRunUntilCap, scope: activeRunUntilScope });
+      } else if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("ttd:toast", {
+          detail: { kind: "warning", title: obsText(locale, "Add a watched entity first to run until a watched event.", "Hãy theo dõi ít nhất một mục tiêu trước.", "请先关注至少一个目标再运行。") },
+        }));
+      }
+      return;
+    }
+    dispatchObserverMiscOp(buildSetRunUntilCommand(pred, activeRunUntilCap, activeRunUntilScope), locale);
+    onRunUntil?.(pred, { cap: activeRunUntilCap, scope: activeRunUntilScope });
+  };
+  const handleOpenBirthModal = (): void => {
+    if (!birthEligibility.eligible || busy) return;
+    if (speed !== "pause") onSelectSpeed("pause");
+    if (runUntilActive) {
+      dispatchObserverMiscOp(buildClearRunUntilCommand(), locale);
+      onCancelRunUntil?.();
+    }
+    setBirthModalOpen(true);
+  };
   const handleYearRunUntil = (): void => {
     const parsed = Number.parseInt(yearInput.trim(), 10);
-    const safeYear = Number.isFinite(parsed) ? Math.max(Math.trunc(currentYear) + 1, parsed) : Math.trunc(currentYear) + 5;
-    setMenuOpen(false);
-    onRunUntil?.(`year_n:${safeYear}`);
+    armRunUntil(`year_n:${Number.isFinite(parsed) ? Math.max(Math.trunc(currentYear) + 1, parsed) : Math.trunc(currentYear) + 5}`);
   };
 
   const toolbar = (
@@ -281,24 +346,7 @@ export function ObserverClockBar({
       data-compact={isCompact ? "true" : "false"}
       data-portaled={isPortaled ? "true" : "false"}
       role="toolbar"
-      style={{
-        position: "relative",
-        display: "inline-flex",
-        alignItems: "center",
-        gap: 5,
-        flexWrap: "nowrap",
-        flexShrink: 0,
-        ...(isPortaled ? {} : { maxWidth: "100%" }),
-        padding: isPortaled ? "2px 4px" : "4px 8px",
-        borderRadius: isPortaled ? 2 : 4,
-        backgroundColor: isPortaled ? "transparent" : "var(--ttd-lacquer-bg)",
-        border: isPortaled ? "none" : "1px solid var(--ttd-brass-bright)",
-        boxShadow: isPortaled ? "none" : "0 4px 12px var(--ttd-shadow)",
-        color: "var(--ttd-gold-text)",
-        fontFamily: "var(--ttd-font-body)",
-        fontSize: "var(--ttd-text-caption)",
-        pointerEvents: "auto",
-      }}
+      style={buildClockToolbarStyle(isPortaled)}
     >
       {/* Pause stays interactive during busy for <=16ms latching */}
       <span style={{ display: "inline-flex" }} {...pauseTip}>
@@ -362,13 +410,7 @@ export function ObserverClockBar({
               data-testid="btn-observer-run-until"
             >
               <img src="/assets/icons/ui/badge_clock_run_until.png" alt="" width={14} height={14} />
-              {!isCompact && (
-                <span>
-                  {runUntilActive && runUntilLabel
-                    ? runUntilLabel
-                    : obsText(locale, "Run Until", "Tới khi...", "运行至...")}
-                </span>
-              )}
+              {!isCompact && <span>{runUntilActive && runUntilLabel ? runUntilLabel : obsText(locale, "Run Until", "Tới khi...", "运行至...")}</span>}
             </button>
           </span>
           {runUntilActive && (
@@ -376,7 +418,11 @@ export function ObserverClockBar({
               type="button"
               style={{ ...BTN_ACTIVE_STYLE, padding: "0 6px" }}
               data-testid="btn-observer-run-until-cancel"
-              onClick={() => (onCancelRunUntil ? onCancelRunUntil() : handleSpeedClick("pause"))}
+              onClick={() => {
+                dispatchObserverMiscOp(buildClearRunUntilCommand(), locale);
+                if (onCancelRunUntil) onCancelRunUntil();
+                else handleSpeedClick("pause");
+              }}
               aria-label={obsText(locale, "Cancel Run Until", "Hủy Chạy Tới", "取消运行至")}
             >
               {obsText(locale, "Cancel", "Hủy", "取消")} ×
@@ -384,20 +430,13 @@ export function ObserverClockBar({
           )}
           {menuOpen && !peekOnly && (
             <ObserverRunUntilMenu
-              anchorEl={isPortaled ? runUntilBtnRef.current : null}
-              locale={locale}
-              currentYear={currentYear}
-              yearInput={yearInput}
-              selectedNpcId={selectedNpcId}
-              selectedNpcName={selectedNpcName}
-              btnStyle={BTN_STYLE}
-              disabledStyle={disabledStyle}
-              onChangeYearInput={setYearInput}
-              onSelectPredicate={(pred) => {
-                setMenuOpen(false);
-                onRunUntil(pred);
-              }}
-              onTriggerYear={handleYearRunUntil}
+              anchorEl={isPortaled ? runUntilBtnRef.current : null} locale={locale} currentYear={currentYear}
+              yearInput={yearInput} selectedNpcId={selectedNpcId} selectedNpcName={selectedNpcName}
+              btnStyle={BTN_STYLE} disabledStyle={disabledStyle} selectedCap={activeRunUntilCap}
+              selectedScope={activeRunUntilScope} serverRunUntil={liveRunUntil}
+              {...(livePacing?.run_until_cap_options ? { capOptions: livePacing.run_until_cap_options } : {})}
+              onSelectCap={handleSelectCap} onSelectScope={handleSelectScope}
+              onChangeYearInput={setYearInput} onSelectPredicate={armRunUntil} onTriggerYear={handleYearRunUntil}
             />
           )}
         </div>
@@ -410,23 +449,7 @@ export function ObserverClockBar({
         </span>
       )}
       {busy && !isPortaled && (
-        <span
-          data-testid="observer-busy-banner"
-          role="status"
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            padding: "0 7px",
-            height: 24,
-            borderRadius: 2,
-            backgroundColor: "var(--ttd-lacquer-header)",
-            border: "1px solid var(--ttd-brass-bright)",
-            color: "var(--ttd-gold-tab)",
-            fontSize: "var(--ttd-text-xs)",
-            fontWeight: 600,
-            whiteSpace: "nowrap",
-          }}
-        >
+        <span data-testid="observer-busy-banner" role="status" style={CLOCK_BUSY_BANNER_STYLE}>
           {obsText(locale, "Finishing current season...", "Đang hoàn tất mùa hiện tại...", "正在结算本季...")}
         </span>
       )}
@@ -448,43 +471,47 @@ export function ObserverClockBar({
       {onOpenLegends !== undefined && (
         <button type="button" style={BTN_STYLE} onClick={onOpenLegends} data-testid="btn-observer-era-pill" {...eraTip}>
           <img src="/assets/icons/ui/badge_world_legends.png" alt="" width={14} height={14} />
-          {!isCompact && (
-            <span style={{ maxWidth: 144, overflow: "hidden", textOverflow: "ellipsis" }}>{displayEra}</span>
-          )}
+          {!isCompact && <span style={{ maxWidth: 144, overflow: "hidden", textOverflow: "ellipsis" }}>{displayEra}</span>}
         </button>
       )}
-
       {onOpenFinder !== undefined && (
         <button type="button" style={BTN_STYLE} onClick={onOpenFinder} aria-label={obsText(locale, "Character Finder", "Tìm nhân vật", "寻人")}>
           <img src="/assets/icons/ui/badge_search_lens.png" alt="" width={14} height={14} />
         </button>
       )}
-
       <button type="button" style={BTN_STYLE} onClick={onToggleWatchlist} data-testid="btn-observer-watchlist">
         <img src="/assets/icons/ui/badge_watch_star.png" alt="" width={14} height={14} />
-        <span>
-          {isCompact ? `${watchCount}/${watchCap}` : `${obsText(locale, "Watch", "Theo dõi", "关注")} ${watchCount}/${watchCap}`}
-        </span>
+        <span>{isCompact ? `${watchCount}/${watchCap}` : `${obsText(locale, "Watch", "Theo dõi", "关注")} ${watchCount}/${watchCap}`}</span>
       </button>
-
       {onToggleGodDrawer !== undefined && (
-        <button
-          type="button"
-          style={BTN_STYLE}
-          onClick={onToggleGodDrawer}
-          aria-label={obsText(locale, "God Mode", "Thiên Đạo", "天道权能")}
-          data-testid="btn-observer-god-mode"
-        >
+        <button type="button" style={BTN_STYLE} onClick={onToggleGodDrawer} aria-label={obsText(locale, "God Mode", "Thiên Đạo", "天道权能")} data-testid="btn-observer-god-mode">
           <img src="/assets/icons/ui/seal_thien_dao.png" alt="" width={14} height={14} />
           {!isCompact && <span>{obsText(locale, "Thiên Đạo", "Thiên Đạo", "天道")}</span>}
         </button>
       )}
-
       {onOpenRankings !== undefined && (
         <button type="button" style={BTN_STYLE} onClick={onOpenRankings} data-testid="btn-observer-ratings-preview" {...ratingsTip}>
           <img src="/assets/icons/ui/win_rankings.png" alt="" width={14} height={14} />
           {!isCompact && <span>{obsText(locale, "Ratings preview", "Xem Bảng", "战力预览")}</span>}
         </button>
+      )}
+
+      {!peekOnly && (
+        <span style={{ display: "inline-flex" }} {...birthEraTip}>
+          <button
+            type="button"
+            disabled={busy || !birthEligibility.eligible}
+            style={busy || !birthEligibility.eligible ? disabledStyle : BTN_ACTIVE_STYLE}
+            data-testid="btn-observer-birth-into-era"
+            data-birth-eligible={birthEligibility.eligible ? "true" : "false"}
+            data-birth-reason={birthEligibility.reasonCode ?? ""}
+            aria-label={obsText(locale, "Birth Into This Evolved Era", "Nhập Thế Kỷ Nguyên Tiến Hóa", "入世演进纪元")}
+            onClick={handleOpenBirthModal}
+          >
+            <img src="/assets/icons/ui/badge_cat_era.png" alt="" width={14} height={14} />
+            {!isCompact && <span>{obsText(locale, "Birth Into Era", "Nhập Thế", "入世")}</span>}
+          </button>
+        </span>
       )}
 
       {sandboxMode && (
@@ -493,24 +520,27 @@ export function ObserverClockBar({
           data-testid="btn-observer-sandbox-seal"
           onClick={() => (onSandboxSealClick ?? onToggleGodDrawer)?.()}
           aria-label={obsText(locale, `Sandbox active (${decreeCount} decrees)`, `Sandbox đang bật (${decreeCount} sắc lệnh)`, `沙盒模式（${decreeCount} 道敕令）`)}
-          style={{
-            ...BTN_ACTIVE_STYLE,
-            padding: "0 5px",
-            gap: 3,
-          }}
+          style={{ ...BTN_ACTIVE_STYLE, padding: "0 5px", gap: 3 }}
           {...sandboxTip}
         >
-          <img
-            src="/assets/icons/ui/seal_sandbox.png"
-            alt={obsText(locale, "Sandbox", "Sandbox", "沙盒")}
-            width={16}
-            height={16}
-          />
+          <img src="/assets/icons/ui/seal_sandbox.png" alt={obsText(locale, "Sandbox", "Sandbox", "沙盒")} width={16} height={16} />
           {decreeCount > 0 && <span style={{ fontSize: "var(--ttd-text-xs)", fontVariantNumeric: "tabular-nums" }}>{decreeCount}</span>}
         </button>
       )}
     </div>
   );
 
-  return slotEl !== null ? createPortal(toolbar, slotEl) : toolbar;
+  return (
+    <>
+      {slotEl !== null ? createPortal(toolbar, slotEl) : toolbar}
+      <BirthIntoEraModal
+        open={birthModalOpen}
+        currentYear={currentYear}
+        eraLabel={displayEra}
+        locale={locale}
+        onSuccess={() => { if (speed !== "pause") onSelectSpeed("pause"); }}
+        onClose={() => setBirthModalOpen(false)}
+      />
+    </>
+  );
 }

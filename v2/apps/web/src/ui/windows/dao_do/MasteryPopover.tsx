@@ -17,7 +17,7 @@ import { getWindowL10n, useWindowLocale } from "../../components/window_runtime.
 import { useFullScreenEscUnwind } from "../fight/escape_guard.js";
 import { formatScaledModLine } from "./dao_card_format.js";
 import type { DaoUiCatalogs, MasteryGroupMeta } from "./dao_data_client.js";
-import { withRespecCost } from "./dao_respec_costs.js";
+import { withRespecCostAndToken } from "./dao_respec_costs.js";
 
 function formatMasteryOptionLabel(
   catalogs: DaoUiCatalogs,
@@ -48,6 +48,7 @@ export interface MasteryPopoverProps {
   readonly reallocateCostLt?: number | null;
   readonly stagedMasteryId?: string | null;
   readonly respecPills?: number;
+  readonly freeRespecTokens?: number;
   readonly busy: boolean;
   readonly readOnly?: boolean;
   readonly onStageMastery?: (clusterId: number, masteryId: string | null) => void;
@@ -67,6 +68,7 @@ export function MasteryPopover({
   reallocateCostLt = null,
   stagedMasteryId = null,
   respecPills = 0,
+  freeRespecTokens = 0,
   busy,
   readOnly = false,
   onStageMastery,
@@ -355,9 +357,9 @@ export function MasteryPopover({
                       onUnallocate(clusterId, false);
                     }}
                   >
-                    {withRespecCost(trUiText(locale, "Unallocate", "Gỡ", "卸下", l10n), reallocateCostLt, locale)}
+                    {withRespecCostAndToken(trUiText(locale, "Unallocate", "Gỡ", "卸下", l10n), reallocateCostLt, locale, freeRespecTokens)}
                   </button>
-                  {respecPills > 0 && (
+                  {respecPills > 0 && reallocateCostLt !== 0 && (
                     <button
                       type="button"
                       className="ttd-btn ttd-btn-compact"

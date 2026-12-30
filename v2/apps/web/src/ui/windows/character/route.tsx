@@ -10,7 +10,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { CharacterView } from "@ttd/bridge-types";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
-import { WindowHostFooter } from "../../shell/WindowHostFooterContext.js";
+import { WindowHostFooter, useWindowDynamicTitle } from "../../shell/WindowHostFooterContext.js";
 import {
   ERROR_NOTICE_STYLE,
   NOTICE_STYLE,
@@ -25,6 +25,7 @@ import {
   type WindowCommandResult,
 } from "../../components/index.js";
 import { useSimSession } from "../../hud/use_world_session.js";
+import { formatCharacterWindowTitle } from "./character_display_helpers.js";
 import {
   CHARACTER_TABS,
   realmIconUrl,
@@ -33,6 +34,7 @@ import {
   type CharacterTabId,
 } from "./character_helpers.js";
 import { CharacterHeaderStrip } from "./CharacterHeaderStrip.js";
+import { CharacterNpcActionBar } from "./CharacterNpcActionBar.js";
 import { CHAR_TAB_BASE_STYLE } from "./character_styles.js";
 import { CharacterInteractTab } from "./CharacterInteractTab.js";
 import { CharacterOverviewTab } from "./CharacterOverviewTab.js";
@@ -98,19 +100,25 @@ function CharacterPanel({ subject, section, locked }: WindowRouteProps) {
   );
 
   const data = query.data;
+  useWindowDynamicTitle("character", formatCharacterWindowTitle(data?.name, lang));
+
   useEffect(() => {
     if (data === null || data.person_id === autoSelectedForId) return;
     setAutoSelectedForId(data.person_id);
     if (resolveCharacterTab(resolvedSection) === null) {
-      setActiveTab(data.is_player ? "overview" : "interact");
+      if (sim.observerModeActive) {
+        setActiveTab("overview");
+      } else {
+        setActiveTab(data.is_player ? "overview" : "interact");
+      }
     }
-  }, [autoSelectedForId, data, resolvedSection]);
-  const visibleTabs =
-    data?.is_player === true
-      ? CHARACTER_TABS.filter((t) => t.id !== "interact")
-      : CHARACTER_TABS;
+  }, [autoSelectedForId, data, resolvedSection, sim.observerModeActive]);
+  const hideInteractTab = data?.is_player === true || sim.observerModeActive;
+  const visibleTabs = hideInteractTab
+    ? CHARACTER_TABS.filter((t) => t.id !== "interact")
+    : CHARACTER_TABS;
   const effectiveTab: CharacterTabId =
-    data?.is_player === true && activeTab === "interact" ? "overview" : activeTab;
+    hideInteractTab && activeTab === "interact" ? "overview" : activeTab;
 
   useEffect(() => {
     if (tabScrollRef.current !== null) tabScrollRef.current.scrollTop = 0;
@@ -122,9 +130,12 @@ function CharacterPanel({ subject, section, locked }: WindowRouteProps) {
     { id: "rankings", label: trChar(lang, "Rankings", "Bảng xếp hạng", "榜单"), icon: "/assets/icons/ui/win_rankings.png", target: "rankings" },
     { id: "companions", label: trChar(lang, "Companions", "Linh thú", "灵兽"), icon: "/assets/icons/ui/win_beasts.png", target: "beasts" },
   ] as const;
-  const quickLinks = data?.is_player === true
-    ? allQuickLinks
-    : allQuickLinks.filter((ql) => ql.id !== "inventory");
+  const quickLinks =
+    data?.is_player === true && !sim.observerModeActive
+      ? allQuickLinks
+      : allQuickLinks.filter((ql) => ql.id === "rankings");
+  const showNpcActionBar = data !== null && !data.is_player && !sim.observerModeActive;
+  const showAscendObserver = data?.is_player === true && !sim.observerModeActive;
 
   const handleAscendObserver = async (): Promise<void> => {
     if (data === null || observerBusy) return;
@@ -197,6 +208,16 @@ function CharacterPanel({ subject, section, locked }: WindowRouteProps) {
         <>
           <CharacterHeaderStrip data={data} lang={lang} />
 
+          {showNpcActionBar && (
+            <CharacterNpcActionBar
+              data={data}
+              lang={lang}
+              effectiveTab={effectiveTab}
+              locked={locked}
+              onOpenInteract={() => setActiveTab("interact")}
+            />
+          )}
+
           {/* Dark carved rosewood tabs matching .ttd-v1-tab / .ttd-v1-tab-active */}
           <div
             role="tablist"
@@ -265,16 +286,17 @@ function CharacterPanel({ subject, section, locked }: WindowRouteProps) {
                 data={data}
                 lang={lang}
                 locked={locked}
+                observerMode={sim.observerModeActive}
               />
             )}
             {effectiveTab === "biography" && (
               <CharacterBiographyTab data={data} lang={lang} observerMode={sim.observerModeActive} />
             )}
             {effectiveTab === "combat" && (
-              <CharacterCombatTab data={data} lang={lang} locked={locked} />
+              <CharacterCombatTab data={data} lang={lang} locked={locked} observerMode={sim.observerModeActive} />
             )}
             {effectiveTab === "equipment" && (
-              <CharacterEquipmentTab data={data} lang={lang} locked={locked} />
+              <CharacterEquipmentTab data={data} lang={lang} locked={locked} observerMode={sim.observerModeActive} />
             )}
             {effectiveTab === "fate" && <CharacterFateTab data={data} lang={lang} />}
           </div>
@@ -294,13 +316,14 @@ function CharacterPanel({ subject, section, locked }: WindowRouteProps) {
                 <button
                   key={ql.id}
                   type="button"
-                  data-testid={"testId" in ql ? ql.testId : undefined}
+                  data-testid={"testId" in ql ? ql.testId : `btn-character-footer-${ql.id}`}
                   onClick={() => navigateToWindow(ql.target, data.person_id)}
                   style={{
                     display: "inline-flex",
                     alignItems: "center",
                     gap: 5,
-                    padding: "3px 6px",
+                    minHeight: 32,
+                    padding: "4px 6px",
                     border: "none",
                     background: "transparent",
                     color: "var(--ttd-gold-text)",
@@ -325,6 +348,7 @@ function CharacterPanel({ subject, section, locked }: WindowRouteProps) {
                     data-testid="btn-character-possess-npc"
                     onClick={() => void handlePossessNpc()}
                     style={{
+                      minHeight: 32,
                       padding: "6px 12px",
                       backgroundColor: armedPossess ? "var(--ttd-crimson-lacquer)" : undefined,
                       borderColor: "var(--ttd-cinnabar-light)",
@@ -338,6 +362,7 @@ function CharacterPanel({ subject, section, locked }: WindowRouteProps) {
                     <button
                       type="button"
                       className="ttd-btn ttd-btn-compact"
+                      style={{ minHeight: 32 }}
                       onClick={() => setArmedPossess(false)}
                     >
                       {trChar(lang, "Cancel", "Hủy", "取消")}
@@ -346,89 +371,96 @@ function CharacterPanel({ subject, section, locked }: WindowRouteProps) {
                 </>
               )}
 
-              <button
-                type="button"
-                className="ttd-wood-btn"
-                disabled={observerBusy || locked}
-                data-testid="btn-character-observer-mode"
-                title={
-                  armedObserver
-                    ? trChar(
-                        lang,
-                        "Enter read-only Peek Observer mode with time paused. Click Return anytime to resume your mortal body.",
-                        "Vào chế độ Quan Sát Tạm (chỉ xem, thời gian tạm dừng). Nhấn Quay lại bất kỳ lúc nào.",
-                        "进入只读观想预览（时间暂停），可随时返回原身。",
-                      )
-                    : undefined
-                }
-                onClick={() => void handleAscendObserver()}
-                style={{
-                  padding: "6px 12px",
-                  fontSize: "var(--ttd-text-small)",
-                  backgroundColor: armedObserver ? "var(--ttd-crimson-lacquer)" : undefined,
-                  borderColor: armedObserver ? "var(--ttd-cinnabar-light)" : undefined,
-                }}
-              >
-                <img src="/assets/icons/ui/badge_observer_eye.png" alt="" width={15} height={15} decoding="sync" style={{ objectFit: "contain" }} />
-                {observerBusy
-                  ? "..."
-                  : armedObserver
-                    ? trChar(lang, "Peek Observer (Paused)", "Quan Sát Tạm (Tạm Dừng)", "观想预览（已暂停）")
-                    : trChar(lang, "Ascend to Observer View", "Thiên Đạo Quan Sát", "升入天道观想")}
-              </button>
-              {armedObserver && (
+              {showAscendObserver && (
                 <>
                   <button
                     type="button"
                     className="ttd-wood-btn"
                     disabled={observerBusy || locked}
-                    data-testid="btn-character-observer-detach"
-                    title={trChar(
-                      lang,
-                      "Opens Succession so you can permanently detach from your mortal body and watch the world with time advancing.",
-                      "Mở Truyền Thừa để rời bỏ thân xác vĩnh viễn và quan sát thế giới khi thời gian trôi.",
-                      "前往传承殿永久离体观世，并可推进世界时间。",
-                    )}
-                    onClick={() => {
-                      setArmedObserver(false);
-                      navigateToWindow("succession", data.person_id);
-                    }}
+                    data-testid="btn-character-observer-mode"
+                    title={
+                      armedObserver
+                        ? trChar(
+                            lang,
+                            "Enter read-only Peek Observer mode with time paused. Click Return anytime to resume your mortal body.",
+                            "Vào chế độ Quan Sát Tạm (chỉ xem, thời gian tạm dừng). Nhấn Quay lại bất kỳ lúc nào.",
+                            "进入只读观想预览（时间暂停），可随时返回原身。",
+                          )
+                        : undefined
+                    }
+                    onClick={() => void handleAscendObserver()}
                     style={{
+                      minHeight: 32,
                       padding: "6px 12px",
                       fontSize: "var(--ttd-text-small)",
+                      backgroundColor: armedObserver ? "var(--ttd-crimson-lacquer)" : undefined,
+                      borderColor: armedObserver ? "var(--ttd-cinnabar-light)" : undefined,
                     }}
                   >
-                    {trChar(
-                      lang,
-                      "Full Detached Observer (Advance Time)",
-                      "Thoát Xác Quan Sát (Chạy Thời Gian)",
-                      "离体观世（推进时间）",
-                    )}
+                    <img src="/assets/icons/ui/badge_observer_eye.png" alt="" width={15} height={15} decoding="sync" style={{ objectFit: "contain" }} />
+                    {observerBusy
+                      ? "..."
+                      : armedObserver
+                        ? trChar(lang, "Peek Observer (Paused)", "Quan Sát Tạm (Tạm Dừng)", "观想预览（已暂停）")
+                        : trChar(lang, "Ascend to Observer View", "Thiên Đạo Quan Sát", "升入天道观想")}
                   </button>
-                  <button
-                    type="button"
-                    className="ttd-btn ttd-btn-compact"
-                    data-testid="btn-character-observer-cancel"
-                    onClick={() => setArmedObserver(false)}
-                  >
-                    {trChar(lang, "Cancel", "Hủy", "取消")}
-                  </button>
-                  <span
-                    data-testid="character-observer-mode-hint"
-                    style={{
-                      fontSize: "var(--ttd-text-xs)",
-                      color: "var(--ttd-gold-text)",
-                      opacity: 0.9,
-                      fontStyle: "italic",
-                    }}
-                  >
-                    {trChar(
-                      lang,
-                      "Peek pauses time (read-only). Detaching leaves your mortal body.",
-                      "Quan Sát Tạm tạm dừng thời gian (chỉ xem). Thoát Xác sẽ rời bỏ thân xác.",
-                      "观想预览会暂停时间（只读）；离体将永久离开凡身。",
-                    )}
-                  </span>
+                  {armedObserver && (
+                    <>
+                      <button
+                        type="button"
+                        className="ttd-wood-btn"
+                        disabled={observerBusy || locked}
+                        data-testid="btn-character-observer-detach"
+                        title={trChar(
+                          lang,
+                          "Opens Succession so you can permanently detach from your mortal body and watch the world with time advancing.",
+                          "Mở Truyền Thừa để rời bỏ thân xác vĩnh viễn và quan sát thế giới khi thời gian trôi.",
+                          "前往传承殿永久离体观世，并可推进世界时间。",
+                        )}
+                        onClick={() => {
+                          setArmedObserver(false);
+                          navigateToWindow("succession", data.person_id);
+                        }}
+                        style={{
+                          minHeight: 32,
+                          padding: "6px 12px",
+                          fontSize: "var(--ttd-text-small)",
+                        }}
+                      >
+                        {trChar(
+                          lang,
+                          "Full Detached Observer (Advance Time)",
+                          "Thoát Xác Quan Sát (Chạy Thời Gian)",
+                          "离体观世（推进时间）",
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        className="ttd-btn ttd-btn-compact"
+                        style={{ minHeight: 32 }}
+                        data-testid="btn-character-observer-cancel"
+                        onClick={() => setArmedObserver(false)}
+                      >
+                        {trChar(lang, "Cancel", "Hủy", "取消")}
+                      </button>
+                      <span
+                        data-testid="character-observer-mode-hint"
+                        style={{
+                          fontSize: "var(--ttd-text-xs)",
+                          color: "var(--ttd-gold-text)",
+                          opacity: 0.9,
+                          fontStyle: "italic",
+                        }}
+                      >
+                        {trChar(
+                          lang,
+                          "Peek pauses time (read-only). Detaching leaves your mortal body.",
+                          "Quan Sát Tạm tạm dừng thời gian (chỉ xem). Thoát Xác sẽ rời bỏ thân xác.",
+                          "观想预览会暂停时间（只读）；离体将永久离开凡身。",
+                        )}
+                      </span>
+                    </>
+                  )}
                 </>
               )}
             </div>

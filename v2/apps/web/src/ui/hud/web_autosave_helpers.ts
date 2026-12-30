@@ -4,14 +4,25 @@
  * extracted from `use_world_session.ts` (`RC16-8A-P1-01`).
  */
 
-import type { AudioCue, ObserverPauseEventDto } from "@ttd/bridge-types";
+import type {
+  AudioCue,
+  ObserverPauseEventDto,
+  ObserverPausePacingMetaDto,
+  TurnLoopReceiptDto,
+} from "@ttd/bridge-types";
 import { playGameSfx, playUiCue } from "../../audio/ui_cues.js";
 import type { PortGameClient } from "../../client/port_protocol.js";
 import { saveNamedSlotFromHost } from "../overlays/game_menu_storage.js";
+import { shouldThrottleRealtimePause } from "../overlays/observer_hud_projections.js";
 import { makeWireEnvelope, parseWireReply } from "../shell/shared_session.js";
 import { formatDateLong } from "./hud_format.js";
 import type { PauseEventRow, SeasonPausePayload } from "./SeasonPauseBanner.js";
+import {
+  buildSeclusionDigestPausePayload,
+  shouldEmitSeclusionDigest,
+} from "./seclusion_digest_format.js";
 import { MODAL_BLOCKER_DOMAIN_CODES, type SessionMutationQueue } from "./session_mutation_queue.js";
+import { registerWorldModuleCacheClearer } from "./world_cache_registry.js";
 
 /** Timeout budget for a single `advanceSeason` RPC matching `executeImportY200` (`W22-WEB-P1-02`). */
 export const ADVANCE_SEASON_TIMEOUT_MS = 60_000;
@@ -42,13 +53,73 @@ function normalizePauseEntityKind(
   return undefined;
 }
 
-/** Maps `ObserverPauseEventDto[]` from `SeasonReport` into a `SeasonPausePayload` (`IC-W16-M1-05`). */
+const MANDATORY_PAUSE_TRIGGERS: ReadonlySet<string> = new Set([
+  "run_until_target_reached",
+  "world_era_change",
+  "era_shift",
+]);
+
+let lastObserverPauseWallMs: number | null = null;
+registerWorldModuleCacheClearer(() => {
+  lastObserverPauseWallMs = null;
+});
+
+/** Resets the real-time Observer pause throttle clock (deterministic test hook, `T-080`). */
+export function resetObserverPauseThrottleForTest(): void {
+  lastObserverPauseWallMs = null;
+}
+
+export interface EmitObserverPauseOptions {
+  readonly speed?: string;
+  readonly nowWallMs?: number;
+  readonly pacing?: ObserverPausePacingMetaDto | null;
+}
+
+export interface SeclusionSeasonReplySlice {
+  readonly year: number;
+  readonly season: number;
+  readonly turn_receipt?: TurnLoopReceiptDto | null;
+}
+
+/** Emits `ttd:season-pause` (Seclusion Digest) & `ttd:seclusion-receipts` for seclusion/multi-season turns (`T-059`). */
+export function emitSeclusionTurnReceipt(
+  reply: SeclusionSeasonReplySlice,
+  locale: string,
+): boolean {
+  const receipt = reply.turn_receipt;
+  if (!shouldEmitSeclusionDigest(receipt) || receipt?.digest == null) return false;
+  if (typeof window !== "undefined") {
+    const receipts = receipt.season_receipts ?? [];
+    const detail = buildSeclusionDigestPausePayload(
+      receipt.digest,
+      formatDateLong(reply.year, reply.season, locale),
+      locale,
+      receipts,
+    );
+    window.dispatchEvent(new CustomEvent("ttd:season-pause", { detail }));
+    if (receipts.length > 0) {
+      window.dispatchEvent(
+        new CustomEvent("ttd:seclusion-receipts", {
+          detail: {
+            receipts,
+            locale,
+            idPrefix: `seclusion-receipt-${reply.year}-${reply.season}`,
+          },
+        }),
+      );
+    }
+  }
+  return true;
+}
+
+/** Maps `ObserverPauseEventDto[]` from `SeasonReport` into a `SeasonPausePayload` (`IC-W16-M1-05`, `T-080`). */
 export function buildSeasonPausePayload(
   events: readonly ObserverPauseEventDto[],
   year: number,
   season: number,
   spoilerSafeDefault: boolean,
   locale: string,
+  pacingMeta?: ObserverPausePacingMetaDto | null,
 ): SeasonPausePayload {
   const rows: PauseEventRow[] = events.map((ev) => {
     const entityKind = normalizePauseEntityKind(ev.entity_kind);
@@ -67,6 +138,10 @@ export function buildSeasonPausePayload(
       ...(ev.actor_portrait_url !== null && ev.actor_portrait_url !== undefined ? { actorPortraitUrl: ev.actor_portrait_url } : {}),
       ...(ev.actor_dead !== null && ev.actor_dead !== undefined ? { actorDead: ev.actor_dead } : {}),
       ...(ev.tile !== null && ev.tile !== undefined ? { tile: ev.tile } : {}),
+      ...(ev.followup_bypass !== null && ev.followup_bypass !== undefined ? { followupBypass: ev.followup_bypass } : {}),
+      ...(ev.vip_priority !== null && ev.vip_priority !== undefined ? { vipPriority: ev.vip_priority } : {}),
+      ...(ev.min_realtime_gap_ms !== null && ev.min_realtime_gap_ms !== undefined ? { minRealtimeGapMs: ev.min_realtime_gap_ms } : {}),
+      ...(ev.arc_id !== null && ev.arc_id !== undefined ? { arcId: ev.arc_id } : {}),
     };
   });
   const runUntilReason = events.find((e) => e.run_until_reason)?.run_until_reason ?? undefined;
@@ -75,20 +150,48 @@ export function buildSeasonPausePayload(
     ...(runUntilReason !== undefined ? { runUntilReason } : {}),
     events: rows,
     spoilerSafeDefault,
+    ...(pacingMeta !== undefined && pacingMeta !== null ? { pacingMeta } : {}),
   };
 }
 
-/** Emits `ttd:season-pause` onto `window` when `SeasonReport.observer_pause_events` is non-empty (`IC-W16-M1-05`). */
+/** Emits `ttd:season-pause` onto `window` when `SeasonReport.observer_pause_events` is non-empty (`IC-W16-M1-05`, `T-080`). */
 export function emitObserverSeasonPause(
   events: readonly ObserverPauseEventDto[] | undefined,
   year: number,
   season: number,
   spoilerSafeDefault: boolean,
   locale: string,
+  options?: EmitObserverPauseOptions,
 ): boolean {
   if (events === undefined || events.length === 0) return false;
+  const nowWallMs = options?.nowWallMs ?? Date.now();
+  const hasMandatoryBypass = events.some(
+    (ev) =>
+      MANDATORY_PAUSE_TRIGGERS.has(ev.trigger_key) ||
+      ev.vip_priority === true ||
+      ev.followup_bypass === true ||
+      (ev.run_until_reason !== null && ev.run_until_reason !== undefined && ev.run_until_reason.length > 0),
+  );
+  if (!hasMandatoryBypass) {
+    const gapCandidates = events
+      .map((ev) => ev.min_realtime_gap_ms)
+      .filter((ms): ms is number => typeof ms === "number" && ms > 0);
+    const minRealtimeGapMs = gapCandidates.length > 0 ? Math.min(...gapCandidates) : undefined;
+    if (
+      shouldThrottleRealtimePause(
+        lastObserverPauseWallMs,
+        nowWallMs,
+        options?.pacing,
+        options?.speed ?? "1x",
+        minRealtimeGapMs !== undefined ? { minRealtimeGapMs } : undefined,
+      )
+    ) {
+      return false;
+    }
+  }
+  lastObserverPauseWallMs = nowWallMs;
   if (typeof window !== "undefined") {
-    const detail = buildSeasonPausePayload(events, year, season, spoilerSafeDefault, locale);
+    const detail = buildSeasonPausePayload(events, year, season, spoilerSafeDefault, locale, options?.pacing);
     window.dispatchEvent(new CustomEvent("ttd:season-pause", { detail }));
   }
   return true;
@@ -163,6 +266,7 @@ export interface AdvanceSeasonExecDeps {
   readonly command: import("@ttd/bridge-types").Command;
   readonly wireLocale: import("@ttd/bridge-types").Locale;
   readonly activeLocale: string;
+  readonly activeSpeed?: string;
   readonly spoilerSafeDefault: boolean;
   readonly isReconnecting: () => boolean;
   readonly formatBlocker: (code: string | undefined, locale: string) => string | null;
@@ -236,10 +340,12 @@ export async function executeAdvanceSeasonRpc(
         reply.season,
         deps.spoilerSafeDefault,
         deps.activeLocale,
+        deps.activeSpeed !== undefined ? { speed: deps.activeSpeed } : undefined,
       )
     ) {
       return "stopped";
     }
+    emitSeclusionTurnReceipt(reply, deps.activeLocale);
     if (reply.blocker !== null) {
       deps.onStatus(`${deps.txPaused()}: ${reply.blocker.title}`);
       return "stopped";

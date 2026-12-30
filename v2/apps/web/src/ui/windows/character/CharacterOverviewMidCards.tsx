@@ -43,7 +43,9 @@ export interface CharacterOverviewMidCardsProps {
   readonly data: CharacterView;
   readonly lang: UiLang;
   readonly layoutMode: CharLayoutMode;
+  readonly containerWidth?: number;
   readonly locked?: boolean;
+  readonly observerMode?: boolean;
 }
 
 /** v1-parity `TRAITS` box + side-by-side `LINH CĂN` and `VITALS` section cards. */
@@ -51,10 +53,13 @@ export function CharacterOverviewMidCards({
   data,
   lang,
   layoutMode,
+  containerWidth = 0,
   locked = false,
+  observerMode = false,
 }: CharacterOverviewMidCardsProps) {
   const isCompact = layoutMode === "compact";
   const isMid = layoutMode === "mid";
+  const isNarrowMid = containerWidth > 0 && containerWidth < 700;
   const rootBarH = isCompact ? 10 : isMid ? 12 : 14;
   const traitChipPx = isCompact ? 32 : isMid ? 38 : 44;
 
@@ -162,7 +167,7 @@ export function CharacterOverviewMidCards({
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "minmax(0, 1.05fr) minmax(0, 0.95fr)",
+          gridTemplateColumns: isNarrowMid ? "minmax(0, 1fr)" : "minmax(0, 1.05fr) minmax(0, 0.95fr)",
           gap: 6,
           alignItems: "stretch",
         }}
@@ -325,6 +330,7 @@ export function CharacterOverviewMidCards({
           lang={lang}
           layoutMode={layoutMode}
           locked={locked}
+          observerMode={observerMode}
         />
       </div>
     </>

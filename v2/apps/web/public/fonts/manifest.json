@@ -1,67 +1,96 @@
 {
   "schema_version": 1,
-  "woff2_enabled": false,
-  "total_bytes": 6437812,
+  "woff2_enabled": true,
+  "total_bytes": 3459840,
+  "source_total_bytes": 6437812,
   "fonts": [
     {
       "family": "Literata",
       "weight": "200 900",
       "style": "normal",
       "source": "assets/fonts/literata/literata_vf.ttf",
-      "file": "literata_vf.ttf",
-      "url": "/fonts/literata_vf.ttf",
-      "format": "truetype",
-      "mode": "copied_subset",
-      "size_bytes": 955132,
-      "sha256": "b41138c9373112f32abb589cc22e8674b06ed4048b0c513be922bdd26f274440"
+      "file": "literata_vf.woff2",
+      "url": "/fonts/literata_vf.woff2",
+      "format": "woff2",
+      "mode": "woff2_converted",
+      "size_bytes": 397212,
+      "source_bytes": 955132,
+      "glyph_count": 1789,
+      "cmap_codepoints": 1163,
+      "fvar_axes": [
+        "opsz",
+        "wght"
+      ],
+      "sha256": "230e5b1de4f4ace4d49c9fda9c8cf0851acb5425dce9067d89ff88aed93f325d"
     },
     {
       "family": "Literata",
       "weight": "200 900",
       "style": "italic",
       "source": "assets/fonts/literata/literata_italic_vf.ttf",
-      "file": "literata_italic_vf.ttf",
-      "url": "/fonts/literata_italic_vf.ttf",
-      "format": "truetype",
-      "mode": "copied_subset",
-      "size_bytes": 902728,
-      "sha256": "d483dfaeba9cbf4ce71d32a52ee65df82f7e35b15fff8d1011cdb242d1fcd465"
+      "file": "literata_italic_vf.woff2",
+      "url": "/fonts/literata_italic_vf.woff2",
+      "format": "woff2",
+      "mode": "woff2_converted",
+      "size_bytes": 396676,
+      "source_bytes": 902728,
+      "glyph_count": 1769,
+      "cmap_codepoints": 1163,
+      "fvar_axes": [
+        "opsz",
+        "wght"
+      ],
+      "sha256": "38060b182b46a8b6c5f521982e86c59480f8811e77852ed563ce8a66a4adecb6"
     },
     {
       "family": "Cormorant Garamond",
       "weight": "300 700",
       "style": "normal",
       "source": "assets/fonts/cormorant_garamond/cormorant_garamond_vf.ttf",
-      "file": "cormorant_garamond_vf.ttf",
-      "url": "/fonts/cormorant_garamond_vf.ttf",
-      "format": "truetype",
-      "mode": "copied_subset",
-      "size_bytes": 1195560,
-      "sha256": "b20b7d9626dd956b2c5e558692ad328b1f19e3275e2782db4fa07670d83f35e0"
+      "file": "cormorant_garamond_vf.woff2",
+      "url": "/fonts/cormorant_garamond_vf.woff2",
+      "format": "woff2",
+      "mode": "woff2_converted",
+      "size_bytes": 209428,
+      "source_bytes": 1195560,
+      "glyph_count": 3241,
+      "cmap_codepoints": 974,
+      "fvar_axes": [
+        "wght"
+      ],
+      "sha256": "1c7136dcfe2ba0c22bd2e4ab48467813cb6dd7b5728a73920dd9eb6452b8a558"
     },
     {
       "family": "Noto Serif CJK SC",
       "weight": "400 700",
       "style": "normal",
       "source": "assets/fonts/cjk/noto_serif_cjk_subset.otf",
-      "file": "noto_serif_cjk_subset.otf",
-      "url": "/fonts/noto_serif_cjk_subset.otf",
-      "format": "opentype",
-      "mode": "copied_subset",
-      "size_bytes": 3376628,
-      "sha256": "13facf5b360ef54fd7182474fa122f60f9a2b8d15ad8bcc8a70b777e1328dc43"
+      "file": "noto_serif_cjk_subset.woff2",
+      "url": "/fonts/noto_serif_cjk_subset.woff2",
+      "format": "woff2",
+      "mode": "woff2_converted",
+      "size_bytes": 2452768,
+      "source_bytes": 3376628,
+      "glyph_count": 8905,
+      "cmap_codepoints": 4738,
+      "fvar_axes": [],
+      "sha256": "3a8753198ec62ecf554773c5c7b986842f52df8a89dd085d67469adccd66a1cb"
     },
     {
       "family": "Noto Symbols 2",
       "weight": "400",
       "style": "normal",
       "source": "assets/fonts/symbols/noto_symbols2_subset.ttf",
-      "file": "noto_symbols2_subset.ttf",
-      "url": "/fonts/noto_symbols2_subset.ttf",
-      "format": "truetype",
-      "mode": "copied_subset",
-      "size_bytes": 7764,
-      "sha256": "bdd8fcacbe9144fc0f2b7e4070c57cf331b5141169c8659e6c6d4d971ff9d589"
+      "file": "noto_symbols2_subset.woff2",
+      "url": "/fonts/noto_symbols2_subset.woff2",
+      "format": "woff2",
+      "mode": "woff2_converted",
+      "size_bytes": 3756,
+      "source_bytes": 7764,
+      "glyph_count": 16,
+      "cmap_codepoints": 15,
+      "fvar_axes": [],
+      "sha256": "e43cda4e0d4d3f027ed1794733d611bc9081c0e0089c331cc6fd31683e627681"
     }
   ]
 }

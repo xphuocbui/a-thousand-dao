@@ -10,6 +10,7 @@ import type { DaoDoView, DaoMasterySlotDto, DaoWayGraphNodeDto, DaoWayGraphView 
 import { MASTERY_GROUP_IDS, collectUnlockedClusterIds, resolveClusterGroupIndex } from "../../../render/dao_do/cluster_domains.js";
 import { NODE_FLAG_GATED, type GraphScenePayload } from "../../../render/dao_do/types.js";
 import { trUiText, type SupportedUiLocale } from "../../../l10n/ui_text.js";
+import { resolveDaoNodeTitle } from "./dao_card_format.js";
 import { EMPTY_DAO_PLAN, type DaoPlan, type SideTreePlan, type WayPlan } from "./dao_plan_store.js";
 import { canPlanSideTreeNode } from "./side_tree_graph.js";
 
@@ -137,7 +138,9 @@ export function wayNodeBlockReason(
     trUiText(locale, `Rival of ${name}, which you hold or plan.`, `Đối nghịch với ${name} mà bạn đang giữ hoặc dự kiến.`, `与你已持有或已规划的「${name}」互斥。`);
   for (const other of way.nodes) {
     if (other.id === node.id || !held.has(other.id) || !isCapstone(other)) continue;
-    if (namesRival(node, way.way_id, other) || namesRival(other, way.way_id, node)) return rivalText(other.label || `#${other.id}`);
+    if (namesRival(node, way.way_id, other) || namesRival(other, way.way_id, node)) {
+      return rivalText(resolveDaoNodeTitle(other.label, other.kind, locale));
+    }
   }
   for (const ref of node.rivals ?? []) {
     const [wayId, localId] = ref.split(":");

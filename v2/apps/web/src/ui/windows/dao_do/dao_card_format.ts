@@ -12,6 +12,7 @@ import {
 } from "../../../render/dao_do/medallion_tables.js";
 import {
   NODE_KIND_KEYSTONE, NODE_KIND_NOTABLE, NODE_KIND_ROAD, NODE_KIND_START,
+  type DaoCameraState, type GraphScenePayload,
 } from "../../../render/dao_do/types.js";
 import { humanizeSlug } from "../../components/panel_styles.js";
 
@@ -464,4 +465,49 @@ export function computeFloatingCardPosition(
     }
   }
   return { left: Math.round(bestX), top: Math.round(bestY) };
+}
+
+/** Projects a graph node's world position onto stage screen pixels matching `DaoCameraController.worldToScreen` (`T-034`). */
+export function projectNodeScreenAnchor(
+  payload: Pick<GraphScenePayload, "denseByRaw" | "posX" | "posY"> | null,
+  rawId: number | null,
+  camera: DaoCameraState | null,
+): FloatingCardPoint | null {
+  if (payload === null || rawId === null || camera === null) return null;
+  const dense = payload.denseByRaw.get(rawId);
+  if (dense === undefined) return null;
+  const wx = payload.posX[dense];
+  const wy = payload.posY[dense];
+  if (wx === undefined || wy === undefined) return null;
+  return {
+    x: (wx - camera.centerX) * camera.scale + camera.viewportWidth * 0.5,
+    y: (wy - camera.centerY) * camera.scale + camera.viewportHeight * 0.5,
+  };
+}
+
+/** Finds the homeland focus point (start node or area centroid) for a Build Seed element (`T-034`). */
+export function findElementSeedFocusPoint(
+  payload: Pick<GraphScenePayload, "nodeCount" | "kindCodes" | "areas" | "posX" | "posY"> | null,
+  elem: string,
+): { readonly x: number; readonly y: number } | null {
+  if (payload === null || payload.nodeCount <= 0) return null;
+  const clean = elem.trim().toLowerCase();
+  const targetArea = clean === "hon_don" || clean === "chaos" ? "chaos" : `el:${clean}`;
+  let sumX = 0;
+  let sumY = 0;
+  let count = 0;
+  for (let i = 0; i < payload.nodeCount; i += 1) {
+    const area = (payload.areas[i] ?? "").toLowerCase();
+    const matches = targetArea === "chaos" ? area === "chaos" : area === targetArea || area.includes(clean);
+    if (!matches) continue;
+    const x = payload.posX[i] ?? 0;
+    const y = payload.posY[i] ?? 0;
+    if ((payload.kindCodes[i] ?? 0) === NODE_KIND_START && (area === targetArea || (targetArea === "chaos" && area === "chaos"))) {
+      return { x, y };
+    }
+    sumX += x;
+    sumY += y;
+    count += 1;
+  }
+  return count > 0 ? { x: sumX / count, y: sumY / count } : null;
 }

@@ -40,7 +40,7 @@ import {
   type ActiveOverlayEntry, type AdvanceSeasonOptions, type AdvanceSeasonResult, type SimSessionContextValue,
 } from "./world_session_types.js";
 import {
-  dispatchReplyAudioCues, executeAdvanceSeasonRpc, runWebAutosaveRing,
+  dispatchReplyAudioCues, emitSeclusionTurnReceipt, executeAdvanceSeasonRpc, runWebAutosaveRing,
   shouldAcceptCommittedFrontend, type LiveWorldSaveMeta,
 } from "./web_autosave_helpers.js";
 import { resetWorldModuleCaches, useWorldSeedRehydration, worldResetScopeFor, type WorldResetScope } from "./world_reset_helpers.js";
@@ -355,6 +355,7 @@ export function useWorldSession({ ledgerOpen = false, includeFullCharacterDetail
               summaryMetaRef.current = { year: reply.year, season: reply.season, seed: activeSeedRef.current };
               summaryMetaMinAbsRef.current = calendarAbsSeason(reply.year, reply.season);
               recordSeasonAutosaveProgress(prevMeta, reply.year, reply.season, reply.turn_receipt?.seasons_elapsed);
+              emitSeclusionTurnReceipt(reply, activeLocaleRef.current);
             } else if (!NON_WORLD_DIRTY_COMMANDS.has(command.kind)) {
               webDirtyRef.current = true;
             }
@@ -554,7 +555,7 @@ export function useWorldSession({ ledgerOpen = false, includeFullCharacterDetail
             options?.focusVerb ?? "cultivate", options?.targetId ?? null,
           );
           const out = await executeAdvanceSeasonRpc({
-            client: c, command, wireLocale, activeLocale: activeLocaleRef.current,
+            client: c, command, wireLocale, activeLocale: activeLocaleRef.current, activeSpeed: summaryFrontendRef.current?.observer_last_run_speed ?? "1x",
             spoilerSafeDefault: summaryFrontendRef.current?.observer_auto_pause.spoiler_safe_duels ?? true,
             isReconnecting: () => reconnectingRef.current, formatBlocker: formatPendingRewardBlockerMessage,
             txPaused: () => txStatus("Paused", "Tạm dừng", "已暂停"),
@@ -577,9 +578,10 @@ export function useWorldSession({ ledgerOpen = false, includeFullCharacterDetail
   );
 
   const clearErrorMessage = useCallback(() => { setErrorMessage(null); }, []);
+  const unspentDaoPoints = hasPlayer && playerHudSummary?.alive === true ? Math.max(0, Math.floor(playerHudSummary.unspent_dao_points ?? 0)) : 0;
   const contextValue = useMemo<SimSessionContextValue>(
-    () => ({ client, revision, bumpRevision, observerModeActive, setObserverModeActive, postCommand, openOverlay, closeOverlay, activeOverlays, viewError, retryBoot }),
-    [activeOverlays, bumpRevision, client, closeOverlay, observerModeActive, openOverlay, postCommand, retryBoot, revision, setObserverModeActive, viewError],
+    () => ({ client, revision, bumpRevision, observerModeActive, setObserverModeActive, postCommand, openOverlay, closeOverlay, activeOverlays, viewError, retryBoot, unspentDaoPoints }),
+    [activeOverlays, bumpRevision, client, closeOverlay, observerModeActive, openOverlay, postCommand, retryBoot, revision, setObserverModeActive, unspentDaoPoints, viewError],
   );
 
   return {

@@ -9,10 +9,17 @@
  * Strictly zero raw `#hex`/`rgb`/`hsl` literals — uses CSS custom properties via `character_styles.ts`.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CharacterView } from "@ttd/bridge-types";
 import { formatNum, type UiLang } from "../../components/index.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
+import {
+  canMutatePlayerCharacter,
+  computeFlooredCultivationPct,
+  computeFlooredLifespanMetrics,
+  resolveCharContainerLayoutMode,
+  useContainerWidth,
+} from "./character_display_helpers.js";
 import {
   computeLevelCostFromSpec,
   findStatTotal,
@@ -30,8 +37,6 @@ import {
   CHAR_SUBHEAD_STYLE,
   charGaugeTroughStyle,
   charRealmCrestSocketStyle,
-  resolveCharLayoutMode,
-  type CharLayoutMode,
 } from "./character_styles.js";
 import { BrassDivider } from "./CharacterPortraitFrame.js";
 import { CharacterBreakthroughPanel } from "./CharacterBreakthroughPanel.js";
@@ -43,11 +48,12 @@ export interface CharacterOverviewTabProps {
   readonly data: CharacterView;
   readonly lang: UiLang;
   readonly locked?: boolean;
+  readonly observerMode?: boolean;
 }
 
-function readViewportLayoutMode(): CharLayoutMode {
-  if (typeof window === "undefined") return "full";
-  return resolveCharLayoutMode(window.innerWidth, window.innerHeight);
+function readViewportSize(): { readonly width: number; readonly height: number } {
+  if (typeof window === "undefined") return { width: 1920, height: 1080 };
+  return { width: window.innerWidth, height: window.innerHeight };
 }
 
 /** Exact v1 `06_character.png` two-column Overview layout rendered on matte aged parchment. */
@@ -55,18 +61,24 @@ export function CharacterOverviewTab({
   data,
   lang,
   locked = false,
+  observerMode = false,
 }: CharacterOverviewTabProps) {
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const containerWidth = useContainerWidth(rootRef);
   const [realmSpecs, setRealmSpecs] = useState<readonly RealmLadderSpec[] | null>(() =>
     getCachedRealmLadderSpecs(),
   );
-  const [layoutMode, setLayoutMode] = useState<CharLayoutMode>(readViewportLayoutMode);
+  const [viewport, setViewport] = useState(readViewportSize);
 
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
-    const onResize = () => setLayoutMode(readViewportLayoutMode());
+    const onResize = () => setViewport(readViewportSize());
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
+
+  const layoutMode = resolveCharContainerLayoutMode(containerWidth, viewport.width, viewport.height);
+  const isStacked = containerWidth > 0 && containerWidth < 620;
 
   useEffect(() => {
     if (realmSpecs !== null) return undefined;
@@ -104,6 +116,8 @@ export function CharacterOverviewTab({
         : null;
   const tuViPct =
     layerReq !== null && layerReq > 0 ? Math.max(0, Math.min(100, (data.tu_vi / layerReq) * 100)) : 0;
+  const tuViPctFloor = computeFlooredCultivationPct(data.tu_vi, layerReq);
+  const lifeFloor = computeFlooredLifespanMetrics(data.age, data.lifespan_max);
   const remaining = layerReq !== null ? Math.max(0, layerReq - data.tu_vi) : null;
   const seasonsLeft =
     remaining !== null && seasonRate !== null && seasonRate > 0
@@ -113,10 +127,11 @@ export function CharacterOverviewTab({
       : null;
 
   const layerNum = Math.max(1, data.level);
-  const isAtBottleneck = data.is_player && data.stage >= 3;
+  const canMutate = canMutatePlayerCharacter(data, observerMode);
+  const isAtBottleneck = canMutate && data.stage >= 3;
 
   const cultTooltipLines = [
-    `${trChar(lang, "Tu vi", "Tu vi", "修为")}: ${formatNum(data.tu_vi, 1)}${layerReq !== null ? ` / ${formatNum(layerReq, 1)} (${Math.round(tuViPct)}%)` : ""}`,
+    `${trChar(lang, "Tu vi", "Tu vi", "修为")}: ${formatNum(data.tu_vi, 1)}${layerReq !== null ? ` / ${formatNum(layerReq, 1)} (${tuViPctFloor}%)` : ""}`,
     seasonRate !== null
       ? `${trChar(lang, "Seasonal gain", "Tốc độ mỗi mùa", "每季增益")}: +${formatNum(seasonRate, 2)}${cultSpeedBonus !== 0 ? ` (${cultSpeedBonus > 0 ? "+" : ""}${formatNum(cultSpeedBonus, 1)}%)` : ""}`
       : "",
@@ -140,11 +155,11 @@ export function CharacterOverviewTab({
   });
 
   return (
-    <div style={CHAR_GROUND_STYLE} data-testid="character-overview-tab">
+    <div ref={rootRef} style={CHAR_GROUND_STYLE} data-testid="character-overview-tab" data-layout-mode={layoutMode}>
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: isCompact ? "180px minmax(0, 1fr)" : "270px minmax(0, 1fr)",
+          gridTemplateColumns: isStacked ? "minmax(0, 1fr)" : isCompact ? "180px minmax(0, 1fr)" : "270px minmax(0, 1fr)",
           gap: isCompact ? 6 : 8,
           alignItems: "start",
         }}
@@ -196,7 +211,7 @@ export function CharacterOverviewTab({
                   }}
                 >
                   {data.sect_name ?? trChar(lang, "Loose Cultivator", "Tán tu", "散修")} ·{" "}
-                  {trChar(lang, "age", "tuổi", "岁")} {formatNum(data.age, 0)} / {formatNum(data.lifespan_max, 0)}
+                  {trChar(lang, "age", "tuổi", "岁")} {formatNum(lifeFloor.ageFloor, 0)} / {formatNum(lifeFloor.maxFloor, 0)}
                   {data.location_name !== null ? ` · ${data.location_name}` : ""}
                 </div>
               </div>
@@ -206,7 +221,7 @@ export function CharacterOverviewTab({
               style={charGaugeTroughStyle(barH)}
               role="progressbar"
               tabIndex={0}
-              aria-valuenow={Math.round(tuViPct)}
+              aria-valuenow={tuViPctFloor}
               aria-valuemin={0}
               aria-valuemax={100}
               {...cultTooltipProps}
@@ -236,10 +251,10 @@ export function CharacterOverviewTab({
               {...cultTooltipProps}
             >
               <img src="/assets/icons/hud/res_cultivation.png" alt="" width={14} height={14} decoding="sync" style={{ objectFit: "contain" }} />
-              <span>
+              <span data-testid="overview-cultivation-readout">
                 <strong>{trChar(lang, "Tu vi", "Tu vi", "修为")}</strong>{" "}
                 {layerReq !== null
-                  ? `${formatNum(data.tu_vi, 1)} / ${formatNum(layerReq, 1)} (${Math.round(tuViPct)}%)`
+                  ? `${formatNum(data.tu_vi, 1)} / ${formatNum(layerReq, 1)} (${tuViPctFloor}%)`
                   : formatNum(data.tu_vi, 1)}
               </span>
               {seasonRate !== null && (
@@ -264,7 +279,7 @@ export function CharacterOverviewTab({
               <CharacterBreakthroughPanel
                 data={data}
                 layerReq={layerReq}
-                isFull={seasonsLeft === 0 || tuViPct >= 99.5}
+                isFull={seasonsLeft === 0 || tuViPctFloor >= 100}
                 lang={lang}
                 locked={locked}
               />
@@ -275,13 +290,17 @@ export function CharacterOverviewTab({
             data={data}
             lang={lang}
             layoutMode={layoutMode}
+            containerWidth={containerWidth}
             locked={locked}
+            observerMode={observerMode}
           />
 
           <CharacterOverviewCongPhapCard
             data={data}
             lang={lang}
+            containerWidth={containerWidth}
             locked={locked}
+            observerMode={observerMode}
           />
         </div>
       </div>

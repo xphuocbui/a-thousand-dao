@@ -43,11 +43,56 @@ export function withRespecCost(label: string, costLt: number | null, locale: Sup
   return `${label} (${costLt} ${trUiText(locale, "LT", "LT", "灵石")})`;
 }
 
-/** Hover text of the toolbar Respec button: price per mark and the realm it follows. */
+/** Formats respec confirmation button text honoring Qi Refining free respec (`0 LT`) and breakthrough tokens (`T-036`). */
+export function withRespecCostAndToken(
+  label: string,
+  costLt: number | null,
+  locale: SupportedUiLocale,
+  freeRespecTokens = 0,
+): string {
+  if (costLt === null) return label;
+  if (costLt === 0) {
+    return `${label} (${trUiText(locale, "Free · 0 LT", "Miễn phí · 0 LT", "免费 · 0 灵石")})`;
+  }
+  if (freeRespecTokens > 0) {
+    return `${label} (${trUiText(
+      locale,
+      `Free Token (${freeRespecTokens}) · 0 LT`,
+      `Lệnh Miễn Phí (${freeRespecTokens}) · 0 LT`,
+      `免费令牌（${freeRespecTokens}）· 0 灵石`,
+    )})`;
+  }
+  return withRespecCost(label, costLt, locale);
+}
+
+/** Hover text of the toolbar Respec button: price per mark, free Qi Refining respec, and free tokens (`T-036`). */
 export function describeMainRespecCost(state: DaoDoView | null, locale: SupportedUiLocale): string {
   const { main } = resolveDaoRespecCosts(state);
   if (main === null) return "";
   const realm = (state?.realm_label ?? "").trim();
   const at = realm.length > 0 ? ` · ${realm}` : "";
-  return trUiText(locale, `Respec: ${main} LT per mark${at}`, `Tẩy điểm: ${main} LT mỗi dấu ấn${at}`, `洗点：每个道纹 ${main} 灵石${at}`);
+  if (main === 0) {
+    return trUiText(
+      locale,
+      `Respec: Free (0 LT, 0 pills)${at}`,
+      `Tẩy điểm: Miễn phí (0 LT, 0 đan)${at}`,
+      `洗点：免费（0 灵石、0 丹药）${at}`,
+    );
+  }
+  const tokens = Math.max(0, state?.free_respec_tokens ?? 0);
+  const tokenNote =
+    tokens > 0
+      ? trUiText(
+          locale,
+          ` · ${tokens} free token${tokens === 1 ? "" : "s"}`,
+          ` · ${tokens} lệnh miễn phí`,
+          ` · ${tokens} 枚免费令牌`,
+        )
+      : "";
+  return trUiText(
+    locale,
+    `Respec: ${main} LT per mark${at}${tokenNote}`,
+    `Tẩy điểm: ${main} LT mỗi dấu ấn${at}${tokenNote}`,
+    `洗点：每个道纹 ${main} 灵石${at}${tokenNote}`,
+  );
 }

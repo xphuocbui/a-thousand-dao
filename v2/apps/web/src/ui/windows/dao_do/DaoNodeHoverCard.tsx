@@ -22,7 +22,7 @@ import {
   resolveWayMedallionSpriteStyle, type FloatingCardPoint, type FloatingCardRect,
   type MedallionSpriteCssStyle,
 } from "./dao_card_format.js";
-import { withRespecCost } from "./dao_respec_costs.js";
+import { withRespecCostAndToken } from "./dao_respec_costs.js";
 
 export type DaoHoverCardMode = "node" | "mastery" | "way";
 
@@ -35,6 +35,7 @@ export interface DaoNodeHoverCardProps {
   readonly locale: SupportedUiLocale;
   readonly readOnly: boolean;
   readonly busy: boolean;
+  readonly testId?: string;
   readonly nodeDetail?: DaoDoNodeDetailView | null;
   readonly startNodeId?: number | null;
   readonly plannedRouteCount?: number;
@@ -52,6 +53,7 @@ export interface DaoNodeHoverCardProps {
   readonly onAllocatePlan?: () => void;
   readonly onRespecNode?: (nodeId: number, payWithPill?: boolean) => void;
   readonly respecPills?: number;
+  readonly freeRespecTokens?: number;
   readonly onClose?: () => void;
 }
 
@@ -68,10 +70,12 @@ function medallionSizeForKind(nodeKind: string): number {
   return k === "start" || k === "keystone" || k === "capstone" ? 84 : 64;
 }
 
-function readAvoidRects(stageEl: HTMLDivElement): FloatingCardRect[] {
+function readAvoidRects(stageEl: HTMLDivElement, avoidPinnedCard: boolean): FloatingCardRect[] {
   const stageBox = stageEl.getBoundingClientRect();
   const out: FloatingCardRect[] = [];
-  for (const sel of ['[data-testid="dao-minimap"]', '[data-testid="dao-zoom-controls"]']) {
+  const selectors = ['[data-testid="dao-minimap"]', '[data-testid="dao-zoom-controls"]'];
+  if (avoidPinnedCard) selectors.push('[data-testid="dao-node-hover-card"][data-pinned="true"]');
+  for (const sel of selectors) {
     const el = stageEl.querySelector(sel);
     if (el === null) continue;
     const r = el.getBoundingClientRect();
@@ -129,13 +133,14 @@ function CardHeader({
 
 function NodeCardBody({
   detail, pinned, iconsCatalog, locale, readOnly, busy, startNodeId,
-  plannedRouteCount, isNodeInPlan, planBlockReason, respecPills = 0, onFocusNode, onAllocatePlan, onRespecNode, onClose,
+  plannedRouteCount, isNodeInPlan, planBlockReason, respecPills = 0, freeRespecTokens = 0,
+  onFocusNode, onAllocatePlan, onRespecNode, onClose,
 }: {
   readonly detail: DaoDoNodeDetailView; readonly pinned: boolean; readonly iconsCatalog: DaoIconsCatalog | null;
   readonly locale: SupportedUiLocale; readonly readOnly: boolean; readonly busy: boolean;
   readonly startNodeId: number | null; readonly plannedRouteCount: number; readonly isNodeInPlan: boolean;
   readonly planBlockReason: string;
-  readonly respecPills?: number;
+  readonly respecPills?: number; readonly freeRespecTokens?: number;
   readonly onFocusNode?: (nodeId: number) => void; readonly onAllocatePlan?: () => void;
   readonly onRespecNode?: (nodeId: number, payWithPill?: boolean) => void; readonly onClose?: () => void;
 }) {
@@ -255,18 +260,29 @@ function NodeCardBody({
             <div className="dao-hover-stat">{trUiText(locale, "Allocated", "Đã mở", "已点亮")}</div>
             {detail.can_unallocate_leaf ? (
               <div className="dao-hover-hint">
-                {detail.respec_pills > 0
-                  ? trUiText(locale, `Leaf mark — unallocate for ${detail.unallocate_cost_lt} LT or 1× Tẩy Mạch Đan.`, `Nút lá — tẩy điểm tốn ${detail.unallocate_cost_lt} LT hoặc 1× Tẩy Mạch Đan.`, `末端节点 — 洗点需 ${detail.unallocate_cost_lt} 灵石或 1× 洗脉丹。`)
-                  : trUiText(locale, `Leaf mark — unallocate for ${detail.unallocate_cost_lt} LT.`, `Nút lá — tẩy điểm tốn ${detail.unallocate_cost_lt} LT.`, `末端节点 — 洗点需 ${detail.unallocate_cost_lt} 灵石。`)}
+                {detail.unallocate_cost_lt === 0
+                  ? trUiText(locale, "Leaf mark — free respec (0 LT, 0 pills).", "Nút lá — tẩy miễn phí (0 LT, 0 đan).", "末端节点 — 免费洗点（0 灵石、0 丹药）。")
+                  : freeRespecTokens > 0
+                    ? trUiText(locale, `Leaf mark — free respec token (${freeRespecTokens}) waives ${detail.unallocate_cost_lt} LT.`, `Nút lá — lệnh miễn phí (${freeRespecTokens}) miễn ${detail.unallocate_cost_lt} LT.`, `末端节点 — 免费令牌（${freeRespecTokens}）抵免 ${detail.unallocate_cost_lt} 灵石。`)
+                    : detail.respec_pills > 0
+                      ? trUiText(locale, `Leaf mark — unallocate for ${detail.unallocate_cost_lt} LT or 1× Tẩy Mạch Đan.`, `Nút lá — tẩy điểm tốn ${detail.unallocate_cost_lt} LT hoặc 1× Tẩy Mạch Đan.`, `末端节点 — 洗点需 ${detail.unallocate_cost_lt} 灵石或 1× 洗脉丹。`)
+                      : trUiText(locale, `Leaf mark — unallocate for ${detail.unallocate_cost_lt} LT.`, `Nút lá — tẩy điểm tốn ${detail.unallocate_cost_lt} LT.`, `末端节点 — 洗点需 ${detail.unallocate_cost_lt} 灵石。`)}
               </div>
             ) : detail.subtree_respec_count > 0 ? (
               <div className="dao-hover-hint">
-                {trUiText(
-                  locale,
-                  `Branch respec: ${detail.subtree_respec_count} marks for ${detail.subtree_respec_cost_lt} LT or ${Math.max(1, detail.subtree_respec_pills)}× Tẩy Mạch Đan.${detail.subtree_orphaned_masteries > 0 ? ` (${detail.subtree_orphaned_masteries} orphaned mastery)` : ""}`,
-                  `Tẩy nhánh: ${detail.subtree_respec_count} nút tốn ${detail.subtree_respec_cost_lt} LT hoặc ${Math.max(1, detail.subtree_respec_pills)}× Tẩy Mạch Đan.${detail.subtree_orphaned_masteries > 0 ? ` (${detail.subtree_orphaned_masteries} tinh thông bị gỡ)` : ""}`,
-                  `分支洗点：${detail.subtree_respec_count} 节点需 ${detail.subtree_respec_cost_lt} 灵石或 ${Math.max(1, detail.subtree_respec_pills)}× 洗脉丹。${detail.subtree_orphaned_masteries > 0 ? `（并移除 ${detail.subtree_orphaned_masteries} 个精通）` : ""}`,
-                )}
+                {detail.subtree_respec_cost_lt === 0
+                  ? trUiText(
+                      locale,
+                      `Branch respec: ${detail.subtree_respec_count} marks — free respec (0 LT, 0 pills).${detail.subtree_orphaned_masteries > 0 ? ` (${detail.subtree_orphaned_masteries} orphaned mastery)` : ""}`,
+                      `Tẩy nhánh: ${detail.subtree_respec_count} nút — miễn phí (0 LT, 0 đan).${detail.subtree_orphaned_masteries > 0 ? ` (${detail.subtree_orphaned_masteries} tinh thông bị gỡ)` : ""}`,
+                      `分支洗点：${detail.subtree_respec_count} 节点 — 免费（0 灵石、0 丹药）。${detail.subtree_orphaned_masteries > 0 ? `（并移除 ${detail.subtree_orphaned_masteries} 个精通）` : ""}`,
+                    )
+                  : trUiText(
+                      locale,
+                      `Branch respec: ${detail.subtree_respec_count} marks for ${detail.subtree_respec_cost_lt} LT${detail.subtree_respec_pills > 0 ? ` or ${detail.subtree_respec_pills}× Tẩy Mạch Đan` : ""}${freeRespecTokens > 0 ? ` (free token waives LT)` : ""}.${detail.subtree_orphaned_masteries > 0 ? ` (${detail.subtree_orphaned_masteries} orphaned mastery)` : ""}`,
+                      `Tẩy nhánh: ${detail.subtree_respec_count} nút tốn ${detail.subtree_respec_cost_lt} LT${detail.subtree_respec_pills > 0 ? ` hoặc ${detail.subtree_respec_pills}× Tẩy Mạch Đan` : ""}${freeRespecTokens > 0 ? ` (lệnh miễn phí)` : ""}.${detail.subtree_orphaned_masteries > 0 ? ` (${detail.subtree_orphaned_masteries} tinh thông bị gỡ)` : ""}`,
+                      `分支洗点：${detail.subtree_respec_count} 节点需 ${detail.subtree_respec_cost_lt} 灵石${detail.subtree_respec_pills > 0 ? `或 ${detail.subtree_respec_pills}× 洗脉丹` : ""}${freeRespecTokens > 0 ? `（免费令牌可抵免）` : ""}。${detail.subtree_orphaned_masteries > 0 ? `（并移除 ${detail.subtree_orphaned_masteries} 个精通）` : ""}`,
+                    )}
               </div>
             ) : null}
           </>
@@ -307,21 +323,24 @@ function NodeCardBody({
               </button>
             )}
             {!readOnly && canRespec && onRespecNode && (
-              respecArmed ? (
-                <>
-                  <button type="button" className="ttd-btn ttd-btn-compact ttd-btn-commit" data-testid="btn-inspector-respec-stones" disabled={busy} onClick={() => { setRespecArmed(false); onRespecNode(detail.node_id, false); }}>
-                    {withRespecCost(trUiText(locale, "Confirm", "Xác nhận", "确认"), detail.can_unallocate_leaf ? detail.unallocate_cost_lt : detail.subtree_respec_cost_lt, locale)}
-                  </button>
-                  {respecPills > 0 && (
-                    <button type="button" className="ttd-btn ttd-btn-compact" data-testid="btn-inspector-respec-pill" disabled={busy} onClick={() => { setRespecArmed(false); onRespecNode(detail.node_id, true); }}>
-                      {trUiText(locale, `Use Pill (${respecPills})`, `Dùng Đan (${respecPills})`, `使用丹药（${respecPills}）`)}
+              respecArmed ? (() => {
+                const effCost = detail.can_unallocate_leaf ? detail.unallocate_cost_lt : detail.subtree_respec_cost_lt;
+                return (
+                  <>
+                    <button type="button" className="ttd-btn ttd-btn-compact ttd-btn-commit" data-testid="btn-inspector-respec-stones" disabled={busy} onClick={() => { setRespecArmed(false); onRespecNode(detail.node_id, false); }}>
+                      {withRespecCostAndToken(trUiText(locale, "Confirm", "Xác nhận", "确认"), effCost, locale, freeRespecTokens)}
                     </button>
-                  )}
-                  <button type="button" className="ttd-btn ttd-btn-compact" data-testid="btn-inspector-respec-cancel" onClick={() => setRespecArmed(false)}>
-                    {trUiText(locale, "Cancel", "Hủy", "取消")}
-                  </button>
-                </>
-              ) : (
+                    {respecPills > 0 && effCost > 0 && (
+                      <button type="button" className="ttd-btn ttd-btn-compact" data-testid="btn-inspector-respec-pill" disabled={busy} onClick={() => { setRespecArmed(false); onRespecNode(detail.node_id, true); }}>
+                        {trUiText(locale, `Use Pill (${respecPills})`, `Dùng Đan (${respecPills})`, `使用丹药（${respecPills}）`)}
+                      </button>
+                    )}
+                    <button type="button" className="ttd-btn ttd-btn-compact" data-testid="btn-inspector-respec-cancel" onClick={() => setRespecArmed(false)}>
+                      {trUiText(locale, "Cancel", "Hủy", "取消")}
+                    </button>
+                  </>
+                );
+              })() : (
                 <button type="button" className="ttd-btn ttd-btn-compact" data-testid="btn-inspector-respec" disabled={busy} onClick={() => setRespecArmed(true)}>
                   {trUiText(locale, "Respec", "Tẩy điểm", "洗点")}
                 </button>
@@ -483,11 +502,11 @@ function WayCardBody({
 
 /** Dedicated PoE-style dark-lacquer floating card for Dao Do, Cluster Mastery & 301-Way. */
 export function DaoNodeHoverCard({
-  mode, pinned, anchor, stageRef, iconsCatalog, locale, readOnly, busy,
+  mode, pinned, anchor, stageRef, iconsCatalog, locale, readOnly, busy, testId = "dao-node-hover-card",
   nodeDetail = null, startNodeId = null, plannedRouteCount = 0, isNodeInPlan = false,
   masteryDetail = null, masteryMode = false, wayNode = null, wayMeta = null, wayName = "",
   wayPlanText = "", planBlockReason = "",
-  respecPills = 0, onFocusNode, onAllocatePlan, onRespecNode, onClose,
+  respecPills = 0, freeRespecTokens = 0, onFocusNode, onAllocatePlan, onRespecNode, onClose,
 }: DaoNodeHoverCardProps) {
   const cardRef = useRef<HTMLDivElement | null>(null);
   const [pos, setPos] = useState({ left: Math.round(anchor.x + 22), top: Math.round(anchor.y + 18) });
@@ -505,27 +524,39 @@ export function DaoNodeHoverCard({
       anchorRef.current,
       { width: card?.offsetWidth || 320, height: card?.offsetHeight || 220 },
       { width: stage?.clientWidth ?? 1280, height: stage?.clientHeight ?? 720 },
-      stage !== null ? readAvoidRects(stage) : [],
+      stage !== null ? readAvoidRects(stage, !pinned) : [],
     );
     setPos((prev) => (prev.left === next.left && prev.top === next.top ? prev : next));
-  }, [stageRef]);
+  }, [pinned, stageRef]);
 
   useLayoutEffect(() => {
     if (hasContent) reposition();
   }, [anchor, hasContent, masteryDetail, mode, nodeDetail, pinned, reposition, wayNode]);
 
-  // A confirm row above the stage shrinks it, and arming Respec makes the card taller; neither changes a prop here.
+  // Notify live hover card synchronously after a pinned card commits its new left/top under zoom.
   useLayoutEffect(() => {
+    if (hasContent && pinned) stageRef.current?.dispatchEvent(new Event("dao-pinned-card-moved"));
+  }, [hasContent, pinned, pos.left, pos.top, stageRef]);
+
+  // Re-evaluate clamping on stage/card/pinned-card resize or pinned-card style move under zoom.
+  useEffect(() => {
     if (!hasContent) return undefined;
+    const stage = stageRef.current;
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(reposition);
-    if (stageRef.current !== null) observer?.observe(stageRef.current);
+    if (stage !== null) observer?.observe(stage);
     if (cardRef.current !== null) observer?.observe(cardRef.current);
+    const pinnedEl = !pinned ? stage?.querySelector('[data-testid="dao-node-hover-card"][data-pinned="true"]') ?? null : null;
+    if (pinnedEl !== null) observer?.observe(pinnedEl);
+    const mutObs = pinnedEl !== null && typeof MutationObserver !== "undefined" ? new MutationObserver(reposition) : null;
+    if (pinnedEl !== null) mutObs?.observe(pinnedEl, { attributes: true, attributeFilter: ["style"] });
+    if (!pinned && stage !== null) stage.addEventListener("dao-pinned-card-moved", reposition);
     window.addEventListener("resize", reposition);
     return () => {
-      observer?.disconnect();
+      observer?.disconnect(); mutObs?.disconnect();
+      if (!pinned && stage !== null) stage.removeEventListener("dao-pinned-card-moved", reposition);
       window.removeEventListener("resize", reposition);
     };
-  }, [hasContent, reposition, stageRef]);
+  }, [hasContent, pinned, reposition, stageRef]);
 
   if (!hasContent) return null;
 
@@ -533,7 +564,7 @@ export function DaoNodeHoverCard({
     <div
       ref={cardRef}
       className={pinned ? "dao-hover-card dao-hover-card-pinned" : "dao-hover-card"}
-      data-testid="dao-node-hover-card"
+      data-testid={testId}
       data-card-mode={mode}
       data-pinned={pinned ? "true" : "false"}
       role={pinned ? "region" : "status"}
@@ -544,7 +575,8 @@ export function DaoNodeHoverCard({
         <NodeCardBody
           detail={nodeDetail} pinned={pinned} iconsCatalog={iconsCatalog} locale={locale}
           readOnly={readOnly} busy={busy} startNodeId={startNodeId}
-          plannedRouteCount={plannedRouteCount} isNodeInPlan={isNodeInPlan} planBlockReason={planBlockReason} respecPills={respecPills}
+          plannedRouteCount={plannedRouteCount} isNodeInPlan={isNodeInPlan} planBlockReason={planBlockReason}
+          respecPills={respecPills} freeRespecTokens={freeRespecTokens}
           {...(onFocusNode ? { onFocusNode } : {})} {...(onAllocatePlan ? { onAllocatePlan } : {})}
           {...(onRespecNode ? { onRespecNode } : {})} {...(onClose ? { onClose } : {})}
         />

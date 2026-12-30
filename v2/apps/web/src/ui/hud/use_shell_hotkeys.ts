@@ -24,6 +24,7 @@ import {
 } from "../input/index.js";
 import { PSEUDO_LOCALE } from "../../l10n/index.js";
 import { hasOpenModalEscLayer, unwindTopModalEscLayer } from "../overlays/modal_focus.js";
+import { isEventModalMinimized, requestRestoreMinimizedEventModal } from "../overlays/event_modal_minimize_store.js";
 import { routeEsc } from "../shell/esc_router.js";
 import {
   isFullScreenF1Locked,
@@ -121,10 +122,13 @@ export function useShellHotkeys(args: UseShellHotkeysArgs): void {
       if (ev.defaultPrevented) return;
       const s = stateRef.current;
       const overlayIds = s.activeOverlays.map((o) => o.id);
+      const eventMinimized = isEventModalMinimized();
+      const hasMinimizedEvent = eventMinimized && overlayIds.includes("event_modal");
+      const activeZ7Ids = hasMinimizedEvent ? overlayIds.filter((id) => id !== "event_modal") : overlayIds;
       const blockingModalIds = filterBlockingOverlayIds(overlayIds);
       const hasModalOverlay = overlayRegistry.hasOpenLayer(blockingModalIds, "modal");
       const hasGodModeOverlay = overlayIds.includes("god_mode");
-      const hasZ7Overlay = overlayRegistry.hasOpenLayer(overlayIds, "z7");
+      const hasZ7Overlay = overlayRegistry.hasOpenLayer(activeZ7Ids, "z7");
       const subModalOpen = hasOpenModalEscLayer();
       const navBlocked = subModalOpen || s.settingsOpen || s.lensMenuOpen || hasModalOverlay || hasZ7Overlay || s.fullScreenState.visible;
       const navDir = s.windowState.visible && !navBlocked ? resolveWindowNavShortcut(ev) : null;
@@ -263,7 +267,7 @@ export function useShellHotkeys(args: UseShellHotkeysArgs): void {
             if (cardBlocking) return;
             const topZ7 = [...s.activeOverlays]
               .reverse()
-              .find((o) => overlayRegistry.get(o.id)?.zLayer === "z7");
+              .find((o) => !(o.id === "event_modal" && eventMinimized) && overlayRegistry.get(o.id)?.zLayer === "z7");
             if (topZ7 !== undefined) closeOverlay(topZ7.id);
           } else {
             if (tryUnwindFullScreenSubModal()) {
@@ -276,6 +280,7 @@ export function useShellHotkeys(args: UseShellHotkeysArgs): void {
         } else if (outcome === "menu") {
           ev.preventDefault();
           if (hasGodModeOverlay) closeOverlay("god_mode");
+          else if (hasMinimizedEvent && requestRestoreMinimizedEventModal()) return;
           else openOverlay("game_menu");
         }
         return;
@@ -339,6 +344,7 @@ export function useShellHotkeys(args: UseShellHotkeysArgs): void {
         !s.lensMenuOpen &&
         !hasModalOverlay &&
         !hasZ7Overlay &&
+        !hasMinimizedEvent &&
         !placesOpen &&
         !s.fullScreenState.visible;
       const mapInteractiveFree = mapSurfaceClear && !isTransientHudSurfaceOpen();
@@ -463,8 +469,9 @@ export function useShellHotkeys(args: UseShellHotkeysArgs): void {
             if (loaded === null || hotkeySeqRef.current !== myHotkeySeq) return;
             const latest = stateRef.current;
             const latestOverlayIds = latest.activeOverlays.map((o) => o.id);
+            const latestActiveZ7Ids = isEventModalMinimized() ? latestOverlayIds.filter((id) => id !== "event_modal") : latestOverlayIds;
             const latestBlockingModalIds = filterBlockingOverlayIds(latestOverlayIds);
-            if (latest.settingsOpen || latest.lensMenuOpen || overlayRegistry.hasOpenLayer(latestBlockingModalIds, "modal") || overlayRegistry.hasOpenLayer(latestOverlayIds, "z7") || (latest.observerMode && OBSERVER_Z2_HIDDEN_KINDS.has(loaded.kind))) return;
+            if (latest.settingsOpen || latest.lensMenuOpen || overlayRegistry.hasOpenLayer(latestBlockingModalIds, "modal") || overlayRegistry.hasOpenLayer(latestActiveZ7Ids, "z7") || (latest.observerMode && OBSERVER_Z2_HIDDEN_KINDS.has(loaded.kind))) return;
             const latestFs = latest.fullScreenState;
             const latestWin = latest.windowState;
             if (isFullScreenLocked(latestFs)) return;

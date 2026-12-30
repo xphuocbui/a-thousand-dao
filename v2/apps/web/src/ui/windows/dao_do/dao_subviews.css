@@ -562,3 +562,12 @@
   pointer-events: none;
   z-index: 20;
 }
+.dao-glimpse-card-tooltip-portaled { position: fixed; right: auto; bottom: auto; width: 320px; max-width: calc(100vw - 24px); z-index: 95; }
+.dao-preflight-bar { padding: 3px 10px; border-bottom: 1px solid var(--ttd-tile-edge); background-color: var(--ttd-lacquer-deep); }
+.dao-natal-badge { display: inline-flex; align-items: center; padding: 1px 5px; border-radius: 2px; border: 1px solid var(--ttd-amber-wood); background-color: var(--ttd-lacquer-elevated); color: var(--ttd-gold-tab); font-size: var(--ttd-text-xs); font-weight: 700; flex-shrink: 0; }
+.dao-subsidy-pill { color: var(--ttd-jade); font-weight: 600; }
+.dao-subsidy-banner { display: flex; align-items: center; padding: 4px 8px; border-radius: 3px; border: 1px solid var(--ttd-jade); background-color: var(--ttd-jade-dim); color: var(--ttd-gold-tab); font-size: var(--ttd-text-xs); }
+.dao-bench-delta { font-size: var(--ttd-text-xs); font-weight: 700; font-variant-numeric: tabular-nums; }
+.dao-bench-ladder-row { padding: 4px 6px; border-radius: 2px; border: 1px solid var(--ttd-tile-edge); background-color: var(--ttd-recess); font-size: var(--ttd-text-xs); }
+.dao-bench-ladder-own { border-color: var(--ttd-amber-wood); background-color: var(--ttd-lacquer-bg); }
+@media (min-width: 1500px) and (min-height: 900px) { .dao-benchmark-popover { max-height: calc(100% - 252px); } }

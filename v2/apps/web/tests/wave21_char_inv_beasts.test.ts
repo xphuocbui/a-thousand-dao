@@ -256,11 +256,10 @@ describe("Wave 21 Character fixes", () => {
     );
     assert.match(treeHtml, /width:168px/);
 
-    // Wave 21b regression assertions: Title Case, chevron hint, observer clarity, lineage width
+    // Wave 21b / T-031 regression assertions: Title Case, duplicate Equipment Công Pháp foldout removed, observer clarity, lineage width
     assert.match(ovHtml, /None yet: deeds and fate give traits as your life goes on\./);
-    assert.match(equipHtml, /character-cong-phap-quick-editor-summary/);
-    assert.match(equipHtml, /Click to expand/);
-    assert.match(equipHtml, /<svg/);
+    assert.doesNotMatch(equipHtml, /character-cong-phap-quick-editor-summary/);
+    assert.match(ovHtml, /character-overview-cong-phap-card/);
     const charHelpersSrc = fs.readFileSync(path.join(CHAR_DIR, "character_helpers.ts"), "utf8");
     for (const gloss of ['"Wood"', '"Fire"', '"Earth"', '"Metal"', '"Water"']) {
       assert.ok(charHelpersSrc.includes(`enHint: ${gloss}`), `Expected capitalized enHint ${gloss}`);

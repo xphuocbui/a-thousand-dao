@@ -5,6 +5,8 @@
  */
 
 import type { CharacterView, CongPhapSlotDto } from "@ttd/bridge-types";
+import { formatNum, type UiLang } from "../../components/panel_styles.js";
+import { trChar } from "./character_helpers.js";
 
 export interface ManualOption {
   readonly id: string;
@@ -118,6 +120,108 @@ export type CongPhapExtendedDto = CongPhapSlotDto & {
   readonly lore?: string | null;
   readonly tier?: number | null;
 };
+
+export interface CongPhapSlotWireMetrics {
+  readonly manualSpeedFactor: number | null;
+  readonly harmonyMult: number | null;
+  readonly harmonyTone: "pos" | "neg" | "neutral";
+  readonly beyondRealm: boolean;
+}
+
+/** Extracts authoritative T-031 server metrics from `CongPhapSlotDto` (`manual_speed_factor`, `harmony_mult`, `beyond_realm`). */
+export function resolveCongPhapSlotWireMetrics(slot: CongPhapSlotDto): CongPhapSlotWireMetrics {
+  const manualSpeedFactor =
+    typeof slot.manual_speed_factor === "number" && Number.isFinite(slot.manual_speed_factor)
+      ? Math.max(0, slot.manual_speed_factor)
+      : null;
+  const harmonyMult =
+    typeof slot.harmony_mult === "number" && Number.isFinite(slot.harmony_mult)
+      ? Math.max(0, slot.harmony_mult)
+      : null;
+  const harmonyTone: "pos" | "neg" | "neutral" =
+    harmonyMult === null
+      ? "neutral"
+      : harmonyMult > 1.005
+        ? "pos"
+        : harmonyMult < 0.995
+          ? "neg"
+          : "neutral";
+  return {
+    manualSpeedFactor,
+    harmonyMult,
+    harmonyTone,
+    beyondRealm: slot.beyond_realm === true,
+  };
+}
+
+/** Formats a chooser disable reason across EN/VI/ZH (`T-031`). */
+export function formatCongPhapDisableReason(reason: ChooserDisableReason, lang: UiLang): string {
+  switch (reason) {
+    case "unusable":
+      return trChar(lang, "unusable — your root lacks what it names", "không thể tu — linh căn thiếu hệ yêu cầu", "不可修炼——灵根缺少所需属性");
+    case "already_slotted":
+      return trChar(lang, "already in another slot", "đang ở ô khác", "已装备于其他槽位");
+    case "in_this_slot":
+      return trChar(lang, "in this slot now", "đang ở ô này", "当前已在此槽");
+    default:
+      return "";
+  }
+}
+
+/** Builds layer/mastery/gated/Great Completion summary strings for a Cong Phap slot card (`T-031`). */
+export function buildCongPhapProgressSummary(
+  slot: CongPhapExtendedDto,
+  maxLayers: number,
+  realmIndex: number,
+  catalog: ReadonlyMap<string, CongPhapTemplateMeta> | null,
+  lang: UiLang,
+): { readonly shortBadge: string | null; readonly fullLine: string } {
+  const layer = Math.max(1, Math.trunc(slot.layer));
+  const tid = (slot.tech_id ?? "").trim();
+  const meta = tid.length > 0 ? catalog?.get(tid) : undefined;
+  const isGreatCompletion = layer >= maxLayers && (slot.next_cost === undefined || slot.next_cost === null || slot.next_cost <= 0);
+  const isGated =
+    typeof slot.gated === "boolean"
+      ? slot.gated
+      : meta !== undefined && realmIndex < meta.maxRealmIndex && layer >= Math.min(maxLayers, (realmIndex + 1) * 3);
+
+  const parts: string[] = [`L${layer}/${maxLayers}`];
+  let shortBadge: string | null = null;
+
+  if (typeof slot.next_cost === "number" && slot.next_cost > 0) {
+    const m = typeof slot.mastery === "number" ? slot.mastery : 0;
+    const mText = trChar(
+      lang,
+      `Mastery ${formatNum(m, 0)}/${formatNum(slot.next_cost, 0)}`,
+      `Thuần thục ${formatNum(m, 0)}/${formatNum(slot.next_cost, 0)}`,
+      `熟练度 ${formatNum(m, 0)}/${formatNum(slot.next_cost, 0)}`,
+    );
+    parts.push(isGated ? `${mText} (${trChar(lang, "gated: higher realm", "chặn: cần cảnh giới cao hơn", "受限：需更高境界")})` : mText);
+    shortBadge = isGated ? trChar(lang, "Gated (higher realm)", "Cần cảnh giới cao", "需高境界") : `${formatNum(m, 0)}/${formatNum(slot.next_cost, 0)}`;
+  } else if (isGreatCompletion) {
+    const gc = trChar(lang, "Great Completion", "Đại Viên Mãn", "大圆满");
+    parts.push(gc);
+    shortBadge = gc;
+  } else if (isGated) {
+    const gt = trChar(lang, "Gated (higher realm)", "Cần cảnh giới cao", "需高境界");
+    parts.push(gt);
+    shortBadge = gt;
+  }
+  return { shortBadge, fullLine: parts.join(" · ") };
+}
+
+/** Formats an elemental harmony badge label from authoritative `CongPhapSlotDto.harmony_mult` (`T-031`). */
+export function formatCongPhapHarmonyBadge(wire: CongPhapSlotWireMetrics | null, lang: UiLang): string | null {
+  if (wire?.harmonyMult === null || wire === null) return null;
+  const multStr = wire.harmonyMult.toFixed(2);
+  if (wire.harmonyTone === "pos") {
+    return trChar(lang, `Harmony ×${multStr}`, `Tương sinh ×${multStr}`, `相生 ×${multStr}`);
+  }
+  if (wire.harmonyTone === "neg") {
+    return trChar(lang, `Clash ×${multStr}`, `Tương khắc ×${multStr}`, `相克 ×${multStr}`);
+  }
+  return `×${multStr}`;
+}
 
 /** Resolves a technique's dynamic max layers (never blindly hardcoding `/6` when metadata specifies 9/12/15). */
 export function resolveCongPhapMaxLayers(

@@ -342,13 +342,14 @@ describe("U01 — Canonical Domain Command Wire Routing & Error Localization", (
     }
 
     // Verify WORLD_REPLACE_COMMANDS & WORLD_REPLACE_MISC_OPS invariants.
-    assert.equal(WORLD_REPLACE_COMMANDS.size, 10);
+    assert.equal(WORLD_REPLACE_COMMANDS.size, 11);
     assert.equal(WORLD_REPLACE_MISC_OPS.has("retire_peacefully"), true);
     assert.equal(WORLD_REPLACE_MISC_OPS.has("end_playthrough"), true);
     assert.equal(isWorldReplaceCommand({ kind: "world_misc_op", op: "retire_peacefully" }), true);
     assert.equal(isWorldReplaceCommand({ kind: "world_misc_op", op: "scavenge_ruin" }), false);
     assert.equal(isWorldReplaceCommand({ kind: "end_playthrough" }), true);
     assert.equal(isWorldReplaceCommand({ kind: "possess_npc" }), true);
+    assert.equal(isWorldReplaceCommand({ kind: "birth_into_evolved_era" }), true);
   });
 
   it("localizes domain refusal codes across en/vi/zh_CN/en_PSEUDO and strips raw prefixes outside devMode", () => {

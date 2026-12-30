@@ -13,6 +13,7 @@
 import { MAP_GRID_HEIGHT, MAP_GRID_WIDTH } from "./map_camera.js";
 import { packSignedCoastHalf, packSignedElevHalf } from "./map_half_float.js";
 import { buildQiFields, type QiFields } from "./map_qi_fields.js";
+import { TERRAIN_TARGET_BIN_URL, decodeTerrainTargetBin } from "./map_terrain_bin.js";
 
 const GRID_BIN_URL = "/assets/map/continent_11_grid.bin";
 const QI_BIN_URL = "/assets/map/continent_11_qi.bin";
@@ -96,6 +97,11 @@ export interface TerrainExtraData {
 
 let cachedExtraPromise: Promise<TerrainExtraData | null> | null = null;
 let cachedLutCanvas: HTMLCanvasElement | null = null;
+
+/** Resets cached terrain-extra promise (used only by unit tests verifying pre-baked `.bin` vs fallback). */
+export function resetTerrainExtraCacheForTest(): void {
+  cachedExtraPromise = null;
+}
 
 async function decompressBytes(raw: ArrayBuffer, format: "deflate" | "gzip"): Promise<Uint8Array> {
   if (typeof DecompressionStream === "undefined") {
@@ -309,9 +315,32 @@ export function loadTerrainExtraData(): Promise<TerrainExtraData | null> {
       elevRoadTempRgba[eo + 3] = Math.max(0, Math.min(255, Math.round((Math.min(6, danger) / 6) * 255)));
     }
 
-    // Downsample river.bin (4320x2880 R8) -> 2160x1440 R8 (2x2 box average) to avoid 2x stroke dilation.
-    const riverR8 = new Uint8Array(FINE_RIVER_W * FINE_RIVER_H);
-    {
+    // Prefer pre-baked target-resolution terrain binary (`T-150`): skips ~50 MiB of 4320x2880/Float32
+    // decompression and ~18.7M JS pixel-downscale iterations, falling back seamlessly if absent or corrupt.
+    const prebakedRaw = await fetchOptionalGzip(TERRAIN_TARGET_BIN_URL);
+    const prebaked =
+      prebakedRaw !== null
+        ? decodeTerrainTargetBin(prebakedRaw, {
+            riverW: FINE_RIVER_W,
+            riverH: FINE_RIVER_H,
+            reliefW: FINE_RELIEF_W,
+            reliefH: FINE_RELIEF_H,
+            coastW: 2160,
+            coastH: 1440,
+          })
+        : null;
+
+    let riverR8: Uint8Array;
+    let reliefRgba: Uint8Array;
+    let coastFineF16: Uint16Array | null;
+
+    if (prebaked !== null) {
+      riverR8 = prebaked.riverR8;
+      reliefRgba = prebaked.reliefRgba;
+      coastFineF16 = prebaked.coastFineF16;
+    } else {
+      // Fallback: downsample river.bin (4320x2880 R8) -> 2160x1440 R8 (2x2 box average).
+      riverR8 = new Uint8Array(FINE_RIVER_W * FINE_RIVER_H);
       const riverRaw = await fetchOptionalGzip(TERRAIN_RIVER_URL);
       if (riverRaw !== null && riverRaw.length >= 4320 * 2880) {
         const srcW = 4320;
@@ -328,11 +357,9 @@ export function loadTerrainExtraData(): Promise<TerrainExtraData | null> {
           }
         }
       }
-    }
 
-    // Downsample relief.bin (4320x2880 RG8) -> 1080x720 RGBA8 (4x4 box average), freeing before coast.bin loads.
-    const reliefRgba = new Uint8Array(FINE_RELIEF_W * FINE_RELIEF_H * 4);
-    {
+      // Fallback: downsample relief.bin (4320x2880 RG8) -> 1080x720 RGBA8 (4x4 box average), freeing before coast.bin loads.
+      reliefRgba = new Uint8Array(FINE_RELIEF_W * FINE_RELIEF_H * 4);
       const reliefRaw = await fetchOptionalGzip(TERRAIN_RELIEF_URL);
       const hasRelief = reliefRaw !== null && reliefRaw.length >= 4320 * 2880 * 2;
       for (let dy = 0; dy < FINE_RELIEF_H; dy += 1) {
@@ -361,20 +388,21 @@ export function loadTerrainExtraData(): Promise<TerrainExtraData | null> {
           reliefRgba[dst + 3] = 255;
         }
       }
-    }
 
-    // Load coast.bin last, fold into reliefRgba.B, and pack signed half-float SDF.
-    const coastRaw = await fetchOptionalGzip(TERRAIN_COAST_URL);
-    if (coastRaw !== null && coastRaw.byteLength >= 2160 * 1440 * 4) {
-      const coastView = new DataView(coastRaw.buffer, coastRaw.byteOffset, coastRaw.byteLength);
-      for (let dy = 0; dy < FINE_RELIEF_H; dy += 1) {
-        for (let dx = 0; dx < FINE_RELIEF_W; dx += 1) {
-          const dst = (dy * FINE_RELIEF_W + dx) * 4;
-          const ci = (dy * 2 * 2160 + dx * 2) * 4;
-          const signedTiles = coastView.getFloat32(ci, true);
-          reliefRgba[dst + 2] = Math.max(0, Math.min(255, Math.round(127.5 + signedTiles * 8)));
+      // Fallback: load coast.bin last, fold into reliefRgba.B, and pack signed half-float SDF.
+      const coastRaw = await fetchOptionalGzip(TERRAIN_COAST_URL);
+      if (coastRaw !== null && coastRaw.byteLength >= 2160 * 1440 * 4) {
+        const coastView = new DataView(coastRaw.buffer, coastRaw.byteOffset, coastRaw.byteLength);
+        for (let dy = 0; dy < FINE_RELIEF_H; dy += 1) {
+          for (let dx = 0; dx < FINE_RELIEF_W; dx += 1) {
+            const dst = (dy * FINE_RELIEF_W + dx) * 4;
+            const ci = (dy * 2 * 2160 + dx * 2) * 4;
+            const signedTiles = coastView.getFloat32(ci, true);
+            reliefRgba[dst + 2] = Math.max(0, Math.min(255, Math.round(127.5 + signedTiles * 8)));
+          }
         }
       }
+      coastFineF16 = packSignedCoastHalf(coastRaw, 2160, 1440);
     }
 
     // Without its grids the map has no qi; let the next mount fetch them again.
@@ -383,10 +411,10 @@ export function loadTerrainExtraData(): Promise<TerrainExtraData | null> {
     return {
       width: w, height: h, fineW: FINE_RELIEF_W, fineH: FINE_RELIEF_H,
       qi, elevRoadTempRgba, riverR8, riverW: FINE_RIVER_W, riverH: FINE_RIVER_H, reliefRgba,
-      coastFineF16: packSignedCoastHalf(coastRaw, 2160, 1440),
+      coastFineF16,
       coastFineW: 2160, coastFineH: 1440,
       elevSignedF16: packSignedElevHalf(elevMeters),
-      metaSlices: metaRes?.slices ?? 19,
+      metaSlices: metaRes?.slices ?? prebaked?.metaSlices ?? 19,
     };
   })().catch(() => {
     cachedExtraPromise = null;

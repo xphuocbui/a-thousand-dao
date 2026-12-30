@@ -74,17 +74,32 @@ const JOB_STRIP_STYLE: CSSProperties = {
   fontSize: "var(--ttd-text-xs)", color: "var(--ttd-gold-text)", position: "relative", zIndex: 1,
 };
 
-function resolveEndTurnLabel(
+/**
+ * Resolves the localized End-turn CTA label with single-pass `en_PSEUDO` wrapping (`HANDOFF-HUD-01`).
+ * Never double- or triple-wraps `««...»»` when `l10n` is already in `en_PSEUDO`.
+ */
+export function resolveEndTurnLabel(
   l10n: L10nStore | undefined,
   focusText: string,
   fallbackPrefix: string,
   isPseudo: boolean,
 ): string {
+  if (isPseudo) {
+    const rawTemplate =
+      l10n?.getCatalog(l10n.backingLocale())?.entries.get("ui.hud.end_turn_focus")?.msgstr ??
+      (l10n !== undefined && l10n.activeLocale() !== PSEUDO_LOCALE
+        ? l10n.tExact("ui.hud.end_turn_focus")
+        : null);
+    const rendered =
+      rawTemplate !== null && rawTemplate !== undefined && rawTemplate.includes("{focus}")
+        ? rawTemplate.replace("{focus}", focusText)
+        : `${fallbackPrefix}: ${focusText}`;
+    return pseudoTransform(rendered);
+  }
   if (l10n !== undefined) {
     const template = l10n.tExact("ui.hud.end_turn_focus");
     if (template !== null && template.includes("{focus}")) {
-      const rendered = template.replace("{focus}", focusText);
-      return isPseudo ? pseudoTransform(rendered) : rendered;
+      return template.replace("{focus}", focusText);
     }
   }
   return `${fallbackPrefix}: ${focusText}`;
@@ -115,16 +130,17 @@ export function TurnControls({
   const uiLang = locale === "vi" ? "vi" : locale === "zh_CN" ? "zh_CN" : "en";
   const txTurn = (en: string, vi: string, zh: string): string =>
     isPseudo ? pseudoTransform(en) : uiLang === "vi" ? vi : uiLang === "zh_CN" ? zh : en;
+  const focusLocale = isPseudo ? "en" : locale;
   const focusText =
     focus === "travel" && stagedTargetName
-      ? `${txTurn("Travel", "Di chuyển", "前往")} → ${stagedTargetName}`
+      ? `${isPseudo ? "Travel" : txTurn("Travel", "Di chuyển", "前往")} → ${stagedTargetName}`
       : focus === "closed_door" && stagedSeasons > 1
-        ? `${turnFocusLabel(focus, locale)} (${stagedSeasons}s)`
-        : turnFocusLabel(focus, locale);
+        ? `${turnFocusLabel(focus, focusLocale)} (${stagedSeasons}s)`
+        : turnFocusLabel(focus, focusLocale);
   const endTurnText = resolveEndTurnLabel(
     l10n,
     focusText,
-    txTurn("End turn", "Kết thúc mùa", "结束本季"),
+    isPseudo ? "End turn" : txTurn("End turn", "Kết thúc mùa", "结束本季"),
     isPseudo,
   );
   const seasonSrc = seasonIconUrl(season);

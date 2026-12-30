@@ -1,17 +1,20 @@
 /**
  * Searchable & filterable Life Biography chronicle section for `CharacterBiographyTab`
- * mirroring v1 `character_window.gd:9980-10288`:
- * - Diacritic-insensitive search input + `+N new entries` badge.
- * - 7 chapter filter chips (`All`, `Youth`, `Sect`, `Rise`, `Bonds`, `Fall`, `Divine`).
+ * mirroring v1 `character_window.gd:9980-10288` (`T-081`):
+ * - Consumes dedicated per-person `CharacterBiographyEventDto[]` with preserved `[[id|Name]]` links.
+ * - Renders prose via `<RichMarkupText />` (clickable entity links + hover tooltips).
+ * - Diacritic-insensitive search via `parseMarkup` visible text extraction + `+N new` badge.
+ * - 7 chapter filter chips (`All`, `Youth`, `Sect`, `Rise`, `Bonds`, `Fall`, `Divine`) with `>= 32px` hit targets.
  * - Grouped chapter dividers, `Caused by your hand` divine ripple badge, `Why?` cause links,
  *   and page-by-page pagination (`Prev` / `Page X of Y` / `Next`).
  *
- * Strictly zero raw `#hex`/`rgb`/`hsl`, zero `as any`, zero raw `checkmarks`.
+ * Strictly zero raw `#hex`/`rgb`/`hsl`, zero `as any`, zero raw `checkmarks`, pure LF.
  */
 
 import { useMemo, useState } from "react";
-import type { NewsRowDto } from "@ttd/bridge-types";
-import type { UiLang } from "../../components/index.js";
+import type { CharacterBiographyEventDto, NewsRowDto } from "@ttd/bridge-types";
+import { parseMarkup, type MarkupNode } from "../../../l10n/index.js";
+import { RichMarkupText, type UiLang } from "../../components/index.js";
 import { UncontrolledTextInput } from "../../input/index.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
 import { trChar } from "./character_helpers.js";
@@ -25,7 +28,8 @@ export interface BioChronicleEvent {
   readonly year: number;
   readonly season: number;
   readonly chapter: Exclude<BioChapterId, "all">;
-  readonly text: string;
+  /** Preserved markup prose (including `[[id|Name]]` rich entity links) rendered via `RichMarkupText`. */
+  readonly textMarkup: string;
   readonly divine?: boolean;
   readonly causeRef?: string | null;
   readonly causeText?: string | null;
@@ -56,8 +60,19 @@ function foldSearchText(raw: string): string {
     .toLowerCase();
 }
 
-function stripLinkMarkup(raw: string): string {
-  return raw.replace(/\[\[[^|\]]+\|([^\]]+)\]\]/g, "$1");
+function collectVisibleMarkupText(nodes: readonly MarkupNode[]): string {
+  let out = "";
+  for (const node of nodes) {
+    if (node.kind === "text") out += node.text;
+    else if (node.kind === "link") out += node.shown;
+    else if (node.kind === "italic") out += collectVisibleMarkupText(node.children);
+  }
+  return out;
+}
+
+/** Extracts visible display text from markup via `parseMarkup` for diacritic-insensitive search matching. */
+export function extractSearchableBioText(markup: string): string {
+  return collectVisibleMarkupText(parseMarkup(markup));
 }
 
 function seasonLabel(season: number, lang: UiLang): string {
@@ -89,29 +104,83 @@ function chapterIcon(ch: Exclude<BioChapterId, "all">): string {
   }
 }
 
-/** Classifies a `NewsRowDto` into one of the 6 canonical biography chapters. */
-export function classifyNewsRowChapter(row: NewsRowDto): Exclude<BioChapterId, "all"> {
-  const cat = row.category.trim().toLowerCase();
-  const txt = foldSearchText(row.text_markup);
-  if (cat.includes("divine") || cat.includes("god") || txt.includes("heavenly decree") || txt.includes("thien dao")) {
+/** Classifies a chapter/event-type pair into one of the 6 canonical biography filter chapters. */
+export function classifyBioEventChapter(
+  rawChapter: string,
+  eventType: string,
+  textMarkup: string,
+): Exclude<BioChapterId, "all"> {
+  const ch = rawChapter.trim().toLowerCase();
+  const et = eventType.trim().toLowerCase();
+  const txt = foldSearchText(extractSearchableBioText(textMarkup));
+  if (ch === "divine" || et.includes("divine") || et.includes("god") || et.includes("decree") || txt.includes("heavenly decree") || txt.includes("thien dao")) {
     return "divine";
   }
-  if (cat.includes("death") || cat.includes("fall") || txt.includes("passed away") || txt.includes("slain")) {
+  if (ch === "fall" || et.includes("death") || et.includes("kill") || et.includes("fall") || txt.includes("passed away") || txt.includes("slain")) {
     return "fall";
   }
-  if (cat.includes("bond") || cat.includes("tie") || cat.includes("marriage") || cat.includes("disciple") || txt.includes("dao companion")) {
+  if (ch === "bonds" || et.includes("bond") || et.includes("tie") || et.includes("marriage") || et.includes("dao_lu") || et.includes("disciple") || txt.includes("dao companion")) {
     return "bonds";
   }
-  if (cat.includes("sect") || cat.includes("war") || cat.includes("diplo")) {
+  if (ch === "sect" || et.includes("sect") || et.includes("war") || et.includes("diplo")) {
     return "sect";
   }
-  if (cat.includes("breakthrough") || cat.includes("tribulation") || cat.includes("realm") || cat.includes("duel")) {
+  if (
+    ch === "rise" ||
+    ch === "combat" ||
+    ch === "milestone" ||
+    ch === "foundation" ||
+    ch === "core_formation" ||
+    ch === "nascent_soul" ||
+    ch === "deity_transformation" ||
+    et.includes("breakthrough") ||
+    et.includes("tribulation") ||
+    et.includes("realm") ||
+    et.includes("duel") ||
+    et.includes("ascen")
+  ) {
     return "rise";
   }
   return "youth";
 }
 
-/** Converts live `NewsRowDto` entries referencing `personId`/`personName` into structured `BioChronicleEvent[]`. */
+/** Converts dedicated per-person `CharacterBiographyEventDto[]` into `BioChronicleEvent[]` preserving `[[id|Name]]` links (`T-081`). */
+export function mapBiographyEventDtos(
+  dtos: readonly CharacterBiographyEventDto[],
+): readonly BioChronicleEvent[] {
+  return dtos.map((dto) => {
+    const legacy = dto as CharacterBiographyEventDto & {
+      readonly text?: string;
+      readonly divine?: boolean;
+      readonly cause_ref?: string | null;
+      readonly causeRef?: string | null;
+      readonly causeText?: string | null;
+    };
+    const markup = (dto.text_markup ?? legacy.text ?? "").trim();
+    const evType = dto.event_type ?? "";
+    const chapter = classifyBioEventChapter(dto.chapter ?? "", evType, markup);
+    const isDivine = legacy.divine === true || chapter === "divine";
+    const causeRef = legacy.cause_ref ?? legacy.causeRef ?? (isDivine ? `div:${dto.id}` : `ev:${dto.id}`);
+    const causeText = legacy.causeText ?? (evType.length > 0 ? `${evType} · Y${dto.year}` : `Y${dto.year}`);
+    return {
+      id: dto.id,
+      year: dto.year,
+      season: dto.season,
+      chapter,
+      textMarkup: markup,
+      divine: isDivine,
+      causeRef,
+      causeText,
+    };
+  });
+}
+
+/** Classifies a legacy `NewsRowDto` into one of the 6 canonical biography chapters. */
+export function classifyNewsRowChapter(row: NewsRowDto): Exclude<BioChapterId, "all"> {
+  return classifyBioEventChapter("", row.category, row.text_markup);
+}
+
+/** Fallback converter for legacy payloads without `CharacterView.biography_events` (preserves `[[id|Name]]` links). */
 export function mapNewsRowsToBioEvents(
   rows: readonly NewsRowDto[],
   personId: string,
@@ -121,8 +190,8 @@ export function mapNewsRowsToBioEvents(
   const out: BioChronicleEvent[] = [];
   for (const r of rows) {
     const mentionsId = r.entity_ids.includes(personId);
-    const plain = stripLinkMarkup(r.text_markup);
-    const mentionsName = foldedName.length >= 2 && foldSearchText(plain).includes(foldedName);
+    const visible = extractSearchableBioText(r.text_markup);
+    const mentionsName = foldedName.length >= 2 && foldSearchText(visible).includes(foldedName);
     if (!mentionsId && !mentionsName) continue;
     const chapter = classifyNewsRowChapter(r);
     const isDivine = chapter === "divine";
@@ -131,7 +200,7 @@ export function mapNewsRowsToBioEvents(
       year: r.year,
       season: r.season,
       chapter,
-      text: plain,
+      textMarkup: r.text_markup,
       divine: isDivine,
       causeRef: isDivine ? `div:${r.id}` : `ev:${r.id}`,
       causeText: `${r.category} · Y${r.year}`,
@@ -142,14 +211,16 @@ export function mapNewsRowsToBioEvents(
 
 export interface CharacterBioChronicleSectionProps {
   readonly events: readonly BioChronicleEvent[];
+  readonly totalCount?: number | null;
   readonly newEntriesCount?: number;
   readonly onAckNewEntries?: () => void;
   readonly lang: UiLang;
 }
 
-/** Searchable, chapter-filterable, paginated Life Biography chronicle card. */
+/** Searchable, chapter-filterable, paginated Life Biography chronicle card with clickable `[[id|Name]]` links. */
 export function CharacterBioChronicleSection({
   events,
+  totalCount = null,
   newEntriesCount = 0,
   onAckNewEntries,
   lang,
@@ -164,7 +235,7 @@ export function CharacterBioChronicleSection({
     const q = foldSearchText(searchQuery.trim());
     return events.filter((ev) => {
       if (chapterFilter !== "all" && ev.chapter !== chapterFilter) return false;
-      if (q.length > 0 && !foldSearchText(ev.text).includes(q)) return false;
+      if (q.length > 0 && !foldSearchText(extractSearchableBioText(ev.textMarkup)).includes(q)) return false;
       return true;
     });
   }, [chapterFilter, events, searchQuery]);
@@ -172,6 +243,8 @@ export function CharacterBioChronicleSection({
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const curPage = Math.max(1, Math.min(totalPages, page));
   const slice = filtered.slice((curPage - 1) * PAGE_SIZE, curPage * PAGE_SIZE);
+  const showTotalNote =
+    typeof totalCount === "number" && Number.isFinite(totalCount) && totalCount > events.length;
 
   return (
     <section style={CHAR_INSET_STYLE} data-testid="character-bio-chronicle-section">
@@ -179,6 +252,14 @@ export function CharacterBioChronicleSection({
         <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
           <img src="/assets/icons/ui/badge_biography_scroll.png" alt="" width={15} height={15} style={{ objectFit: "contain" }} />
           {trChar(lang, `LIFE BIOGRAPHY (${filtered.length})`, `BIÊN NIÊN CUỘC ĐỜI (${filtered.length})`, `生平纪事（${filtered.length}）`)}
+          {showTotalNote && (
+            <span
+              data-testid="bio-chronicle-total"
+              style={{ fontSize: "var(--ttd-text-xs)", fontWeight: 500, color: "var(--ttd-ink-muted)", textTransform: "none" }}
+            >
+              {trChar(lang, `of ${totalCount} total`, `/ tổng ${totalCount}`, `/ 共 ${totalCount} 条`)}
+            </span>
+          )}
         </span>
         {newEntriesCount > 0 && (
           <button
@@ -189,7 +270,7 @@ export function CharacterBioChronicleSection({
               setPage(1);
               onAckNewEntries?.();
             }}
-            style={{ fontSize: "var(--ttd-text-xs)" }}
+            style={{ minHeight: 32, fontSize: "var(--ttd-text-xs)" }}
           >
             +{newEntriesCount} {trChar(lang, "new", "mới", "条新增")}
           </button>
@@ -216,7 +297,7 @@ export function CharacterBioChronicleSection({
             setSearchQuery(val);
             setPage(1);
           }}
-          style={{ flex: 1, fontSize: "var(--ttd-text-xs)", padding: "4px 7px" }}
+          style={{ flex: 1, minHeight: 32, fontSize: "var(--ttd-text-xs)", padding: "4px 7px" }}
         />
         <button
           type="button"
@@ -226,7 +307,7 @@ export function CharacterBioChronicleSection({
             setSearchQuery(searchDraft);
             setPage(1);
           }}
-          style={{ fontSize: "var(--ttd-text-xs)" }}
+          style={{ minHeight: 32, fontSize: "var(--ttd-text-xs)" }}
         >
           {trChar(lang, "Search", "Tìm", "搜索")}
         </button>
@@ -246,7 +327,7 @@ export function CharacterBioChronicleSection({
               setChapterFilter(ch.id);
               setPage(1);
             }}
-            style={{ fontSize: "var(--ttd-text-xs)" }}
+            style={{ minHeight: 32, fontSize: "var(--ttd-text-xs)" }}
           >
             {trChar(lang, ch.en, ch.vi, ch.zh)}
           </button>
@@ -280,7 +361,9 @@ export function CharacterBioChronicleSection({
                       Y{ev.year} {seasonLabel(ev.season, lang)}
                     </span>
                     <img src={chapterIcon(ev.chapter)} alt="" width={14} height={14} style={{ objectFit: "contain", marginTop: 2, flexShrink: 0 }} />
-                    <span style={{ flex: 1, color: "var(--ttd-ink-dark)" }}>{ev.text}</span>
+                    <span style={{ flex: 1, color: "var(--ttd-ink-dark)" }}>
+                      <RichMarkupText markup={ev.textMarkup} testId={`bio-event-markup-${ev.id}`} />
+                    </span>
                   </div>
                   {(isDivine || (ev.causeRef && ev.causeRef.length > 0)) && (
                     <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, paddingLeft: 4 }}>
@@ -301,7 +384,8 @@ export function CharacterBioChronicleSection({
                             display: "inline-flex",
                             alignItems: "center",
                             gap: 4,
-                            padding: "1px 6px",
+                            minHeight: 32,
+                            padding: "2px 8px",
                             borderRadius: 3,
                             border: "1px solid var(--ttd-brass-bright)",
                             backgroundColor: "var(--ttd-parchment-light)",
@@ -329,7 +413,7 @@ export function CharacterBioChronicleSection({
                               ev.causeText ?? ev.causeRef,
                             ),
                           })}
-                          style={{ fontSize: "var(--ttd-text-xs)", background: "transparent", border: "none", cursor: "pointer", padding: 0 }}
+                          style={{ fontSize: "var(--ttd-text-xs)", background: "transparent", border: "none", cursor: "pointer", padding: "4px 2px", minHeight: 32 }}
                         >
                           {trChar(lang, "Why?", "Vì sao?", "何因？")}
                         </button>
@@ -351,13 +435,13 @@ export function CharacterBioChronicleSection({
       {/* Pagination */}
       {totalPages > 1 && (
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, paddingTop: 4 }} data-testid="bio-events-pagination">
-          <button type="button" className="ttd-wood-btn" disabled={curPage <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+          <button type="button" className="ttd-wood-btn" style={{ minHeight: 32 }} disabled={curPage <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
             {trChar(lang, "Prev", "Trước", "上一页")}
           </button>
           <span style={{ fontSize: "var(--ttd-text-xs)", fontVariantNumeric: "tabular-nums" }}>
             {trChar(lang, `Page ${curPage} of ${totalPages}`, `Trang ${curPage} / ${totalPages}`, `第 ${curPage} / ${totalPages} 页`)}
           </span>
-          <button type="button" className="ttd-wood-btn" disabled={curPage >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>
+          <button type="button" className="ttd-wood-btn" style={{ minHeight: 32 }} disabled={curPage >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>
             {trChar(lang, "Next", "Sau", "下一页")}
           </button>
         </div>

@@ -27,8 +27,15 @@ import type { ToastItem } from "../hud/ToastStack.js";
 import type { ObserverHotkeyAction } from "../hud/shell_hotkeys_helpers.js";
 import type { ObserverSpeed } from "../shell/shell_host_helpers.js";
 import { uiText, type UiLang } from "../components/panel_styles.js";
+import { buildClearRunUntilCommand, dispatchObserverMiscOp } from "../hud/observer_clock_run_until.js";
 import { assertWireReplyOk } from "../shell/session_ops.js";
-import { computePendingSig, evaluateRunUntilStop, type RunUntilState } from "./hud_overlays_helpers.js";
+import { computePendingSig, createRunUntilState, evaluateRunUntilStop, type RunUntilState } from "./hud_overlays_helpers.js";
+import {
+  resolveEffectiveRunUntilCap,
+  resolveEffectiveRunUntilScope,
+  type RunUntilCapSeasons,
+  type RunUntilScope,
+} from "./observer_hud_projections.js";
 import { notifyObserverPeekReadOnly } from "./hud_overlays_observer.js";
 import { emitGodMapPickResult, getGodSessionSnapshot } from "./god_mode_state_store.js";
 
@@ -314,6 +321,68 @@ export function usePendingModalAutoOpen(opts: {
   }, [lastAutoOpenedSigRef, observerMode, onClearRunUntil, onOpenOverlay, onOpenWindow, onSetObserverRunning, pendingModal, worldResetNonce]);
 }
 
+export interface StartObserverRunUntilArgs {
+  readonly predicate: string;
+  readonly opts?: { readonly cap?: RunUntilCapSeasons; readonly scope?: RunUntilScope };
+  readonly isObserverPeek: boolean;
+  readonly lang: UiLang;
+  readonly summary: WorldSummaryView | null;
+  readonly observerData: ObserverDashboardView | null;
+  readonly lastRunSpeed: ObserverRunSpeed;
+  readonly onClearPause: () => void;
+  readonly onSetRunUntilState: (state: RunUntilState) => void;
+  readonly onSelectSpeed: (sp: ObserverSpeed) => void;
+  readonly onSetObserverRunning: (running: boolean) => void;
+}
+
+/** Validates and arms an Observer `Run Until...` job with live cap & scope (`T-080`). */
+export function startObserverRunUntil(args: StartObserverRunUntilArgs): boolean {
+  if (args.isObserverPeek) {
+    notifyObserverPeekReadOnly(args.lang);
+    return false;
+  }
+  const effectiveScope = args.opts?.scope ?? resolveEffectiveRunUntilScope(null, args.observerData);
+  if (
+    args.predicate === "next_watched_event" &&
+    effectiveScope !== "world" &&
+    (args.observerData?.watched.length ?? 0) === 0
+  ) {
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("ttd:toast", {
+        detail: {
+          kind: "warning",
+          title: uiText(
+            args.lang,
+            "Add a watched entity first to run until a watched event.",
+            "Hãy theo dõi ít nhất một mục tiêu trước.",
+            "请先关注至少一个目标再运行。",
+          ),
+        },
+      }));
+    }
+    return false;
+  }
+  args.onClearPause();
+  args.onSetRunUntilState(
+    createRunUntilState(args.predicate, args.summary, args.observerData, {
+      ...(args.opts?.cap !== undefined ? { capSeasons: args.opts.cap } : {}),
+      ...(args.opts?.scope !== undefined ? { scope: args.opts.scope } : {}),
+    }),
+  );
+  args.onSelectSpeed(args.lastRunSpeed);
+  args.onSetObserverRunning(true);
+  const predLabel = args.predicate.replace(/_/g, " ");
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("ttd:toast", {
+      detail: {
+        kind: "notice",
+        title: uiText(args.lang, `Running until: ${predLabel}`, `Đang chạy tới: ${predLabel}`, `运行至：${predLabel}`),
+      },
+    }));
+  }
+  return true;
+}
+
 /** Evaluates armed `Run Until...` predicate on each season advance and stops with a toast notification. */
 export function useRunUntilStopWatcher(opts: {
   readonly lang: UiLang;
@@ -330,17 +399,31 @@ export function useRunUntilStopWatcher(opts: {
     if (!observerRunning) { onClearRunUntil(); return; }
     if (summary === null) return;
     const currentAbsSeason = summary.year * 4 + summary.season;
+    const effectiveCap = resolveEffectiveRunUntilCap(runUntilState, observerData);
+    const effectiveScope = resolveEffectiveRunUntilScope(runUntilState, observerData);
     const freshObserver = observerData !== null && observerData.year * 4 + observerData.season > runUntilState.startAbsSeason ? observerData : null;
-    const check = evaluateRunUntilStop(runUntilState, currentAbsSeason, freshObserver);
+    const check = evaluateRunUntilStop(
+      { ...runUntilState, capSeasons: effectiveCap, scope: effectiveScope },
+      currentAbsSeason,
+      freshObserver,
+    );
     if (!check.stop) return;
     const predLabel = runUntilState.predicate.replace(/_/g, " ");
     onClearRunUntil();
     onSetObserverRunning(false);
+    if (observerData?.run_until?.active === true) {
+      dispatchObserverMiscOp(buildClearRunUntilCommand(), lang);
+    }
     window.dispatchEvent(new CustomEvent("ttd:toast", {
       detail: {
         kind: "notice",
         title: check.reason === "cap"
-          ? uiText(lang, "Run Until paused at 40-season safety cap", "Tạm dừng tại giới hạn an toàn 40 mùa", "已达 40 季安全上限并暂停")
+          ? uiText(
+              lang,
+              `Run Until paused at ${effectiveCap}-season safety cap`,
+              `Tạm dừng tại giới hạn an toàn ${effectiveCap} mùa`,
+              `已达 ${effectiveCap} 季安全上限并暂停`,
+            )
           : uiText(lang, `Run Until reached: ${predLabel}`, `Đã đạt điều kiện: ${predLabel}`, `已触发目标条件：${predLabel}`),
       },
     }));

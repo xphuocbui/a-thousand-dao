@@ -8,20 +8,25 @@
 
 import type { CSSProperties } from "react";
 import type { PendingModalPayload } from "@ttd/bridge-types";
-import { uiText, type UiLang } from "../components/index.js";
+import { PlaceholderArt, uiText, type UiLang } from "../components/index.js";
 import { mercyOptionHint, mercyOptionLabel } from "./event_modal_helpers.js";
+import { EventLethalConfirmBar } from "./event_talisman_bar.js";
 
 type MercyPayload = Extract<PendingModalPayload, { readonly kind: "mercy" }>;
 
 export interface EventMercySectionProps {
   readonly payload: MercyPayload;
   readonly opponentPortraitUrl: string;
+  readonly portraitFailed?: boolean;
   readonly onPortraitError?: () => void;
   readonly opponentSectName?: string | null;
   readonly opponentCloseTiesCount?: number;
   readonly postFightEffects?: readonly string[];
   readonly lang: UiLang;
   readonly busy: boolean;
+  readonly armedAction?: string | null;
+  readonly onCancelConfirm?: () => void;
+  readonly onConfirmAction?: (opt: string) => void;
   readonly onChoose: (opt: string) => void;
 }
 
@@ -105,12 +110,16 @@ const KEYCAP_STYLE: CSSProperties = {
 export function EventMercySection({
   payload,
   opponentPortraitUrl,
+  portraitFailed = false,
   onPortraitError,
   opponentSectName = null,
   opponentCloseTiesCount = 0,
   postFightEffects = [],
   lang,
   busy,
+  armedAction = null,
+  onCancelConfirm,
+  onConfirmAction,
   onChoose,
 }: EventMercySectionProps) {
   const sectSuffix =
@@ -134,12 +143,23 @@ export function EventMercySection({
       {/* CheckBanner with opponent portrait medallion */}
       <div style={CHECK_BANNER_STYLE} data-testid="mercy-check-banner">
         <span className="ttd-kit-crest-socket" style={{ width: 46, height: 46, flexShrink: 0 }}>
-          <img
-            src={opponentPortraitUrl}
-            alt={payload.opponent_name}
-            onError={onPortraitError}
-            style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top center", borderRadius: "50%", display: "block" }}
-          />
+          {portraitFailed ? (
+            <PlaceholderArt
+              width={40}
+              height={40}
+              kind="portrait"
+              label="PLACEHOLDER"
+              title={payload.opponent_name}
+              testId="mercy-portrait-placeholder"
+            />
+          ) : (
+            <img
+              src={opponentPortraitUrl}
+              alt={payload.opponent_name}
+              onError={onPortraitError}
+              style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top center", borderRadius: "50%", display: "block" }}
+            />
+          )}
         </span>
         <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
           <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-brass-bright)", textTransform: "uppercase", letterSpacing: "0.06em", fontWeight: 700 }}>
@@ -213,6 +233,32 @@ export function EventMercySection({
             );
           })}
         </div>
+
+        {/* Inline Cancel-first lethal confirmation bar (`T-109`) */}
+        {armedAction !== null && onCancelConfirm !== undefined && onConfirmAction !== undefined && (
+          <EventLethalConfirmBar
+            heading={uiText(
+              lang,
+              `Confirm Lethal Judgment: ${mercyOptionLabel(armedAction, lang)} ${payload.opponent_name}?`,
+              `Xác Nhận Trảm Sát: ${mercyOptionLabel(armedAction, lang)} ${payload.opponent_name}?`,
+              `确认处决：${mercyOptionLabel(armedAction, lang)} ${payload.opponent_name}？`,
+            )}
+            detail={uiText(
+              lang,
+              `This permanently ends ${payload.opponent_name}'s life${sectSuffix}${tiesNote}. This cannot be undone.`,
+              `Hành động này sẽ vĩnh viễn kết liễu ${payload.opponent_name}${sectSuffix}${tiesNote} và không thể hoàn tác.`,
+              `此举将永久终结 ${payload.opponent_name} 的性命${sectSuffix}${tiesNote}，且无法撤销。`,
+            )}
+            commitLabel={uiText(lang, `Confirm ${mercyOptionLabel(armedAction, lang)}`, `Xác Nhận ${mercyOptionLabel(armedAction, lang)}`, `确认${mercyOptionLabel(armedAction, lang)}`)}
+            busy={busy}
+            lang={lang}
+            testId="mercy-confirm-bar"
+            cancelTestId="btn-mercy-confirm-cancel"
+            commitTestId="btn-mercy-confirm-commit"
+            onCancel={onCancelConfirm}
+            onConfirm={() => onConfirmAction(armedAction)}
+          />
+        )}
 
         {/* Consequence chips row */}
         {(() => {

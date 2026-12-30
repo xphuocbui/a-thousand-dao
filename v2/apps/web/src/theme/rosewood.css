@@ -6,7 +6,7 @@
 
 @font-face {
   font-family: "Literata";
-  src: url("/fonts/literata_vf.ttf") format("truetype");
+  src: url("/fonts/literata_vf.woff2") format("woff2");
   font-weight: 200 900;
   font-style: normal;
   font-display: swap;
@@ -14,7 +14,7 @@
 
 @font-face {
   font-family: "Literata";
-  src: url("/fonts/literata_italic_vf.ttf") format("truetype");
+  src: url("/fonts/literata_italic_vf.woff2") format("woff2");
   font-weight: 200 900;
   font-style: italic;
   font-display: swap;
@@ -22,7 +22,7 @@
 
 @font-face {
   font-family: "Cormorant Garamond";
-  src: url("/fonts/cormorant_garamond_vf.ttf") format("truetype");
+  src: url("/fonts/cormorant_garamond_vf.woff2") format("woff2");
   font-weight: 300 700;
   font-style: normal;
   font-display: swap;
@@ -30,7 +30,7 @@
 
 @font-face {
   font-family: "Noto Serif CJK SC";
-  src: url("/fonts/noto_serif_cjk_subset.otf") format("opentype");
+  src: url("/fonts/noto_serif_cjk_subset.woff2") format("woff2");
   font-weight: 400 700;
   font-style: normal;
   font-display: swap;
@@ -39,7 +39,7 @@
 
 @font-face {
   font-family: "Noto Symbols 2";
-  src: url("/fonts/noto_symbols2_subset.ttf") format("truetype");
+  src: url("/fonts/noto_symbols2_subset.woff2") format("woff2");
   font-weight: 400 700;
   font-style: normal;
   font-display: swap;

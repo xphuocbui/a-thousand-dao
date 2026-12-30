@@ -9,6 +9,7 @@
 
 import type { Breakdown, CharacterView } from "@ttd/bridge-types";
 import type { UiLang } from "../../components/index.js";
+import { computeFlooredLifespanMetrics } from "./character_display_helpers.js";
 import { findStatTotal, trChar } from "./character_helpers.js";
 
 export const LIFESPAN_WARN_SHARE = 0.85;
@@ -42,15 +43,14 @@ export interface SocialStatusBadgeInfo {
 export function computeLifespanHeaderInfo(data: CharacterView): LifespanHeaderInfo {
   const maxLife = Math.max(0, data.lifespan_max);
   const age = Math.max(0, data.age);
-  const remainingYears = Math.max(0, Math.round(maxLife - age));
+  const floored = computeFlooredLifespanMetrics(age, maxLife);
   const usedShare = maxLife > 0 ? age / maxLife : 0;
-  const remainingPct = maxLife > 0 ? Math.max(0, Math.round((1 - usedShare) * 100)) : 100;
-  const warn = maxLife > 0 && (usedShare >= LIFESPAN_WARN_SHARE || remainingYears <= 10);
+  const warn = maxLife > 0 && (usedShare >= LIFESPAN_WARN_SHARE || floored.remainingYears <= 10);
   const statRow = data.stats.find((s) => s.key === "lifespan_max" || s.key === "lifespan");
   return {
     warn,
-    remainingYears,
-    remainingPct,
+    remainingYears: floored.remainingYears,
+    remainingPct: floored.remainingPct,
     breakdown: statRow?.breakdown ?? null,
   };
 }

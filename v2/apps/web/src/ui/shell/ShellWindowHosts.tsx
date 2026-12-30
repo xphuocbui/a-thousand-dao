@@ -28,6 +28,7 @@ import { WindowTooltipPortal } from "../components/WindowTooltipPortal.js";
 import { getWindowL10n, useWindowLocale } from "../components/window_runtime.js";
 import { uiText } from "../components/panel_styles.js";
 import { useInertFocusRestore } from "../overlays/modal_focus.js";
+import { useEventModalMinimized } from "../overlays/event_modal_minimize_store.js";
 import {
   SimSessionContext,
   type SimSessionContextValue,
@@ -176,10 +177,12 @@ export function ShellWindowHosts({
   const dynamicFullTitle = useWindowDynamicTitleForKind(activeFull?.kind ?? null);
   const activeFullTitle = dynamicFullTitle ?? staticFullTitle;
 
+  const eventModalMinimized = useEventModalMinimized();
   const hasBlockingModal =
     settingsOpen ||
     sessionContext.activeOverlays.some((entry) => {
       if (NON_BLOCKING_OVERLAY_IDS.has(entry.id)) return false;
+      if (entry.id === "event_modal" && eventModalMinimized) return false;
       const layer = overlayRegistry.get(entry.id)?.zLayer;
       return layer === "modal" || layer === "z7";
     });

@@ -8,8 +8,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { DaoDoView, DaoWayGraphView, InventoryView, SettingsView } from "@ttd/bridge-types";
-import { playDaoActionCue } from "../../../audio/dao_do_cues.js";
-import { playGameSfx, playUiCue } from "../../../audio/ui_cues.js";
+import { playUiCue } from "../../../audio/ui_cues.js";
 import type { DaoDoScene } from "../../../render/dao_do/dao_scene.js";
 import {
   DEFAULT_OPEN_SCALE,
@@ -20,25 +19,31 @@ import { buildWayGraphPayload } from "../../../render/dao_do/way_graph.js";
 import { trUiText } from "../../../l10n/ui_text.js";
 import { useWebGLHost } from "../../shell/ShellWindowHosts.js";
 import {
-  formatUserCommandError, getWindowL10n, useWindowLocale, useWindowQuery, useWindowRuntimeEpoch,
+  getWindowL10n, useWindowLocale, useWindowQuery, useWindowRuntimeEpoch,
 } from "../../components/window_runtime.js";
 import type { WindowRouteProps } from "../../shell/window_registry.js";
 import { useEffectiveReducedMotion } from "../fight/reduced_motion.js";
 import {
-  BENCHMARK_SAMPLE_COUNT, fetchDaoSeedPurities, runLiveDaoBenchmark, type DaoBenchmarkResult,
+  fetchDaoSeedPurities, runLiveDaoBenchmark, type BenchmarkTierMode, type DaoBenchmarkBaseline, type DaoBenchmarkResult,
 } from "./DaoDoSeedsBenchmarkPanel.js";
 import { DaoDoCanvasHud, DaoDoStageOverlays, DaoDoTabPanels } from "./DaoDoOverlays.js";
+import { DaoDoPreflightBar } from "./DaoDoPreflightBar.js";
 import { DaoDoToolbar, type DaoTabId } from "./DaoDoToolbar.js";
 import { DaoNodeHoverCard } from "./DaoNodeHoverCard.js";
+import {
+  clearBenchmarkBaseline, defaultSamplesForTierMode, getBenchmarkBaseline,
+  pinBenchmarkBaseline, recordBenchmarkRunBaseline,
+} from "./dao_benchmark_diff.js";
+import { findElementSeedFocusPoint, projectNodeScreenAnchor } from "./dao_card_format.js";
 import { DEFAULT_WAY_NODE_COST } from "./dao_catalog_extras.js";
 import {
   fetchDaoState, fetchWayGraph, sendDaoCommand,
   type DaoBootstrapBundle, type DaoCommandPayload,
 } from "./dao_data_client.js";
-import { computeFilteredMatches, type DaoKindFilter } from "./dao_filters.js";
+import { computeFilteredMatches, type DaoKindFilter, type DaoStatFamily } from "./dao_filters.js";
 import {
-  applyProjectedLabelsToPool, findDirectionalNeighborNode,
-  isGlimpseWaitingError, readDaoWireLocale, readPendingGlimpse, resolveGlimpsedWayId,
+  applyProjectedLabelsToPool, findDirectionalNeighborNode, formatDaoErr,
+  isGlimpseWaitingError, playDaoCommandSfx, readDaoWireLocale, readPendingGlimpse, resolveGlimpsedWayId,
   resolveInitialWayId, resolveWayUnlockStartId,
 } from "./dao_screen_helpers.js";
 import { clearDaoPlan } from "./dao_plan_store.js";
@@ -53,15 +58,6 @@ import "./dao_do.css";
 import "./dao_subviews.css";
 
 const DEFAULT_RECT: WorldRect = { minX: -200, maxX: 200, minY: -200, maxY: 200 };
-
-function formatDaoErr(err: unknown, locale: ReturnType<typeof useWindowLocale>): string {
-  const errorCode =
-    typeof err === "object" && err !== null && typeof (err as { errorCode?: unknown }).errorCode === "string"
-      ? (err as { errorCode: string }).errorCode
-      : null;
-  const message = err instanceof Error ? err.message : String(err);
-  return formatUserCommandError({ ok: false, message, errorCode }, locale);
-}
 
 export function DaoDoScreen(props: Partial<WindowRouteProps> = {}) {
   const webglHost = useWebGLHost();
@@ -105,9 +101,11 @@ export function DaoDoScreen(props: Partial<WindowRouteProps> = {}) {
   const [wayLoading, setWayLoading] = useState(false);
 
   const [foldedQuery, setFoldedQuery] = useState("");
+  const foldedQueryRef = useRef("");
   const [kindFilter, setKindFilter] = useState<DaoKindFilter>("all");
   const [elementFilter, setElementFilter] = useState("all");
-  const [matchCursor, setMatchCursor] = useState(0);
+  const [statFamilyFilter, setStatFamilyFilter] = useState<DaoStatFamily>("all");
+  const [matchCursor, setMatchCursor] = useState(-1);
   const [masteryMode, setMasteryMode] = useState(false);
   const [payWithPill, setPayWithPill] = useState(false);
 
@@ -130,10 +128,14 @@ export function DaoDoScreen(props: Partial<WindowRouteProps> = {}) {
   const [benchOpen, setBenchOpen] = useState(false);
   const [benchBusy, setBenchBusy] = useState(false);
   const [benchProgress, setBenchProgress] = useState(0);
+  const [benchTierMode, setBenchTierMode] = useState<BenchmarkTierMode>("peer");
   const [benchResult, setBenchResult] = useState<DaoBenchmarkResult | null>(null);
+  const [benchBaseline, setBenchBaseline] = useState<DaoBenchmarkBaseline | null>(null);
   const { revision, worldResetEpoch } = useWindowRuntimeEpoch();
+  const benchPersonKey = daoState?.person_id ?? subjectPersonId ?? "";
   const benchBuildKey = `${worldResetEpoch}|${revision}|${subjectPersonId ?? ""}|${daoState?.person_id ?? ""}|${(daoState?.open_nodes ?? []).join(",")}|${(daoState?.masteries ?? []).map((m) => `${m.cluster_id}:${m.active_mastery_id ?? ""}`).join(",")}|${(daoState?.unlocked_ways ?? []).map((w) => w.way_id).join(",")}|${(daoState?.side_trees ?? []).map((s) => `${s.tree_id}:${s.points_spent}`).join(",")}`;
   useEffect(() => { benchReqSeqRef.current += 1; benchBusyRef.current = false; setBenchBusy(false); setBenchResult(null); }, [benchBuildKey]);
+  useEffect(() => { setBenchBaseline(getBenchmarkBaseline(benchPersonKey, benchTierMode)); }, [benchPersonKey, benchTierMode, worldResetEpoch]);
   const hasPendingGlimpse = readPendingGlimpse(daoState) || pendingGlimpseLocal;
   const activeTabRef = useRef<DaoTabId>(activeTab);
   activeTabRef.current = activeTab;
@@ -188,8 +190,8 @@ export function DaoDoScreen(props: Partial<WindowRouteProps> = {}) {
     if (bundle === null || activePayload === null || (activeTab !== "dao_do" && activeTab !== "the_way")) {
       return { matchIds: null, orderedMatches: [] as number[] };
     }
-    return computeFilteredMatches(activePayload, bundle.catalogs, foldedQuery, kindFilter, elementFilter);
-  }, [activePayload, activeTab, bundle, elementFilter, foldedQuery, kindFilter]);
+    return computeFilteredMatches(activePayload, bundle.catalogs, foldedQuery, kindFilter, elementFilter, statFamilyFilter);
+  }, [activePayload, activeTab, bundle, elementFilter, foldedQuery, kindFilter, statFamilyFilter]);
 
   const activeMasteryClusters = useMemo(() => { const s = new Set<number>(); for (const m of daoState?.masteries ?? []) if (m.active_mastery_id !== null) s.add(m.cluster_id); return s; }, [daoState?.masteries]);
   const masteryGroupsByCluster = useMemo(() => { const map = new Map<number, string>(); for (const m of daoState?.masteries ?? []) map.set(m.cluster_id, m.group_id); return map; }, [daoState?.masteries]);
@@ -271,7 +273,7 @@ export function DaoDoScreen(props: Partial<WindowRouteProps> = {}) {
 
   const plannedWayId = plans.plan.way?.wayId ?? null;
   const handleSwitchTab = useCallback((tab: DaoTabId) => {
-    setActiveTab(tab); setStatusMsg(""); setFoldedQuery(""); setMatchCursor(0);
+    setActiveTab(tab); setStatusMsg(""); foldedQueryRef.current = ""; setFoldedQuery(""); setMatchCursor(-1);
     if (searchInputRef.current !== null) searchInputRef.current.value = "";
     clearHoverCard();
     if (tab === "the_way" && activeWay === null) {
@@ -306,19 +308,7 @@ export function DaoDoScreen(props: Partial<WindowRouteProps> = {}) {
       setDaoState(nextState);
       const nextPending = readPendingGlimpse(nextState);
       const newlyUnlocked = nextState.unlocked_ways.some((w) => !prevUnlockedWays.has(w.way_id));
-      if (cmd.kind === "dao_choose_start") playDaoActionCue("choose_start");
-      else if (cmd.kind === "side_tree_apply") playDaoActionCue("side_tree_apply");
-      else if (cmd.kind === "side_tree_unallocate") playDaoActionCue("side_tree_unallocate");
-      else if (cmd.kind === "way_unallocate") playDaoActionCue("way_unallocate");
-      else if (cmd.kind === "way_apply" && cmd.way_id !== "decline") {
-        playGameSfx(newlyUnlocked ? "sfx_way_unlock_guqin" : "sfx_daodo_mark_allocate");
-      } else if (cmd.kind === "dao_apply_mastery") {
-        playGameSfx("sfx_daodo_notable_unlock");
-      } else if (cmd.kind === "dao_unallocate_mastery") {
-        playGameSfx("sfx_respec_meridian_clear");
-      } else if (cmd.kind === "way_apply") {
-        playUiCue("button_click");
-      }
+      playDaoCommandSfx(cmd, newlyUnlocked);
       if (cmd.kind === "way_glimpse") {
         setPendingGlimpseLocal(true);
         const offerWay = resolveGlimpsedWayId(cmd, daoState, nextState);
@@ -331,9 +321,7 @@ export function DaoDoScreen(props: Partial<WindowRouteProps> = {}) {
         }
       } else {
         setPendingGlimpseLocal(nextPending);
-        if (cmd.kind === "way_apply" && (cmd.way_id === "decline" || newlyUnlocked)) {
-          setGlimpseModalOpen(false);
-        }
+        if (cmd.kind === "way_apply" && (cmd.way_id === "decline" || newlyUnlocked)) setGlimpseModalOpen(false);
         if (refreshWay !== null && refreshWay.length > 0) {
           const updatedWay = await fetchWayGraph(b.client, refreshWay, subjectPersonId);
           wayPayloadRef.current = buildWayGraphPayload(updatedWay);
@@ -342,68 +330,33 @@ export function DaoDoScreen(props: Partial<WindowRouteProps> = {}) {
       }
     } catch (refreshErr: unknown) {
       const detail = formatDaoErr(refreshErr, locale);
-      setErrorMsg(
-        trUiText(
-          locale,
-          `Saved, but view refresh failed (${detail}). Reopen Dao Do to sync.`,
-          `Đã lưu nhưng làm mới hiển thị thất bại (${detail}). Hãy mở lại Đạo Đồ để đồng bộ.`,
-          `已生效，但刷新视图失败（${detail}）。请重新打开道图同步。`,
-          l10n,
-        ),
-      );
+      setErrorMsg(trUiText(locale, `Saved, but view refresh failed (${detail}). Reopen Dao Do to sync.`, `Đã lưu nhưng làm mới hiển thị thất bại (${detail}). Hãy mở lại Đạo Đồ để đồng bộ.`, `已生效，但刷新视图失败（${detail}）。请重新打开道图同步。`, l10n));
     }
     return true;
   }, [daoState, l10n, locale, readOnly, subjectPersonId]);
 
   const runCommands = useCallback<RunDaoCommands>(async (cmds, refreshWay, onAccepted) => {
     if (bundleRef.current === null || readOnly || busyRef.current) return 0;
-    busyRef.current = true;
-    setBusy(true);
+    busyRef.current = true; setBusy(true);
     let done = 0;
     try {
-      for (const cmd of cmds) {
-        if (!(await executeCommandLocked(cmd, refreshWay))) break;
-        onAccepted(++done);
-      }
+      for (const cmd of cmds) { if (!(await executeCommandLocked(cmd, refreshWay))) break; onAccepted(++done); }
       return done;
-    } finally {
-      busyRef.current = false;
-      setBusy(false);
-    }
+    } finally { busyRef.current = false; setBusy(false); }
   }, [executeCommandLocked, readOnly]);
-  const runCommand = useCallback(
-    async (cmd: DaoCommandPayload, refreshWay = false): Promise<boolean> =>
-      (await runCommands([cmd], refreshWay ? (activeWay?.way_id ?? null) : null, () => undefined)) === 1,
-    [activeWay?.way_id, runCommands],
-  );
+  const runCommand = useCallback(async (cmd: DaoCommandPayload, refreshWay = false): Promise<boolean> => (await runCommands([cmd], refreshWay ? (activeWay?.way_id ?? null) : null, () => undefined)) === 1, [activeWay?.way_id, runCommands]);
 
   const handleConfirmUnlock = useCallback((wayId: string, startIdHint: number) => {
     const b = bundleRef.current;
     if (b === null || readOnly || busyRef.current) return;
-    busyRef.current = true;
-    setBusy(true);
+    busyRef.current = true; setBusy(true);
     void (async () => {
       try {
-        const { startId, loadedWay } = await resolveWayUnlockStartId(
-          b.client,
-          wayId,
-          startIdHint,
-          activeWay,
-          subjectPersonId,
-        );
-        if (loadedWay !== null) {
-          wayPayloadRef.current = buildWayGraphPayload(loadedWay);
-          setActiveWay(loadedWay);
-          setSelectedWayNodeId(loadedWay.start_id);
-        }
+        const { startId, loadedWay } = await resolveWayUnlockStartId(b.client, wayId, startIdHint, activeWay, subjectPersonId);
+        if (loadedWay !== null) { wayPayloadRef.current = buildWayGraphPayload(loadedWay); setActiveWay(loadedWay); setSelectedWayNodeId(loadedWay.start_id); }
         await executeCommandLocked({ kind: "way_apply", way_id: wayId, node_id: startId }, wayId);
-      } catch (err: unknown) {
-        playUiCue("refusal");
-        setErrorMsg(formatDaoErr(err, locale));
-      } finally {
-        busyRef.current = false;
-        setBusy(false);
-      }
+      } catch (err: unknown) { playUiCue("refusal"); setErrorMsg(formatDaoErr(err, locale)); }
+      finally { busyRef.current = false; setBusy(false); }
     })();
   }, [activeWay, executeCommandLocked, locale, readOnly, subjectPersonId]);
 
@@ -416,13 +369,23 @@ export function DaoDoScreen(props: Partial<WindowRouteProps> = {}) {
   const selectedWayNode = activeWay?.nodes.find((n) => n.id === selectedWayNodeId) ?? null;
   const canRespecSelected = activeTab === "dao_do" && selectedNodeId !== null && selectedNodeId !== daoState?.start_id && openSet.has(selectedNodeId);
 
-  const stepSearchMatch = (delta: number): void => {
-    const list = filterResult.orderedMatches;
-    if (list.length === 0) return;
-    const next = (matchCursor + delta + list.length) % list.length;
+  const focusSearchMatch = (list: readonly number[], next: number): void => {
     setMatchCursor(next);
     const id = list[next];
     if (id !== undefined) { sceneRef.current?.focusNode(id, Math.max(cameraInfo?.scale ?? 18, 22)); if (activeTab === "the_way") setSelectedWayNodeId(id); else setSelectedNodeId(id); }
+  };
+  const stepSearchMatch = (delta: number): void => {
+    const list = filterResult.orderedMatches;
+    if (list.length === 0) return;
+    focusSearchMatch(list, matchCursor < 0 ? (delta >= 0 ? 0 : list.length - 1) : (matchCursor + delta + list.length) % list.length);
+  };
+  const handleSearchSubmit = (folded: string, delta: number): void => {
+    if (folded === foldedQueryRef.current) { stepSearchMatch(delta); return; }
+    foldedQueryRef.current = folded; setFoldedQuery(folded);
+    const list = bundle !== null && activePayload !== null && (activeTab === "dao_do" || activeTab === "the_way")
+      ? computeFilteredMatches(activePayload, bundle.catalogs, folded, kindFilter, elementFilter, statFamilyFilter).orderedMatches : [];
+    if (list.length === 0) { setMatchCursor(-1); return; }
+    focusSearchMatch(list, delta >= 0 ? 0 : list.length - 1);
   };
 
   const handleStart = (startId: number) => void runCommand({ kind: "dao_choose_start", start_id: startId }).then((ok) => { if (ok) sceneRef.current?.focusNode(startId, DEFAULT_OPEN_SCALE); });
@@ -444,42 +407,59 @@ export function DaoDoScreen(props: Partial<WindowRouteProps> = {}) {
       if (ok) { setMainRoute([]); clearHoverCard(); }
     });
   };
-  const runBenchmark = useCallback(() => {
+  const runBenchmark = useCallback((tierOverride?: BenchmarkTierMode) => {
     const b = bundleRef.current; if (b === null || benchBusy || readOnly) return;
     if (benchBusyRef.current) return;
+    const mode = tierOverride ?? benchTierMode;
+    const samples = defaultSamplesForTierMode(mode);
     benchBusyRef.current = true;
     const reqSeq = ++benchReqSeqRef.current;
     setSeedsOpen(false); setBenchOpen(true); setBenchBusy(true); setBenchProgress(0); setBenchResult(null); benchCancelRef.current = false;
     const wireLocale = readDaoWireLocale(locale);
-    void runLiveDaoBenchmark(b.client, BENCHMARK_SAMPLE_COUNT, (done) => { if (reqSeq === benchReqSeqRef.current && !benchCancelRef.current) setBenchProgress(done); }, () => benchCancelRef.current || reqSeq !== benchReqSeqRef.current, [], wireLocale)
+    void runLiveDaoBenchmark(b.client, samples, (done) => { if (reqSeq === benchReqSeqRef.current && !benchCancelRef.current) setBenchProgress(done); }, () => benchCancelRef.current || reqSeq !== benchReqSeqRef.current, [], wireLocale, mode)
       .then(
-        (res) => { if (reqSeq !== benchReqSeqRef.current || benchCancelRef.current) return; benchBusyRef.current = false; setBenchResult(res); setBenchBusy(false); },
-        (err: unknown) => { if (reqSeq !== benchReqSeqRef.current || benchCancelRef.current) return; benchBusyRef.current = false; setBenchResult({ ok: false, samples: 0, failedBouts: 0, errorMessage: formatDaoErr(err, locale), overall: null }); setBenchBusy(false); },
+        (res) => {
+          if (reqSeq !== benchReqSeqRef.current || benchCancelRef.current) return;
+          benchBusyRef.current = false;
+          if (res.ok) setBenchBaseline(recordBenchmarkRunBaseline(benchPersonKey, null, res, mode));
+          setBenchResult(res); setBenchBusy(false);
+        },
+        (err: unknown) => { if (reqSeq !== benchReqSeqRef.current || benchCancelRef.current) return; benchBusyRef.current = false; setBenchResult({ ok: false, samples: 0, failedBouts: 0, errorMessage: formatDaoErr(err, locale), overall: null, tierMode: mode }); setBenchBusy(false); },
       );
-  }, [benchBusy, locale, readOnly]);
+  }, [benchBusy, benchPersonKey, benchTierMode, locale, readOnly]);
   const uiBusy = busy || wayLoading;
   const toggleSeeds = useCallback(() => {
     setSeedsOpen((prev) => { if (!prev) { setBenchOpen(false); const b = bundleRef.current; if (b !== null) void fetchDaoSeedPurities(b.client, subjectPersonId).then(setSeedPurities); } return !prev; });
   }, [subjectPersonId]);
+  const trackedCardAnchor = useMemo(() => {
+    if (!hoverCard.cardPinned || cameraInfo === null) return hoverCard.cardAnchor;
+    const rawId = activeTab === "the_way" ? selectedWayNodeId : hoverCard.pinnedNodeId;
+    return projectNodeScreenAnchor(activePayload, rawId, cameraInfo) ?? hoverCard.cardAnchor;
+  }, [activePayload, activeTab, cameraInfo, hoverCard.cardAnchor, hoverCard.cardPinned, hoverCard.pinnedNodeId, selectedWayNodeId]);
+  const wayMeta = activeWay !== null ? { wayId: activeWay.way_id, category: activeWay.category, element: activeWay.element ?? null } : null;
+  const wayNodeCost = bundle?.catalogs.extras?.wayNodeCost ?? DEFAULT_WAY_NODE_COST;
+  const freeRespecTokens = Math.max(0, daoState?.free_respec_tokens ?? 0);
 
   return (
     <div className="dao-root" data-testid="dao-do-screen">
       <DaoDoToolbar
         activeTab={activeTab} daoState={daoState} topology={bundle?.topology ?? null} catalogs={bundle?.catalogs ?? null} errorMsg={errorMsg} busy={uiBusy} readOnly={readOnly}
-        searchInputRef={searchInputRef} kindFilter={kindFilter} elementFilter={elementFilter}
+        searchInputRef={searchInputRef} kindFilter={kindFilter} elementFilter={elementFilter} statFamilyFilter={statFamilyFilter}
         hasActiveFilter={filterResult.matchIds !== null} matchCount={filterResult.orderedMatches.length}
         masteryMode={masteryMode} masteryCount={daoState?.mastery_budget ?? daoState?.masteries.length ?? 0}
         masteryActiveCount={activeMasteryClusters.size} masteryStagedCount={overview.byTab.dao_do.masteries} masteryNewStagedCount={overview.byTab.dao_do.newMasteries ?? overview.byTab.dao_do.masteries} escUnwindRef={toolbarEscUnwindRef} armApplyTick={armApplyTick} leaveTick={leaveTick}
         plans={overview} canRespecSelected={canRespecSelected} payWithPill={payWithPill}
-        seedsOpen={seedsOpen} benchmarkBusy={benchBusy} rootElements={rootElements}
-        onToggleSeeds={toggleSeeds} onRunBenchmark={runBenchmark} onSwitchTab={handleSwitchTab}
-        onSearchChange={(folded) => { setFoldedQuery(folded); setMatchCursor(0); }}
-        onStepMatch={stepSearchMatch} onSetKindFilter={setKindFilter} onSetElementFilter={setElementFilter}
+        seedsOpen={seedsOpen} benchmarkBusy={benchBusy} benchmarkTotal={defaultSamplesForTierMode(benchTierMode)} rootElements={rootElements}
+        onToggleSeeds={toggleSeeds} onRunBenchmark={() => runBenchmark()} onSwitchTab={handleSwitchTab}
+        onSearchChange={(folded) => { if (folded !== foldedQueryRef.current) { foldedQueryRef.current = folded; setFoldedQuery(folded); setMatchCursor(-1); } }}
+        onSearchSubmit={handleSearchSubmit}
+        onStepMatch={stepSearchMatch} onSetKindFilter={(k) => { setKindFilter(k); setMatchCursor(-1); }} onSetElementFilter={(e) => { setElementFilter(e); setMatchCursor(-1); }} onSetStatFamilyFilter={(f) => { setStatFamilyFilter(f); setMatchCursor(-1); }}
         onToggleMasteryMode={() => setMasteryMode((v) => !v)}
         onOpenMasteryPopover={() => setMasteryPopoverCluster(daoState?.masteries[0]?.cluster_id ?? bundle?.topology.cluster_ids[0] ?? 1)}
         onSelectStart={handleStart} onClearPlan={() => { plans.clearTab(activeTab); setStatusMsg(""); }} onDiscardAllPlans={plans.clearAll}
         onAllocatePlan={handleAllocate} onRespecSelected={() => handleRespec()} onTogglePill={setPayWithPill}
       />
+      <DaoDoPreflightBar subjectPersonId={subjectPersonId} locale={locale} enabled={daoState !== null} />
 
       <div className="dao-body">
         <div className="dao-canvas-stage" ref={stageRef} data-testid="dao-canvas-stage">
@@ -491,19 +471,32 @@ export function DaoDoScreen(props: Partial<WindowRouteProps> = {}) {
 
           {hoverCard.hoverCardMode !== null && (
             <DaoNodeHoverCard
-              mode={hoverCard.hoverCardMode} pinned={hoverCard.cardPinned} anchor={hoverCard.cardAnchor}
+              mode={hoverCard.hoverCardMode} pinned={hoverCard.cardPinned} anchor={trackedCardAnchor}
               stageRef={stageRef} iconsCatalog={bundle?.catalogs.iconsCatalog ?? null} locale={locale}
               readOnly={readOnly} busy={uiBusy} nodeDetail={hoverCard.hoverNodeDetail}
               startNodeId={daoState?.start_id ?? null} plannedRouteCount={overview.byTab.dao_do.items}
               isNodeInPlan={hoverCard.hoverNodeDetail !== null && mainRoute.includes(hoverCard.hoverNodeDetail.node_id)}
               planBlockReason={overview.byTab.dao_do.blockReason}
-              wayPlanText={describeWayNodePlan(activeWay, hoverCard.hoverWayNode, wayRoute, hoverCard.hoverRoute, readOnly ? null : daoState, bundle?.catalogs.extras?.wayNodeCost ?? DEFAULT_WAY_NODE_COST, locale)}
+              wayPlanText={describeWayNodePlan(activeWay, hoverCard.hoverWayNode, wayRoute, hoverCard.hoverRoute, readOnly ? null : daoState, wayNodeCost, locale)}
               masteryDetail={hoverCard.hoverMasteryDetail} masteryMode={masteryMode}
-              wayNode={hoverCard.hoverWayNode} wayName={activeWay?.name ?? ""}
-              wayMeta={activeWay !== null ? { wayId: activeWay.way_id, category: activeWay.category, element: activeWay.element ?? null } : null}
+              wayNode={hoverCard.hoverWayNode} wayName={activeWay?.name ?? ""} wayMeta={wayMeta}
               onFocusNode={(nid) => sceneRef.current?.focusNode(nid, DEFAULT_OPEN_SCALE)}
-              onAllocatePlan={requestApply} respecPills={respecPills}
+              onAllocatePlan={requestApply} respecPills={respecPills} freeRespecTokens={freeRespecTokens}
               onRespecNode={(nid, usePill) => handleRespec(nid, usePill)} onClose={clearHoverCard}
+            />
+          )}
+          {hoverCard.liveHoverCardMode !== null && (
+            <DaoNodeHoverCard
+              testId="dao-node-live-hover-card" mode={hoverCard.liveHoverCardMode} pinned={false}
+              anchor={hoverCard.liveHoverAnchor} stageRef={stageRef} iconsCatalog={bundle?.catalogs.iconsCatalog ?? null}
+              locale={locale} readOnly={readOnly} busy={uiBusy} nodeDetail={hoverCard.liveHoverNodeDetail}
+              startNodeId={daoState?.start_id ?? null} plannedRouteCount={overview.byTab.dao_do.items}
+              isNodeInPlan={hoverCard.liveHoverNodeDetail !== null && mainRoute.includes(hoverCard.liveHoverNodeDetail.node_id)}
+              planBlockReason={overview.byTab.dao_do.blockReason}
+              wayPlanText={describeWayNodePlan(activeWay, hoverCard.liveHoverWayNode, wayRoute, hoverCard.hoverRoute, readOnly ? null : daoState, wayNodeCost, locale)}
+              masteryDetail={hoverCard.liveHoverMasteryDetail} masteryMode={masteryMode}
+              wayNode={hoverCard.liveHoverWayNode} wayName={activeWay?.name ?? ""} wayMeta={wayMeta}
+              respecPills={respecPills} freeRespecTokens={freeRespecTokens}
             />
           )}
 
@@ -512,11 +505,21 @@ export function DaoDoScreen(props: Partial<WindowRouteProps> = {}) {
             masteryPopoverCluster={masteryPopoverCluster} plans={plans}
             busy={uiBusy} readOnly={readOnly} locale={locale} seedsOpen={seedsOpen}
             seedPurities={seedPurities} benchOpen={benchOpen} benchBusy={benchBusy}
-            benchProgress={benchProgress} benchResult={benchResult} onRunCommand={runCommand}
-            respecPills={respecPills}
+            benchProgress={benchProgress} benchTotal={defaultSamplesForTierMode(benchTierMode)}
+            benchResult={benchResult} benchTierMode={benchTierMode} benchBaseline={benchBaseline}
+            onRunCommand={runCommand} respecPills={respecPills}
             onCloseMastery={() => setMasteryPopoverCluster(null)}
-            onPickSeedElement={(elem) => { setActiveTab("dao_do"); setElementFilter(elem === "hon_don" ? "chaos" : elem); }}
-            onCloseSeeds={() => setSeedsOpen(false)} onRerunBenchmark={runBenchmark}
+            onPickSeedElement={(elem) => {
+              setActiveTab("dao_do");
+              setElementFilter(elem === "hon_don" ? "chaos" : elem);
+              const pt = findElementSeedFocusPoint(mainPayloadRef.current, elem);
+              if (pt !== null) sceneRef.current?.focusWorld(pt.x, pt.y, DEFAULT_OPEN_SCALE * 0.72);
+            }}
+            onCloseSeeds={() => setSeedsOpen(false)}
+            onSelectBenchTierMode={(m) => { setBenchTierMode(m); runBenchmark(m); }}
+            onPinBenchBaseline={() => { if (benchResult !== null && benchResult.ok) setBenchBaseline(pinBenchmarkBaseline(benchPersonKey, benchResult, benchTierMode)); }}
+            onClearBenchBaseline={() => { clearBenchmarkBaseline(benchPersonKey, benchTierMode); setBenchBaseline(null); }}
+            onRerunBenchmark={() => runBenchmark()}
             onCancelBenchmark={() => { benchCancelRef.current = true; benchReqSeqRef.current += 1; benchBusyRef.current = false; setBenchBusy(false); }}
             onCloseBenchmark={() => { benchCancelRef.current = true; benchReqSeqRef.current += 1; benchBusyRef.current = false; setBenchBusy(false); setBenchOpen(false); }}
           />

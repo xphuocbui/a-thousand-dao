@@ -4,6 +4,7 @@
 
 import type {
   BenchmarkBucketDto,
+  BenchmarkLadderStepDto,
   CharacterView,
   CombatBenchmarkView,
   CommandEnvelope,
@@ -18,6 +19,14 @@ import type { PortGameClient } from "../../../client/port_protocol.js";
 import { fnv1a32 } from "../../../l10n/text_norm.js";
 
 export const BENCHMARK_SAMPLE_COUNT = 24;
+export type BenchmarkTierMode = "peer" | "plus_one" | "ladder";
+
+export function normalizeBenchmarkTierMode(raw: string | null | undefined): BenchmarkTierMode {
+  const clean = (raw ?? "").trim().toLowerCase();
+  if (clean === "plus_one" || clean === "plus1" || clean === "+1") return "plus_one";
+  if (clean === "ladder" || clean === "fixed_ladder") return "ladder";
+  return "peer";
+}
 
 export interface DaoWayCatalogLike {
   readonly id: string;
@@ -111,6 +120,13 @@ export interface DaoBenchmarkBucket {
   readonly avgDps?: number | null;
 }
 
+export interface DaoBenchmarkLadderStep {
+  readonly realmIndex: number;
+  readonly realmName: string;
+  readonly typical: DaoBenchmarkBucket;
+  readonly topEnd: DaoBenchmarkBucket;
+}
+
 export interface DaoBenchmarkResult {
   readonly ok: boolean;
   readonly samples: number;
@@ -121,6 +137,10 @@ export interface DaoBenchmarkResult {
   readonly topEnd?: DaoBenchmarkBucket | null;
   readonly cached?: boolean;
   readonly buildHash?: string;
+  readonly tierMode?: BenchmarkTierMode;
+  readonly realmIndex?: number;
+  readonly targetRealmIndex?: number | null;
+  readonly ladderSteps?: readonly DaoBenchmarkLadderStep[] | null;
 }
 
 function mapBenchmarkBucketDto(dto: BenchmarkBucketDto | null | undefined): DaoBenchmarkBucket | null {
@@ -143,10 +163,24 @@ function mapBenchmarkBucketDto(dto: BenchmarkBucketDto | null | undefined): DaoB
   };
 }
 
-/** Maps a server `CombatBenchmarkView` into `DaoBenchmarkResult` preserving dual buckets & Wilson CI. */
+function mapLadderSteps(steps: readonly BenchmarkLadderStepDto[] | null | undefined): readonly DaoBenchmarkLadderStep[] | null {
+  if (steps == null || steps.length === 0) return null;
+  const out: DaoBenchmarkLadderStep[] = [];
+  for (const st of steps) {
+    const typical = mapBenchmarkBucketDto(st.typical);
+    const topEnd = mapBenchmarkBucketDto(st.top_end);
+    if (typical === null || topEnd === null) continue;
+    out.push({ realmIndex: st.realm_index, realmName: st.realm_name, typical, topEnd });
+  }
+  return out.length > 0 ? out : null;
+}
+
+/** Maps a server `CombatBenchmarkView` into `DaoBenchmarkResult` preserving dual buckets, ladder steps & Wilson CI. */
 export function mapCombatBenchmarkViewToResult(view: CombatBenchmarkView): DaoBenchmarkResult {
+  const tierMode = normalizeBenchmarkTierMode(view.tier_mode);
   const typical = mapBenchmarkBucketDto(view.typical);
   const topEnd = mapBenchmarkBucketDto(view.top_end);
+  const ladderSteps = mapLadderSteps(view.ladder_steps);
   if (!view.ok) {
     return {
       ok: false,
@@ -158,6 +192,10 @@ export function mapCombatBenchmarkViewToResult(view: CombatBenchmarkView): DaoBe
       topEnd: null,
       cached: view.cached,
       buildHash: view.build_hash,
+      tierMode,
+      realmIndex: view.realm_index,
+      targetRealmIndex: view.target_realm_index ?? null,
+      ladderSteps: null,
     };
   }
   const combinedSamples = (typical?.samples ?? 0) + (topEnd?.samples ?? 0);
@@ -194,6 +232,10 @@ export function mapCombatBenchmarkViewToResult(view: CombatBenchmarkView): DaoBe
     topEnd,
     cached: view.cached,
     buildHash: view.build_hash,
+    tierMode,
+    realmIndex: view.realm_index,
+    targetRealmIndex: view.target_realm_index ?? null,
+    ladderSteps,
   };
 }
 
@@ -300,13 +342,14 @@ export async function runLiveDaoBenchmark(
   opponentIds: readonly string[] = [],
   locale: Locale = "en",
   onCompleteNotify?: () => void,
+  tierMode: BenchmarkTierMode = "peer",
 ): Promise<DaoBenchmarkResult> {
   const total = Math.max(1, Math.trunc(samples));
   if (shouldCancel()) return CANCELLED_BENCHMARK_RESULT;
 
   const viewReq: WireRequest = {
     kind: "view",
-    view: { kind: "combat_benchmark", person_id: null, samples: total },
+    view: { kind: "combat_benchmark", person_id: null, samples: total, tier_mode: tierMode },
     locale,
   };
   const benchRes = await client.post(

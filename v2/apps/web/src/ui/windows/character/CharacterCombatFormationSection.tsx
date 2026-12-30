@@ -6,7 +6,7 @@
  * Strictly zero raw `#hex`/`rgb`/`hsl`, zero `as any`, zero raw `checkmarks`.
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { CharacterView, FormationBoardView, TalismanDetailView } from "@ttd/bridge-types";
 import { playUiCue } from "../../../audio/ui_cues.js";
 import {
@@ -20,6 +20,7 @@ import {
   type WindowCommandResult,
 } from "../../components/index.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
+import { canMutatePlayerCharacter, floorDisplayInt, useContainerWidth } from "./character_display_helpers.js";
 import { iconSocketStyle, openFormationBoard, trChar } from "./character_helpers.js";
 import { CHAR_INSET_STYLE, CHAR_SUBHEAD_STYLE, CHAR_TILE_STYLE, charGaugeTroughStyle } from "./character_styles.js";
 import { isFormationLaid, nextLayMode, resolveCombatTalismanCap } from "./combat_loadout_wire.js";
@@ -33,6 +34,7 @@ export interface CharacterCombatFormationSectionProps {
   readonly data: CharacterView;
   readonly lang: UiLang;
   readonly locked: boolean;
+  readonly observerMode?: boolean;
 }
 
 /** Inline Formation editor, preset switcher, 4 price tiles, Talisman Pouch, and Guard Inspector. */
@@ -40,12 +42,18 @@ export function CharacterCombatFormationSection({
   data,
   lang,
   locked,
+  observerMode = false,
 }: CharacterCombatFormationSectionProps) {
+  const canMutate = canMutatePlayerCharacter(data, observerMode);
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const containerWidth = useContainerWidth(sectionRef);
   const [preset, setPreset] = useState<CombatPresetSlot>("foreseen");
   const [selectedSlot, setSelectedSlot] = useState(0);
   const [chosenArtId, setChosenArtId] = useState("");
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<WindowCommandResult | null>(null);
+  const isStackedEditor = containerWidth > 0 && containerWidth < 560;
+  const priceCols = containerWidth > 0 && containerWidth < 640 ? 2 : 4;
 
   const boardQuery = useWindowQuery<FormationBoardView & { readonly kind: "formation_board" }>(
     `char_combat_board:${data.person_id}:${preset}`,
@@ -55,14 +63,14 @@ export function CharacterCombatFormationSection({
   const talismanQuery = useWindowQuery<TalismanDetailView & { readonly kind: "talisman_detail" }>(
     `char_combat_talismans:${data.person_id}`,
     { kind: "talisman_detail" },
-    data.is_player,
+    canMutate,
   );
 
   const board = boardQuery.data;
   const isAmbush = preset === "ambush";
   const layOn = !isAmbush && isFormationLaid(board?.lay_mode);
   const activeFuel = isAmbush ? 0 : Math.max(0, Math.round(board?.stone_fuel_cost ?? 0));
-  const stones = Math.max(0, Math.round(data.balance_lt));
+  const stones = floorDisplayInt(data.balance_lt);
   const fuelShort = !isAmbush && activeFuel > stones;
   const fuelShare = isAmbush || activeFuel <= 0 ? 100 : Math.min(100, Math.round((stones / activeFuel) * 100));
   const qiReservePct = Math.round((board?.qi_reserve_share ?? 0) * 100);
@@ -80,7 +88,7 @@ export function CharacterCombatFormationSection({
   const runCmd = async (
     cmd: Parameters<typeof dispatchWindowCommand>[0],
   ): Promise<void> => {
-    if (locked || busy || !data.is_player) return;
+    if (locked || busy || !canMutate) return;
     setBusy(true);
     setStatus(null);
     const res = await dispatchWindowCommand(cmd);
@@ -95,7 +103,7 @@ export function CharacterCombatFormationSection({
   const effectiveArtId = chosenArtId || board?.art_pool[0]?.art_id || "";
 
   return (
-    <section style={CHAR_INSET_STYLE} data-testid="char-combat-formation-section">
+    <section ref={sectionRef} style={CHAR_INSET_STYLE} data-testid="char-combat-formation-section">
       <div style={CHAR_SUBHEAD_STYLE}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
           <img src="/assets/icons/symbols/sym_formation.png" alt="" width={15} height={15} style={{ objectFit: "contain" }} />
@@ -103,7 +111,7 @@ export function CharacterCombatFormationSection({
         </span>
         <span
           style={{ display: "inline-flex" }}
-          {...(!data.is_player
+          {...(!canMutate
             ? createTooltipTriggerProps<HTMLSpanElement>({
                 entityKey: "ui:char:formation:disabled",
                 inlineFallback: buildInlineTooltip(
@@ -117,7 +125,7 @@ export function CharacterCombatFormationSection({
           <button
             type="button"
             className="ttd-wood-btn"
-            disabled={!data.is_player}
+            disabled={!canMutate}
             data-testid="btn-character-formation"
             onClick={() => openFormationBoard()}
           >
@@ -135,6 +143,7 @@ export function CharacterCombatFormationSection({
             role="tab"
             aria-selected={preset === "foreseen"}
             className={`ttd-btn ttd-btn-compact ${preset === "foreseen" ? "ttd-btn-active" : ""}`}
+            style={{ minHeight: 32 }}
             data-testid="char-combat-preset-foreseen"
             onClick={() => setPreset("foreseen")}
           >
@@ -145,6 +154,7 @@ export function CharacterCombatFormationSection({
             role="tab"
             aria-selected={preset === "ambush"}
             className={`ttd-btn ttd-btn-compact ${preset === "ambush" ? "ttd-btn-active" : ""}`}
+            style={{ minHeight: 32 }}
             data-testid="char-combat-preset-ambush"
             onClick={() => setPreset("ambush")}
           >
@@ -176,7 +186,7 @@ export function CharacterCombatFormationSection({
 
       {/* Embedded Compact Formation Preview + Inline Quick Editor */}
       <div
-        style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.05fr) minmax(0, 0.95fr)", gap: 8, alignItems: "stretch" }}
+        style={{ display: "grid", gridTemplateColumns: isStackedEditor ? "minmax(0, 1fr)" : "minmax(0, 1.05fr) minmax(0, 0.95fr)", gap: 8, alignItems: "stretch" }}
         data-testid="char-inline-formation-editor"
       >
         <CharacterFormationPreviewSvg
@@ -193,7 +203,7 @@ export function CharacterCombatFormationSection({
             <span style={{ fontWeight: 700 }}>{trChar(lang, "Active Diagram", "Trận Đồ Áp Dụng", "当前阵图")}</span>
             <select
               className="ttd-input"
-              disabled={!data.is_player || locked || busy || board === null}
+              disabled={!canMutate || locked || busy || board === null}
               value={board?.active_diagram_id ?? ""}
               data-testid="select-char-inline-diagram"
               onChange={(ev) => {
@@ -221,7 +231,7 @@ export function CharacterCombatFormationSection({
             </strong>
           </div>
 
-          {data.is_player && (
+          {canMutate && (
             <div style={{ display: "flex", flexDirection: "column", gap: 4, width: "100%" }}>
               <select
                 className="ttd-input"
@@ -281,7 +291,7 @@ export function CharacterCombatFormationSection({
       {/* 4 Price Tiles: Lay Fuel, Linh Lực Reserved, Strength, Lay When Foreseen */}
       <div
         data-testid="char-formation-prices"
-        style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 6 }}
+        style={{ display: "grid", gridTemplateColumns: `repeat(${priceCols}, minmax(0, 1fr))`, gap: 6 }}
       >
         {/* Tile 1: Lay Fuel */}
         <div style={{ ...CHAR_TILE_STYLE, flexDirection: "column", gap: 3, padding: "6px 7px" }} data-testid="price-tile-lay-fuel">
@@ -320,7 +330,7 @@ export function CharacterCombatFormationSection({
             {qiReservePct}%
           </strong>
           <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
-            {trChar(lang, "Cap 50% with wards", "Trần 50% cùng hộ thuẫn", "含护盾上限 50%")}
+            {trChar(lang, "Cap 90% with wards", "Trần 90% cùng hộ thuẫn", "含护盾上限 90%")}
           </span>
         </div>
 
@@ -362,7 +372,7 @@ export function CharacterCombatFormationSection({
         >
           <button
             type="button"
-            disabled={!data.is_player || locked || busy || isAmbush}
+            disabled={!canMutate || locked || busy || isAmbush}
             data-testid="btn-lay-when-foreseen"
             aria-pressed={layOn}
             onClick={() =>
@@ -379,7 +389,7 @@ export function CharacterCombatFormationSection({
               flexDirection: "column",
               gap: 3,
               padding: "6px 7px",
-              cursor: !data.is_player || isAmbush ? "not-allowed" : "pointer",
+              cursor: !canMutate || isAmbush ? "not-allowed" : "pointer",
               borderColor: layOn ? "var(--ttd-brass-bright)" : "var(--ttd-sepia-line)",
               textAlign: "left",
             }}
@@ -407,7 +417,7 @@ export function CharacterCombatFormationSection({
       </div>
 
       {/* Dedicated Talisman Pouch Sub-Row */}
-      {data.is_player && (
+      {canMutate && (
         <div
           data-testid="char-talisman-pouch"
           style={{
@@ -521,7 +531,7 @@ export function CharacterCombatFormationSection({
       )}
 
       {/* Collapsible Guard / Phù Bảo Inspector */}
-      {data.is_player && (
+      {canMutate && (
         <CharacterGuardInspector
           slottedCombat={slottedCombat}
           slottedPhuBao={slottedPhuBao}

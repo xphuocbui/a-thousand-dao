@@ -5,7 +5,7 @@
  * Strictly zero raw `#hex`/`rgb`/`hsl`, zero `as any`, zero raw checkmarks.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CharacterView, InventoryView, ItemCardDto } from "@ttd/bridge-types";
 import { playUiCue } from "../../../audio/ui_cues.js";
 import {
@@ -18,7 +18,16 @@ import {
   type UiLang,
   type WindowCommandResult,
 } from "../../components/index.js";
-import { createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
+import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
+import {
+  HIGH_DAN_DOC_WARN_THRESHOLD,
+  canMutatePlayerCharacter,
+  computeFlooredLifespanMetrics,
+  evaluateQuickHealSafety,
+  floorDisplayInt,
+  hasDanDocImmunity,
+  resolveLiveHpVitals,
+} from "./character_display_helpers.js";
 import { VITAL_ICON_URLS, findStatTotal, iconSocketStyle, trChar } from "./character_helpers.js";
 import { computeBacklashPreviewPct } from "./character_logic.js";
 import { CHAR_INSET_STYLE, CHAR_SUBHEAD_STYLE, CHAR_TILE_STYLE, type CharLayoutMode } from "./character_styles.js";
@@ -48,6 +57,7 @@ export interface CharacterOverviewVitalsCardProps {
   readonly lang: UiLang;
   readonly layoutMode: CharLayoutMode;
   readonly locked?: boolean;
+  readonly observerMode?: boolean;
 }
 
 /** 2×3 Vitals card with cleanse potency floor tooltip, recovery seasons hint, and 1-click Quick Heal pills. */
@@ -56,42 +66,38 @@ export function CharacterOverviewVitalsCard({
   lang,
   layoutMode,
   locked = false,
+  observerMode = false,
 }: CharacterOverviewVitalsCardProps) {
   const isCompact = layoutMode === "compact";
+  const canMutate = canMutatePlayerCharacter(data, observerMode);
   const [healBusyId, setHealBusyId] = useState<string | null>(null);
   const [healStatus, setHealStatus] = useState<WindowCommandResult | null>(null);
+  const [armedConfirmId, setArmedConfirmId] = useState<string | null>(null);
+  const activePersonRef = useRef(data.person_id);
+  activePersonRef.current = data.person_id;
+  const reqSeqRef = useRef(0);
 
   useEffect(() => {
+    reqSeqRef.current += 1;
     setHealBusyId(null);
     setHealStatus(null);
+    setArmedConfirmId(null);
   }, [data.person_id]);
 
   const pillQuery = useWindowQuery<InventoryView & { readonly kind: "inventory" }>(
     `vitals_quick_heal:${data.person_id}`,
     { kind: "inventory", filter: null, category: "pill", offset: 0, limit: 80 },
-    data.is_player,
+    canMutate,
   );
 
-  const liveHpMax =
-    (typeof data.hp_max === "number" && Number.isFinite(data.hp_max) && data.hp_max > 0 ? data.hp_max : null) ??
-    findStatTotal(data, "khi_huyet_max") ??
-    findStatTotal(data, "hp_max");
-  const liveHpCur =
-    (typeof data.hp_cur === "number" && Number.isFinite(data.hp_cur) ? data.hp_cur : null) ??
-    findStatTotal(data, "hp_cur") ??
-    findStatTotal(data, "khi_huyet_cur") ??
-    (liveHpMax !== null && typeof data.hp_ratio === "number" && Number.isFinite(data.hp_ratio)
-      ? Math.max(0, Math.round(liveHpMax * Math.max(0, Math.min(1, data.hp_ratio))))
-      : null);
+  const { hpCur: liveHpCur, hpMax: liveHpMax, hpRatio: liveHpRatio } = resolveLiveHpVitals(data);
   const hpPctMod = findStatTotal(data, "khi_huyet_pct") ?? findStatTotal(data, "health_pct");
   const liveLinhLuc = findStatTotal(data, "linh_luc_max") ?? findStatTotal(data, "linh_luc");
   const linhLucPctMod = findStatTotal(data, "linh_luc_pct") ?? findStatTotal(data, "linh_luc_max_pct");
   const liveThanThuc = findStatTotal(data, "than_thuc_max") ?? findStatTotal(data, "than_thuc");
   const thanThucPctMod = findStatTotal(data, "than_thuc_pct");
-  const vitalityPct =
-    data.lifespan_max > 0
-      ? Math.max(0, Math.min(100, Math.round(((data.lifespan_max - data.age) / data.lifespan_max) * 100)))
-      : 100;
+  const vitalityPct = computeFlooredLifespanMetrics(data.age, data.lifespan_max).remainingPct;
+  const danDocImmune = hasDanDocImmunity(data);
 
   const missingHp = liveHpMax !== null && liveHpCur !== null ? Math.max(0, liveHpMax - liveHpCur) : 0;
   const hpRecoverySeasons =
@@ -104,22 +110,50 @@ export function CharacterOverviewVitalsCard({
 
   const quickHealPills = (() => {
     const ext = data as CharacterView & {
-      readonly quick_heal_pills?: readonly { readonly item_id: string; readonly name: string; readonly qty: number }[];
+      readonly quick_heal_pills?: readonly {
+        readonly item_id: string;
+        readonly name: string;
+        readonly qty: number;
+        readonly template_id?: string | null;
+      }[];
     };
     if (Array.isArray(ext.quick_heal_pills) && ext.quick_heal_pills.length > 0) {
-      return ext.quick_heal_pills;
+      return ext.quick_heal_pills.map((qp) => ({
+        item_id: qp.item_id,
+        name: qp.name,
+        qty: qp.qty,
+        template_id: qp.template_id ?? null,
+        stat_labels: [] as readonly string[],
+      }));
     }
     return (pillQuery.data?.items ?? [])
       .filter(isQuickHealPill)
       .slice(0, 6)
-      .map((it) => ({ item_id: it.id, name: it.name, qty: Math.max(1, Math.round(it.qty)) }));
+      .map((it) => ({
+        item_id: it.id,
+        name: it.name,
+        qty: Math.max(1, Math.round(it.qty)),
+        template_id: it.template_id ?? null,
+        stat_labels: it.stat_labels,
+      }));
   })();
 
-  const handleQuickHeal = async (itemId: string): Promise<void> => {
-    if (locked || healBusyId !== null || !data.is_player) return;
+  const highDanDocActive = !danDocImmune && data.dan_doc >= HIGH_DAN_DOC_WARN_THRESHOLD;
+
+  const handleQuickHeal = async (itemId: string, requiresConfirm: boolean): Promise<void> => {
+    if (locked || healBusyId !== null || !canMutate) return;
+    if (requiresConfirm && armedConfirmId !== itemId) {
+      setArmedConfirmId(itemId);
+      playUiCue("refusal");
+      return;
+    }
+    const targetPersonId = data.person_id;
+    const reqSeq = ++reqSeqRef.current;
+    setArmedConfirmId(null);
     setHealBusyId(itemId);
     setHealStatus(null);
     const res = await dispatchWindowCommand({ kind: "use_item", item_id: itemId, target_id: null });
+    if (activePersonRef.current !== targetPersonId || reqSeq !== reqSeqRef.current) return;
     setHealBusyId(null);
     setHealStatus(res);
     playUiCue(res.ok ? "button_click" : "refusal");
@@ -145,8 +179,8 @@ export function CharacterOverviewVitalsCard({
       value:
         liveHpMax !== null && liveHpMax > 0
           ? liveHpCur !== null
-            ? `${formatNum(liveHpCur, 0)} / ${formatNum(liveHpMax, 0)}`
-            : formatNum(liveHpMax, 0)
+            ? `${formatNum(floorDisplayInt(liveHpCur), 0)} / ${formatNum(floorDisplayInt(liveHpMax), 0)}`
+            : formatNum(floorDisplayInt(liveHpMax), 0)
           : "—",
       sub:
         hpRecoverySeasons > 0
@@ -159,7 +193,7 @@ export function CharacterOverviewVitalsCard({
       statKey: "linh_luc_max",
       gloss: trChar(lang, "Spiritual energy fueling arts", "Linh lực vận hành pháp thuật", "催动术法之灵力"),
       label: trChar(lang, "Spiritual Power", "Linh lực", "灵力"),
-      value: liveLinhLuc !== null && liveLinhLuc > 0 ? formatNum(liveLinhLuc, 0) : "—",
+      value: liveLinhLuc !== null && liveLinhLuc > 0 ? formatNum(floorDisplayInt(liveLinhLuc), 0) : "—",
       sub: fmtModSub(linhLucPctMod),
       subColor: "var(--ttd-ink-muted)",
     },
@@ -168,7 +202,7 @@ export function CharacterOverviewVitalsCard({
       statKey: "than_thuc_max",
       gloss: trChar(lang, "Spirit sense for perception & control", "Thần thức cảm tri & ngự vật", "神识感知与御物"),
       label: trChar(lang, "Divine Sense", "Thần thức", "神识"),
-      value: liveThanThuc !== null && liveThanThuc > 0 ? formatNum(liveThanThuc, 0) : "—",
+      value: liveThanThuc !== null && liveThanThuc > 0 ? formatNum(floorDisplayInt(liveThanThuc), 0) : "—",
       sub: fmtModSub(thanThucPctMod),
       subColor: "var(--ttd-ink-muted)",
     },
@@ -191,7 +225,7 @@ export function CharacterOverviewVitalsCard({
         `丹毒积聚减缓修炼 · 涤毒保底效能 ${cleansePotencyFloor}% · 每季自然消散约 ${formatNum(danDocDecayPerSeason, 1)}${danDocRecoverySeasons > 0 ? `（约 ${danDocRecoverySeasons} 季清零）` : ""}。`,
       ),
       label: trChar(lang, "Pill toxicity", "Đan độc", "丹毒"),
-      value: formatNum(data.dan_doc, 0),
+      value: formatNum(floorDisplayInt(data.dan_doc), 0),
       sub: (() => {
         const hasImmunity =
           data.traits.some((tr) => tr.id.toLowerCase().includes("dan_doc_no_penalty")) ||
@@ -199,7 +233,7 @@ export function CharacterOverviewVitalsCard({
         if (hasImmunity) {
           return trChar(lang, "Exempt (dan_doc_no_penalty)", "Miễn nhiễm (0% phạt)", "免疫（无修炼惩罚）");
         }
-        const pct = Math.round(Math.min(100, (data.dan_doc / 200) * 100));
+        const pct = Math.floor(Math.min(100, Math.max(0, (data.dan_doc / 200) * 100)));
         return trChar(lang, `${pct}% pill penalty`, `${pct}% phạt đan`, `丹毒惩罚${pct}%`);
       })(),
       subColor: data.dan_doc > 0 ? "var(--ttd-delta-neg)" : "var(--ttd-ink-muted)",
@@ -209,7 +243,7 @@ export function CharacterOverviewVitalsCard({
       statKey: "tam_ma",
       gloss: trChar(lang, "Inner demon risk triggering breakthrough backlash", "Tâm ma gây phản phệ khi đột phá", "心魔易致突破反噬"),
       label: trChar(lang, "Heart demon", "Tâm ma", "心魔"),
-      value: formatNum(data.tam_ma, 0),
+      value: formatNum(floorDisplayInt(data.tam_ma), 0),
       sub: (() => {
         const daoTam = findStatTotal(data, "dao_tam") ?? 0;
         const qiDevPct = findStatTotal(data, "qi_deviation_pct") ?? 0;
@@ -286,35 +320,134 @@ export function CharacterOverviewVitalsCard({
         })}
       </div>
 
-      {data.is_player && quickHealPills.length > 0 && (
+      {canMutate && quickHealPills.length > 0 && (
         <div
           data-testid="vitals-quick-heal-row"
           style={{
             display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
+            flexDirection: "column",
             gap: 4,
             paddingTop: 4,
             borderTop: "1px solid var(--ttd-parchment-border)",
           }}
         >
-          <span style={{ fontSize: "var(--ttd-text-xs)", fontWeight: 700, color: "var(--ttd-ink-muted)" }}>
-            {trChar(lang, "Quick Heal:", "Dùng nhanh:", "快捷服丹：")}
-          </span>
-          {quickHealPills.map((qp) => (
-            <button
-              key={qp.item_id}
-              type="button"
-              className="ttd-btn ttd-btn-compact ttd-btn-commit"
-              disabled={locked || healBusyId !== null}
-              data-testid={`btn-quick-heal-${qp.item_id}`}
-              onClick={() => void handleQuickHeal(qp.item_id)}
-              style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--ttd-text-xs)" }}
+          {highDanDocActive && (
+            <div
+              data-testid="vitals-quick-heal-dan-doc-warn"
+              role="status"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 5,
+                padding: "3px 6px",
+                borderRadius: 2,
+                border: "1px solid var(--ttd-delta-neg)",
+                backgroundColor: "var(--ttd-danger-high-bg)",
+                color: "var(--ttd-delta-neg)",
+                fontSize: "var(--ttd-text-xs)",
+                fontWeight: 600,
+              }}
             >
-              <img src="/assets/icons/symbols/sym_alchemy.png" alt="" width={12} height={12} style={{ objectFit: "contain" }} />
-              <span>{healBusyId === qp.item_id ? "..." : `${qp.name} ×${qp.qty}`}</span>
-            </button>
-          ))}
+              <img src="/assets/icons/ui/badge_warn_brass.png" alt="" width={12} height={12} style={{ objectFit: "contain", flexShrink: 0 }} />
+              <span>
+                {trChar(
+                  lang,
+                  `High pill toxicity (${formatNum(floorDisplayInt(data.dan_doc), 0)}) — non-detox pills require confirmation.`,
+                  `Đan độc cao (${formatNum(floorDisplayInt(data.dan_doc), 0)}) — dùng đan dược thường cần xác nhận.`,
+                  `丹毒偏高（${formatNum(floorDisplayInt(data.dan_doc), 0)}）——服用非涤毒丹药需二次确认。`,
+                )}
+              </span>
+            </div>
+          )}
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4 }}>
+            <span style={{ fontSize: "var(--ttd-text-xs)", fontWeight: 700, color: "var(--ttd-ink-muted)" }}>
+              {trChar(lang, "Quick Heal:", "Dùng nhanh:", "快捷服丹：")}
+            </span>
+            {quickHealPills.map((qp) => {
+              const safety = evaluateQuickHealSafety(qp, {
+                hpCur: liveHpCur,
+                hpMax: liveHpMax,
+                hpRatio: liveHpRatio,
+                danDoc: data.dan_doc,
+                danDocImmune,
+                alive: data.alive,
+                observerMode,
+              });
+              const isArmed = armedConfirmId === qp.item_id;
+              const isDisabled = locked || healBusyId !== null || safety.blockedFullHp || safety.blockedUnavailable;
+              const tipBody = safety.blockedFullHp
+                ? trChar(
+                    lang,
+                    "Health is already full — consuming a healing pill now would waste it and add pill toxicity.",
+                    "Khí huyết đã đầy — dùng đan hồi phục lúc này sẽ lãng phí và tăng đan độc.",
+                    "气血已满——此时服药既浪费丹药又徒增丹毒。",
+                  )
+                : safety.highDanDocWarning
+                  ? trChar(
+                      lang,
+                      `High pill toxicity (${formatNum(floorDisplayInt(data.dan_doc), 0)}). Click twice to confirm consumption.`,
+                      `Đan độc đang cao (${formatNum(floorDisplayInt(data.dan_doc), 0)}). Nhấn hai lần để xác nhận dùng.`,
+                      `当前丹毒偏高（${formatNum(floorDisplayInt(data.dan_doc), 0)}），需点击两次确认服用。`,
+                    )
+                  : trChar(lang, `Consume ${qp.name} immediately.`, `Dùng ngay ${qp.name}.`, `立即服用 ${qp.name}。`);
+              return (
+                <span
+                  key={qp.item_id}
+                  style={{ display: "inline-flex", alignItems: "center", gap: 3 }}
+                  {...createTooltipTriggerProps<HTMLSpanElement>({
+                    entityKey: `ui:char:quick_heal:${qp.item_id}`,
+                    inlineFallback: buildInlineTooltip(`ui:char:quick_heal:${qp.item_id}`, qp.name, tipBody),
+                  })}
+                >
+                  <button
+                    type="button"
+                    className={
+                      isArmed
+                        ? "ttd-wood-btn"
+                        : safety.blockedFullHp
+                          ? "ttd-btn ttd-btn-compact"
+                          : "ttd-btn ttd-btn-compact ttd-btn-commit"
+                    }
+                    disabled={isDisabled}
+                    data-testid={`btn-quick-heal-${qp.item_id}`}
+                    data-guard={safety.guardCode}
+                    onClick={() => void handleQuickHeal(qp.item_id, safety.requiresConfirm)}
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 4,
+                      minHeight: 32,
+                      padding: "4px 8px",
+                      fontSize: "var(--ttd-text-xs)",
+                      ...(isArmed ? { backgroundColor: "var(--ttd-crimson-lacquer)", borderColor: "var(--ttd-cinnabar-light)" } : {}),
+                    }}
+                  >
+                    <img src="/assets/icons/symbols/sym_alchemy.png" alt="" width={12} height={12} style={{ objectFit: "contain" }} />
+                    <span>
+                      {healBusyId === qp.item_id
+                        ? "..."
+                        : isArmed
+                          ? trChar(lang, `Confirm ${qp.name}?`, `Xác nhận ${qp.name}?`, `确认服用 ${qp.name}？`)
+                          : safety.blockedFullHp
+                            ? `${qp.name} ×${qp.qty} (${trChar(lang, "Full HP", "Đầy HP", "满血")})`
+                            : `${qp.name} ×${qp.qty}`}
+                    </span>
+                  </button>
+                  {isArmed && (
+                    <button
+                      type="button"
+                      className="ttd-btn ttd-btn-compact"
+                      data-testid={`btn-quick-heal-cancel-${qp.item_id}`}
+                      style={{ minHeight: 32, padding: "4px 7px", fontSize: "var(--ttd-text-xs)" }}
+                      onClick={() => setArmedConfirmId(null)}
+                    >
+                      {trChar(lang, "Cancel", "Hủy", "取消")}
+                    </button>
+                  )}
+                </span>
+              );
+            })}
+          </div>
         </div>
       )}
 

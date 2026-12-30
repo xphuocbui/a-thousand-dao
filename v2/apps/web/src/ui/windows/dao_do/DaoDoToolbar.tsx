@@ -12,7 +12,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MutableRefObject, type RefObject } from "react";
 import type { DaoDoTopologyView, DaoDoView } from "@ttd/bridge-types";
 import { PRIMARY_START_OPTIONS, type DaoStartOption } from "../../../render/dao_do/types.js";
+import { fold } from "../../../l10n/text_norm.js";
 import { trUiText } from "../../../l10n/ui_text.js";
+import { isImeComposingEvent } from "../../input/input_guards.js";
 import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
 import { closeActiveFullScreen, getWindowL10n, useWindowLocale } from "../../components/window_runtime.js";
 import { useFullScreenEscUnwind } from "../fight/escape_guard.js";
@@ -29,7 +31,12 @@ import {
   DaoTabsGroup,
   DaoToolbarGroup,
 } from "./DaoDoToolbarGroups.js";
-import { DAO_ELEMENT_FILTERS, type DaoKindFilter } from "./dao_filters.js";
+import {
+  DAO_ELEMENT_FILTERS,
+  DAO_STAT_FAMILY_FILTERS,
+  type DaoKindFilter,
+  type DaoStatFamily,
+} from "./dao_filters.js";
 
 export type DaoTabId = "dao_do" | "side_trees" | "the_way";
 
@@ -52,6 +59,7 @@ export interface DaoDoToolbarProps {
   readonly searchInputRef: RefObject<HTMLInputElement | null>;
   readonly kindFilter: DaoKindFilter;
   readonly elementFilter: string;
+  readonly statFamilyFilter?: DaoStatFamily;
   readonly hasActiveFilter: boolean;
   readonly matchCount: number;
   readonly masteryMode: boolean;
@@ -72,14 +80,17 @@ export interface DaoDoToolbarProps {
   readonly payWithPill: boolean;
   readonly seedsOpen: boolean;
   readonly benchmarkBusy: boolean;
+  readonly benchmarkTotal?: number;
   readonly rootElements?: readonly string[];
   readonly onToggleSeeds: () => void;
   readonly onRunBenchmark: () => void;
   readonly onSwitchTab: (tab: DaoTabId) => void;
   readonly onSearchChange: (folded: string) => void;
+  readonly onSearchSubmit?: (folded: string, delta: number) => void;
   readonly onStepMatch: (delta: number) => void;
   readonly onSetKindFilter: (kind: DaoKindFilter) => void;
   readonly onSetElementFilter: (elem: string) => void;
+  readonly onSetStatFamilyFilter?: (family: DaoStatFamily) => void;
   readonly onToggleMasteryMode: () => void;
   readonly onOpenMasteryPopover: () => void;
   readonly onSelectStart: (startId: number) => void;
@@ -156,12 +167,12 @@ export function filterVisibleStartOptions(
 
 export function DaoDoToolbar({
   activeTab, daoState, topology = null, catalogs = null, errorMsg, busy, readOnly = false,
-  searchInputRef, kindFilter, elementFilter, hasActiveFilter, matchCount,
+  searchInputRef, kindFilter, elementFilter, statFamilyFilter = "all", hasActiveFilter, matchCount,
   masteryMode, masteryCount, masteryActiveCount, masteryStagedCount = 0, masteryNewStagedCount = masteryStagedCount,
   armApplyTick = 0, leaveTick = 0, escUnwindRef,
-  plans, canRespecSelected, payWithPill, seedsOpen, benchmarkBusy,
-  rootElements = [], onToggleSeeds, onRunBenchmark, onSwitchTab, onSearchChange,
-  onStepMatch, onSetKindFilter, onSetElementFilter, onToggleMasteryMode,
+  plans, canRespecSelected, payWithPill, seedsOpen, benchmarkBusy, benchmarkTotal = 24,
+  rootElements = [], onToggleSeeds, onRunBenchmark, onSwitchTab, onSearchChange, onSearchSubmit,
+  onStepMatch, onSetKindFilter, onSetElementFilter, onSetStatFamilyFilter, onToggleMasteryMode,
   onOpenMasteryPopover, onSelectStart, onClearPlan, onDiscardAllPlans, onAllocatePlan, onRespecSelected, onTogglePill,
 }: DaoDoToolbarProps) {
   const locale = useWindowLocale();
@@ -323,6 +334,18 @@ export function DaoDoToolbar({
                   placeholder={trUiText(locale, "Search (Ctrl+F)", "Tìm kiếm (Ctrl+F)", "搜索 (Ctrl+F)", l10n)}
                   ariaLabel={trUiText(locale, "Search Dao Do nodes", "Tìm nút Đạo Đồ", "搜索道图节点", l10n)}
                   onDebouncedChange={(_raw, folded) => onSearchChange(folded)}
+                  onKeyDown={(ev) => {
+                    if (ev.key !== "Enter" || isImeComposingEvent(ev.nativeEvent)) return;
+                    ev.preventDefault();
+                    const folded = fold(ev.currentTarget.value);
+                    const delta = ev.shiftKey ? -1 : 1;
+                    if (onSearchSubmit !== undefined) {
+                      onSearchSubmit(folded, delta);
+                    } else {
+                      onSearchChange(folded);
+                      if (hasActiveFilter && matchCount > 0) onStepMatch(delta);
+                    }
+                  }}
                 />
                 {hasActiveFilter && <span className="dao-match-badge" data-testid="dao-match-count">{matchCount}</span>}
                 <button type="button" className="ttd-btn ttd-btn-compact dao-step-btn" aria-label={trUiText(locale, "Previous search match", "Kết quả trước", "上一个匹配", l10n)} disabled={!hasActiveFilter || matchCount === 0} onClick={() => onStepMatch(-1)}>&lt;</button>
@@ -410,6 +433,23 @@ export function DaoDoToolbar({
                 {trUiText(locale, chip.en, chip.vi, chip.zh, l10n)}
               </button>
             ))}
+            {onSetStatFamilyFilter !== undefined && (
+              <>
+                <span className="dao-budget-sep" aria-hidden="true">|</span>
+                {DAO_STAT_FAMILY_FILTERS.map((fam) => (
+                  <button
+                    key={fam.id}
+                    type="button"
+                    className={`ttd-btn ttd-btn-compact dao-chip-btn ${statFamilyFilter === fam.id ? "ttd-btn-active" : ""}`}
+                    data-testid={`dao-stat-filter-${fam.id}`}
+                    aria-pressed={statFamilyFilter === fam.id}
+                    onClick={() => onSetStatFamilyFilter(statFamilyFilter === fam.id ? "all" : fam.id)}
+                  >
+                    {trUiText(locale, fam.en, fam.vi, fam.zh, l10n)}
+                  </button>
+                ))}
+              </>
+            )}
             {planBadge}
           </div>
 
@@ -424,9 +464,6 @@ export function DaoDoToolbar({
               >
                 {DAO_ELEMENT_FILTERS.map((opt) => <option key={opt.id} value={opt.id}>{opt.label}</option>)}
               </select>
-              <button type="button" className={`ttd-btn ttd-btn-compact ${masteryMode ? "ttd-btn-active" : ""}`} data-testid="btn-mastery-mode" onClick={onToggleMasteryMode}>
-                {trUiText(locale, "Mastery Mode", "Chế độ Tinh Thông", "精通模式", l10n)}
-              </button>
               <button type="button" className={`ttd-btn ttd-btn-compact dao-icon-btn ${seedsOpen ? "ttd-btn-active" : ""}`} data-testid="btn-dao-build-seeds-row" onClick={onToggleSeeds}>
                 <DaoBtnIcon src="/assets/icons/symbols/sym_dao_mark.png" compact />
                 <span>{trUiText(locale, "Build Seeds", "Đạo Chủng", "道种", l10n)}</span>
@@ -465,7 +502,7 @@ export function DaoDoToolbar({
                   </button>
                   <button type="button" className="ttd-btn ttd-btn-compact dao-icon-btn" disabled={benchmarkBusy || readOnly} data-testid="btn-dao-benchmark" onClick={() => { setToolsOpen(false); onRunBenchmark(); }}>
                     <DaoBtnIcon src="/assets/icons/ui/badge_combat_jian.png" compact />
-                    <span>{benchmarkBusy ? trUiText(locale, "Running...", "Đang chạy...", "评测中...", l10n) : trUiText(locale, "Benchmark (24 Fights)", "Đánh giá (24 trận)", "演武评测 (24场)", l10n)}</span>
+                    <span>{benchmarkBusy ? trUiText(locale, "Running...", "Đang chạy...", "评测中...", l10n) : trUiText(locale, `Benchmark (${benchmarkTotal} Fights)`, `Đánh giá (${benchmarkTotal} trận)`, `演武评测 (${benchmarkTotal}场)`, l10n)}</span>
                   </button>
                 </div>
               )}

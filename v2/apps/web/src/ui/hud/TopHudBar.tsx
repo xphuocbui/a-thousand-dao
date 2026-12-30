@@ -7,13 +7,21 @@
  * season-over-season `▲/▼` deltas, Music Player pill, Season & Year cartouche, and `[Wiki]`/`[Menu]`.
  */
 
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import type { CharacterView, ClientTransport, WorldSummaryView } from "@ttd/bridge-types";
 import { playGameSfx, playUiCue } from "../../audio/index.js";
 import { PSEUDO_LOCALE, pseudoTransform, type L10nStore } from "../../l10n/index.js";
 import { InlineSymbol } from "../components/InlineSymbol.js";
+import { buildAdvisorFoldSections, useMutedAlertKinds } from "../overlays/hud_advisor_alerts.js";
 import { isSharedGameDataIndexing, subscribeSharedDataIndexing } from "../shell/shared_session.js";
 import { buildInlineTooltip, useTooltipTrigger } from "../tooltip/use_tooltip_trigger.js";
+import { AdvisorFoldPopover } from "./AdvisorFoldPopover.js";
+import {
+  formatNewsUnreadBadge,
+  getNewsUnreadCount,
+  subscribeNewsUnread,
+  syncNewsUnreadFromSummary,
+} from "./advisor_news_sync.js";
 import {
   formatCultivationHud,
   formatDateLong,
@@ -161,6 +169,24 @@ export function TopHudBar({
   const sfxSeasonRef = useRef<number | null>(null);
   const lastResetNonceRef = useRef(worldResetNonce);
   const [deltas, setDeltas] = useState<TopHudDeltas>(ZERO_TOP_HUD_DELTAS);
+  const [advisorOpen, setAdvisorOpen] = useState(false);
+  const newsUnreadCount = useSyncExternalStore(subscribeNewsUnread, getNewsUnreadCount, getNewsUnreadCount);
+
+  useEffect(() => {
+    syncNewsUnreadFromSummary(summary?.event_count ?? 0, worldLoaded, worldResetNonce);
+  }, [summary?.event_count, worldLoaded, worldResetNonce]);
+
+  useEffect(() => {
+    if (!worldLoaded || observerMode) setAdvisorOpen(false);
+  }, [observerMode, worldLoaded]);
+
+  const advisorLang = locale === "vi" || locale === "zh_CN" || locale === PSEUDO_LOCALE ? locale : "en";
+  const mutedAlertKinds = useMutedAlertKinds();
+  const advisorCount = useMemo(() => {
+    if (!worldLoaded || observerMode || player === null) return 0;
+    return buildAdvisorFoldSections(advisorLang, player, summary?.advisor, mutedAlertKinds).reduce((acc, s) => acc + s.items.length, 0);
+  }, [advisorLang, mutedAlertKinds, observerMode, player, summary?.advisor, worldLoaded]);
+  const advisorBadgeText = formatNewsUnreadBadge(advisorCount + newsUnreadCount, 99);
 
   useEffect(() => {
     if (lastResetNonceRef.current !== worldResetNonce) {
@@ -233,6 +259,19 @@ export function TopHudBar({
     entityKey: "ui:hud:outliner",
     inlineFallback: buildInlineTooltip("ui:hud:outliner", txBar("Outliner", "Sổ ghi nhớ", "速览"), txBar("Toggle Outliner (O)", "Sổ ghi nhớ (O)", "切换速览 (O)")),
     disabled: observerMode,
+  });
+  const advisorTip = useTooltipTrigger<HTMLButtonElement>({
+    entityKey: "ui:hud:advisor_fold",
+    inlineFallback: buildInlineTooltip(
+      "ui:hud:advisor_fold",
+      txBar("Cultivation Advisor", "Cố Vấn Tu Luyện", "修行参谋"),
+      txBar(
+        `${advisorCount} counsel alerts · ${newsUnreadCount} unread news`,
+        `${advisorCount} cảnh báo cố vấn · ${newsUnreadCount} tin chưa đọc`,
+        `${advisorCount} 条参谋提醒 · ${newsUnreadCount} 条未读邸报`,
+      ),
+    ),
+    disabled: observerMode || !worldLoaded,
   });
   const settingsTip = useTooltipTrigger<HTMLButtonElement>({
     entityKey: "ui:hud:settings",
@@ -355,6 +394,30 @@ export function TopHudBar({
           <span>{dateText}</span>
         </div>
 
+        {!observerMode && worldLoaded && (
+          <button
+            type="button"
+            className={`ttd-topbar-icon-btn ttd-topbar-micro-btn ${advisorOpen ? "ttd-btn-active" : ""}`}
+            style={{ position: "relative" }}
+            aria-label={txBar("Cultivation Advisor", "Cố Vấn Tu Luyện", "修行参谋")}
+            aria-expanded={advisorOpen}
+            {...advisorTip}
+            data-testid="btn-toggle-advisor-fold"
+            onClick={() => { playUiCue("button_click"); setAdvisorOpen((v) => !v); }}
+          >
+            <img src="/assets/icons/ui/seal_thien_dao.png" alt="" width={18} height={18} style={{ objectFit: "contain", display: "block" }} />
+            {advisorBadgeText.length > 0 && (
+              <span
+                className="ttd-news-unread-badge"
+                style={{ top: -4, right: -4 }}
+                data-testid="topbar-advisor-badge"
+              >
+                {advisorBadgeText}
+              </span>
+            )}
+          </button>
+        )}
+
         {!observerMode && (
           <button type="button" className={`ttd-topbar-icon-btn ttd-topbar-micro-btn ${outlinerOpen ? "ttd-btn-active" : ""}`} aria-label={txBar("Outliner", "Sổ ghi nhớ", "速览")} aria-expanded={outlinerOpen} disabled={overFullScreen} {...outlinerTip} data-testid="btn-toggle-outliner-bar" onClick={() => { playUiCue("button_click"); onToggleOutliner(); }}>
             <OutlinerIcon />
@@ -386,6 +449,20 @@ export function TopHudBar({
           </div>
         )}
       </header>
+
+      {!observerMode && worldLoaded && (
+        <AdvisorFoldPopover
+          open={advisorOpen}
+          player={player}
+          advisor={summary?.advisor}
+          newsUnreadCount={newsUnreadCount}
+          locale={locale}
+          devMode={devMode}
+          {...(onOpenWindow !== undefined ? { onOpenWindow } : {})}
+          onOpenNews={() => openVitalTarget("news")}
+          onClose={() => setAdvisorOpen(false)}
+        />
+      )}
 
       {devMode && (
         <div className="ttd-dev-strip" data-testid="dev-telemetry-strip" role="status">

@@ -12,7 +12,11 @@ import type { TerrainExtraData } from "./map_binary_data.js";
 import { borderKind, type BorderKind } from "./map_border_lines.js";
 import { MAP_GRID_HEIGHT, MAP_GRID_WIDTH, MAP_WORLD_SCALE, type MapCameraSnapshot } from "./map_camera.js";
 import { defaultRegionSlot } from "./map_labels.js";
-import { NOISE_TEX_SIZE, buildTerrainNoiseRgba } from "./map_noise.js";
+import {
+  NOISE_TEX_SIZE,
+  createNeutralNoisePlaceholderRgba,
+  getCachedTerrainNoiseRgba,
+} from "./map_noise.js";
 import {
   PALETTE_TEX_WIDTH,
   buildGreatSectSlotMaps,
@@ -478,6 +482,19 @@ export function enableChunkEarlyZ(scene: THREE.Scene): void {
   }
 }
 
+/** Creates a repeating linear `NoColorSpace` terrain noise `DataTexture` owned by `scope`. */
+export function makeTerrainNoiseTex(
+  scope: ResourceScope,
+  rgba: Uint8Array,
+  size: number = NOISE_TEX_SIZE,
+): THREE.DataTexture {
+  const tex = makeMapDataTex(scope, rgba, size, size, THREE.RGBAFormat, THREE.LinearFilter);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.NoColorSpace;
+  return tex;
+}
+
 /** Creates initial fallback, noise, placeholder, palette, and border-accent textures owned by `scope`. */
 export function createMapMountTextures(
   scope: ResourceScope,
@@ -486,6 +503,7 @@ export function createMapMountTextures(
 ): {
   readonly fallbackTex: THREE.Texture;
   readonly noiseTex: THREE.DataTexture;
+  readonly noiseLoaded: boolean;
   readonly idTex: THREE.DataTexture;
   readonly coastTex: THREE.DataTexture;
   readonly dummyRgba: THREE.DataTexture;
@@ -502,10 +520,12 @@ export function createMapMountTextures(
   fallbackTex.generateMipmaps = false;
   fallbackTex.needsUpdate = true;
 
-  const noiseTex = makeMapDataTex(scope, buildTerrainNoiseRgba(), NOISE_TEX_SIZE, NOISE_TEX_SIZE, THREE.RGBAFormat, THREE.LinearFilter);
-  noiseTex.wrapS = THREE.RepeatWrapping;
-  noiseTex.wrapT = THREE.RepeatWrapping;
-  noiseTex.colorSpace = THREE.NoColorSpace;
+  const cachedNoise = getCachedTerrainNoiseRgba();
+  const noiseLoaded = cachedNoise !== null;
+  const noiseTex =
+    cachedNoise !== null
+      ? makeTerrainNoiseTex(scope, cachedNoise, NOISE_TEX_SIZE)
+      : makeTerrainNoiseTex(scope, createNeutralNoisePlaceholderRgba(), 2);
 
   const idTex = makeMapDataTex(scope, new Uint8Array(4), 1, 1, THREE.RGBAFormat, THREE.NearestFilter);
   const coastTex = makeMapDataTex(scope, new Uint8Array([255]), 1, 1, THREE.RedFormat, THREE.LinearFilter);
@@ -529,5 +549,5 @@ export function createMapMountTextures(
   borderAccentTex.minFilter = THREE.NearestFilter;
   borderAccentTex.flipY = false;
 
-  return { fallbackTex, noiseTex, idTex, coastTex, dummyRgba, dummyR8, dummyR16f, paletteTex, borderAccentTex };
+  return { fallbackTex, noiseTex, noiseLoaded, idTex, coastTex, dummyRgba, dummyR8, dummyR16f, paletteTex, borderAccentTex };
 }

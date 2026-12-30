@@ -9,12 +9,19 @@
  * Strictly zero raw color literals, zero unsafe casts, zero raw checkmarks, LF only.
  */
 
-import { useState, type CSSProperties } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import type { DaoWayGraphView, DaoWayOfferDto } from "@ttd/bridge-types";
 import { trUiText } from "../../../l10n/ui_text.js";
 import type { L10nStore } from "../../../l10n/index.js";
 import { InlineSymbol } from "../../components/InlineSymbol.js";
 import type { UiLang } from "../../components/index.js";
+import {
+  resolveDaoNodeTitle,
+  type FloatingCardPosition,
+  type FloatingCardRect,
+  type FloatingCardSize,
+} from "./dao_card_format.js";
 import {
   formatWayReqMet,
   resolveSlotSourceBadge,
@@ -24,6 +31,48 @@ import {
 import type { WayCatalogEntry } from "./dao_data_client.js";
 import { formatWayCategory } from "./dao_filters.js";
 import { resolveWayEmblem } from "./WayHeaderPlaque.js";
+
+/** Places a portaled `WayGlimpseCard` tooltip clear of the card's action button and within the viewport (`T-034`). */
+export function computeGlimpseTooltipPosition(
+  cardRect: FloatingCardRect,
+  buttonRect: FloatingCardRect | null,
+  tipSize: FloatingCardSize,
+  viewport: FloatingCardSize,
+  margin = 10,
+): FloatingCardPosition {
+  const w = Math.min(Math.max(tipSize.width, 180), Math.max(180, viewport.width - margin * 2));
+  const h = Math.min(Math.max(tipSize.height, 44), Math.max(44, viewport.height - margin * 2));
+  const clamp = (v: number, lo: number, hi: number): number => (hi < lo ? lo : Math.min(hi, Math.max(lo, v)));
+  const maxX = Math.max(margin, viewport.width - w - margin);
+  const maxY = Math.max(margin, viewport.height - h - margin);
+  const centeredX = clamp(cardRect.x + (cardRect.width - w) * 0.5, margin, maxX);
+
+  const candidates: FloatingCardPosition[] = [
+    { left: centeredX, top: cardRect.y - h - 8 },
+    { left: cardRect.x + cardRect.width + 8, top: cardRect.y + 8 },
+    { left: cardRect.x - w - 8, top: cardRect.y + 8 },
+    { left: centeredX, top: buttonRect !== null ? buttonRect.y - h - 10 : cardRect.y + 8 },
+  ];
+
+  const overlapsBtn = (left: number, top: number): boolean => {
+    if (buttonRect === null || buttonRect.width <= 0 || buttonRect.height <= 0) return false;
+    return (
+      left < buttonRect.x + buttonRect.width + 4 &&
+      left + w > buttonRect.x - 4 &&
+      top < buttonRect.y + buttonRect.height + 4 &&
+      top + h > buttonRect.y - 4
+    );
+  };
+
+  for (const c of candidates) {
+    const left = clamp(c.left, margin, maxX);
+    const top = clamp(c.top, margin, maxY);
+    if (!overlapsBtn(left, top)) {
+      return { left: Math.round(left), top: Math.round(top) };
+    }
+  }
+  return { left: Math.round(centeredX), top: Math.round(margin) };
+}
 
 export interface WayGlimpseCardProps {
   readonly offer: DaoWayOfferDto;
@@ -79,6 +128,40 @@ export function WayGlimpseCard({
   onInspect,
 }: WayGlimpseCardProps) {
   const [tipOpen, setTipOpen] = useState(false);
+  const [overBtn, setOverBtn] = useState(false);
+  const [tipPos, setTipPos] = useState<FloatingCardPosition>({ left: 16, top: 16 });
+  const cardRef = useRef<HTMLElement | null>(null);
+  const inspectBtnRef = useRef<HTMLButtonElement | null>(null);
+  const tipRef = useRef<HTMLDivElement | null>(null);
+  const showTip = tipOpen && !overBtn;
+
+  const updateTipPos = useCallback((): void => {
+    if (typeof window === "undefined") return;
+    const cardEl = cardRef.current;
+    if (cardEl === null) return;
+    const cr = cardEl.getBoundingClientRect();
+    const br = inspectBtnRef.current?.getBoundingClientRect() ?? null;
+    const tipEl = tipRef.current;
+    const next = computeGlimpseTooltipPosition(
+      { x: cr.left, y: cr.top, width: cr.width, height: cr.height },
+      br !== null ? { x: br.left, y: br.top, width: br.width, height: br.height } : null,
+      { width: tipEl?.offsetWidth || Math.min(340, Math.max(240, cr.width)), height: tipEl?.offsetHeight || 78 },
+      { width: window.innerWidth, height: window.innerHeight },
+    );
+    setTipPos((prev) => (prev.left === next.left && prev.top === next.top ? prev : next));
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!showTip) return undefined;
+    updateTipPos();
+    if (typeof window === "undefined") return undefined;
+    window.addEventListener("resize", updateTipPos);
+    window.addEventListener("scroll", updateTipPos, true);
+    return () => {
+      window.removeEventListener("resize", updateTipPos);
+      window.removeEventListener("scroll", updateTipPos, true);
+    };
+  }, [showTip, updateTipPos]);
 
   const srcBadge = resolveSlotSourceBadge(offer.source, locale);
   const reqText = formatWayReqMet(wayExtra?.req, locale);
@@ -97,7 +180,7 @@ export function WayGlimpseCard({
               return k === "k" || k.includes("keystone") || k.includes("cap");
             })
             .map((n) => ({
-              name: n.label || trUiText(locale, `Node #${n.id}`, `Nút #${n.id}`, `节点 #${n.id}`, l10n),
+              name: resolveDaoNodeTitle(n.label, n.kind, locale),
               effect: n.effect ?? "",
               tier: n.effect_tier ?? "",
               closes: n.closes ?? "",
@@ -107,13 +190,33 @@ export function WayGlimpseCard({
         : [];
   const hasNotRun = (wayExtra?.hasNotRunCapstone ?? false) || capstones.some((c) => c.notRun);
 
+  const tooltipNode = showTip ? (
+    <div
+      ref={tipRef}
+      className="dao-glimpse-card-tooltip dao-glimpse-card-tooltip-portaled"
+      role="tooltip"
+      data-testid={`glimpse-card-tooltip-${offer.slot_index}`}
+      style={{ left: `${tipPos.left}px`, top: `${tipPos.top}px` }}
+    >
+      <strong style={{ color: "var(--ttd-brass-bright)" }}>{offer.name}</strong>
+      <div className="dao-muted">{srcBadge.label} · {reqText}</div>
+      {capstones.length > 0 && (
+        <div style={{ fontSize: "var(--ttd-text-xs)", marginTop: 2 }}>
+          {trUiText(locale, "Capstones:", "Đỉnh cao:", "顶点：", l10n)}{" "}
+          {capstones.map((c) => c.name).join(" · ")}
+        </div>
+      )}
+    </div>
+  ) : null;
+
   return (
     <article
+      ref={cardRef}
       data-testid={`glimpse-offer-card-${offer.slot_index}`}
       tabIndex={0}
       onClick={onSelect}
       onMouseEnter={() => setTipOpen(true)}
-      onMouseLeave={() => setTipOpen(false)}
+      onMouseLeave={() => { setTipOpen(false); setOverBtn(false); }}
       onFocus={() => setTipOpen(true)}
       onBlur={() => setTipOpen(false)}
       onKeyDown={(ev) => {
@@ -302,11 +405,14 @@ export function WayGlimpseCard({
 
       <div style={{ display: "flex", gap: 6, marginTop: "auto", paddingTop: 4 }}>
         <button
+          ref={inspectBtnRef}
           type="button"
           className="ttd-wood-btn"
           style={{ width: "100%", padding: "4px 10px", fontSize: "var(--ttd-text-xs)" }}
           disabled={busy}
           data-testid={`btn-modal-inspect-${offer.way_id}`}
+          onMouseEnter={() => setOverBtn(true)}
+          onMouseLeave={() => setOverBtn(false)}
           onClick={(ev) => {
             ev.stopPropagation();
             onInspect();
@@ -316,23 +422,9 @@ export function WayGlimpseCard({
         </button>
       </div>
 
-      {/* Anchored hover/focus card tooltip */}
-      {tipOpen && (
-        <div
-          className="dao-glimpse-card-tooltip"
-          role="tooltip"
-          data-testid={`glimpse-card-tooltip-${offer.slot_index}`}
-        >
-          <strong style={{ color: "var(--ttd-brass-bright)" }}>{offer.name}</strong>
-          <div className="dao-muted">{srcBadge.label} · {reqText}</div>
-          {capstones.length > 0 && (
-            <div style={{ fontSize: "var(--ttd-text-xs)", marginTop: 2 }}>
-              {trUiText(locale, "Capstones:", "Đỉnh cao:", "顶点：", l10n)}{" "}
-              {capstones.map((c) => c.name).join(" · ")}
-            </div>
-          )}
-        </div>
-      )}
+      {/* Portaled hover/focus card tooltip positioned strictly clear of buttons (`T-034`) */}
+      {tooltipNode !== null &&
+        (typeof document !== "undefined" ? createPortal(tooltipNode, document.body) : tooltipNode)}
     </article>
   );
 }

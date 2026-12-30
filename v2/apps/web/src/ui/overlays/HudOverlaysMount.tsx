@@ -42,7 +42,7 @@ import type { ObserverSpeed } from "../shell/shell_host_helpers.js";
 import {
   buildHudAlerts, buildOnesToWatchEntries, buildPulseFeedRows, buildSpotlightEntries,
   buildSuggestedSpotlightEntries, buildWatchlistGroups,
-  createRunUntilState, formatRunUntilArmedLabel, normalizePausePreset,
+  formatRunUntilArmedLabel, normalizePausePreset,
   persistObserverAutoPause, readDismissedHint, saveDismissedHint, type RunUntilState,
 } from "./hud_overlays_helpers.js";
 import {
@@ -52,6 +52,7 @@ import {
 import { resetGodSessionStore, useGodSessionSnapshot } from "./god_mode_state_store.js";
 import {
   selectPendingModal,
+  startObserverRunUntil,
   useContinuousSpotlightFollow,
   useHudShellDomEvents,
   useObserverAuxiliaryViews,
@@ -397,22 +398,11 @@ export function HudOverlaysMount({
                   if (isObserverPeek) { notifyObserverPeekReadOnly(lang); return; }
                   setRunUntilState(null); setPausePayload(null); onNextSeason(true);
                 }}
-                onRunUntil={(predicate) => {
-                  if (isObserverPeek) { notifyObserverPeekReadOnly(lang); return; }
-                  if (predicate === "next_watched_event" && (observerData?.watched.length ?? 0) === 0) {
-                    window.dispatchEvent(new CustomEvent("ttd:toast", {
-                      detail: { kind: "warning", title: uiText(lang, "Add a watched entity first to run until a watched event.", "Hãy theo dõi ít nhất một mục tiêu trước.", "请先关注至少一个目标再运行。") },
-                    }));
-                    return;
-                  }
-                  setPausePayload(null);
-                  setRunUntilState(createRunUntilState(predicate, summary, observerData));
-                  onSelectSpeed(lastRunSpeed);
-                  onSetObserverRunning(true);
-                  const predLabel = predicate.replace(/_/g, " ");
-                  window.dispatchEvent(new CustomEvent("ttd:toast", {
-                    detail: { kind: "notice", title: uiText(lang, `Running until: ${predLabel}`, `Đang chạy tới: ${predLabel}`, `运行至：${predLabel}`) },
-                  }));
+                onRunUntil={(predicate, opts) => {
+                  startObserverRunUntil({
+                    predicate, ...(opts !== undefined ? { opts } : {}), isObserverPeek, lang, summary, observerData, lastRunSpeed,
+                    onClearPause: () => setPausePayload(null), onSetRunUntilState: setRunUntilState, onSelectSpeed, onSetObserverRunning,
+                  });
                 }}
                 onCancelRunUntil={() => { setRunUntilState(null); onSetObserverRunning(false); }}
                 onToggleWatchlist={() => setWatchlistOpen((v) => !v)}
@@ -485,7 +475,13 @@ export function HudOverlaysMount({
         {pausePayload !== null && (
           <div style={{ zIndex: 2, pointerEvents: "none" }}>
             <SeasonPauseBanner
-              payload={{ ...pausePayload, spoilerSafeDefault: spoilerSafe }}
+              payload={{
+                ...pausePayload,
+                spoilerSafeDefault: spoilerSafe,
+                ...(!pausePayload.seclusionDigest && pausePayload.pacingMeta === undefined && observerData?.pause_pacing
+                  ? { pacingMeta: observerData.pause_pacing }
+                  : {}),
+              }}
               compact={compact}
               locale={locale}
               onResume={() => { setPausePayload(null); if (isObserverActive) onSetObserverRunning(true); }}

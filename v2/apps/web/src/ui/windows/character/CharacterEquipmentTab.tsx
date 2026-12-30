@@ -7,7 +7,7 @@
  * Strictly zero raw `#hex`/`rgb`/`hsl`, zero `as any`, zero raw `checkmarks`.
  */
 
-import { useState } from "react";
+import { useRef } from "react";
 import type { CharacterView, InventoryView, ItemCardDto } from "@ttd/bridge-types";
 import {
   formatNum,
@@ -23,11 +23,10 @@ import {
   createItemCardTooltipTriggerProps,
   createTooltipTriggerProps,
 } from "../../tooltip/use_tooltip_trigger.js";
-import { CharacterCongPhapEditor } from "./CharacterCongPhapEditor.js";
+import { canMutatePlayerCharacter, useContainerWidth } from "./character_display_helpers.js";
 import { CharacterEquipmentDaoCrafts } from "./CharacterEquipmentDaoCrafts.js";
 import {
   iconSocketStyle,
-  isCongPhapSlotFilled,
   openFormationBoard,
   trChar,
 } from "./character_helpers.js";
@@ -61,13 +60,18 @@ export function CharacterEquipmentTab({
   data,
   lang,
   locked = false,
+  observerMode = false,
 }: {
   readonly data: CharacterView;
   readonly lang: UiLang;
   readonly locked?: boolean;
+  readonly observerMode?: boolean;
 }) {
-  const filledManuals = data.cong_phap.filter(isCongPhapSlotFilled).length;
-  const [quickEditorOpen, setQuickEditorOpen] = useState(false);
+  const canMutate = canMutatePlayerCharacter(data, observerMode) && !locked;
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const containerWidth = useContainerWidth(rootRef);
+  const isStacked = containerWidth > 0 && containerWidth < 660;
+  const emptyCols = containerWidth > 0 && containerWidth < 420 ? 1 : 2;
 
   const invQuery = useWindowQuery<InventoryView & { readonly kind: "inventory" }>(
     `equip_inv:${data.person_id}`,
@@ -92,8 +96,8 @@ export function CharacterEquipmentTab({
   );
 
   return (
-    <div style={CHAR_GROUND_STYLE} data-testid="character-equipment-tab">
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.05fr) minmax(0, 0.95fr)", gap: 8, alignItems: "start" }}>
+    <div ref={rootRef} style={CHAR_GROUND_STYLE} data-testid="character-equipment-tab">
+      <div style={{ display: "grid", gridTemplateColumns: isStacked ? "minmax(0, 1fr)" : "minmax(0, 1.05fr) minmax(0, 0.95fr)", gap: 8, alignItems: "start" }}>
         <CharacterEquipmentDaoCrafts data={data} lang={lang} />
 
         {/* RIGHT COLUMN: EQUIPPED GEAR + NATAL/MATCH BADGES + ETCHED EMPTY PAPERDOLL SLOTS */}
@@ -168,6 +172,7 @@ export function CharacterEquipmentTab({
                         style={{
                           ...CHAR_TILE_STYLE,
                           width: "100%",
+                          minHeight: 34,
                           alignItems: "center",
                           gap: 8,
                           padding: "5px 7px",
@@ -263,10 +268,10 @@ export function CharacterEquipmentTab({
             </div>
 
             {emptyPaperdollSlots.length > 0 && (
-              <div data-testid="empty-gear-slots-grid" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 5, marginTop: 6 }}>
+              <div data-testid="empty-gear-slots-grid" style={{ display: "grid", gridTemplateColumns: `repeat(${emptyCols}, minmax(0, 1fr))`, gap: 5, marginTop: 6 }}>
                 {emptyPaperdollSlots.map((sp) => {
                   const title = trChar(lang, sp.en, sp.vi, sp.zh);
-                  const hint = data.is_player
+                  const hint = canMutate
                     ? trChar(lang, "Empty slot — equip from Inventory", "Ô trống — trang bị trong Hành trang", "空槽 — 前往行囊装备")
                     : trChar(lang, "None", "Trống", "无");
                   const testId = `empty-gear-slot-${sp.key}-${sp.index}`;
@@ -295,7 +300,7 @@ export function CharacterEquipmentTab({
                       </span>
                     </>
                   );
-                  return data.is_player ? (
+                  return canMutate ? (
                     <button
                       key={testId}
                       type="button"
@@ -330,51 +335,34 @@ export function CharacterEquipmentTab({
                   </div>
                 </div>
               </div>
-              <button type="button" className="ttd-wood-btn" disabled={!data.is_player} onClick={() => openFormationBoard()}>
-                {trChar(lang, "Edit", "Mở", "编辑")}
-              </button>
+              <span
+                style={{ display: "inline-flex" }}
+                {...(!canMutate
+                  ? createTooltipTriggerProps<HTMLSpanElement>({
+                      entityKey: "ui:char:equipment:formation:disabled",
+                      inlineFallback: buildInlineTooltip(
+                        "ui:char:equipment:formation:disabled",
+                        trChar(lang, "Edit Formation", "Chỉnh Trận Đồ", "编辑阵图"),
+                        trChar(lang, "Unavailable while inspecting another character, fallen, or in Observer mode.", "Không thể chỉnh khi xem nhân vật khác, đã quy tiên hoặc ở chế độ Quan Sát.", "查看他人、已陨落或处于观想模式时不可编辑。"),
+                      ),
+                    })
+                  : {})}
+              >
+                <button
+                  type="button"
+                  className="ttd-wood-btn"
+                  style={{ minHeight: 32 }}
+                  disabled={!canMutate}
+                  data-testid="btn-equipment-edit-formation"
+                  onClick={() => openFormationBoard()}
+                >
+                  {trChar(lang, "Edit", "Mở", "编辑")}
+                </button>
+              </span>
             </div>
           </section>
         </div>
       </div>
-
-      <section style={CHAR_INSET_STYLE}>
-        <details open={quickEditorOpen} onToggle={(ev) => setQuickEditorOpen(ev.currentTarget.open)}>
-          <summary
-            data-testid="character-cong-phap-quick-editor-summary"
-            style={{ ...CHAR_SUBHEAD_STYLE, cursor: "pointer", listStyle: "none", userSelect: "none" }}
-          >
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-              <svg
-                width={12}
-                height={12}
-                viewBox="0 0 12 12"
-                aria-hidden="true"
-                style={{ flexShrink: 0, transform: quickEditorOpen ? "rotate(90deg)" : "rotate(0deg)", transition: "transform 140ms ease-out" }}
-              >
-                <path d="M4 2.5L8 6L4 9.5" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              <span>{trChar(lang, "CÔNG PHÁP SLOTS (QUICK EDITOR)", "CÔNG PHÁP (CHỈNH NHANH)", "功法槽位（快捷编辑）")}</span>
-            </span>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: "var(--ttd-text-compact)", fontFamily: "var(--ttd-font-body)", fontWeight: 600, color: "var(--ttd-ink-muted)", textTransform: "none", letterSpacing: 0 }}>
-              <span style={{ fontStyle: "italic", fontWeight: 400 }}>
-                {quickEditorOpen ? trChar(lang, "Click to collapse", "Nhấn để thu gọn", "点击收起") : trChar(lang, "Click to expand", "Nhấn để mở rộng", "点击展开")}
-              </span>
-              <span>
-                {filledManuals} / {data.cong_phap.length}
-              </span>
-            </span>
-          </summary>
-          <div style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 6 }}>
-            <BrassDivider />
-            <CharacterCongPhapEditor
-              data={data}
-              lang={lang}
-              locked={locked}
-            />
-          </div>
-        </details>
-      </section>
     </div>
   );
 }

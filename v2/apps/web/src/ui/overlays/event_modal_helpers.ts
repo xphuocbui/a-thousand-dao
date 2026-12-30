@@ -2,8 +2,73 @@
  * Pure presentation helpers extracted from `EventDialogueModal.tsx`.
  */
 
-import type { PendingModalPayload } from "@ttd/bridge-types";
+import type { PendingChoiceDto, PendingModalPayload } from "@ttd/bridge-types";
 import { humanizeSlug, uiText, type UiLang } from "../components/panel_styles.js";
+
+type EventPayload = Extract<PendingModalPayload, { readonly kind: "event" }>;
+
+export interface EventTalismanAidState {
+  /** True when the server explicitly reported `check_talisman_available`. */
+  readonly serverAuthoritative: boolean;
+  /** True when an eligible check talisman can be armed for this event. */
+  readonly available: boolean;
+  /** Localized display name of the eligible owned check talisman, when present. */
+  readonly name: string | null;
+  /** Positive numeric difficulty bonus granted when armed, if provided. */
+  readonly bonus: number | null;
+}
+
+const LETHAL_CHOICE_ID_RE =
+  /(?:^|_)(?:kill|execute|slay|finish_off|murder|behead|assassinate)(?:$|_)/i;
+const LETHAL_CHOICE_LABEL_RE =
+  /\b(?:execute|slay|kill them|finish them off|end their life|behead)\b|trảm sát|kết liễu|giết chết|chém đầu|格杀|处决|斩杀|绝杀/i;
+const LETHAL_CHOICE_HINT_RE =
+  /\b(?:deadly|lethal|fatal|permadeath|irreversible)\b|chí mạng|tử vong|trảm sát|vĩnh viễn|致命|必死|处决|格杀|不可逆/i;
+
+/** Returns true when a Mercy option is permanently lethal and requires inline Cancel-first confirmation (`T-109`). */
+export function isLethalMercyAction(action: string): boolean {
+  return action.trim().toLowerCase() === "execute";
+}
+
+/** Returns true when a narrative event choice carries lethal/execute/irreversible risk (`T-109`). */
+export function isLethalEventChoice(
+  choice: Pick<PendingChoiceDto, "choice_id" | "label" | "hint">,
+): boolean {
+  if (LETHAL_CHOICE_ID_RE.test(choice.choice_id.trim())) return true;
+  if (LETHAL_CHOICE_LABEL_RE.test(choice.label)) return true;
+  if (choice.hint !== null && LETHAL_CHOICE_HINT_RE.test(choice.hint)) return true;
+  return false;
+}
+
+/** Resolves server-supplied Talisman Aid eligibility, name, and bonus from `PendingModalPayload::Event` (`T-109`). */
+export function resolveEventTalismanAid(payload: EventPayload): EventTalismanAidState {
+  const hasServerFlag = typeof payload.check_talisman_available === "boolean";
+  const available = hasServerFlag ? payload.check_talisman_available === true : true;
+  const rawName = typeof payload.check_talisman_name === "string" ? payload.check_talisman_name.trim() : "";
+  const rawBonus =
+    typeof payload.check_talisman_bonus === "number" &&
+    Number.isFinite(payload.check_talisman_bonus) &&
+    payload.check_talisman_bonus > 0
+      ? payload.check_talisman_bonus
+      : null;
+  return {
+    serverAuthoritative: hasServerFlag,
+    available,
+    name: available && rawName.length > 0 ? rawName : null,
+    bonus: available ? rawBonus : null,
+  };
+}
+
+/** Resolves the best display name for an event speaker, preferring server `speaker_name` (`T-109`). */
+export function resolveEventSpeakerName(
+  payload: EventPayload,
+  detailName: string | null | undefined,
+): string | null {
+  const fromPayload = typeof payload.speaker_name === "string" ? payload.speaker_name.trim() : "";
+  if (fromPayload.length > 0) return fromPayload;
+  const fromDetail = typeof detailName === "string" ? detailName.trim() : "";
+  return fromDetail.length > 0 ? fromDetail : null;
+}
 
 export interface SeasonSummaryPayload {
   readonly kind: "season_summary";

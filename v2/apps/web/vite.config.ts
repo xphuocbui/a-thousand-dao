@@ -30,6 +30,7 @@ const ASSET_MIME_TYPES: Readonly<Record<string, string>> = {
   ".ttf": "font/ttf",
   ".otf": "font/otf",
   ".woff2": "font/woff2",
+  ".bin": "application/octet-stream",
 };
 
 /** Cache-Control policy for `/assets/*` (1h in dev for fast reloads, 1y immutable in preview). */
@@ -243,5 +244,60 @@ export default defineConfig({
   build: {
     outDir: "dist",
     emptyOutDir: true,
+    chunkSizeWarningLimit: 650,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          includeDependenciesRecursively: false,
+          groups: [
+            {
+              name: "vendor-three",
+              test: /[\\/]node_modules[\\/]three[\\/]/,
+              priority: 60,
+            },
+            {
+              name: "vendor-react",
+              test: /[\\/]node_modules[\\/](react|react-dom|scheduler|@tanstack)[\\/]/,
+              priority: 55,
+            },
+            {
+              name: "render-fight",
+              test: /[\\/]src[\\/]render[\\/]fight[\\/](?!living[\\/]fighter_registry)/,
+              priority: 50,
+            },
+            {
+              name: "render-daodo",
+              test: /[\\/]src[\\/]render[\\/]dao_do[\\/]/,
+              priority: 50,
+            },
+            {
+              name: "render-map",
+              test: /[\\/]src[\\/]render[\\/](?:map[\\/](?!map_noise_baked)|webgl_host|webgl_context|resource_scope|spike_scene)/,
+              priority: 45,
+            },
+            {
+              name: "audio-l10n",
+              test: /[\\/]src[\\/](?:l10n[\\/]|client[\\/](?!worker_respawn|wasm_worker_client|create_client)|ui[\\/]input[\\/]|audio[\\/](?!MusicPlayerWidget|music_popover_dismiss|index\.ts))/,
+              priority: 40,
+            },
+            {
+              name: "ui-overlays",
+              test: /[\\/]src[\\/](?:ui[\\/]settings[\\/](?!settings_helpers)|ui[\\/]shell[\\/]overlay_registry|ui[\\/]overlays[\\/](?!modal_focus|game_menu_storage|observer_auto_pause_presets|hud_overlays_helpers|hud_advisor_alerts|observer_hud_projections|focus_comparison_helpers))/,
+              priority: 30,
+            },
+            {
+              name: "ui-observer",
+              test: /[\\/]src[\\/]ui[\\/]hud[\\/](?:Observer(?:HudSuite|WatchlistPopover|RefillSection|SpotlightStrip|WorldPulseDock|ClockBar)|observer_(?:watchlist_tabs|watchlist_autopause|live_data|clock_menu|clock_run_until|era_helpers)|BirthIntoEraModal)/,
+              priority: 28,
+            },
+            {
+              name: "ui-hud",
+              test: /[\\/]src[\\/](?:client[\\/](?:worker_respawn|wasm_worker_client|create_client)|ui[\\/]hud[\\/](?!use_shell_hotkeys)|ui[\\/](?:components|tooltip|outliner|turn)[\\/]|ui[\\/]windows[\\/]succession[\\/](?:SuccessionEpitaphPlaque|succession_helpers)|ui[\\/]settings[\\/]settings_helpers|ui[\\/]overlays[\\/](?:modal_focus|game_menu_storage|observer_auto_pause_presets|hud_overlays_helpers|hud_advisor_alerts|observer_hud_projections|focus_comparison_helpers)|ui[\\/]shell[\\/](?!ShellWindowHosts|overlay_registry|shell_nav_effects)|audio[\\/](?:MusicPlayerWidget|music_popover_dismiss|index\.ts))/,
+              priority: 25,
+            },
+          ],
+        },
+      },
+    },
   },
 });

@@ -15,7 +15,8 @@ import {
   uiText,
   type UiLang,
 } from "../components/index.js";
-import { parseHintChips, resolveWireChoiceId } from "./event_modal_helpers.js";
+import { isLethalEventChoice, parseHintChips, resolveWireChoiceId } from "./event_modal_helpers.js";
+import { EventLethalConfirmBar } from "./event_talisman_bar.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../tooltip/use_tooltip_trigger.js";
 
 type EventPayload = Extract<PendingModalPayload, { readonly kind: "event" }>;
@@ -97,12 +98,20 @@ export function EventChoicesList({
   payload,
   lang,
   busy,
+  armedChoiceId = null,
+  talismanArmedBonus = null,
+  onCancelConfirm,
+  onConfirmChoice,
   onPickChoice,
   onClose,
 }: {
   readonly payload: EventPayload;
   readonly lang: UiLang;
   readonly busy: boolean;
+  readonly armedChoiceId?: string | null;
+  readonly talismanArmedBonus?: number | null;
+  readonly onCancelConfirm?: () => void;
+  readonly onConfirmChoice?: (eventId: string, choiceId: string) => void;
   readonly onPickChoice: (eventId: string, choiceId: string) => void;
   readonly onClose: () => void;
 }) {
@@ -120,14 +129,20 @@ export function EventChoicesList({
         const chips = parseHintChips(ch.hint);
         const classified = chips.map((chip) => ({ chip, kind: classifyHintChip(chip) }));
         const isSpecialBranch = classified.some((c) => c.kind === "special");
+        const isLethal = isLethalEventChoice(ch);
         const wireChoiceId = resolveWireChoiceId(ch.choice_id, idx);
+        const isArmed = armedChoiceId === wireChoiceId;
+        const hasCheckOdds = classified.some((c) => c.kind === "odds_high" || c.kind === "odds_mid" || c.kind === "odds_low");
+        const showTalismanBonus = !ch.disabled && talismanArmedBonus !== null && talismanArmedBonus > 0 && hasCheckOdds;
         const hintText = ch.hint ?? "";
         const breakdownLines = [
           hintText.trim().length > 0 ? `${uiText(lang, "Check breakdown", "Chi tiết kiểm tra", "检定明细")}: ${hintText}` : null,
+          showTalismanBonus ? uiText(lang, `Talisman Aid armed: +${Math.round(talismanArmedBonus)} check bonus.`, `Đã trang bị phù trợ: +${Math.round(talismanArmedBonus)} điểm kiểm tra.`, `已启用辅助符：+${Math.round(talismanArmedBonus)} 检定加成。`) : null,
           isSpecialBranch ? uiText(lang, "Dao Way / Special affinity branch unlocked.", "Nhánh Đại Đạo / Đặc biệt được mở khóa.", "已解锁大道/特质专属分支。") : null,
+          isLethal && !ch.disabled ? uiText(lang, "Lethal / irreversible choice — requires confirmation.", "Lựa chọn chí mạng / không thể hoàn tác — cần xác nhận.", "致命/不可逆抉择——需二次确认。") : null,
           ch.disabled ? uiText(lang, "Unavailable — requirements not met.", "Không khả dụng — chưa đủ điều kiện.", "当前不可选——未满足前置条件。") : uiText(lang, `Hotkey [${idx + 1}] · Click to resolve.`, `Phím tắt [${idx + 1}] · Nhấp để quyết định.`, `快捷键 [${idx + 1}] · 点击执行。`),
         ].filter((s): s is string => s !== null);
-        const choiceTip = createTooltipTriggerProps<HTMLButtonElement>({
+        const choiceTip = createTooltipTriggerProps<HTMLSpanElement>({
           entityKey: `ui:event_choice:${payload.event_id}:${wireChoiceId}`,
           inlineFallback: buildInlineTooltip(
             `ui:event_choice:${payload.event_id}:${wireChoiceId}`,
@@ -138,95 +153,129 @@ export function EventChoicesList({
         });
 
         return (
-          <button
-            key={`${wireChoiceId}-${idx}`}
-            type="button"
-            className={ch.disabled ? "ttd-parchment-disabled" : "ttd-v1-inset"}
-            disabled={busy || ch.disabled}
-            {...choiceTip}
-            style={{
-              width: "100%",
-              textAlign: "left",
-              display: "flex",
-              alignItems: "flex-start",
-              gap: 10,
-              padding: "9px 11px",
-              borderRadius: 2,
-              border: ch.disabled
-                ? "1px solid var(--ttd-sepia-line)"
-                : isSpecialBranch
-                  ? "2px solid var(--ttd-brass-bright)"
-                  : "1.5px solid var(--ttd-sepia-line)",
-              backgroundColor: ch.disabled
-                ? undefined
-                : isSpecialBranch
-                  ? "var(--ttd-row-paper-sel)"
-                  : "var(--ttd-row-paper)",
-              cursor: busy || ch.disabled ? "not-allowed" : "pointer",
-            }}
-            data-testid={`btn-event-choice-${wireChoiceId}`}
-            onClick={() => onPickChoice(payload.event_id, wireChoiceId)}
-          >
-            <span
-              data-testid={`event-choice-keycap-${idx + 1}`}
-              style={{
-                width: "var(--ttd-control-h-compact)",
-                height: "var(--ttd-control-h-compact)",
-                borderRadius: 2,
-                flexShrink: 0,
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                border: "1px solid var(--ttd-brass-line)",
-                backgroundColor: ch.disabled ? "var(--ttd-parchment-well)" : "var(--ttd-lacquer-bg)",
-                color: ch.disabled ? "var(--ttd-ink-muted)" : "var(--ttd-gold-tab)",
-                fontSize: "var(--ttd-text-caption)",
-                fontWeight: 700,
-              }}
-            >
-              {idx + 1}
-            </span>
-            {isSpecialBranch && (
-              <span
-                className="ttd-kit-crest-socket"
-                style={{ width: 26, height: 26, flexShrink: 0 }}
-                data-testid={`event-choice-way-medallion-${wireChoiceId}`}
-              >
-                <img src="/assets/icons/ui/seal_way_mastered.png" alt="" width={16} height={16} style={{ objectFit: "contain" }} />
-              </span>
-            )}
-            <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
-              <span
+          <div key={`${wireChoiceId}-${idx}`} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <span style={{ display: "block", width: "100%" }} {...choiceTip}>
+              <button
+                type="button"
+                className={ch.disabled ? "ttd-parchment-disabled" : "ttd-v1-inset"}
+                disabled={busy || ch.disabled}
                 style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                  fontWeight: 700,
-                  fontSize: "var(--ttd-text-small)",
-                  color: "var(--ttd-ink-dark)",
+                  width: "100%",
+                  textAlign: "left",
+                  display: "flex",
+                  alignItems: "flex-start",
+                  gap: 10,
+                  padding: "9px 11px",
+                  borderRadius: 2,
+                  border: ch.disabled
+                    ? "1px solid var(--ttd-sepia-line)"
+                    : isArmed
+                      ? "2px solid var(--ttd-crimson-lacquer)"
+                      : isSpecialBranch
+                        ? "2px solid var(--ttd-brass-bright)"
+                        : "1.5px solid var(--ttd-sepia-line)",
+                  backgroundColor: ch.disabled
+                    ? undefined
+                    : isSpecialBranch
+                      ? "var(--ttd-row-paper-sel)"
+                      : "var(--ttd-row-paper)",
+                  cursor: busy || ch.disabled ? "not-allowed" : "pointer",
                 }}
+                data-testid={`btn-event-choice-${wireChoiceId}`}
+                data-lethal={isLethal ? "true" : "false"}
+                onClick={() => onPickChoice(payload.event_id, wireChoiceId)}
               >
-                {ch.disabled && <img src="/assets/icons/ui/status_lock.png" alt="" width={12} height={12} style={{ flexShrink: 0 }} />}
-                {isSpecialBranch && !ch.disabled && (
-                  <img src="/assets/icons/ui/badge_star_dao.png" alt="" width={13} height={13} style={{ flexShrink: 0 }} />
-                )}
-                <span>{ch.label}</span>
-              </span>
-              {classified.length > 0 && (
-                <span style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
-                  {classified.map(({ chip, kind }, cIdx) => {
-                    const iconSrc = chipIcon(kind);
-                    return (
-                      <span key={`${ch.choice_id}-chip-${cIdx}`} style={chipStyle(kind)} data-chip-kind={kind}>
-                        {iconSrc !== null && <img src={iconSrc} alt="" width={11} height={11} style={{ objectFit: "contain" }} />}
-                        <span>{chip}</span>
-                      </span>
-                    );
-                  })}
+                <span
+                  data-testid={`event-choice-keycap-${idx + 1}`}
+                  style={{
+                    width: "var(--ttd-control-h-compact)",
+                    height: "var(--ttd-control-h-compact)",
+                    borderRadius: 2,
+                    flexShrink: 0,
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    border: "1px solid var(--ttd-brass-line)",
+                    backgroundColor: ch.disabled ? "var(--ttd-parchment-well)" : "var(--ttd-lacquer-bg)",
+                    color: ch.disabled ? "var(--ttd-ink-muted)" : "var(--ttd-gold-tab)",
+                    fontSize: "var(--ttd-text-caption)",
+                    fontWeight: 700,
+                  }}
+                >
+                  {idx + 1}
                 </span>
-              )}
+                {isSpecialBranch && (
+                  <span
+                    className="ttd-kit-crest-socket"
+                    style={{ width: 26, height: 26, flexShrink: 0 }}
+                    data-testid={`event-choice-way-medallion-${wireChoiceId}`}
+                  >
+                    <img src="/assets/icons/ui/seal_way_mastered.png" alt="" width={16} height={16} style={{ objectFit: "contain" }} />
+                  </span>
+                )}
+                <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
+                  <span
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 6,
+                      fontWeight: 700,
+                      fontSize: "var(--ttd-text-small)",
+                      color: "var(--ttd-ink-dark)",
+                    }}
+                  >
+                    {ch.disabled && <img src="/assets/icons/ui/status_lock.png" alt="" width={12} height={12} style={{ flexShrink: 0 }} />}
+                    {isSpecialBranch && !ch.disabled && (
+                      <img src="/assets/icons/ui/badge_star_dao.png" alt="" width={13} height={13} style={{ flexShrink: 0 }} />
+                    )}
+                    <span>{ch.label}</span>
+                  </span>
+                  {(classified.length > 0 || showTalismanBonus) && (
+                    <span style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+                      {classified.map(({ chip, kind }, cIdx) => {
+                        const iconSrc = chipIcon(kind);
+                        return (
+                          <span key={`${ch.choice_id}-chip-${cIdx}`} style={chipStyle(kind)} data-chip-kind={kind}>
+                            {iconSrc !== null && <img src={iconSrc} alt="" width={11} height={11} style={{ objectFit: "contain" }} />}
+                            <span>{chip}</span>
+                          </span>
+                        );
+                      })}
+                      {showTalismanBonus && (
+                        <span
+                          style={chipStyle("odds_high")}
+                          data-testid={`event-choice-talisman-bonus-${wireChoiceId}`}
+                        >
+                          <img src="/assets/icons/symbols/sym_talisman.png" alt="" width={11} height={11} style={{ objectFit: "contain" }} />
+                          <span>{`+${Math.round(talismanArmedBonus)}`}</span>
+                        </span>
+                      )}
+                    </span>
+                  )}
+                </span>
+              </button>
             </span>
-          </button>
+
+            {isArmed && onCancelConfirm !== undefined && onConfirmChoice !== undefined && (
+              <EventLethalConfirmBar
+                heading={uiText(lang, "Confirm Irreversible / Lethal Choice?", "Xác Nhận Lựa Chọn Chí Mạng?", "确认执行不可逆/致命抉择？")}
+                detail={uiText(
+                  lang,
+                  `Proceed with "${ch.label}"? This decision carries irreversible or lethal consequences.`,
+                  `Tiếp tục với "${ch.label}"? Quyết định này có hậu quả chí mạng hoặc không thể hoàn tác.`,
+                  `确定执行“${ch.label}”？此抉择可能带来不可逆或致命后果。`,
+                )}
+                commitLabel={uiText(lang, "Confirm Choice", "Xác Nhận Chọn", "确认执行")}
+                busy={busy}
+                lang={lang}
+                testId="event-choice-confirm-bar"
+                cancelTestId="btn-event-confirm-cancel"
+                commitTestId="btn-event-confirm-commit"
+                onCancel={onCancelConfirm}
+                onConfirm={() => onConfirmChoice(payload.event_id, wireChoiceId)}
+              />
+            )}
+          </div>
         );
       })}
     </div>
