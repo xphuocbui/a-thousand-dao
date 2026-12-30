@@ -180,6 +180,20 @@ export {
   MusicPlayerWidget,
   type MusicPlayerWidgetProps,
 } from "./MusicPlayerWidget.js";
+
+export {
+  CANONICAL_MUSIC_POOL_IDS,
+  CANONICAL_SECT_AUDIO_KEYS,
+  MUSIC_POOL_DISPLAY_NAMES,
+  SECT_AUDIO_DISPLAY_NAMES,
+  formatMusicPoolDisplayName,
+  formatSectAudioDisplayName,
+  isCanonicalMusicPoolId,
+  listEligibleMusicPools,
+  validateMusicPoolCatalog,
+  type CanonicalMusicPoolId,
+  type MusicPoolCatalogReport,
+} from "./music_pools.js";
 export {
   playDaoActionCue,
   playDaoAllocateCue,

@@ -6,6 +6,9 @@
  * Named exports only so `overlay_registry.ts` skips this helper.
  */
 
+import type { ObserverDashboardView } from "@ttd/bridge-types";
+import { formatSeason, uiText, type UiLang } from "../components/panel_styles.js";
+
 export type JournalCategoryId = "all" | "observe" | "intervene" | "sculpt" | "world" | "incarnate";
 
 export interface JournalMilestoneSpec {
@@ -141,6 +144,32 @@ export const JOURNAL_MILESTONES: readonly JournalMilestoneSpec[] = [
     descZh: "赐予或移转一件传说古宝并将其载入史册。",
   },
 ];
+
+export interface JournalUnlockStamp {
+  readonly year: number;
+  readonly season: number | null;
+}
+
+/** Unlocked milestones with the season each was recorded in (`null` when an older save has no stamp). */
+export function collectJournalUnlocks(
+  data: Pick<ObserverDashboardView, "milestones" | "milestone_entries"> | null,
+): ReadonlyMap<string, JournalUnlockStamp | null> {
+  const out = new Map<string, JournalUnlockStamp | null>();
+  for (const id of data?.milestones ?? []) out.set(id, null);
+  for (const entry of data?.milestone_entries ?? []) {
+    out.set(entry.id, typeof entry.unlocked_year === "number" ? { year: entry.unlocked_year, season: entry.unlocked_season ?? null } : null);
+  }
+  return out;
+}
+
+/** `Year 204, Summer`; `null` without a stamp. */
+export function formatUnlockStamp(stamp: JournalUnlockStamp | null, lang: UiLang): string | null {
+  if (stamp === null) return null;
+  const { year, season } = stamp;
+  if (season === null) return uiText(lang, `Year ${year}`, `Năm ${year}`, `第 ${year} 年`);
+  const name = formatSeason(season, lang);
+  return uiText(lang, `Year ${year}, ${name}`, `Năm ${year}, mùa ${name}`, `第 ${year} 年${name}季`);
+}
 
 /** Filters the 10 canonical Thiên Đạo Journal milestones by category tab. */
 export function filterJournalMilestones(category: JournalCategoryId): readonly JournalMilestoneSpec[] {

@@ -55,6 +55,139 @@ const STANDARD_SIM_ERROR_CODES: ReadonlySet<string> = new Set([
   "transport_closed",
   "aborted",
 ]);
+const RAW_ERR_HEAD_RE = /^\s*\{\s*"kind"\s*:\s*"(?:error|sim_fault)"/;
+const RAW_ERR_ANY_RE = /"kind"\s*:\s*"(?:error|sim_fault)"/;
+const RAW_OK_KIND_HEAD_RE = /^\s*\{\s*"kind"\s*:\s*"(?!error"|sim_fault")[a-z0-9_]+"/;
+const VIEW_BYTES_FALLBACK_MAX_BYTES = 512;
+const VIEW_BYTES_POST_FALLBACK_RE =
+  /"error"\s*:\s*\{\s*(?:"message"\s*:\s*"(?:\\.|[^"\\])*"\s*,\s*)?"code"\s*:\s*"(locale_override_requires_post|command_requires_post)"/;
+
+function detectViewBytesPostFallback(
+  bytes: Uint8Array,
+): "locale_override_requires_post" | "command_requires_post" | null {
+  if (bytes.byteLength === 0 || bytes.byteLength > VIEW_BYTES_FALLBACK_MAX_BYTES) return null;
+  const match = VIEW_BYTES_POST_FALLBACK_RE.exec(decoder.decode(bytes));
+  return (match?.[1] as "locale_override_requires_post" | "command_requires_post" | undefined) ?? null;
+}
+
+/** Live WASM linear memory buffer or lazy getter evaluated after WASM calls complete (`RC-W4BT147-05`). */
+export type WasmMemoryBufferSource =
+  | ArrayBufferLike
+  | null
+  | undefined
+  | (() => ArrayBufferLike | null | undefined);
+
+/** Minimal `WasmSimHost` surface used by the zero-parse `rawBytes` worker fast path (`T-147`). */
+export interface RawBytesSimHostLike {
+  post(bytes: Uint8Array): Uint8Array;
+  handle_bytes?(bytes: Uint8Array): Uint8Array;
+  view_bytes?(bytes: Uint8Array): Uint8Array;
+  last_reply_was_error?(): boolean;
+  current_season?(): number;
+}
+
+/**
+ * Returns a standalone `Uint8Array` whose `ArrayBuffer` is safe to transfer via
+ * `postMessage(msg, [buf])` without neutering WASM linear memory or any shared/parent buffer (`T-147`).
+ */
+export function prepareTransferableBytes(
+  bytes: Uint8Array,
+  wasmMemoryBuffer?: ArrayBufferLike | null,
+): { readonly view: Uint8Array; readonly transfer: Transferable[] } {
+  const buf = bytes.buffer;
+  const isOwnExactArrayBuffer =
+    buf instanceof ArrayBuffer &&
+    bytes.byteOffset === 0 &&
+    bytes.byteLength === buf.byteLength &&
+    buf !== wasmMemoryBuffer;
+  if (isOwnExactArrayBuffer) {
+    return { view: bytes, transfer: [buf] };
+  }
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return { view: copy, transfer: [copy.buffer] };
+}
+
+/** Bounded prefix/tail error check used only when a mock host omits `last_reply_was_error()` (`T-147`). */
+export function isRawReplyErrorPrefix(bytes: Uint8Array): boolean {
+  if (bytes.byteLength === 0) return true;
+  const head = decoder.decode(bytes.subarray(0, Math.min(bytes.byteLength, 256)));
+  if (RAW_ERR_HEAD_RE.test(head)) return true;
+  if (RAW_OK_KIND_HEAD_RE.test(head)) return false;
+  if (RAW_ERR_ANY_RE.test(head)) return true;
+  if (bytes.byteLength > 256) {
+    const tail = decoder.decode(bytes.subarray(Math.max(0, bytes.byteLength - 256)));
+    return RAW_ERR_ANY_RE.test(tail);
+  }
+  return false;
+}
+
+/** Result of one zero-parse `rawBytes` worker invocation (`T-147`). */
+export interface RawBytesPostOutcome {
+  readonly view: Uint8Array;
+  readonly transfer: Transferable[];
+  readonly revision: number;
+  readonly season: number;
+  readonly isError: boolean;
+}
+
+/**
+ * Executes a `rawBytes: true` request against `WasmSimHost` with ZERO worker-side `JSON.parse`,
+ * using `view_bytes` / `handle_bytes` + `last_reply_was_error` + `current_season` (`T-147`).
+ */
+export function executeRawBytesPost(
+  sim: RawBytesSimHostLike,
+  inputBytes: Uint8Array,
+  isCommand: boolean,
+  isReadOnlyCommandFlag: boolean,
+  currentRevision: number,
+  currentSeason: number,
+  wasmMemoryBuffer?: WasmMemoryBufferSource,
+): RawBytesPostOutcome {
+  const usedViewBytes = !isCommand && typeof sim.view_bytes === "function";
+  let rawReply =
+    !isCommand && typeof sim.view_bytes === "function"
+      ? sim.view_bytes(inputBytes)
+      : typeof sim.handle_bytes === "function"
+        ? sim.handle_bytes(inputBytes)
+        : sim.post(inputBytes);
+  let isError =
+    typeof sim.last_reply_was_error === "function"
+      ? sim.last_reply_was_error()
+      : isRawReplyErrorPrefix(rawReply);
+  let effectiveIsCommand = isCommand;
+  if (usedViewBytes && isError) {
+    const fallbackCode = detectViewBytesPostFallback(rawReply);
+    if (fallbackCode !== null) {
+      rawReply =
+        typeof sim.handle_bytes === "function"
+          ? sim.handle_bytes(inputBytes)
+          : sim.post(inputBytes);
+      isError =
+        typeof sim.last_reply_was_error === "function"
+          ? sim.last_reply_was_error()
+          : isRawReplyErrorPrefix(rawReply);
+      if (fallbackCode === "command_requires_post") {
+        effectiveIsCommand = true;
+      }
+    }
+  }
+  const revision =
+    effectiveIsCommand && !isError && !isReadOnlyCommandFlag
+      ? currentRevision + 1
+      : currentRevision;
+  let season = currentSeason;
+  if (!isError && typeof sim.current_season === "function") {
+    const cur = sim.current_season();
+    if (typeof cur === "number" && Number.isFinite(cur)) {
+      season = cur;
+    }
+  }
+  const currentWasmMemoryBuffer =
+    typeof wasmMemoryBuffer === "function" ? wasmMemoryBuffer() : wasmMemoryBuffer;
+  const { view, transfer } = prepareTransferableBytes(rawReply, currentWasmMemoryBuffer);
+  return { view, transfer, revision, season, isError };
+}
 
 /** Converts transferable buffer views into a `Uint8Array` view. */
 export function toUint8Array(value: unknown): Uint8Array | null {

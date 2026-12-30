@@ -17,6 +17,7 @@ import {
   type UiLang,
   type WindowCommandResult,
 } from "../components/index.js";
+import type { GodInterventionLogEntry } from "./god_mode_state_store.js";
 import { STORYTELLER_PRESETS, normalizeStorytellerPresetId } from "./storyteller_presets.js";
 
 export type StorytellerDialKey =
@@ -53,12 +54,19 @@ export const STORYTELLER_PRESET_VALUES: Readonly<Record<string, Readonly<Record<
   cataclysmic_chaos: { mortality_mult: 1.75, breakthrough_mult: 1.35, qi_mult: 1.3, war_mult: 2.0, arc_tempo_mult: 2.2, crisis_freq_mult: 2.4 },
 };
 
+/** The drawer's command runner; `logMeta` adds the command to the Ripples log once it succeeds. */
+export type GodRunAction = (
+  fn: () => Promise<WindowCommandResult>,
+  okSfx?: string,
+  logMeta?: Pick<GodInterventionLogEntry, "op" | "category" | "opLabel">,
+) => Promise<void>;
+
 export interface GodModeRulesPanelProps {
   readonly lang: UiLang;
   readonly currentPreset: string;
   readonly busyCmd: boolean;
   readonly sandboxOn: boolean;
-  readonly onRunAction: (fn: () => Promise<WindowCommandResult>, okSfx?: string) => Promise<void>;
+  readonly onRunAction: GodRunAction;
 }
 
 export function GodModeRulesPanel({
@@ -103,12 +111,11 @@ export function GodModeRulesPanel({
       overrides[spec.key] = dials[spec.key].toFixed(2);
     }
     overrides["bypass_caps"] = bypassCaps ? "true" : "false";
-    void onRunAction(() =>
-      dispatchWindowCommand({
-        kind: "set_storyteller_rules",
-        preset,
-        overrides,
-      }),
+    void onRunAction(
+      () => dispatchWindowCommand({ kind: "set_storyteller_rules", preset, overrides }),
+      undefined,
+      // The host logs no event for this command, so Ripples only knows about it from here.
+      { op: "set_storyteller_rules", category: "forge", opLabel: uiText(lang, "Storyteller Rules", "Luật Kể Chuyện", "说书人法则") },
     );
   };
 

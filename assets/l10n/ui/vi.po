@@ -26409,3 +26409,96 @@ msgstr "Gia · Nam"
 
 msgid "ui.menu.fighter_preset.short.gia_toc_f"
 msgstr "Gia · Nữ"
+
+msgid "ui.map.lens.group_grand_sim"
+msgstr "ĐẠI CHIẾN LƯỢC"
+
+msgid "ui.map.lens.group_regional"
+msgstr "KHU VỰC & KINH TẾ"
+
+msgid "ui.map.lens.active_legend"
+msgstr "Chú giải:"
+
+msgid "ui.map.context.travel_tip"
+msgstr "Mở bảng So sánh Trọng tâm để lên lịch hành trình."
+
+msgid "ui.map.context.blink_tip"
+msgstr "Dịch chuyển tức thì bằng Độn Ảnh Ấn."
+
+msgid "ui.map.context.teleport_tip"
+msgstr "Truyền tống tức thì giữa các Truyền Tống Trận."
+
+msgid "ui.map.context.tile_tip"
+msgstr "Phóng to ô đất và xem linh khí châu quận."
+
+msgid "ui.map.context.inspect_tip"
+msgstr "Mở sổ châu quận để xem trị sự và công trình."
+
+msgid "ui.map.context.tag_market"
+msgstr "Phường thị"
+
+msgid "ui.map.context.market_tip"
+msgstr "Giao dịch hàng hóa và đấu giá tại phường thị."
+
+msgid "ui.map.context.tag_person"
+msgstr "Tu sĩ"
+
+msgid "ui.map.context.traveler_tip"
+msgstr "Mở hồ sơ tu sĩ hành khách này."
+
+msgid "ui.map.context.watch_traveler_tip"
+msgstr "Thêm hành khách vào danh sách Theo Dõi."
+
+msgid "ui.map.context.tag_sect"
+msgstr "Tông môn"
+
+msgid "ui.map.context.sect_tip"
+msgstr "Xem tông chủ, ngoại giao và sự vụ tông môn."
+
+msgid "ui.map.context.places_tip"
+msgstr "Mở Địa Chí tại khu vực này."
+
+msgid "ui.map.context.abode_tip"
+msgstr "Quản lý hoặc khai tịch Động Phủ tại đây."
+
+msgid "ui.map.context.watch_tip"
+msgstr "Theo dõi biến cố tại địa điểm hoặc tông môn này."
+
+msgid "ui.map.context.pin_tip"
+msgstr "Ghim hoặc bỏ ghim mục này trên thanh Sổ ghi nhớ."
+
+msgid "ui.map.context.select_place_pin"
+msgstr "Nhấp phải vào một địa điểm cụ thể để di chuyển tới."
+
+msgid "ui.map.context.abode_occupied"
+msgstr "Không thể khai tịch động phủ trên khu định cư đang có người."
+
+msgid "ui.map.context.no_market"
+msgstr "Không có phường thị tại khu vực này."
+
+msgid "ui.common.ready"
+msgstr "Sẵn sàng"
+
+msgid "ui.common.home"
+msgstr "Động phủ"
+
+msgid "ui.common.updated"
+msgstr "Đã cập nhật."
+
+msgid "ui.hud.end_turn_focus"
+msgstr "Kết thúc mùa: {focus}"
+
+msgid "ui.tooltip.item_record"
+msgstr "Chi tiết vật phẩm"
+
+msgid "ui.tooltip.province_actions_hint"
+msgstr "Nhấp để xem · Nhấp phải thao tác"
+
+msgid "ui.tooltip.shortcuts_q"
+msgstr "Esc đóng · Q xem"
+
+msgid "ui.tooltip.shortcuts_f2"
+msgstr "Esc đóng · F2 xem"
+
+msgid "ui.tooltip.trail"
+msgstr "Mở từ"

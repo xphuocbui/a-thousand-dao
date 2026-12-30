@@ -271,6 +271,7 @@ test("Wave 4 Lane 4D: 6 windows + 5 overlays + 5 shared components + non_combat_
       // Verify live command dispatch reaches SimHost (honest ack or pending_lane_4b seam message).
       // Enable Sandbox Mode before dispatching divine ops (`god-op-*` stays disabled otherwise).
       await page.getByTestId("btn-god-sandbox-toggle").click();
+      await page.getByTestId("btn-god-sandbox-confirm").click();
       await expect(page.getByTestId("god-op-grant_stones")).toBeEnabled({ timeout: 10_000 });
       await page.getByTestId("god-op-grant_stones").click();
       await expect(page.getByTestId("god-command-status")).toBeVisible({ timeout: 10_000 });

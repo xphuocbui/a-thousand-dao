@@ -54,3 +54,32 @@ export {
   trUiText,
   type SupportedUiLocale,
 } from "./ui_text.js";
+
+export {
+  LOCALE_CHANGE_EVENT,
+  dispatchLocaleChange,
+  dispatchLocaleChangeSync,
+  getLocaleRevision,
+  getSharedL10nStore,
+  normalizeLocaleCode,
+  peekSharedL10nStore,
+  resetSharedL10nStore,
+  setSharedL10nStore,
+  subscribeLocaleChange,
+  type DispatchLocaleOptions,
+  type LocaleChangeDetail,
+  type UnifiedLocaleListener,
+} from "./locale_dispatch.js";
+
+export {
+  formatPlural,
+  formatPluralUnit,
+  formatSeasonCount,
+  formatSeasonsAway,
+  formatTenureDuration,
+  formatYearCount,
+  getPluralFormIndex,
+  selectPluralTemplate,
+  type PluralTemplateSet,
+  type PluralUnitKey,
+} from "./plural.js";

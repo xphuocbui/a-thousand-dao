@@ -16,36 +16,25 @@ import {
   type PoCoverageDiff,
   type PoEntry,
 } from "./po_parser.js";
+import {
+  PSEUDO_LOCALE,
+  pseudoTransform,
+  substituteTokens,
+  type TranslationParams,
+} from "./pseudo_transform.js";
 import { buildReverseEnLookup } from "./reverse_lookup.js";
 
-/** Built-in deterministic QA pseudo-localization code (Formula F3). */
-export const PSEUDO_LOCALE = "en_PSEUDO";
+export {
+  PSEUDO_LOCALE,
+  pseudoTransform,
+  substituteTokens,
+  type TranslationParams,
+};
+
 /** Default fallback locale code. */
 export const DEFAULT_FALLBACK_LOCALE = "en";
 /** Default relative URL prefix serving `assets/l10n/ui/<locale>.po`. */
 export const DEFAULT_CATALOG_BASE_URL = "/assets/l10n/ui";
-
-const PSEUDO_OPEN = "««";
-const PSEUDO_CLOSE = "»»";
-const PSEUDO_PAD_CYCLE = "ậệộựđ ";
-const PSEUDO_CHAR_MAP: Readonly<Record<string, string>> = {
-  a: "ậ",
-  A: "Ậ",
-  e: "ệ",
-  E: "Ệ",
-  i: "ỉ",
-  I: "Ỉ",
-  o: "ộ",
-  O: "Ộ",
-  u: "ự",
-  U: "Ự",
-  d: "đ",
-  D: "Đ",
-};
-
-const TOKEN_RE = /\{([A-Za-z0-9_]+)\}/g;
-const PSEUDO_PROTECTED_RE =
-  /(\{[A-Za-z0-9_]+\}|\[\[[^[\]|\n]+\]\]|\[\[[^[\]|\n]+\||\]\]|\[\/?[A-Za-z][^[\]\n]*\])/g;
 
 export type LocaleProfile = {
   readonly nativeName: string;
@@ -60,7 +49,6 @@ export interface L10nConfig {
   readonly localeProfiles?: Readonly<Record<string, LocaleProfile>>;
 }
 
-export type TranslationParams = Readonly<Record<string, string | number | boolean>>;
 export type LocaleLoader = (locale: string) => Promise<string>;
 export type LocaleListener = (locale: string) => void;
 
@@ -71,112 +59,15 @@ const DEFAULT_PROFILES: Readonly<Record<string, LocaleProfile>> = {
   zh_TW: { nativeName: "繁體中文", nplurals: 1 },
 };
 
-function stressAscii(text: string): string {
-  let out = "";
-  for (let i = 0; i < text.length; i += 1) {
-    const ch = text[i] ?? "";
-    out += PSEUDO_CHAR_MAP[ch] ?? ch;
-  }
-  return out;
-}
-
-function pseudoPad(length: number): string {
-  if (length <= 0) {
-    return "";
-  }
-  let out = "";
-  for (let i = 0; i < length; i += 1) {
-    out += PSEUDO_PAD_CYCLE[i % PSEUDO_PAD_CYCLE.length] ?? "";
-  }
-  return out;
-}
-
-/**
- * Single-pass non-recursive `{token}` substitution.
- * Values containing `{other}` are emitted verbatim and never re-expanded.
- */
-export function substituteTokens(
-  template: string,
-  params?: TranslationParams,
-): string {
-  if (
-    params === undefined ||
-    template.length === 0 ||
-    !template.includes("{")
-  ) {
-    return template;
-  }
-  TOKEN_RE.lastIndex = 0;
-  return template.replace(TOKEN_RE, (full, name: string) => {
-    if (Object.prototype.hasOwnProperty.call(params, name)) {
-      return String(params[name]);
-    }
-    return full;
-  });
-}
-
-/**
- * Deterministic Formula F3 `en_PSEUDO` transform matching `loc.gd:344-386`.
- * Preserves `{token}`, `[[key]]`, `[[key|`, `]]`, and `[bbcode]` spans verbatim.
- */
-export function pseudoTransform(
-  input: string,
-  expansionPct: number = 0.4,
-): string {
-  if (input.length === 0 || input.startsWith("[MISSING:")) {
-    return input;
-  }
-  interface Segment {
-    readonly isProtected: boolean;
-    readonly text: string;
-  }
-  const segments: Segment[] = [];
-  PSEUDO_PROTECTED_RE.lastIndex = 0;
-  let cursor = 0;
-  let lMut = 0;
-  let lastMutIdx = -1;
-
-  for (let m = PSEUDO_PROTECTED_RE.exec(input); m !== null; m = PSEUDO_PROTECTED_RE.exec(input)) {
-    const startIdx = m.index;
-    const endIdx = startIdx + m[0].length;
-    if (startIdx > cursor) {
-      const mutSlice = input.slice(cursor, startIdx);
-      lastMutIdx = segments.length;
-      lMut += mutSlice.length;
-      segments.push({ isProtected: false, text: mutSlice });
-    }
-    segments.push({ isProtected: true, text: m[0] });
-    cursor = endIdx;
-  }
-
-  if (cursor < input.length) {
-    const tailSlice = input.slice(cursor);
-    lastMutIdx = segments.length;
-    lMut += tailSlice.length;
-    segments.push({ isProtected: false, text: tailSlice });
-  }
-
-  const clampedPct = Math.max(0, expansionPct);
-  const padChars =
-    lMut > 0 ? Math.max(1, Math.ceil(lMut * clampedPct - 1e-9)) : 0;
-
-  let out = PSEUDO_OPEN;
-  for (let i = 0; i < segments.length; i += 1) {
-    const seg = segments[i];
-    if (seg === undefined) {
-      continue;
-    }
-    if (seg.isProtected) {
-      out += seg.text;
-    } else {
-      out += stressAscii(seg.text);
-      if (i === lastMutIdx && padChars > 0) {
-        out += pseudoPad(padChars);
-      }
-    }
-  }
-  out += PSEUDO_CLOSE;
-  return out;
+function canonicalProfileCode(locale: string, defaultFallback: string): string {
+  const trimmed = locale.trim();
+  const low = trimmed.toLowerCase().replace(/-/g, "_");
+  if (low === "en_pseudo") return defaultFallback;
+  if (low === "vi" || low.startsWith("vi_")) return "vi";
+  if (low === "zh_tw" || low.startsWith("zh_hant") || low.startsWith("zh_tw_")) return "zh_TW";
+  if (low === "zh" || low.startsWith("zh_")) return "zh_CN";
+  if (low === "en" || low.startsWith("en_")) return "en";
+  return trimmed;
 }
 
 /**
@@ -197,6 +88,9 @@ export class L10nStore {
   private readonly inFlightLoads = new Map<string, Promise<PoCatalog>>();
   private readonly catalogGeneration = new Map<string, number>();
   private activeLocaleCode: string;
+  private revisionCounter = 0;
+  private switchSeq = 0;
+  private lastEmittedSig = "";
 
   constructor(config: L10nConfig = {}) {
     const fb = config.defaultFallbackLocale?.trim() ?? "";
@@ -227,6 +121,21 @@ export class L10nStore {
   /** Returns the currently active locale code (including `en_PSEUDO`). */
   activeLocale(): string {
     return this.activeLocaleCode;
+  }
+
+  /** Monotonic counter incremented when the active locale or its loaded catalog changes. */
+  revision(): number {
+    return this.revisionCounter;
+  }
+
+  /** Returns the configured default fallback locale code. */
+  fallbackLocale(): string {
+    return this.defaultFallback;
+  }
+
+  /** Monotonic counter incremented on every `setLocale` / `switchLocale` call. */
+  switchGeneration(): number {
+    return this.switchSeq;
   }
 
   /** Returns the backing catalog locale (`en` when `en_PSEUDO` is active). */
@@ -335,20 +244,67 @@ export class L10nStore {
     return loadPromise;
   }
 
-  /** Switches active locale synchronously, clamping unknown codes to `defaultFallback`. */
-  setLocale(locale: string): string {
+  private resolveAllowedLocale(locale: string): string {
     const req = locale.trim();
-    this.activeLocaleCode =
-      req === PSEUDO_LOCALE || this.enabled.includes(req)
-        ? req
-        : this.defaultFallback;
+    return req === PSEUDO_LOCALE || this.enabled.includes(req)
+      ? req
+      : this.defaultFallback;
+  }
+
+  private catalogSignature(): string {
+    const backing = this.backingLocale();
+    const fbGen = this.catalogGeneration.get(this.defaultFallback) ?? 0;
+    const bkGen = this.catalogGeneration.get(backing) ?? 0;
+    const fbLoaded = this.catalogs.has(this.defaultFallback) ? 1 : 0;
+    const bkLoaded = this.catalogs.has(backing) ? 1 : 0;
+    return `${this.activeLocaleCode}:${fbGen}:${fbLoaded}:${bkGen}:${bkLoaded}`;
+  }
+
+  private commitLocale(target: string): string {
+    this.activeLocaleCode = target;
     // Materialize backing + fallback catalogs on switch so subsequent t() calls are O(1).
     this.getCatalog(this.defaultFallback);
     this.getCatalog(this.backingLocale());
-    for (const listener of this.listeners) {
-      listener(this.activeLocaleCode);
+    const sig = this.catalogSignature();
+    if (sig !== this.lastEmittedSig) {
+      this.lastEmittedSig = sig;
+      this.revisionCounter += 1;
+      for (const listener of this.listeners) {
+        listener(this.activeLocaleCode);
+      }
     }
     return this.activeLocaleCode;
+  }
+
+  /** Switches active locale synchronously, clamping unknown codes to `defaultFallback`. */
+  setLocale(locale: string): string {
+    this.switchSeq += 1;
+    return this.commitLocale(this.resolveAllowedLocale(locale));
+  }
+
+  /**
+   * Atomically loads the target catalog before switching active locale.
+   * Out-of-order stale switches are ignored so rapid switching never clobbers the latest choice.
+   */
+  async switchLocale(locale: string, fetcher?: LocaleLoader): Promise<string> {
+    const target = this.resolveAllowedLocale(locale);
+    const backing = target === PSEUDO_LOCALE ? this.defaultFallback : target;
+    const seq = ++this.switchSeq;
+    try {
+      if (this.getCatalog(backing) === null) {
+        await this.loadLocale(backing, fetcher);
+      }
+      if (this.switchSeq !== seq) {
+        return this.activeLocaleCode;
+      }
+      return this.commitLocale(target);
+    } catch {
+      if (this.switchSeq !== seq) {
+        return this.activeLocaleCode;
+      }
+      const fallback = target === PSEUDO_LOCALE ? PSEUDO_LOCALE : this.defaultFallback;
+      return this.commitLocale(fallback);
+    }
   }
 
   /** Subscribes to locale changes; returns an unsubscribe callback. */
@@ -365,14 +321,14 @@ export class L10nStore {
    * so floats like `1.4` select the plural form (`"1.4 seasons away"`).
    */
   pluralIndex(locale: string, n: number): number {
-    const code = locale === PSEUDO_LOCALE ? this.defaultFallback : locale;
+    const code = canonicalProfileCode(locale, this.defaultFallback);
     const cat = this.getCatalog(code);
     const nplurals =
       this.profiles[code]?.nplurals ?? cat?.pluralForms.nplurals ?? 2;
     if (nplurals <= 1) {
       return 0;
     }
-    return Math.abs(Math.abs(n) - 1.0) <= 1e-6 ? 0 : 1;
+    return Number.isFinite(n) && Math.abs(Math.abs(n) - 1.0) <= 1e-6 ? 0 : 1;
   }
 
   /** Returns true if `(ctx, key)` exists with non-empty text in the active locale's own catalog (no fallback). */

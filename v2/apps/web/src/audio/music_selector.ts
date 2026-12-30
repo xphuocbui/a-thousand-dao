@@ -11,19 +11,19 @@ import type {
 } from "./audio_types.js";
 import { weightedPick } from "./stream_deck.js";
 
-/** Filters tracks matching `poolId` (and `sectKey` when `poolId === "sect_theme"`). */
+/** Filters tracks matching `poolId` (and case-normalized `sectKey` when `poolId === "sect_theme"`). */
 export function tracksForMusicPool(
   musicCfg: MusicConfig,
   poolId: string,
   sectKey: string = "",
 ): readonly MusicTrackDef[] {
-  const cleanSect = sectKey.trim();
+  const cleanSect = sectKey.trim().toLowerCase();
   return musicCfg.tracks.filter((track) => {
     if (!track.pools.includes(poolId)) {
       return false;
     }
     if (poolId === "sect_theme" && cleanSect.length > 0) {
-      return track.sectKey === cleanSect;
+      return track.sectKey.trim().toLowerCase() === cleanSect;
     }
     return true;
   });
@@ -40,7 +40,7 @@ export function musicConditionMatches(
     case "always":
       return true;
     case "sect_has_tracks": {
-      const sk = (ctx.sectKey ?? "").trim();
+      const sk = (ctx.sectKey ?? "").trim().toLowerCase();
       return sk.length > 0 && tracksForMusicPool(musicCfg, "sect_theme", sk).length > 0;
     }
     case "at_war":
@@ -65,7 +65,7 @@ export function highestPriorityMusicPools(
   disabledPools: ReadonlySet<string>,
   stingerActive: boolean,
 ): MusicPoolDef[] {
-  const sectKey = (ctx.sectKey ?? "").trim();
+  const sectKey = (ctx.sectKey ?? "").trim().toLowerCase();
   const sortedIds = Object.keys(musicCfg.pools).sort();
   let bestPrio = -Infinity;
   const tied: MusicPoolDef[] = [];
@@ -129,13 +129,14 @@ export function pickTrackFromMusicPool(
   preferredNextTrackId: string,
   rng: () => number,
 ): MusicTrackDef | null {
-  const tracks = tracksForMusicPool(musicCfg, poolId, sectKey);
+  const cleanSect = sectKey.trim().toLowerCase();
+  const tracks = tracksForMusicPool(musicCfg, poolId, cleanSect);
   if (tracks.length === 0) {
     return null;
   }
   const pdef = musicCfg.pools[poolId];
   const repeatGap = Math.max(0, pdef?.minRepeatGap ?? musicCfg.defaultMinRepeatGap);
-  const histKey = poolId === "sect_theme" ? `${poolId}:${sectKey}` : poolId;
+  const histKey = poolId === "sect_theme" ? `${poolId}:${cleanSect}` : poolId;
   const history = poolHistory.get(histKey) ?? [];
   const effectiveGap = Math.min(repeatGap, Math.max(0, tracks.length - 1));
   const recentSet = new Set<string>();

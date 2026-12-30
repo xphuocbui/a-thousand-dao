@@ -16,16 +16,15 @@ import {
   SECTION_STYLE,
   SECTION_TITLE_STYLE,
   SUBTLE_LABEL_STYLE,
-  dispatchWindowCommand,
   resolveItemIcon,
   uiText,
   type UiLang,
-  type WindowCommandResult,
 } from "../../components/index.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
 import { REFINING_SOCKET_STYLE } from "./refining_helpers.js";
 import { buildRefiningItemOpCommand } from "./refining_logic.js";
-import { computeUpgradeDiffPreview, type RefiningOutcomePayload } from "./refining_preview_logic.js";
+import { computeUpgradeDiffPreview } from "./refining_preview_logic.js";
+import type { RunRefiningAction } from "./craft_outcome.js";
 
 export interface RefiningItemsTabProps {
   readonly items: readonly RefiningItemDto[];
@@ -33,12 +32,7 @@ export interface RefiningItemsTabProps {
   readonly selectedMaterials: readonly string[];
   readonly busyCmd: boolean;
   readonly lang: UiLang;
-  readonly onRunAction: (
-    fn: () => Promise<WindowCommandResult>,
-    fxCue?: "alchemy" | "refining" | "craft_masterwork",
-    sfxCue?: "craft_forge" | "craft_pill",
-    outcomeCtx?: Omit<RefiningOutcomePayload, "outcome" | "message" | "leveledUp" | "newLevel">,
-  ) => Promise<void>;
+  readonly onRunAction: RunRefiningAction;
 }
 
 /** Renders the Temper & Nurture item upgrade bench with upgrade diff and masterwork art preview. */
@@ -87,9 +81,9 @@ export function RefiningItemsTab({
             <span style={{ color: "var(--ttd-ink-muted)" }}>
               {uiText(
                 lang,
-                `Affix locks: ${activePreviewItem.affix_count ?? 0} rolled affix(es) · Diff ${diffPreview.difficulty}`,
-                `Khóa từ điều: ${activePreviewItem.affix_count ?? 0} dòng · Độ khó ${diffPreview.difficulty}`,
-                `词条锁定：${activePreviewItem.affix_count ?? 0} 条 · 难度 ${diffPreview.difficulty}`,
+                `Affix locks: ${activePreviewItem.affix_count ?? 0} rolled affix(es)`,
+                `Khóa từ điều: ${activePreviewItem.affix_count ?? 0} dòng`,
+                `词条锁定：${activePreviewItem.affix_count ?? 0} 条`,
               )}
             </span>
           </div>
@@ -159,16 +153,16 @@ export function RefiningItemsTab({
                     disabled={busyCmd || atMaxTier || it.is_zero_stat}
                     onClick={(ev) => {
                       ev.stopPropagation();
-                      void onRunAction(
-                        () => dispatchWindowCommand(
+                      void onRunAction({
+                        commands: [
                           selectedMaterials.length > 0
                             ? { kind: "refining_op", op: "tier_raise", item_id: it.item_id, recipe_id: null, tier: Math.min(5, displayTier + 1), material_ids: [...selectedMaterials], extra_key: null }
                             : { kind: "craft_action", action: "tier_raise", recipe_id: it.item_id, qty: 1, target_item_id: it.item_id },
-                        ),
-                        "craft_masterwork",
-                        "craft_forge",
-                        { itemName: it.name, tierLabel: `T${Math.min(4, it.tier + 1)}`, rolledStats: [`G${it.grade}`], oddsPct: 70, fuelBurnedLt: 0, commissionFeeLt: 0, xpGained: 40, oldLevel: 0 },
-                      );
+                        ],
+                        fxCue: "craft_masterwork",
+                        sfxCue: "craft_forge",
+                        targetName: it.name,
+                      });
                     }}
                   >
                     {atMaxTier ? uiText(lang, "Max Tier", "Đỉnh Bậc", "已满阶") : uiText(lang, "Tier Raise", "Thăng bậc", "升阶")}
@@ -223,12 +217,13 @@ export function RefiningItemsTab({
                             ev.stopPropagation();
                             if (op === "attune_natal" && !isArmedNatal) { setArmedNatalId(it.item_id); return; }
                             if (isArmedNatal) setArmedNatalId(null);
-                            void onRunAction(
-                              () => dispatchWindowCommand(buildRefiningItemOpCommand({ op, itemId: it.item_id, zeroBasedTier: it.tier, selectedMaterials })),
-                              "refining",
-                              "craft_forge",
-                              { itemName: it.name, tierLabel: `T${it.tier}`, rolledStats: [], oddsPct: op === "attune_natal" ? 100 : 70, fuelBurnedLt: 0, commissionFeeLt: 0, xpGained: op === "attune_natal" ? 0 : 25, isNatal: op === "attune_natal", oldLevel: 0 },
-                            );
+                            void onRunAction({
+                              commands: [buildRefiningItemOpCommand({ op, itemId: it.item_id, zeroBasedTier: it.tier, selectedMaterials })],
+                              fxCue: "refining",
+                              sfxCue: "craft_forge",
+                              targetName: it.name,
+                              repeatable: op === "temper_affixes" || op === "reattune_masterwork_art",
+                            });
                           }}
                         >
                           {isArmedNatal ? uiText(lang, "Confirm Natal?", "Xác nhận bản mệnh?", "确认祭炼？") : uiText(lang, en, vi, zh)}

@@ -2,7 +2,8 @@
  * Extracted 5-predicate `Run Until...` popup menu for `ObserverClockBar.tsx`.
  */
 
-import type { CSSProperties } from "react";
+import { useLayoutEffect, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import { PSEUDO_LOCALE, pseudoTransform } from "../../l10n/index.js";
 
 function obsText(locale: string, en: string, vi: string, zh: string): string {
@@ -12,7 +13,22 @@ function obsText(locale: string, en: string, vi: string, zh: string): string {
   return en;
 }
 
+/** Widest the menu gets, plus the screen margin. */
+const MENU_RESERVE_PX = 260;
+
+/** Fixed position under `anchor`, kept on screen, and above a full screen when the top bar itself is. */
+function placeUnder(anchor: HTMLElement): { readonly left: number; readonly top: number; readonly zIndex: string } {
+  const rect = anchor.getBoundingClientRect();
+  return {
+    left: Math.max(12, Math.min(Math.round(rect.left), window.innerWidth - MENU_RESERVE_PX)),
+    top: Math.round(rect.bottom + 4),
+    zIndex: anchor.closest('[data-over-fullscreen="true"]') === null ? "var(--ttd-z-map-lens, 44)" : "var(--ttd-z-hud-over-fullscreen, 46)",
+  };
+}
+
 export interface ObserverRunUntilMenuProps {
+  /** Set when the clock is docked: the top bar's stacking context would trap the menu under the watchlist. */
+  readonly anchorEl?: HTMLElement | null;
   readonly locale: string;
   readonly currentYear: number;
   readonly yearInput: string;
@@ -26,6 +42,7 @@ export interface ObserverRunUntilMenuProps {
 }
 
 export function ObserverRunUntilMenu({
+  anchorEl = null,
   locale,
   currentYear,
   yearInput,
@@ -37,14 +54,20 @@ export function ObserverRunUntilMenu({
   onSelectPredicate,
   onTriggerYear,
 }: ObserverRunUntilMenuProps) {
-  return (
+  const [placed, setPlaced] = useState(() => (anchorEl === null ? null : placeUnder(anchorEl)));
+  useLayoutEffect(() => {
+    if (anchorEl === null) return undefined;
+    const place = (): void => setPlaced(placeUnder(anchorEl));
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [anchorEl]);
+
+  const menu = (
     <div
       role="menu"
       data-testid="observer-run-until-menu"
       style={{
-        position: "absolute",
-        top: "calc(100% + 4px)",
-        left: 0,
         minWidth: 248,
         padding: 7,
         borderRadius: 3,
@@ -54,7 +77,7 @@ export function ObserverRunUntilMenu({
         display: "flex",
         flexDirection: "column",
         gap: 5,
-        zIndex: 4,
+        ...(placed === null ? { position: "absolute", top: "calc(100% + 4px)", left: 0, zIndex: 4 } : { position: "fixed", ...placed }),
       }}
     >
       {[
@@ -124,4 +147,5 @@ export function ObserverRunUntilMenu({
       </div>
     </div>
   );
+  return placed === null ? menu : createPortal(menu, document.body);
 }

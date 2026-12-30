@@ -6,7 +6,7 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
-import type { ItemCardDto, TalismanItemDto, TalismanPatternDto } from "@ttd/bridge-types";
+import type { Command, ItemCardDto, TalismanItemDto, TalismanPatternDto } from "@ttd/bridge-types";
 import { WindowHostFooter } from "../../shell/WindowHostFooterContext.js";
 import {
   FILTER_ROW_STYLE,
@@ -14,19 +14,18 @@ import {
   PILL_BADGE_STYLE,
   SUBTLE_LABEL_STYLE,
   SpiritStoneAmount,
-  dispatchWindowCommand,
+  formatNum,
   isDocumentColorblind,
   resolveElementIcon,
   uiText,
   type UiLang,
-  type WindowCommandResult,
 } from "../../components/index.js";
 import { FILIGREE_RULE_STYLE, PANEL_SECTION_STYLE } from "../../components/panel_styles.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
 import {
   TALISMAN_SOCKET_STYLE,
-  estimateTalismanDrawPreview,
   formatTalismanElementLabel,
+  getCachedMaterialElements,
   getCachedTalismanConfig,
   loadTalismanCatalogMeta,
   resolveTalismanIcon,
@@ -38,11 +37,17 @@ import { TalismanPatternListPane } from "./TalismanPatternListPane.js";
 import { TalismanBrushDesk } from "./TalismanBrushDesk.js";
 import { TalismanMaterialCards } from "./TalismanMaterialCards.js";
 import {
-  computeTalismanDetailedPreview,
+  buildDrawInkNotes,
+  buildDrawOddsNotes,
   deriveTalismanCrafterStats,
+  catalystWarning,
+  drawBlockReason,
   formatTalismanBreakdownText,
+  resolveTalismanDrawQuote,
+  type RunTalismanAction,
   type TalismanCrafterStats,
 } from "./talisman_preview_logic.js";
+import { resolveMaterialRarity, seasonTimeWarning } from "../refining/refining_preview_logic.js";
 
 export interface TalismanDrawCanvasProps {
   readonly patterns: readonly TalismanPatternDto[];
@@ -58,24 +63,7 @@ export interface TalismanDrawCanvasProps {
   readonly onSelectPattern: (id: string) => void;
   readonly busyCmd: boolean;
   readonly lang: UiLang;
-  readonly onRunAction: (
-    fn: () => Promise<WindowCommandResult>,
-    fxCue?: "seal_glow" | "talisman",
-    sfxCue?: "craft_talisman" | "sfx_talisman_brush_seal",
-    opts?: { readonly verifyDrawCount?: boolean },
-  ) => Promise<void>;
-}
-
-function attachTalismanDrawOverrides<T extends object>(
-  cmd: T,
-  manualMaterialIds: readonly string[],
-  catalystId: string,
-): T & { readonly manual_material_ids: string[] | null; readonly catalyst_id: string | null } {
-  return {
-    ...cmd,
-    manual_material_ids: manualMaterialIds.length > 0 ? [...manualMaterialIds] : null,
-    catalyst_id: catalystId || null,
-  };
+  readonly onRunAction: RunTalismanAction;
 }
 
 /** Renders the 37%/63% Talisman Draw workbench, detailed preview, material picker, Brush Desk & T5 footer. */
@@ -99,7 +87,7 @@ export function TalismanDrawCanvas({
   const [selectedTier, setSelectedTier] = useState<number>(0);
   const [sealStampTick, setSealStampTick] = useState<number>(0);
   const [manualCounts, setManualCounts] = useState<Readonly<Record<string, number>>>({});
-  const [manualCatalystId, setManualCatalystId] = useState<string>("");
+  const [manualCatalystPick, setManualCatalystPick] = useState<{ readonly patternId: string; readonly catalystId: string }>({ patternId: "", catalystId: "" });
   const [catalogMeta, setCatalogMeta] = useState<ReadonlyMap<string, TalismanCatalogMeta>>(() => new Map());
 
   useEffect(() => {
@@ -127,6 +115,14 @@ export function TalismanDrawCanvas({
     setSelectedTier((prev) => Math.max(0, Math.min(maxScaledTier, prev)));
   }, [activePattern?.pattern_id, maxScaledTier]);
 
+  // A catalyst picked for a previous pattern's element would be refused as `invalid_catalyst`;
+  // scoping the pick to `activePattern?.pattern_id` clears it synchronously on pattern switch.
+  const activePatternId = activePattern?.pattern_id ?? "";
+  const manualCatalystId = manualCatalystPick.patternId === activePatternId ? manualCatalystPick.catalystId : "";
+  const setManualCatalystId = (catalystId: string): void => {
+    setManualCatalystPick({ patternId: activePatternId, catalystId });
+  };
+
   const useCb = isDocumentColorblind();
   const activeZeroTier = activePattern !== null
     ? activePattern.is_scaled
@@ -135,44 +131,19 @@ export function TalismanDrawCanvas({
     : 0;
   const activeTierLabel = `T${activeZeroTier}`;
 
-  const cfg = getCachedTalismanConfig();
-  const drawPreview = activePattern !== null
-    ? estimateTalismanDrawPreview({
-        isPhuBao: activePattern.is_phu_bao,
-        minLevel: activePattern.min_level,
-        zeroBasedTier: activeZeroTier,
-        yieldBase: activeMeta?.yieldBase ?? 1,
-        inkFrac: cfg.inkFrac,
-        phuBaoInkFrac: cfg.phuBaoInkFrac,
-        vMatTable: cfg.vMatTable,
-        minRarityTable: cfg.minRarityTable,
-        xpBaseTable: cfg.xpBaseTable,
-        skillLevel: effectiveCrafter.skillLevel,
-      })
+  // `catalogMeta` is loaded together with the config tables, so this re-reads them once they arrive.
+  const quote = activePattern !== null
+    ? resolveTalismanDrawQuote({ pattern: activePattern, tier: activeZeroTier, realmIndex: playerRealmIndex, config: getCachedTalismanConfig() })
     : null;
-
-  const detailed = activePattern !== null && drawPreview !== null
-    ? computeTalismanDetailedPreview({
-        baseInkCostLt: drawPreview.inkCostLt,
-        baseXpSuccess: drawPreview.xpGain,
-        yieldBase: activeMeta?.yieldBase ?? 1,
-        isPhuBao: activePattern.is_phu_bao,
-        minLevel: activePattern.min_level,
-        zeroBasedTier: activeZeroTier,
-        crafter: effectiveCrafter,
-        lang,
-      })
-    : null;
+  const isSealPattern = activePattern?.is_phu_bao === true;
 
   const ownedQualifyingMatLt = useMemo(() => {
-    if (drawPreview === null) return 0;
+    if (quote === null) return 0;
     if (inventoryItems !== undefined) {
-      return sumQualifyingTalismanMaterialsLt(inventoryItems, drawPreview.minMatRarity, materialRarityById);
+      return sumQualifyingTalismanMaterialsLt(inventoryItems, quote.minRarity, materialRarityById);
     }
     return propsOwnedQualifyingMatLt ?? 0;
-  }, [inventoryItems, drawPreview?.minMatRarity, materialRarityById, propsOwnedQualifyingMatLt]);
-
-  const missingQualifyingMat = drawPreview !== null && ownedQualifyingMatLt < drawPreview.requiredMatValueLt;
+  }, [inventoryItems, quote?.minRarity, materialRarityById, propsOwnedQualifyingMatLt]);
 
   const manualMaterialIds = useMemo(() => {
     const out: string[] = [];
@@ -183,26 +154,53 @@ export function TalismanDrawCanvas({
     return out;
   }, [manualCounts]);
 
+  const manualPick = useMemo(() => {
+    let valueLt = 0;
+    let tooCommon = 0;
+    for (const it of inventoryItems ?? []) {
+      const qty = Math.min(Math.floor(it.qty), Math.max(0, Math.floor(manualCounts[it.id] ?? 0)));
+      if (qty <= 0) continue;
+      if (quote !== null && resolveMaterialRarity(it, materialRarityById) < quote.minRarity) tooCommon += qty;
+      else valueLt += Math.max(0, it.value_lt) * qty;
+    }
+    return { valueLt: Math.floor(valueLt), tooCommon };
+  }, [inventoryItems, manualCounts, materialRarityById, quote?.minRarity]);
+
+  const materialValueLt = manualMaterialIds.length > 0 ? manualPick.valueLt : ownedQualifyingMatLt;
+  const missingQualifyingMat = quote !== null && materialValueLt < quote.vMatReq;
+  const drawBlock = drawBlockReason({
+    pattern: activePattern,
+    quote,
+    crafter: effectiveCrafter,
+    materialValueLt,
+    tooCommon: manualPick.tooCommon,
+    lang,
+  });
+  const seasonWarning = effectiveCrafter.quoted ? seasonTimeWarning(effectiveCrafter.focusPct, lang) : null;
+
+  const elementWarning = isSealPattern ? null : catalystWarning(activePattern?.element ?? "", inventoryItems, lang, getCachedMaterialElements());
+
   const triggerInscribe = (): void => {
     if (activePattern === null) return;
     setSealStampTick((t) => t + 1);
-    const targetId = activePattern.is_scaled ? `${activePattern.pattern_id}:${activeZeroTier}` : activePattern.pattern_id;
-    void onRunAction(
-      () => dispatchWindowCommand(attachTalismanDrawOverrides(
-        {
-          kind: "run_turn_verb",
-          verb: { kind: "draw_talisman" },
-          count: 1,
-          target_id: targetId,
-        },
-        manualMaterialIds,
-        manualCatalystId,
-      )),
-      "seal_glow",
-      "sfx_talisman_brush_seal",
-      { verifyDrawCount: true },
-    );
+    const command: Command = {
+      kind: "run_turn_verb",
+      verb: { kind: "draw_talisman" },
+      count: 1,
+      target_id: activePattern.is_scaled ? `${activePattern.pattern_id}:${activeZeroTier}` : activePattern.pattern_id,
+      ...(manualMaterialIds.length > 0 ? { manual_material_ids: manualMaterialIds } : {}),
+      ...(manualCatalystId.length > 0 ? { catalyst_id: manualCatalystId } : {}),
+    };
+    void onRunAction({
+      commands: [command],
+      fxCue: "seal_glow",
+      sfxCue: "sfx_talisman_brush_seal",
+      targetName: activePattern.name,
+      repeatable: true,
+    });
   };
+
+  const inkNotes = quote === null ? [] : buildDrawInkNotes(quote, effectiveCrafter, lang);
 
   return (
     <>
@@ -277,10 +275,15 @@ export function TalismanDrawCanvas({
               <h4 style={{ margin: 0, fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-small)", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--ttd-ink-gilt)" }}>
                 {uiText(lang, "Draw Preview", "Dự Tính Họa Phù", "绘制预览")}
               </h4>
-              <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>Phù Đạo Lv.{drawPreview?.minSkillLevel ?? 0}+</span>
+              <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>Phù Đạo Lv.{quote?.requiredSkill ?? 0}+</span>
             </div>
             <hr style={FILIGREE_RULE_STYLE} aria-hidden="true" />
-            {drawPreview !== null && detailed !== null && (
+            {isSealPattern && (
+              <div data-testid="talisman-preview-seal-hint" style={{ fontSize: "var(--ttd-text-compact)", color: "var(--ttd-ink-dark)" }}>
+                {uiText(lang, "Phù Bảo are not drawn. Seal them at the Phù Bảo Sealing Bench below.", "Phù Bảo không họa trực tiếp. Hãy phong ấn tại Đài Phong Ấn Phù Bảo bên dưới.", "符宝并非绘制而成，请在下方符宝封印台封印。")}
+              </div>
+            )}
+            {quote !== null && !isSealPattern && (
               <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8, fontSize: "var(--ttd-text-xs)" }}>
                 <div
                   tabIndex={0}
@@ -290,16 +293,16 @@ export function TalismanDrawCanvas({
                     inlineFallback: buildInlineTooltip(
                       "ui:talisman:preview:ink",
                       uiText(lang, "Ink Cost Breakdown", "Chi Tiết Chi Phí Chu Sa", "朱砂耗费明细"),
-                      formatTalismanBreakdownText(detailed.inkBreakdown),
+                      inkNotes.length > 0 ? formatTalismanBreakdownText(inkNotes) : uiText(lang, "Paid in Spirit Stones when you draw.", "Trả bằng Linh Thạch khi họa phù.", "绘符时以灵石支付。"),
                     ),
                   })}
                 >
                   <div style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Ink Cost (hover breakdown)", "Chu Sa (xem chi tiết)", "朱砂耗费（悬停明细）")}</div>
                   <strong style={{ color: "var(--ttd-ink-gilt)", display: "inline-flex", alignItems: "center", gap: 4, flexWrap: "wrap" }} data-testid="talisman-preview-ink-cost">
-                    <SpiritStoneAmount amount={detailed.inkCostLt} mode="icon_unit" size={14} />
-                    {detailed.inkFailRefundLt > 0 && (
+                    {quote.inkLt === null ? "—" : <>{!quote.exact && <span>≈</span>}<SpiritStoneAmount amount={quote.inkLt} mode="icon_unit" size={14} /></>}
+                    {quote.inkFailRefundLt > 0 && (
                       <span data-testid="talisman-preview-ink-refund" style={{ color: "var(--ttd-delta-pos)" }}>
-                        ({uiText(lang, `refund ${detailed.inkFailRefundLt} LT on fail`, `hoàn ${detailed.inkFailRefundLt} LT nếu hỏng`, `败返${detailed.inkFailRefundLt}`)})
+                        ({uiText(lang, `refund ${quote.inkFailRefundLt} LT on fail`, `hoàn ${quote.inkFailRefundLt} LT nếu hỏng`, `败返${quote.inkFailRefundLt}`)})
                       </span>
                     )}
                   </strong>
@@ -313,47 +316,47 @@ export function TalismanDrawCanvas({
                     inlineFallback: buildInlineTooltip(
                       "ui:talisman:preview:success",
                       uiText(lang, "Success Chance Breakdown", "Chi Tiết Tỷ Lệ Thành Công", "成功率构成明细"),
-                      formatTalismanBreakdownText(detailed.successBreakdown),
+                      formatTalismanBreakdownText(buildDrawOddsNotes(quote, effectiveCrafter, lang)),
                     ),
                   })}
                 >
                   <div style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Success Chance (hover breakdown)", "Tỷ lệ (xem chi tiết)", "成功率（悬停明细）")}</div>
-                  <strong data-testid="talisman-preview-success" style={{ color: detailed.successPct >= 60 ? "var(--ttd-delta-pos)" : "var(--ttd-ink-gilt)" }}>
-                    {detailed.successPct.toFixed(1)}%
+                  <strong data-testid="talisman-preview-success" style={{ color: (quote.oddsPct ?? 0) >= 60 ? "var(--ttd-delta-pos)" : "var(--ttd-ink-gilt)" }}>
+                    {quote.oddsPct === null ? "—" : `${quote.exact ? "" : "≥ "}${quote.oddsPct.toFixed(1)}%`}
                   </strong>
                 </div>
 
                 <div>
                   <div style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Expected Yield", "Sản lượng dự kiến", "预期产出")}</div>
                   <strong style={{ color: "var(--ttd-ink-dark)" }} data-testid="talisman-preview-yield">
-                    {detailed.expectedYield.toFixed(2)} {uiText(lang, "sheet(s)", "lá", "张")}
+                    {quote.expectedYield === null ? "—" : quote.expectedYield.toFixed(2)} {uiText(lang, "sheet(s)", "lá", "张")}
                   </strong>
                 </div>
 
                 <div>
                   <div style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Phù Đạo XP (Succ / Fail)", "Kinh nghiệm (Thành / Bại)", "符道经验（成/败）")}</div>
                   <strong style={{ color: "var(--ttd-ink-dark)" }} data-testid="talisman-preview-xp">
-                    +{detailed.xpSuccess} / +{detailed.xpFail} XP
+                    +{formatNum(quote.xpSuccess, 0)} / +{formatNum(quote.xpFail, 0)} XP
                   </strong>
                 </div>
 
                 <div style={{ gridColumn: "1 / -1" }} data-testid="talisman-preview-mat-floor">
                   <div style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Materials Required", "Nguyên liệu cần", "所需材料")}</div>
                   <strong style={{ color: missingQualifyingMat ? "var(--ttd-delta-neg)" : "var(--ttd-ink-dark)" }}>
-                    {ownedQualifyingMatLt} / {drawPreview.requiredMatValueLt} LT ({uiText(lang, `rarity >= ${drawPreview.minMatRarity}`, `phẩm >= ${drawPreview.minMatRarity}`, `品阶 >= ${drawPreview.minMatRarity}`)})
+                    {formatNum(materialValueLt, 0)} / {formatNum(quote.vMatReq, 0)} LT ({uiText(lang, `rarity >= ${quote.minRarity}`, `phẩm >= ${quote.minRarity}`, `品阶 >= ${quote.minRarity}`)})
                   </strong>
                 </div>
               </div>
             )}
           </section>
 
-          {drawPreview !== null && (
+          {quote !== null && !isSealPattern && (
             <TalismanMaterialCards
               inventoryItems={inventoryItems ?? []}
               ownedTalismans={ownedTalismans}
               requiredElement={activePattern?.element ?? ""}
-              requiredMatValueLt={drawPreview.requiredMatValueLt}
-              minMatRarity={drawPreview.minMatRarity}
+              requiredMatValueLt={quote.vMatReq}
+              minMatRarity={quote.minRarity}
               ownedQualifyingMatLt={ownedQualifyingMatLt}
               manualCounts={manualCounts}
               onChangeManualCounts={setManualCounts}
@@ -373,7 +376,15 @@ export function TalismanDrawCanvas({
             {activePattern !== null ? (
               <>
                 <span>{activePattern.name} ({activeTierLabel}) · {uiText(lang, "1 season", "1 quý", "1季")}</span>
-                {detailed !== null && <SpiritStoneAmount amount={detailed.inkCostLt} mode="icon_unit" size={14} />}
+                {quote !== null && quote.inkLt !== null && !isSealPattern && <>{!quote.exact && <span>≈</span>}<SpiritStoneAmount amount={quote.inkLt} mode="icon_unit" size={14} /></>}
+                {drawBlock !== null
+                  ? <span data-testid="talisman-draw-block-reason">{drawBlock}</span>
+                  : (
+                    <>
+                      {elementWarning !== null && <span data-testid="talisman-catalyst-warning">{elementWarning}</span>}
+                      {seasonWarning !== null && <span data-testid="talisman-season-warning">{seasonWarning}</span>}
+                    </>
+                  )}
               </>
             ) : uiText(lang, "Select a talisman pattern to begin.", "Chọn phù đồ để bắt đầu.", "请选择一种符图。")}
           </span>
@@ -384,21 +395,14 @@ export function TalismanDrawCanvas({
               inlineFallback: buildInlineTooltip(
                 "ui:talisman:footer:inscribe",
                 uiText(lang, "Inscribe & Seal", "Khắc Ấn Họa Phù", "绘符封印"),
-                missingQualifyingMat && drawPreview !== null
-                  ? uiText(
-                      lang,
-                      `Requires ${drawPreview.requiredMatValueLt} LT in rarity >= ${drawPreview.minMatRarity} materials (you have ${ownedQualifyingMatLt} LT).`,
-                      `Cần ${drawPreview.requiredMatValueLt} LT nguyên liệu phẩm >= ${drawPreview.minMatRarity} (hiện có ${ownedQualifyingMatLt} LT).`,
-                      `需要至少 ${drawPreview.requiredMatValueLt} 灵石的 ${drawPreview.minMatRarity} 阶及以上材料（当前 ${ownedQualifyingMatLt} 灵石）。`,
-                    )
-                  : uiText(lang, "Spends 1 season and ink spirit stones.", "Tiêu hao 1 quý và linh thạch chu sa.", "消耗1季与朱砂灵石。"),
+                drawBlock ?? uiText(lang, "Spends 1 season and ink spirit stones.", "Tiêu hao 1 quý và linh thạch chu sa.", "消耗1季与朱砂灵石。"),
               ),
             })}
           >
             <button
               type="button"
               className="ttd-btn ttd-btn-compact ttd-btn-commit"
-              disabled={busyCmd || activePattern === null || !activePattern.known || activePattern.is_phu_bao || missingQualifyingMat}
+              disabled={busyCmd || drawBlock !== null}
               data-testid="btn-talisman-inscribe"
               onClick={triggerInscribe}
             >

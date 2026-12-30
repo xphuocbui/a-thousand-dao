@@ -7,7 +7,8 @@
  *   `npc_breakthrough_or_death` tied to selected cultivator, `next_era`), armed target label + `Cancel` chip
  * - Active Dynamic Era pill (`OC11`) with start year, years active, and modifier summary tooltip -> World Legends Ledger
  * - Clickable `Sandbox` seal with `{n}` divine decree count tooltip
- * - Rating freshness timestamp tooltip on `Ratings preview`, inline `BusyStatusBanner`, compact icon-only mode (<794px)
+ * - Rating freshness timestamp tooltip on `Ratings preview`, inline `BusyStatusBanner`, compact icon-only mode (<794px, or a narrow top bar slot)
+ * - Docked in the top bar by default (`T-079`)
  * - No duplicate `dateLabel` inside the clock bar (date lives once in TopHudBar)
  */
 
@@ -27,6 +28,7 @@ import {
   registerHudPopoverEsc,
 } from "../input/input_guards.js";
 import { ObserverRunUntilMenu } from "./observer_clock_menu.js";
+import { useCompactToFit, useTopbarObserverSlot } from "./observer_topbar_slot.js";
 
 export type ObserverClockSpeed = "pause" | "1x" | "4x" | "10x";
 export type ObserverRunSpeed = "1x" | "4x" | "10x";
@@ -58,11 +60,9 @@ const BTN_STYLE: CSSProperties = {
 const BTN_ACTIVE_STYLE: CSSProperties = {
   ...BTN_STYLE,
   backgroundColor: "var(--ttd-tab-active-bg)",
-  borderColor: "var(--ttd-brass-bright)",
+  border: "1px solid var(--ttd-brass-bright)",
   color: "var(--ttd-gold-tab)",
 };
-
-const TOPBAR_OBSERVER_SLOT_ID = "ttd-topbar-observer-slot";
 
 export interface ObserverClockBarProps {
   readonly speed: ObserverClockSpeed;
@@ -118,7 +118,7 @@ export function ObserverClockBar({
   selectedNpcName = "",
   ratingsFreshnessLabel,
   compact: compactProp,
-  portalIntoTopbar = false,
+  portalIntoTopbar = true,
   locale = "en",
   onSelectSpeed,
   onStep,
@@ -133,7 +133,9 @@ export function ObserverClockBar({
   onOpenRankings,
 }: ObserverClockBarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [slotEl, setSlotEl] = useState<HTMLElement | null>(null);
+  const slotEl = useTopbarObserverSlot(portalIntoTopbar);
+  const barRef = useRef<HTMLDivElement | null>(null);
+  const runUntilBtnRef = useRef<HTMLButtonElement | null>(null);
   const [yearInput, setYearInput] = useState<string>(() => String(Math.max(1, Math.trunc(currentYear) + 5)));
   const [narrowViewport, setNarrowViewport] = useState<boolean>(() =>
     typeof window !== "undefined" ? window.innerWidth < 794 : false,
@@ -142,7 +144,14 @@ export function ObserverClockBar({
   if (speed !== "pause") lastRunSpeedRef.current = speed;
   else if (lastRunSpeed !== undefined) lastRunSpeedRef.current = lastRunSpeed;
 
-  const isCompact = compactProp ?? narrowViewport;
+  const isPortaled = slotEl !== null;
+  const displayEra = eraLabel && eraLabel.trim().length > 0 ? eraLabel : obsText(locale, "Great Compact", "Đại Ước Kỷ", "大契纪元");
+  const slotTooNarrow = useCompactToFit(
+    slotEl,
+    barRef,
+    [locale, narrowViewport, displayEra, watchCount, watchCap, speed === "pause", peekOnly, sandboxMode, decreeCount, runUntilActive, runUntilLabel ?? ""].join("|"),
+  );
+  const isCompact = compactProp ?? (narrowViewport || slotTooNarrow);
   const clockDisabled = busy || peekOnly;
   const peekTip = obsText(
     locale,
@@ -170,27 +179,12 @@ export function ObserverClockBar({
   }, []);
 
   useEffect(() => {
-    if (!portalIntoTopbar || typeof document === "undefined") {
-      setSlotEl(null);
-      return undefined;
-    }
-    const findSlot = () => {
-      const el = document.getElementById(TOPBAR_OBSERVER_SLOT_ID);
-      setSlotEl((prev) => (prev === el ? prev : el));
-    };
-    findSlot();
-    const obs = new MutationObserver(findSlot);
-    obs.observe(document.body, { childList: true, subtree: true });
-    return () => obs.disconnect();
-  }, [portalIntoTopbar]);
-
-  useEffect(() => {
     if (peekOnly && menuOpen) setMenuOpen(false);
   }, [menuOpen, peekOnly]);
 
   useEffect(() => {
     if (!menuOpen || typeof window === "undefined") return undefined;
-    const unregister = registerHudPopoverEsc("observer-run-until", 34, () => setMenuOpen(false));
+    const unregister = registerHudPopoverEsc("observer-run-until", 44, () => setMenuOpen(false));
     const onEsc = (ev: KeyboardEvent): void => {
       if (ev.key !== "Escape" || ev.defaultPrevented) return;
       if (isImeComposingEvent(ev) || isTextInputActive(ev) || isCoveredByHigherSurface()) return;
@@ -206,8 +200,6 @@ export function ObserverClockBar({
     };
   }, [menuOpen]);
 
-  const isPortaled = slotEl !== null;
-  const displayEra = eraLabel && eraLabel.trim().length > 0 ? eraLabel : obsText(locale, "Great Compact", "Đại Ước Kỷ", "大契纪元");
   const resumeTarget = lastRunSpeedRef.current;
   const ratingsDate = (ratingsFreshnessLabel && ratingsFreshnessLabel.trim().length > 0 ? ratingsFreshnessLabel : dateLabel).trim();
 
@@ -283,6 +275,7 @@ export function ObserverClockBar({
 
   const toolbar = (
     <div
+      ref={barRef}
       data-testid="observer-clock-bar"
       data-peek-only={peekOnly ? "true" : "false"}
       data-compact={isCompact ? "true" : "false"}
@@ -294,7 +287,8 @@ export function ObserverClockBar({
         alignItems: "center",
         gap: 5,
         flexWrap: "nowrap",
-        maxWidth: "100%",
+        flexShrink: 0,
+        ...(isPortaled ? {} : { maxWidth: "100%" }),
         padding: isPortaled ? "2px 4px" : "4px 8px",
         borderRadius: isPortaled ? 2 : 4,
         backgroundColor: isPortaled ? "transparent" : "var(--ttd-lacquer-bg)",
@@ -360,6 +354,7 @@ export function ObserverClockBar({
         <div style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 4 }}>
           <span style={{ display: "inline-flex" }} {...runUntilTip}>
             <button
+              ref={runUntilBtnRef}
               type="button"
               style={clockDisabled ? disabledStyle : runUntilActive ? BTN_ACTIVE_STYLE : BTN_STYLE}
               disabled={clockDisabled}
@@ -389,6 +384,7 @@ export function ObserverClockBar({
           )}
           {menuOpen && !peekOnly && (
             <ObserverRunUntilMenu
+              anchorEl={isPortaled ? runUntilBtnRef.current : null}
               locale={locale}
               currentYear={currentYear}
               yearInput={yearInput}
@@ -407,7 +403,13 @@ export function ObserverClockBar({
         </div>
       )}
 
-      {busy && (
+      {/* Docked: a fixed-width ring, so the bar does not jump on every season tick. */}
+      {isPortaled && (
+        <span role="status" data-testid={busy ? "observer-busy-banner" : undefined} style={{ width: 14, height: 14, flexShrink: 0, borderRadius: "50%", borderStyle: "solid", borderWidth: 2, borderColor: busy ? "transparent var(--ttd-gold-tab) var(--ttd-gold-tab)" : "transparent" }}>
+          {busy && <span className="ttd-sr-only">{obsText(locale, "Finishing current season...", "Đang hoàn tất mùa hiện tại...", "正在结算本季...")}</span>}
+        </span>
+      )}
+      {busy && !isPortaled && (
         <span
           data-testid="observer-busy-banner"
           role="status"

@@ -15,11 +15,11 @@ import {
   formatSeason,
   navigateToWindow,
   uiText,
-  useWindowQuery,
   type UiLang,
 } from "../components/index.js";
+import { useObserverDashboard } from "../hud/observer_live_data.js";
 import { UncontrolledTextInput } from "../input/index.js";
-import { localizeStorySeedDecree } from "./god_mode_catalog.js";
+import { GOD_TABS, localizeStorySeedDecree } from "./god_mode_catalog.js";
 import {
   useGodSessionSnapshot,
   type GodInterventionLogEntry,
@@ -29,6 +29,135 @@ const DECREES_PER_PAGE = 6;
 
 type RippleFilterCat = "all" | GodInterventionLogEntry["category"];
 
+type RippleLogDto = NonNullable<ObserverDashboardView["ripple_log"]>[number];
+
+/** Host event types that do not carry the name of the decree behind them. */
+const RUST_OP_ALIASES: Readonly<Record<string, string>> = {
+  relic_lure: "drop_relic_lure",
+  world_cycle: "trigger_world_cycle",
+  storyteller_rules: "set_storyteller_rules",
+  tribulation_death: "trigger_tribulation",
+  tribulation_ascension: "trigger_tribulation",
+  tick_duel_kill: "force_duel",
+};
+
+/** Decrees whose host event names no target, or names the person they created instead. */
+const NON_PERSON_MATCH_OPS: ReadonlySet<string> = new Set([
+  "shift_land_qi", "edit_sect_politics", "edit_sect_treasury", "shatter_sect",
+  "drop_relic_lure", "create_cultivator", "trigger_world_cycle", "set_storyteller_rules",
+]);
+
+const CATALOG_CATEGORY = { sculpt: "sculpt", fate: "weave", world: "world", forge: "forge" } as const;
+
+/** Decree id behind a host event type: `divine_relic_lure` -> `drop_relic_lure`. */
+export function normalizeRippleOp(rawOp: string): string {
+  const bare = rawOp.trim().replace(/^(?:divine|god)_/, "");
+  return RUST_OP_ALIASES[bare] ?? bare;
+}
+
+function describeRippleOp(op: string, lang: UiLang): Pick<GodInterventionLogEntry, "category" | "opLabel"> {
+  for (const tab of GOD_TABS) {
+    const def = tab.ops.find((o) => o.op === op);
+    if (def !== undefined) return { category: CATALOG_CATEGORY[tab.id], opLabel: uiText(lang, def.en, def.vi, def.zh) };
+  }
+  const seedId = op.replace(/^seed:/, "");
+  const opLabel = (localizeStorySeedDecree(seedId, lang) ?? seedId).replace(/_/g, " ");
+  // Only v1 saves carry ops outside the catalog.
+  if (op.includes("seed")) return { category: "seeds", opLabel };
+  if (/(cultivator|relic|bloodline)/.test(op)) return { category: "forge", opLabel };
+  if (/(tie|romance|feud|fate|marry|rival)/.test(op)) return { category: "weave", opLabel };
+  if (/(realm|stone|vitality|trait|dao|mastery|item|relocate)/.test(op)) return { category: "sculpt", opLabel };
+  return { category: "world", opLabel };
+}
+
+/** Ids like `l12` in a host summary, matched whole so `l1` is never found inside `l12`. */
+function summaryIds(summary: string, prefix: string): readonly string[] {
+  return (summary.match(/\b[a-z]\d+\b/g) ?? []).filter((id) => id.startsWith(prefix));
+}
+
+/**
+ * Lists every decree once: this session's own records first, then the host's records of earlier decrees. Each
+ * session record absorbs at most one host record, so two identical decrees in one season stay two.
+ */
+export function mergeGodRipples(
+  sessionInterventions: readonly GodInterventionLogEntry[],
+  serverRipples: readonly RippleLogDto[] | null | undefined,
+  lang: UiLang,
+): readonly GodInterventionLogEntry[] {
+  const host = (serverRipples ?? []).map((r, idx): GodInterventionLogEntry => {
+    const op = normalizeRippleOp(r.op);
+    return {
+      id: r.id || `srv-ripple-${idx}`,
+      year: r.year,
+      season: r.season,
+      op,
+      ...describeRippleOp(op, lang),
+      summary: r.summary,
+      ...(r.target_id ? { targetId: r.target_id } : {}),
+      ...(r.secondary_id ? { secondaryId: r.secondary_id } : {}),
+      ...(r.place_id ? { placeId: r.place_id } : {}),
+      ...(r.sect_id ? { sectId: r.sect_id } : {}),
+      icon: "/assets/icons/ui/medallion_divine_decree.png",
+    };
+  });
+
+  const free = new Set(sessionInterventions);
+  let unmatched: readonly GodInterventionLogEntry[] = host;
+  const claim = (same: (own: GodInterventionLogEntry, r: GodInterventionLogEntry) => boolean): void => {
+    unmatched = unmatched.filter((r) => {
+      for (const own of free) {
+        if (normalizeRippleOp(own.op) !== r.op || own.year !== r.year || own.season !== r.season || !same(own, r)) continue;
+        free.delete(own);
+        return false;
+      }
+      return true;
+    });
+  };
+  const loose = (own: GodInterventionLogEntry, r: GodInterventionLogEntry): boolean =>
+    NON_PERSON_MATCH_OPS.has(r.op) || (own.targetId === undefined && r.targetId === undefined);
+
+  // Surest evidence first, over the whole log, so a vague match never takes a record that fits another one exactly.
+  claim((own, r) => own.targetId !== undefined && own.targetId === r.targetId);
+  claim((own, r) => loose(own, r) && own.summary === r.summary);
+  claim((own, r) => {
+    const id = own.targetId;
+    return id !== undefined && loose(own, r) && (r.placeId === id || r.sectId === id || summaryIds(r.summary, id.charAt(0)).includes(id));
+  });
+  // A summary that names some other place or sect belongs to an older decree, not to this one.
+  claim((own, r) => loose(own, r) && (own.targetId === undefined || summaryIds(r.summary, own.targetId.charAt(0)).length === 0));
+  return [...sessionInterventions, ...unmatched];
+}
+
+/** Every recorded decree plus the dashboard it came from; the tab and its banner both count this list. */
+export function useGodRipples(
+  lang: UiLang,
+  data: GodModeStateView | null,
+  enabled = true,
+): { readonly entries: readonly GodInterventionLogEntry[]; readonly dashboard: ObserverDashboardView | null } {
+  const { interventions } = useGodSessionSnapshot();
+  const dashboard = useObserverDashboard(enabled);
+  const rawDecree = data?.checkpoint_decree ?? data?.last_op_summary ?? null;
+  const entries = useMemo<readonly GodInterventionLogEntry[]>(() => {
+    const merged = mergeGodRipples(interventions, dashboard?.ripple_log, lang);
+    if (merged.length > 0) return merged;
+    const summary = localizeStorySeedDecree(rawDecree, lang);
+    if (summary === null) return [];
+    return [
+      {
+        id: "dto-latest-decree",
+        year: data?.checkpoint_year ?? dashboard?.year ?? 1200,
+        season: dashboard?.season ?? 0,
+        op: "divine_decree",
+        category: "world",
+        opLabel: uiText(lang, "Divine Decree", "Sắc Lệnh Thiên Đạo", "天道敕令"),
+        summary,
+        icon: "/assets/icons/ui/medallion_divine_decree.png",
+      },
+    ];
+  }, [dashboard?.ripple_log, dashboard?.season, dashboard?.year, data?.checkpoint_year, interventions, lang, rawDecree]);
+  return { entries, dashboard };
+}
+
 export interface GodModeRipplesTabProps {
   readonly lang: UiLang;
   readonly data: GodModeStateView | null;
@@ -36,66 +165,11 @@ export interface GodModeRipplesTabProps {
 }
 
 export function GodModeRipplesTab({ lang, data, onOpenPlace }: GodModeRipplesTabProps) {
-  const godSession = useGodSessionSnapshot();
   const [search, setSearch] = useState("");
   const [filterCat, setFilterCat] = useState<RippleFilterCat>("all");
   const [page, setPage] = useState(0);
   const [expandedIds, setExpandedIds] = useState<ReadonlySet<string>>(() => new Set());
-
-  const obsQuery = useWindowQuery<ObserverDashboardView & { readonly kind: "observer_dashboard" }>(
-    "god_ripples_obs",
-    { kind: "observer_dashboard" },
-  );
-
-  // Merge Rust's authoritative `ripple_log` with session interventions and latest DTO decree.
-  const allEntries = useMemo<readonly GodInterventionLogEntry[]>(() => {
-    const inferRippleCat = (op: string): GodInterventionLogEntry["category"] => {
-      if (op.startsWith("seed:") || op.includes("seed")) return "seeds";
-      if (/(cultivator|relic|found_sect|shatter_sect|bloodline)/.test(op)) return "forge";
-      if (/(tie|romance|feud|fate|marry|rival)/.test(op)) return "weave";
-      if (/(realm|stone|vitality|trait|dao|mastery|item|relocate)/.test(op)) return "sculpt";
-      return "world";
-    };
-    const serverRipples: GodInterventionLogEntry[] = (obsQuery.data?.ripple_log ?? []).map((r, idx) => ({
-      id: r.id || `srv-ripple-${idx}`,
-      year: r.year,
-      season: r.season,
-      op: r.op,
-      category: inferRippleCat(r.op),
-      opLabel: localizeStorySeedDecree(r.op, lang) ?? r.op.replace(/_/g, " "),
-      summary: r.summary,
-      ...(r.target_id ? { targetId: r.target_id } : {}),
-      ...(r.secondary_id ? { secondaryId: r.secondary_id } : {}),
-      ...(r.place_id ? { placeId: r.place_id } : {}),
-      ...(r.sect_id ? { sectId: r.sect_id } : {}),
-      icon: "/assets/icons/ui/medallion_divine_decree.png",
-    }));
-    if (serverRipples.length > 0 || godSession.interventions.length > 0) {
-      const seen = new Set<string>();
-      const merged: GodInterventionLogEntry[] = [];
-      for (const entry of [...godSession.interventions, ...serverRipples]) {
-        const key = `${entry.op}:${entry.year}:${entry.season}:${entry.targetId ?? ""}:${entry.summary}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        merged.push(entry);
-      }
-      return merged;
-    }
-    const dtoDecree = localizeStorySeedDecree(data?.checkpoint_decree ?? data?.last_op_summary ?? null, lang);
-    if (dtoDecree === null) return [];
-    return [
-      {
-        id: "dto-latest-decree",
-        year: data?.checkpoint_year ?? obsQuery.data?.year ?? 1200,
-        season: obsQuery.data?.season ?? 0,
-        op: "divine_decree",
-        category: "world",
-        opLabel: uiText(lang, "Divine Decree", "Sắc Lệnh Thiên Đạo", "天道敕令"),
-        summary: dtoDecree,
-        icon: "/assets/icons/ui/medallion_divine_decree.png",
-      },
-    ];
-  }, [data?.checkpoint_decree, data?.checkpoint_year, data?.last_op_summary, godSession.interventions, lang, obsQuery.data?.ripple_log, obsQuery.data?.season, obsQuery.data?.year]);
+  const { entries: allEntries, dashboard } = useGodRipples(lang, data);
 
   const queryFolded = fold(search);
   const filtered = useMemo(() => {
@@ -110,7 +184,7 @@ export function GodModeRipplesTab({ lang, data, onOpenPlace }: GodModeRipplesTab
   const safePage = Math.min(page, totalPages - 1);
   const pageEntries = filtered.slice(safePage * DECREES_PER_PAGE, (safePage + 1) * DECREES_PER_PAGE);
 
-  const headlines = obsQuery.data?.recent_headlines ?? [];
+  const headlines = dashboard?.recent_headlines ?? [];
 
   const findDownstreamRipples = (entry: GodInterventionLogEntry): readonly string[] => {
     const tokens = [entry.targetId, entry.secondaryId, entry.placeId, entry.sectId]

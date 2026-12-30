@@ -2,7 +2,7 @@
  * Auto-registered `god_mode` non-modal `340px` docked rosewood drawer (`V19` GM-01..GM-04, Wave 25E Parity).
  *
  * - Registered as non-blocking `zLayer: "panel"` (`aria-modal="false"`)
- * - Header: `Branch Save`, `Sandbox` toggle, `Journal`, Close
+ * - Header: `Branch Save` (collision-free slot), Cancel-first `Sandbox` toggle, `Journal`, Close
  * - Live interactive `opFlag` toggle for all 4 flag-bearing ops
  * - Pick-on-Map targeting mode (`npc`, `place`, `province`, `tile_drop`, `sect`) + active banner + footer Cancel
  * - Full `Incarnate`, `Ripples`, `Rules & Forge`, `Weave` (with Story Seeds), and `Sculpt` tabs
@@ -12,13 +12,14 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import type { GodModeStateView, WorldSummaryView } from "@ttd/bridge-types";
+import type { GodModeStateView, SaveSlotsView, WorldSummaryView } from "@ttd/bridge-types";
 import { playGameSfx, playUiCue } from "../../audio/index.js";
 import { useSimSession } from "../hud/use_world_session.js";
 import type { OverlayMeta, OverlayProps } from "../shell/overlay_registry.js";
 import { UncontrolledTextInput } from "../input/UncontrolledTextInput.js";
 import {
   dispatchWindowCommand,
+  fetchWindowView,
   uiText,
   useWindowLocale,
   useWindowQuery,
@@ -42,8 +43,15 @@ import {
   routeGodAffectedEntity,
   useGodModeDrawerEffects,
 } from "./god_mode_chrome.js";
+import {
+  GodModeSandboxConfirm,
+  GodModeTabBanner,
+  saveDivineBranch,
+  useGodActionLock,
+  useGodDrawerDockStyle,
+} from "./god_mode_guard.js";
 import { GodModeIncarnateTab } from "./god_mode_incarnate_tab.js";
-import { GodModeRipplesTab } from "./god_mode_ripples_tab.js";
+import { GodModeRipplesTab, useGodRipples } from "./god_mode_ripples_tab.js";
 import { GodModeSculptTab } from "./god_mode_sculpt_tab.js";
 import {
   GodModeDestructiveConfirmCard,
@@ -74,10 +82,11 @@ function isOpCatalogTab(tab: GodDrawerTabId): tab is GodTabId {
 
 function GodModeDrawer({ subject, onClose }: OverlayProps) {
   const lang = useWindowLocale();
-  const { openOverlay } = useSimSession();
+  const { openOverlay, postCommand } = useSimSession();
   const godSession = useGodSessionSnapshot();
   const [activeTab, setActiveTab] = useState<GodDrawerTabId>("sculpt");
   const [selectedOpId, setSelectedOpId] = useState<string>(GOD_TABS[0]!.ops[0]!.op);
+  const bodyRef = useRef<HTMLDivElement | null>(null);
   const targetInputRef = useRef<HTMLInputElement | null>(null);
   const secondaryInputRef = useRef<HTMLInputElement | null>(null);
   const amountInputRef = useRef<HTMLInputElement | null>(null);
@@ -94,7 +103,8 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
   const [cooldownSec, setCooldownSec] = useState<number>(() => computeCheckpointCooldownSec());
   const [lastAffectedEntity, setLastAffectedEntity] = useState<string | null>(null);
   const [cmdStatus, setCmdStatus] = useState<WindowCommandResult | null>(null);
-  const [busyCmd, setBusyCmd] = useState(false);
+  const [confirmSandbox, setConfirmSandbox] = useState(false);
+  const { busyCmd, runLocked } = useGodActionLock();
 
   useEffect(() => {
     if (subject.trim().length > 0) setTargetId(subject.trim());
@@ -138,10 +148,10 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
       readonly icon?: string;
     },
     onOk?: () => void,
-  ): Promise<void> => {
-    setBusyCmd(true); setCmdStatus(null);
-    const res = await fn();
-    setBusyCmd(false); setCmdStatus(res); setPendingConfirmKey(null); setArmedRollback(false);
+  ): Promise<void> => runLocked(async () => {
+    setCmdStatus(null);
+    const res = await fn().catch((err: unknown): WindowCommandResult => ({ ok: false, message: err instanceof Error ? err.message : String(err), errorCode: "sim_fault" }));
+    setCmdStatus(res); setPendingConfirmKey(null); setArmedRollback(false); setConfirmSandbox(false);
     if (res.ok) {
       if (okSfx !== undefined) playGameSfx(okSfx); else playUiCue("button_click");
       if (logMeta !== undefined) {
@@ -151,7 +161,7 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
     } else {
       playUiCue("refusal");
     }
-  };
+  });
 
   const readTargetLive = (): string => (targetInputRef.current?.value ?? targetId).trim();
   const readSecondaryLive = (): string => (secondaryInputRef.current?.value ?? secondaryId).trim();
@@ -165,6 +175,7 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
   const opCatalogTabId: GodTabId = isOpCatalogTab(activeTab) ? activeTab : "sculpt";
   const currentTab = GOD_TABS.find((t) => t.id === opCatalogTabId) ?? GOD_TABS[0]!;
   const data = query.data;
+  const rippleCount = useGodRipples(lang, data, activeTab === "ripples").entries.length;
   const sandboxOn = Boolean(data?.sandbox_enabled);
   const selectedOp = currentTab.ops.find((o) => o.op === selectedOpId) ?? currentTab.ops[0]!;
   const hasEmbodiedPlayer = Boolean(worldQuery.data?.player_id && worldQuery.data.player_id.trim().length > 0);
@@ -209,15 +220,15 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
   };
 
   const handleBranchSave = (): void => {
-    const yr = worldQuery.data?.year ?? 1200;
-    const slotId = `branch_y${yr}`;
-    void runAction(() =>
-      dispatchWindowCommand({
-        kind: "save_to_slot",
-        slot_id: slotId,
-        label: uiText(lang, `Divine Branch Y${yr}`, `Nhánh Thiên Đạo N${yr}`, `天道分支 第${yr}年`),
-      }),
-    );
+    const world = worldQuery.data;
+    if (world === null) return;
+    void runAction(async () => {
+      const slots = await fetchWindowView<SaveSlotsView & { readonly kind: "save_slots" }>({ kind: "save_slots" });
+      return saveDivineBranch({
+        lang, year: world.year, season: world.season, seed: slots.active_seed,
+        hostSlotIds: slots.slots.map((slot) => slot.slot_id), post: postCommand,
+      });
+    });
   };
 
   const executeOp = (item: GodOpDef): void => {
@@ -308,6 +319,7 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
     playUiCue("tab_switch");
     setPendingConfirmKey(null);
     setArmedRollback(false);
+    setConfirmSandbox(false);
     setCmdStatus(null);
     setSecondaryId("");
     setExtraText("");
@@ -315,6 +327,7 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
     if (secondaryInputRef.current !== null) secondaryInputRef.current.value = "";
     if (textInputRef.current !== null) textInputRef.current.value = "";
     setActiveTab(tabId);
+    bodyRef.current?.scrollTo({ top: 0 });
     if (isOpCatalogTab(tabId)) {
       const nextCatalog = GOD_TABS.find((gt) => gt.id === tabId);
       if (shouldClearGodTargetOnTabSwitch(tabId, readTargetLive())) {
@@ -328,9 +341,14 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
 
   const handleReplyViewEntity = (): void => routeGodAffectedEntity(lastAffectedEntity, openOverlay);
 
+  const dock = useGodDrawerDockStyle(isObserverMode);
+
   return (
     <aside
-      style={{ ...GOD_DOCKED_DRAWER_STYLE, bottom: isObserverMode ? 16 : 132 }}
+      ref={dock.ref}
+      style={{ ...GOD_DOCKED_DRAWER_STYLE, bottom: isObserverMode ? 16 : 132, ...dock.style }}
+      data-dock-side={dock.side}
+      aria-busy={busyCmd}
       data-testid="overlay-god_mode"
       data-drawer-mode="docked"
       role="dialog"
@@ -338,32 +356,32 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
       aria-label={uiText(lang, "Thiên Đạo Drawer", "Ngăn Thiên Đạo", "天道权能抽屉")}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "6px 8px", backgroundColor: "var(--ttd-lacquer-header)", borderBottom: "1px solid var(--ttd-brass-line)", flexShrink: 0 }}>
-        <img src="/assets/icons/ui/seal_thien_dao.png" alt="" width={18} height={18} style={{ flexShrink: 0 }} />
         <strong style={{ flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-compact)", color: "var(--ttd-gold-tab)" }}>{uiText(lang, "Thiên Đạo", "Thiên Đạo", "天道")}</strong>
-        <button type="button" className="ttd-wood-btn" disabled={busyCmd} data-testid="btn-god-branch-save" style={{ padding: "2px 6px", fontSize: "var(--ttd-text-xs)", whiteSpace: "nowrap", flexShrink: 0 }} onClick={handleBranchSave}>{uiText(lang, "Branch Save", "Lưu Nhánh", "分支存档")}</button>
-        <button type="button" className={`ttd-v1-tab ${sandboxOn ? "ttd-v1-tab-active" : ""}`} disabled={busyCmd || sandboxOn} data-testid="btn-god-sandbox-toggle" style={{ minHeight: 24, padding: "2px 6px", fontSize: "var(--ttd-text-xs)", whiteSpace: "nowrap", flexShrink: 0 }} onClick={() => void runAction(() => dispatchWindowCommand({ kind: "enable_sandbox_mode" }))}>
-          <img src="/assets/icons/ui/seal_sandbox.png" alt="" width={12} height={12} />
+        <button type="button" className="ttd-wood-btn" disabled={busyCmd || worldQuery.data === null} data-testid="btn-god-branch-save" style={{ padding: "2px 6px", fontSize: "var(--ttd-text-xs)", whiteSpace: "nowrap", flexShrink: 0 }} onClick={handleBranchSave}>{uiText(lang, "Branch Save", "Lưu Nhánh", "分支存档")}</button>
+        <button type="button" className={`ttd-v1-tab ${sandboxOn ? "ttd-v1-tab-active" : ""}`} disabled={busyCmd || sandboxOn} data-testid="btn-god-sandbox-toggle" style={{ minHeight: 24, padding: "2px 6px", fontSize: "var(--ttd-text-xs)", whiteSpace: "nowrap", flexShrink: 0 }} aria-expanded={confirmSandbox} onClick={() => { playUiCue("button_click"); setConfirmSandbox(true); bodyRef.current?.scrollTo({ top: 0 }); }}>
           <span>{sandboxOn ? uiText(lang, "Sandbox", "Sandbox", "沙盒") : uiText(lang, "Enable", "Bật", "开启")}</span>
         </button>
         <button type="button" className="ttd-wood-btn" style={{ padding: "2px 6px", fontSize: "var(--ttd-text-xs)", whiteSpace: "nowrap", flexShrink: 0 }} onClick={() => openOverlay("observer_journal")}>{uiText(lang, "Journal", "Nhật ký", "日志")}</button>
         <button type="button" className="ttd-chrome-btn" style={{ flexShrink: 0 }} disabled={busyCmd} onClick={onClose} data-testid="btn-close-god_mode" aria-label={uiText(lang, "Close", "Đóng", "关闭")}>×</button>
       </div>
-      <div style={{ position: "relative", height: 68, flexShrink: 0, overflow: "hidden", borderBottom: "1px solid var(--ttd-brass-bright)" }}>
-        <img src={currentTab.banner} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 35%", display: "block" }} />
-        <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, transparent 15%, var(--ttd-lacquer-translucent) 96%)" }} />
-        <div style={{ position: "absolute", left: 10, right: 10, bottom: 5, display: "flex", justifyContent: "space-between", alignItems: "baseline", fontSize: "var(--ttd-text-xs)", color: "var(--ttd-gold-tab)" }}>
-          <strong>{uiText(lang, currentTab.en, currentTab.vi, currentTab.zh)}</strong>
-          <span>{data !== null ? `${data.supported_ops.length} ops · ${data.story_seeds.length} seeds` : ""}</span>
-        </div>
-      </div>
+      <GodModeTabBanner lang={lang} activeTab={activeTab} data={data} rippleCount={rippleCount} busyCmd={busyCmd} />
 
       <GodModeTabsBar lang={lang} activeTab={activeTab} onSelectTab={handleSelectTab} />
 
       <GodModeMapPickBanner lang={lang} activeMapPick={godSession.activeMapPick} />
 
       {/* Scrollable Dark-Rosewood Drawer Body */}
-      <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "6px 8px 10px", display: "flex", flexDirection: "column", gap: 8 }}>
-        {data !== null && !sandboxOn && (
+      <div ref={bodyRef} style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "6px 8px 10px", display: "flex", flexDirection: "column", gap: 8 }}>
+        {confirmSandbox && !sandboxOn && (
+          <GodModeSandboxConfirm
+            lang={lang}
+            busyCmd={busyCmd}
+            onCancel={() => setConfirmSandbox(false)}
+            onConfirm={() => void runAction(() => dispatchWindowCommand({ kind: "enable_sandbox_mode" }))}
+          />
+        )}
+
+        {data !== null && !sandboxOn && !confirmSandbox && (
           <div data-testid="god-sandbox-required-notice" style={{ padding: "6px 8px", borderRadius: 2, border: "1px solid var(--ttd-brass-bright)", backgroundColor: "var(--ttd-lacquer-header)", color: "var(--ttd-gold-text)", fontSize: "var(--ttd-text-xs)" }}>
             {uiText(lang, "Enable Sandbox Mode first to execute divine decrees or story seeds.", "Hãy bật Sandbox trước khi thực thi sắc lệnh.", "请先开启沙盒模式后再执行天道敕令。")}
           </div>

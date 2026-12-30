@@ -9,13 +9,30 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import type { L10nStore } from "../l10n/l10n.js";
+import { peekSharedL10nStore, subscribeLocaleChange } from "../l10n/locale_dispatch.js";
 import { isCoveredByHigherSurface } from "../ui/input/input_guards.js";
 import { buildInlineTooltip, useTooltipTrigger } from "../ui/tooltip/use_tooltip_trigger.js";
 import type { AudioBusEngine } from "./audio_engine.js";
 import type { MusicDirector, MusicDirectorState } from "./music_director.js";
+import { MUSIC_POOL_DISPLAY_NAMES, formatMusicPoolDisplayName } from "./music_pools.js";
 import { bindMusicVolumePopoverDismiss } from "./music_popover_dismiss.js";
 import { peekAudioRuntime, setRuntimeUserPaused } from "./audio_runtime.js";
 import { playUiCue } from "./ui_cues.js";
+
+export { formatMusicPoolDisplayName };
+
+/** Canonical 9-pool display table bound directly to `MUSIC_POOL_DISPLAY_NAMES` SSOT. */
+export const POOL_DISPLAY_NAMES = {
+  menu: MUSIC_POOL_DISPLAY_NAMES.menu,
+  event_special: MUSIC_POOL_DISPLAY_NAMES.event_special,
+  tribulation: MUSIC_POOL_DISPLAY_NAMES.tribulation,
+  calamity: MUSIC_POOL_DISPLAY_NAMES.calamity,
+  war: MUSIC_POOL_DISPLAY_NAMES.war,
+  sect_theme: MUSIC_POOL_DISPLAY_NAMES.sect_theme,
+  map_peace: MUSIC_POOL_DISPLAY_NAMES.map_peace,
+  map_peace_solo: MUSIC_POOL_DISPLAY_NAMES.map_peace_solo,
+  map_peace_medieval: MUSIC_POOL_DISPLAY_NAMES.map_peace_medieval,
+} as const;
 
 export interface MusicPlayerWidgetProps {
   readonly director: MusicDirector;
@@ -158,31 +175,6 @@ function label(
   return out.startsWith("[MISSING:") ? fallback : out;
 }
 
-const POOL_DISPLAY_NAMES: Readonly<Record<string, readonly [string, string, string]>> = {
-  menu: ["Title Overture", "Khúc Khai Đạo", "问仙序曲"],
-  event_special: ["Fateful Encounter", "Kỳ Duyên Biến Cố", "奇遇变故"],
-  tribulation: ["Heavenly Tribulation", "Thiên Kiếp Lôi Đình", "天劫雷鸣"],
-  calamity: ["Age of Calamity", "Đại Kiếp Giáng Lâm", "大劫临世"],
-  war: ["War Drums", "Chiến Cổ Tông Môn", "宗门战鼓"],
-  sect_theme: ["Sect Sanctuary", "Sơn Môn Tĩnh Lặng", "宗门雅韵"],
-  map_peace: ["Tranquil Realms", "Thiên Hạ Thanh Bình", "山河宁静"],
-  map_peace_solo: ["Peaceful Wilds", "Bình Yên Du Hành", "幽境漫步"],
-  map_peace_medieval: ["Ancient Roads", "Cổ Đạo Hành Trình", "古道悠悠"],
-};
-
-/** Localizes raw music pool IDs cleanly instead of leaking snake_case slugs (`music_player_widget.gd:489-578`). */
-export function formatMusicPoolDisplayName(poolId: string, locale: string): string {
-  const clean = poolId.trim().toLowerCase();
-  if (clean.length === 0) return "";
-  const entry = POOL_DISPLAY_NAMES[clean];
-  if (entry !== undefined) {
-    if (locale === "vi") return entry[1];
-    if (locale === "zh_CN") return entry[2];
-    return entry[0];
-  }
-  return clean.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-}
-
 /** Crisp inline Rosewood monochrome SVG glyphs replacing emoji/Unicode characters (RC07-P3-16). */
 function PlayerGlyph({ kind }: { readonly kind: "note" | "play" | "pause" | "next" | "vol" | "mute" | "up" | "down" }) {
   const base = { width: 12, height: 12, viewBox: "0 0 16 16", fill: "none", "aria-hidden": true as const };
@@ -223,6 +215,7 @@ export function MusicPlayerWidget({
   const [popoverPos, setPopoverPos] = useState<{ readonly top: number; readonly right: number } | null>(null);
   const [volumePct, setVolumePct] = useState(() => Math.round(engine.snapshot().Music.volumePct));
   const [muted, setMuted] = useState(() => engine.isMasterMuted());
+  const [, setLocaleTick] = useState(0);
   const volumeBtnRef = useRef<HTMLButtonElement | null>(null);
   const popoverRef = useRef<HTMLSpanElement | null>(null);
   const pendingPatchRef = useRef<{ audio_mute?: boolean; audio_music?: number } | null>(null);
@@ -253,6 +246,13 @@ export function MusicPlayerWidget({
   useEffect(() => {
     return director.subscribe(setState);
   }, [director]);
+
+  useEffect(() => {
+    if (l10n !== undefined) {
+      return l10n.onLocaleChange(() => setLocaleTick((v) => v + 1));
+    }
+    return subscribeLocaleChange(() => setLocaleTick((v) => v + 1));
+  }, [l10n]);
 
   useEffect(() => {
     const sync = (): void => {
@@ -309,13 +309,14 @@ export function MusicPlayerWidget({
     });
   }, [compact, expanded, volumeOpen]);
 
-  const effectiveLocale = locale ?? l10n?.activeLocale() ?? "en";
+  const resolvedL10n = l10n ?? peekSharedL10nStore() ?? undefined;
+  const effectiveLocale = locale ?? resolvedL10n?.activeLocale() ?? "en";
   const trackTitle = director.displayTrackTitle(effectiveLocale);
   const statusText = state.paused
-    ? label(l10n, "ui.audio.paused", "Paused")
+    ? label(resolvedL10n, "ui.audio.paused", "Paused")
     : trackTitle.length > 0
       ? trackTitle
-      : label(l10n, "ui.audio.idle", "—");
+      : label(resolvedL10n, "ui.audio.idle", "—");
 
   const handlePlayPause = (): void => {
     playUiCue("button_click");
@@ -348,9 +349,9 @@ export function MusicPlayerWidget({
     applyVolumePct(Number(ev.target.value));
   };
 
-  const localizedPool = formatMusicPoolDisplayName(state.activePool, effectiveLocale);
+  const localizedPool = formatMusicPoolDisplayName(state.activePool, effectiveLocale, state.activeSectKey);
   const tooltip = localizedPool.length > 0 ? `${statusText} · ${localizedPool}` : statusText;
-  const playerTitle = label(l10n, "ui.audio.player_title", "Music Player");
+  const playerTitle = label(resolvedL10n, "ui.audio.player_title", "Music Player");
   const trackTip = useTooltipTrigger<HTMLSpanElement>({
     entityKey: "ui:music:track",
     inlineFallback: buildInlineTooltip("ui:music:track", playerTitle, tooltip),
@@ -361,42 +362,42 @@ export function MusicPlayerWidget({
     disabled: !compact,
   });
   const toggleLabel = expanded
-    ? label(l10n, "ui.audio.collapse", "Collapse music player")
-    : label(l10n, "ui.audio.expand", "Expand music player");
+    ? label(resolvedL10n, "ui.audio.collapse", "Collapse music player")
+    : label(resolvedL10n, "ui.audio.expand", "Expand music player");
   const toggleTip = useTooltipTrigger<HTMLButtonElement>({
     entityKey: "ui:music:toggle",
     inlineFallback: buildInlineTooltip("ui:music:toggle", toggleLabel, tooltip),
   });
   const playPauseLabel = state.paused
-    ? label(l10n, "ui.audio.resume", "Resume music")
-    : label(l10n, "ui.audio.pause", "Pause music");
+    ? label(resolvedL10n, "ui.audio.resume", "Resume music")
+    : label(resolvedL10n, "ui.audio.pause", "Pause music");
   const playPauseTip = useTooltipTrigger<HTMLButtonElement>({
     entityKey: "ui:music:play_pause",
     inlineFallback: buildInlineTooltip("ui:music:play_pause", playPauseLabel, tooltip),
   });
-  const skipLabel = label(l10n, "ui.audio.skip", "Next track");
+  const skipLabel = label(resolvedL10n, "ui.audio.skip", "Next track");
   const skipTip = useTooltipTrigger<HTMLButtonElement>({
     entityKey: "ui:music:skip",
     inlineFallback: buildInlineTooltip("ui:music:skip", skipLabel, tooltip),
   });
   const muteLabel = muted
-    ? label(l10n, "ui.audio.unmute", "Unmute audio")
-    : label(l10n, "ui.audio.mute", "Mute audio");
+    ? label(resolvedL10n, "ui.audio.unmute", "Unmute audio")
+    : label(resolvedL10n, "ui.audio.mute", "Mute audio");
   const muteTip = useTooltipTrigger<HTMLButtonElement>({
     entityKey: "ui:music:mute",
     inlineFallback: buildInlineTooltip("ui:music:mute", muteLabel, `${volumePct}%`),
   });
-  const volDrawerLabel = label(l10n, "ui.audio.volume_toggle", "Music volume");
+  const volDrawerLabel = label(resolvedL10n, "ui.audio.volume_toggle", "Music volume");
   const volDrawerTip = useTooltipTrigger<HTMLButtonElement>({
     entityKey: "ui:music:drawer",
     inlineFallback: buildInlineTooltip("ui:music:drawer", volDrawerLabel, `${volumePct}%`),
   });
-  const volDownLabel = label(l10n, "ui.audio.volume_down", "Decrease music volume");
+  const volDownLabel = label(resolvedL10n, "ui.audio.volume_down", "Decrease music volume");
   const volDownTip = useTooltipTrigger<HTMLButtonElement>({
     entityKey: "ui:music:vol_down",
     inlineFallback: buildInlineTooltip("ui:music:vol_down", volDownLabel, "−10%"),
   });
-  const volUpLabel = label(l10n, "ui.audio.volume_up", "Increase music volume");
+  const volUpLabel = label(resolvedL10n, "ui.audio.volume_up", "Increase music volume");
   const volUpTip = useTooltipTrigger<HTMLButtonElement>({
     entityKey: "ui:music:vol_up",
     inlineFallback: buildInlineTooltip("ui:music:vol_up", volUpLabel, "+10%"),
@@ -420,7 +421,7 @@ export function MusicPlayerWidget({
         <button type="button" style={STEP_BTN_STYLE} aria-label={volDownLabel} {...volDownTip} onClick={() => applyVolumePct(volumePct - 10)}>
           −
         </button>
-        <input type="range" min={0} max={100} step={1} value={volumePct} aria-label={label(l10n, "ui.audio.volume_slider", "Music volume")} {...sliderTip} onChange={handleVolumeChange} style={{ width: "86px" }} />
+        <input type="range" min={0} max={100} step={1} value={volumePct} aria-label={label(resolvedL10n, "ui.audio.volume_slider", "Music volume")} {...sliderTip} onChange={handleVolumeChange} style={{ width: "86px" }} />
         <button type="button" style={STEP_BTN_STYLE} aria-label={volUpLabel} {...volUpTip} onClick={() => applyVolumePct(volumePct + 10)}>
           +
         </button>

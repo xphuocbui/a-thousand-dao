@@ -86,6 +86,7 @@ export class WasmWorkerGameClient implements PortGameClient {
 
     this.rpc = new PortRpcSession(this.worker, {
       defaultTimeoutMs: options?.requestTimeoutMs ?? DEFAULT_RPC_TIMEOUT_MS,
+      preferRawBytes: true,
       onClose: () => {
         this.worker.removeEventListener("error", this.onError);
         this.worker.removeEventListener("messageerror", this.onMessageError);

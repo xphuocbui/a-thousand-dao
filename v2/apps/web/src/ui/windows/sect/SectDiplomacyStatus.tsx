@@ -71,10 +71,12 @@ export function SectPoliticsGauges({ warWeariness, compactBreach, lang }: SectPo
 
 export interface SectRivalStrengthPreviewProps {
   readonly leaderName: string;
-  readonly leaderRealmIndex: number;
-  readonly leaderPower: number;
+  /** Live leader realm; null when the server has none. */
+  readonly leaderRealmIndex: number | null;
+  /** Server power number from the leader's rating; null when unrated. */
+  readonly leaderPower: number | null;
   readonly playerRealmIndex: number;
-  readonly playerPower: number;
+  readonly playerPower: number | null;
   readonly lang: UiLang;
 }
 
@@ -87,9 +89,11 @@ export function SectRivalStrengthPreview({
   playerPower,
   lang,
 }: SectRivalStrengthPreviewProps) {
-  const ratio = leaderPower > 0 ? playerPower / leaderPower : 1;
-  const favorable = ratio >= 1.05;
-  const risky = ratio < 0.85;
+  const ratio = leaderPower !== null && leaderPower > 0 && playerPower !== null ? playerPower / leaderPower : null;
+  const favorable = ratio !== null && ratio >= 1.05;
+  const risky = ratio !== null && ratio < 0.85;
+  const powerText = (value: number | null): string =>
+    value !== null ? formatNum(value, 0) : trSect(lang, "unrated", "chưa xếp hạng", "未评级");
   return (
     <div
       data-testid="sect-rival-strength-preview"
@@ -108,17 +112,17 @@ export function SectRivalStrengthPreview({
       }}
     >
       <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-        <img src={resolveSectRealmCrestUrl(leaderRealmIndex)} alt="" width={18} height={18} style={{ objectFit: "contain" }} />
+        {leaderRealmIndex !== null && <img src={resolveSectRealmCrestUrl(leaderRealmIndex)} alt="" width={18} height={18} style={{ objectFit: "contain" }} />}
         <span>
-          <strong>{leaderName}</strong> ({formatRealm(leaderRealmIndex, lang)}) · {trSect(lang, "Power", "Chiến lực", "战力")} {formatNum(leaderPower, 0)}
+          <strong>{leaderName}</strong>{leaderRealmIndex !== null ? ` (${formatRealm(leaderRealmIndex, lang)})` : ""} · {trSect(lang, "Power", "Chiến lực", "战力")} {powerText(leaderPower)}
         </span>
       </div>
       <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
         <img src={resolveSectRealmCrestUrl(playerRealmIndex)} alt="" width={16} height={16} style={{ objectFit: "contain" }} />
         <span>
-          {trSect(lang, "You", "Bạn", "你")}: {formatNum(playerPower, 0)}
+          {trSect(lang, "You", "Bạn", "你")}: {powerText(playerPower)}
         </span>
-        <span
+        {ratio !== null && <span
           style={{
             ...PILL_BADGE_STYLE,
             borderColor: favorable ? "var(--ttd-jade)" : risky ? "var(--ttd-cinnabar-light)" : "var(--ttd-brass-bright)",
@@ -127,7 +131,7 @@ export function SectRivalStrengthPreview({
           }}
         >
           {ratio.toFixed(2)}×
-        </span>
+        </span>}
       </div>
     </div>
   );

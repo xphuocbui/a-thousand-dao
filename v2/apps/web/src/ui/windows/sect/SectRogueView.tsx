@@ -2,7 +2,7 @@
  * Clean rogue-cultivator (`tán tu`) overview extracted from `sect/route.tsx` (`V11`).
  *
  * Matches v1 `08_sect.png` 1:1: renders ONLY the loose-cultivator header row,
- * slim `Sect here` status strip, and 7 hydrated Great Sects cards — with ZERO
+ * slim `Sect here` status strip (plus a 1-click join card while standing at a seat or branch hall), and 7 hydrated Great Sects cards — with ZERO
  * stray inline `MEMBER ROSTER`, ZERO 4-KPI strip, and ZERO joined-sect tabs.
  *
  * Strictly zero raw `#hex` literals — uses CSS custom properties from `rosewood.css`.
@@ -11,6 +11,7 @@
 import type { SectView } from "@ttd/bridge-types";
 import type { UiLang } from "../../components/index.js";
 import { SectGreatList } from "./SectGreatList.js";
+import { SectSeatJoinCard } from "./SectJoinPanel.js";
 import { trSect, type GreatSectCatalogEntry } from "./sect_helpers.js";
 
 export interface SectRogueViewProps {
@@ -21,6 +22,9 @@ export interface SectRogueViewProps {
   readonly playerLocationId: string | null;
   readonly localSectName: string | null;
   readonly otherLocalSectNames?: readonly string[];
+  /** Live view of the sect whose seat or branch hall the player stands at (`T-066`). */
+  readonly seatedSect?: SectView | null;
+  readonly onJoinSeatedSect?: (sectId: string) => void;
   readonly busy: boolean;
   readonly locked?: boolean;
   readonly lang: UiLang;
@@ -37,6 +41,8 @@ export function SectRogueView({
   playerLocationId,
   localSectName,
   otherLocalSectNames = [],
+  seatedSect = null,
+  onJoinSeatedSect,
   busy,
   locked = false,
   lang,
@@ -116,6 +122,10 @@ export function SectRogueView({
           `此地宗门：${hereSectText} · 此地他宗：${othersText}`,
         )}
       </div>
+
+      {seatedSect !== null && onJoinSeatedSect !== undefined && (
+        <SectSeatJoinCard sect={seatedSect} disabled={busy || locked} lang={lang} onJoin={onJoinSeatedSect} />
+      )}
 
       <div className="ttd-v1-ground" style={{ padding: 4, borderRadius: 2 }}>
         <SectGreatList

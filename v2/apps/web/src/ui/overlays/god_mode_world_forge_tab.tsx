@@ -11,10 +11,10 @@
 
 import { useEffect, useState, type CSSProperties } from "react";
 import type { GodModeStateView } from "@ttd/bridge-types";
-import { uiText, type UiLang, type WindowCommandResult } from "../components/index.js";
+import { uiText, type UiLang } from "../components/index.js";
 import { UncontrolledTextInput } from "../input/index.js";
 import type { GodOpDef } from "./god_mode_catalog.js";
-import { GodModeRulesPanel } from "./god_mode_rules_panel.js";
+import { GodModeRulesPanel, type GodRunAction } from "./god_mode_rules_panel.js";
 import { GodModeOpFlagToggle } from "./god_mode_seeds_section.js";
 import {
   GOD_MAP_PICK_RESULT_EVENT,
@@ -113,7 +113,7 @@ export interface GodModeWorldForgeTabProps {
   readonly onPickNpc: (cb: (pid: string) => void) => void;
   readonly onPickOnMap: (mode: GodMapPickMode, field: string) => void;
   readonly onDispatchStructuredOp: (payload: StructuredGodOpPayload) => void;
-  readonly onRunAction: (fn: () => Promise<WindowCommandResult>, okSfx?: string) => Promise<void>;
+  readonly onRunAction: GodRunAction;
 }
 
 export function GodModeWorldForgeTab({

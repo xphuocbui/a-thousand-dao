@@ -236,11 +236,11 @@ describe("Lane 6.2 — Observer Journal Milestone Parity (#6)", () => {
     assert.ok(noticeHtml.includes("Sandbox-isolated"));
 
     const cardHtml = renderToStaticMarkup(createElement(JournalMilestoneCard, {
-      lang: "en", ms: JOURNAL_MILESTONES[0]!, unlocked: true, worldYear: 1205,
+      lang: "en", ms: JOURNAL_MILESTONES[0]!, unlocked: true, stamp: { year: 1205, season: 1 },
     }));
-    assert.ok(cardHtml.includes("Recorded") && cardHtml.includes("World Year 1205"));
+    assert.ok(cardHtml.includes("Recorded") && cardHtml.includes("Recorded in Year 1205, Summer"));
     const lockedHtml = renderToStaticMarkup(createElement(JournalMilestoneCard, {
-      lang: "en", ms: JOURNAL_MILESTONES[9]!, unlocked: false, worldYear: null,
+      lang: "en", ms: JOURNAL_MILESTONES[9]!, unlocked: false, stamp: null,
     }));
     assert.ok(lockedHtml.includes("Unrecorded"));
 

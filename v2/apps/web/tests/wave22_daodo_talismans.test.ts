@@ -39,10 +39,8 @@ const readWin = (...segs: string[]): string => fs.readFileSync(path.join(WIN, ..
 const { buildDaoNodeTooltip, formatDaoStatKey } = await import(
   "../src/ui/windows/dao_do/dao_filters.js"
 );
-const {
-  estimateTalismanDrawPreview,
-  sumQualifyingTalismanMaterialsLt,
-} = await import("../src/ui/windows/talismans/talisman_logic.js");
+const { sumQualifyingTalismanMaterialsLt } = await import("../src/ui/windows/talismans/talisman_logic.js");
+const { resolveTalismanDrawQuote } = await import("../src/ui/windows/talismans/talisman_preview_logic.js");
 const {
   DEFAULT_TALISMAN_CONFIG,
   TALISMAN_CHIP_STYLE,
@@ -140,17 +138,18 @@ describe("Wave 22 w22-w4-daodo-talismans Regression Contracts", () => {
     const expectedVMat = [10, 55, 300, 1600, 9000];
     const expectedMinRarity = [1, 2, 3, 4, 4];
     for (let tier = 0; tier < 5; tier += 1) {
-      const preview = estimateTalismanDrawPreview({
-        isPhuBao: false,
-        minLevel: 0,
-        zeroBasedTier: tier,
-        yieldBase: 1,
+      const quote = resolveTalismanDrawQuote({
+        pattern: {
+          pattern_id: "hoa_cau", name: "Hỏa Cầu Phù", element: "hoa", tier: 0, known: true, is_phu_bao: false,
+          is_scaled: true, min_level: 0, max_tier: 4, is_combat_slottable: true,
+        },
+        tier,
+        realmIndex: 4,
+        config: DEFAULT_TALISMAN_CONFIG,
       });
-      assert.equal(preview.requiredMatValueLt, expectedVMat[tier]);
-      assert.equal(preview.minMatRarity, expectedMinRarity[tier]);
-      if (tier === 0) {
-        assert.equal(preview.inkCostLt, 5);
-      }
+      assert.equal(quote.vMatReq, expectedVMat[tier]);
+      assert.equal(quote.minRarity, expectedMinRarity[tier]);
+      assert.equal(quote.inkLt, null, "ink is never invented when the server sent none");
     }
 
     const matTotal = sumQualifyingTalismanMaterialsLt(
@@ -195,14 +194,13 @@ describe("Wave 22 w22-w4-daodo-talismans Regression Contracts", () => {
     const routeSrc = readWin("talismans", "route.tsx");
     assert.match(routeSrc, /ownedQualifyingMatLt=\{ownedQualifyingMatLt\}/);
     assert.match(routeSrc, /inventoryItems=\{paginatedInv\.items\}/);
-    assert.match(routeSrc, /playUiCue\("tab_switch"\);\s*setCmdStatus\(null\);\s*setTab\(t\.id\);/);
+    assert.match(routeSrc, /playUiCue\("tab_switch"\);\s*clearStatus\(\);\s*setTab\(t\.id\);/);
 
     const drawSrc = readWin("talismans", "TalismanDrawCanvas.tsx");
     assert.match(drawSrc, /talisman-preview-mat-floor/);
     assert.match(drawSrc, /Materials Required/);
-    assert.match(drawSrc, /missingQualifyingMat/);
-    assert.match(drawSrc, /disabled=\{busyCmd \|\| activePattern === null \|\| !activePattern\.known \|\| activePattern\.is_phu_bao \|\| missingQualifyingMat\}/);
-    assert.match(drawSrc, /Requires \$\{drawPreview\.requiredMatValueLt\} LT in rarity >= \$\{drawPreview\.minMatRarity\} materials \(you have \$\{ownedQualifyingMatLt\} LT\)\./);
+    assert.match(drawSrc, /disabled=\{busyCmd \|\| drawBlock !== null\}/);
+    assert.match(readWin("talismans", "talisman_preview_logic.ts"), /Requires \$\{quote\.vMatReq\} LT in rarity >= \$\{quote\.minRarity\} materials/);
 
     const helperSrc = readWin("talismans", "talisman_helpers.ts");
     assert.match(helperSrc, /raw\.min_rarity/);

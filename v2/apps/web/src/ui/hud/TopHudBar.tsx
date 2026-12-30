@@ -228,7 +228,6 @@ export function TopHudBar({
   const dateTip = useTooltipTrigger<HTMLDivElement>({
     entityKey: "ui:hud:date",
     inlineFallback: buildInlineTooltip("ui:hud:date", dateText, statusMessage),
-    disabled: observerMode,
   });
   const outlinerTip = useTooltipTrigger<HTMLButtonElement>({
     entityKey: "ui:hud:outliner",
@@ -351,14 +350,10 @@ export function TopHudBar({
 
         {musicWidget !== undefined && <div className="ttd-music-topbar">{musicWidget}</div>}
 
-        {observerMode ? (
-          <span className="ttd-sr-only" data-testid="stat-year-season">{dateText}</span>
-        ) : (
-          <div className="ttd-topbar-cartouche" data-testid="stat-year-season" {...dateTip}>
-            <img src={seasonSrc} alt="" width={28} height={28} style={{ objectFit: "contain", flexShrink: 0 }} />
-            <span>{dateText}</span>
-          </div>
-        )}
+        <div className="ttd-topbar-cartouche" data-testid="stat-year-season" {...dateTip}>
+          <img src={seasonSrc} alt="" width={28} height={28} style={{ objectFit: "contain", flexShrink: 0 }} />
+          <span>{dateText}</span>
+        </div>
 
         {!observerMode && (
           <button type="button" className={`ttd-topbar-icon-btn ttd-topbar-micro-btn ${outlinerOpen ? "ttd-btn-active" : ""}`} aria-label={txBar("Outliner", "Sổ ghi nhớ", "速览")} aria-expanded={outlinerOpen} disabled={overFullScreen} {...outlinerTip} data-testid="btn-toggle-outliner-bar" onClick={() => { playUiCue("button_click"); onToggleOutliner(); }}>

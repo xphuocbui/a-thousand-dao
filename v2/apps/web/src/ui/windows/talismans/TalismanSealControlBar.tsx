@@ -13,10 +13,10 @@ import {
   InlineSymbol,
   PILL_BADGE_STYLE,
   SUBTLE_LABEL_STYLE,
-  dispatchWindowCommand,
+  SpiritStoneAmount,
+  formatNum,
   uiText,
   type UiLang,
-  type WindowCommandResult,
 } from "../../components/index.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
 import { buildRefiningMultiCommand, clampMultiJobTier, getAllowedMultiJobTiers } from "../refining/refining_logic.js";
@@ -24,6 +24,10 @@ import { TalismanConfirmSealModal } from "./TalismanConfirmSealModal.js";
 import {
   buildSealConfirmPreview,
   deriveTalismanCrafterStats,
+  findPhuBaoQuote,
+  sealBlockReason,
+  summarizeSealMaterials,
+  type RunTalismanAction,
   type TalismanCrafterStats,
 } from "./talisman_preview_logic.js";
 
@@ -45,12 +49,10 @@ export interface TalismanSealControlBarProps {
   readonly crafter?: TalismanCrafterStats;
   readonly onPickSealMaterial: () => void;
   readonly onClearSealMaterials?: () => void;
-  readonly onRunAction: (
-    fn: () => Promise<WindowCommandResult>,
-    fxCue?: "seal_glow" | "talisman",
-    sfxCue?: "craft_talisman" | "sfx_talisman_brush_seal",
-    opts?: { readonly verifyDrawCount?: boolean },
-  ) => Promise<void>;
+  readonly materialRarityById?: ReadonlyMap<string, number>;
+  /** Value of owned materials at or above a rarity floor, which the server can auto-pick. */
+  readonly ownedSealMaterialLt?: (minRarity: number) => number;
+  readonly onRunAction: RunTalismanAction;
 }
 
 /** Sealing job controls + Cancel-first `TalismanConfirmSealModal`. */
@@ -72,6 +74,8 @@ export function TalismanSealControlBar({
   crafter,
   onPickSealMaterial,
   onClearSealMaterials,
+  materialRarityById,
+  ownedSealMaterialLt,
   onRunAction,
 }: TalismanSealControlBarProps) {
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -85,7 +89,7 @@ export function TalismanSealControlBar({
           className="ttd-btn ttd-btn-compact ttd-btn-commit"
           disabled={busyOrLocked || isSealingPaused}
           data-testid="btn-talisman-step-sealing"
-          onClick={() => void onRunAction(() => dispatchWindowCommand({ kind: "refining_op", op: "multi_step", item_id: null, recipe_id: data.active_sealing_job, tier: null, material_ids: [], extra_key: null }), "seal_glow", "sfx_talisman_brush_seal")}
+          onClick={() => void onRunAction({ commands: [{ kind: "refining_op", op: "multi_step", item_id: null, recipe_id: data.active_sealing_job, tier: null, material_ids: [], extra_key: null }], fxCue: "seal_glow", sfxCue: "sfx_talisman_brush_seal" })}
         >
           {uiText(lang, "Step Sealing (1 Season)", "Tiến Hành Phong Ấn (1 Quý)", "推进封印（1季）")}
         </button>
@@ -94,7 +98,7 @@ export function TalismanSealControlBar({
           className="ttd-wood-btn"
           disabled={busyOrLocked || !isSealingPaused}
           data-testid="btn-talisman-continue-sealing"
-          onClick={() => void onRunAction(() => dispatchWindowCommand({ kind: "refining_op", op: "multi_continue", item_id: null, recipe_id: data.active_sealing_job, tier: null, material_ids: [], extra_key: null }), "seal_glow", "sfx_talisman_brush_seal")}
+          onClick={() => void onRunAction({ commands: [{ kind: "refining_op", op: "multi_continue", item_id: null, recipe_id: data.active_sealing_job, tier: null, material_ids: [], extra_key: null }], fxCue: "seal_glow", sfxCue: "sfx_talisman_brush_seal" })}
         >
           {uiText(lang, "Resume Sealing", "Tiếp Tục Phong Ấn", "继续封印")}
         </button>
@@ -103,7 +107,7 @@ export function TalismanSealControlBar({
           className="ttd-wood-btn"
           disabled={busyOrLocked}
           data-testid="btn-talisman-cancel-sealing"
-          onClick={() => void onRunAction(() => dispatchWindowCommand({ kind: "talisman_op", op: "cancel_sealing_job", pattern_id: data.active_sealing_job, item_id: null, slot_index: null, flag: null }))}
+          onClick={() => void onRunAction({ commands: [{ kind: "talisman_op", op: "cancel_sealing_job", pattern_id: data.active_sealing_job, item_id: null, slot_index: null, flag: null }] })}
         >
           {uiText(lang, "Cancel Sealing Job", "Hủy Công Việc Phong Ấn", "取消封印")}
         </button>
@@ -111,35 +115,45 @@ export function TalismanSealControlBar({
     );
   }
 
+  const quote = findPhuBaoQuote(data.phu_bao_quotes, selectedSealTier);
   const meetsRealmReq = (data.player_realm_index ?? 0) >= 2;
   const artLabel = sealableArts.find((a) => a.id === activeSealArtId)?.name
     ?? uiText(lang, "Auto-selected known art", "Tự chọn pháp thuật đã học", "自动选择已学法术");
-  const sealPreview = buildSealConfirmPreview({
-    tier: selectedSealTier,
+  const slotted = summarizeSealMaterials(selectedSealMaterialItems, quote?.min_rarity ?? 1, materialRarityById);
+  const blockReason = sealBlockReason({
+    quote,
+    exhaustionSeasons: data.sealing_exhaustion_seasons,
+    sealableArtCount: sealableArts.length,
+    slotted,
+    slottedCount: selectedSealMaterialItems.length,
+    ownedMaterialValueLt: ownedSealMaterialLt === undefined ? Number.POSITIVE_INFINITY : ownedSealMaterialLt(quote?.min_rarity ?? 1),
+    lang,
+  });
+  const sealPreview = quote === null ? null : buildSealConfirmPreview({
+    quote,
     artName: artLabel,
-    elementName: uiText(lang, "Attuned / Auto", "Tự tương thích", "自动契合"),
-    selectedMaterials: selectedSealMaterialItems,
+    elementName: uiText(lang, "Set by the art", "Theo pháp thuật", "由法术决定"),
+    slotted,
+    slottedStacks: new Set(selectedSealMaterials).size,
     crafter: effectiveCrafter,
     lang,
   });
 
   const executeSeal = (): void => {
     setConfirmOpen(false);
-    void onRunAction(
-      () => dispatchWindowCommand(
-        buildRefiningMultiCommand({
-          op: "multi_begin",
-          activeJob: null,
-          jobKind: "seal_phu_bao",
-          selectedTalismanId: activeSealTalismanId,
-          selectedTier: selectedSealTier,
-          selectedMaterials: selectedSealMaterials,
-          sealArtKey: activeSealArtId.length > 0 ? activeSealArtId : null,
-        }),
-      ),
-      "seal_glow",
-      "sfx_talisman_brush_seal",
-    );
+    void onRunAction({
+      commands: [buildRefiningMultiCommand({
+        op: "multi_begin",
+        activeJob: null,
+        jobKind: "seal_phu_bao",
+        selectedTalismanId: activeSealTalismanId,
+        selectedTier: selectedSealTier,
+        selectedMaterials: selectedSealMaterials,
+        sealArtKey: activeSealArtId.length > 0 ? activeSealArtId : null,
+      })],
+      fxCue: "seal_glow",
+      sfxCue: "sfx_talisman_brush_seal",
+    });
   };
 
   return (
@@ -157,6 +171,16 @@ export function TalismanSealControlBar({
             ? uiText(lang, "Golden Core+ Ready", "Đủ điều kiện Kết Đan+", "已达结丹及以上要求")
             : uiText(lang, "Requires Golden Core+ (Realm 3)", "Cần Kết Đan trở lên", "需要结丹及以上境界")}
         </span>
+        {quote !== null && (
+          <span data-testid="talisman-seal-quote-strip" style={{ display: "inline-flex", alignItems: "center", flexWrap: "wrap", gap: "2px 12px", fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-dark)" }}>
+            <span>{uiText(lang, "Base chance", "Tỷ lệ gốc", "基础成功率")} <strong>{formatNum(quote.base_odds_pct, 1)}%</strong></span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>{uiText(lang, "Ink", "Chu sa", "朱砂")} <SpiritStoneAmount amount={quote.ink_escrow_lt} mode="icon_unit" size={13} /></span>
+            <span>{uiText(lang, "Materials", "Nguyên liệu", "材料")} <strong>{formatNum(quote.v_mat_req, 0)} LT (R{quote.min_rarity}+)</strong></span>
+            <span data-testid="talisman-seal-quote-charges">{uiText(lang, "Charges", "Số lần dùng", "可用次数")} <strong>{quote.max_charges}</strong></span>
+            <span data-testid="talisman-seal-quote-cpb">{uiText(lang, "Art coefficient", "Hệ số pháp thuật", "法术系数")} <strong>×{quote.c_pb_min.toFixed(1)}–{quote.c_pb_max.toFixed(1)}</strong></span>
+            <span>{uiText(lang, `${quote.seasons} seasons`, `${quote.seasons} mùa`, `${quote.seasons} 季`)}</span>
+          </span>
+        )}
       </div>
 
       <div style={{ ...FILTER_ROW_STYLE, alignItems: "flex-end" }}>
@@ -195,16 +219,14 @@ export function TalismanSealControlBar({
             inlineFallback: buildInlineTooltip(
               "ui:talisman:seal:begin",
               uiText(lang, "Seal Phù Bảo", "Phong Ấn Phù Bảo", "封印符宝"),
-              data.sealing_exhaustion_seasons > 0
-                ? uiText(lang, `Sealing exhaustion: ${data.sealing_exhaustion_seasons} season(s) remaining.`, `Suy kiệt phong ấn: còn ${data.sealing_exhaustion_seasons} mùa.`, `封印疲惫：剩余 ${data.sealing_exhaustion_seasons} 季。`)
-                : uiText(lang, "Opens confirmation dialog with cost, lifespan, odds & stop triggers.", "Mở hộp thoại xác nhận chi phí, thọ nguyên, tỷ lệ và điều kiện dừng.", "打开包含消耗、寿元、成功率与中断条件的确认弹窗。"),
+              blockReason ?? uiText(lang, "Opens confirmation dialog with cost, lifespan, odds & stop triggers.", "Mở hộp thoại xác nhận chi phí, thọ nguyên, tỷ lệ và điều kiện dừng.", "打开包含消耗、寿元、成功率与中断条件的确认弹窗。"),
             ),
           })}
         >
           <button
             type="button"
             className="ttd-wood-btn"
-            disabled={busyOrLocked || data.sealing_exhaustion_seasons > 0}
+            disabled={busyOrLocked || blockReason !== null}
             data-testid="btn-talisman-seal-phu-bao"
             onClick={() => setConfirmOpen(true)}
           >
@@ -212,8 +234,11 @@ export function TalismanSealControlBar({
           </button>
         </span>
       </div>
+      {blockReason !== null && (
+        <div data-testid="talisman-seal-block-reason" style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-delta-neg)" }}>{blockReason}</div>
+      )}
 
-      {confirmOpen && (
+      {confirmOpen && sealPreview !== null && (
         <TalismanConfirmSealModal
           preview={sealPreview}
           busy={busyOrLocked}

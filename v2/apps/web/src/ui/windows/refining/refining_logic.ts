@@ -3,76 +3,7 @@
  * (`RC608-P1-24`, `RC608-P2-26`, `RC8B-P1-02`, `RC8B-P1-03`, `RC8B-P3-02`, `IC-W14-M3-04`, `IC-W14-M4-03`).
  */
 
-import type { Command, RefiningRecipeDto, TalismanItemDto } from "@ttd/bridge-types";
-
-/** Exact tier value scales from `assets/data/items_artifacts.json`. */
-export const TIER_VALUE_SCALES: readonly number[] = [1, 8, 60, 400, 3000];
-/** Exact `v_mat` structural value targets from `assets/data/crafting_refining.json`. */
-export const TIER_V_MAT_TARGETS: readonly number[] = [30, 120, 450, 1200, 2400];
-/** Exact `difficulty` thresholds by tier from `assets/data/crafting_refining.json`. */
-export const TIER_DIFFICULTIES: readonly number[] = [40, 60, 75, 85, 90];
-/** Exact `base_fuel_rate_by_tier` from `assets/data/crafting_refining.json`. */
-export const TIER_FUEL_RATES: readonly number[] = [0.58, 0.58, 0.58, 0.85, 0.85];
-
-export interface TierScaledForgePreview {
-  readonly displayTier: number;
-  readonly kilnFeeLt: number;
-  readonly successRate: number;
-  readonly structuralValueReq: number;
-  readonly difficulty: number;
-  readonly fuelRate: number;
-  readonly isScaledEstimate: boolean;
-}
-
-/**
- * Derives tier-scaled kiln fee, structural value requirement, and estimated success rate
- * when the player selects `T2`–`T5` on a base forge recipe (`W21-09-03`).
- * Named blueprints keep their fixed DTO tier and exact backend quote.
- */
-export function computeTierScaledForgePreview(
-  rec: Pick<RefiningRecipeDto, "category" | "tier" | "kiln_fee_lt" | "success_rate">,
-  selectedTier: number,
-): TierScaledForgePreview {
-  const baseTier = Math.max(1, Math.min(5, Math.trunc(rec.tier || 1)));
-  const isNamed = rec.category.trim().toLowerCase() === "named_forge";
-  const targetTier = isNamed ? baseTier : Math.max(1, Math.min(5, Math.trunc(selectedTier || baseTier)));
-  const targetIdx = targetTier - 1;
-  const baseIdx = baseTier - 1;
-  const structuralValueReq = TIER_V_MAT_TARGETS[targetIdx] ?? 30;
-  const difficulty = TIER_DIFFICULTIES[targetIdx] ?? 40;
-  const fuelRate = TIER_FUEL_RATES[targetIdx] ?? 0.58;
-
-  if (isNamed || targetTier === baseTier) {
-    return {
-      displayTier: targetTier,
-      kilnFeeLt: Math.max(0, Math.round(rec.kiln_fee_lt)),
-      successRate: Math.max(0.05, Math.min(0.95, rec.success_rate)),
-      structuralValueReq,
-      difficulty,
-      fuelRate,
-      isScaledEstimate: false,
-    };
-  }
-
-  const baseRawFee = Math.max(1, (TIER_V_MAT_TARGETS[baseIdx] ?? 30) * (TIER_FUEL_RATES[baseIdx] ?? 0.58));
-  const playerDiscountRatio = rec.kiln_fee_lt > 0
-    ? Math.max(0.4, Math.min(1.6, rec.kiln_fee_lt / baseRawFee))
-    : 1;
-  const targetRawFee = structuralValueReq * fuelRate;
-  const scaledFee = Math.max(1, Math.round(targetRawFee * playerDiscountRatio));
-  const diffDelta = (difficulty - (TIER_DIFFICULTIES[baseIdx] ?? 40)) / 100;
-  const scaledRate = Math.max(0.05, Math.min(0.95, rec.success_rate - diffDelta));
-
-  return {
-    displayTier: targetTier,
-    kilnFeeLt: scaledFee,
-    successRate: scaledRate,
-    structuralValueReq,
-    difficulty,
-    fuelRate,
-    isScaledEstimate: true,
-  };
-}
+import type { Command, TalismanItemDto } from "@ttd/bridge-types";
 
 /** Formats 1-based `RefiningRecipeDto.tier` (`1..=5`) into `T1..T5` (`IC-X05`, `RC608-P2-26`). */
 export function formatRefiningRecipeTier(oneBasedTier: number): string {

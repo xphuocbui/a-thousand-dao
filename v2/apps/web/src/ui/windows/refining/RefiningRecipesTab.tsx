@@ -1,13 +1,12 @@
 /**
  * Forge 45%/55% 2-column workbench + Alchemy tab delegation (`refining/`).
  *
- * Restores T0..T4 tier pills, Unbound Tradeable vs Personal Soul-Imprint forge mode
- * toggle (with spirit stone savings), live Grade Odds / Affix Bias / Itemized Fuel
- * preview, and pre-commit Forge Confirmation when confirm reasons exist.
+ * T0..T4 tier pills, Unbound vs Personal Soul-Imprint mode, Auto-Fill to the tier's rarity and
+ * value floor, and a commit gate that mirrors the server's own refusals (`T-048`).
  */
 
 import { useEffect, useMemo, useState } from "react";
-import type { ItemCardDto, RefiningRecipeDto } from "@ttd/bridge-types";
+import type { ItemCardDto, RefiningRecipeDto, RefiningTierQuoteDto } from "@ttd/bridge-types";
 import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
 import {
   FILTER_ROW_STYLE,
@@ -15,13 +14,11 @@ import {
   NOTICE_STYLE,
   SUBTLE_LABEL_STYLE,
   SpiritStoneAmount,
-  dispatchWindowCommand,
   formatNum,
   humanizeSlug,
   resolveItemIcon,
   uiText,
   type UiLang,
-  type WindowCommandResult,
 } from "../../components/index.js";
 import { FILIGREE_RULE_STYLE, PANEL_SECTION_STYLE } from "../../components/panel_styles.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
@@ -29,23 +26,26 @@ import {
   ARTIFACT_ROLE_CHIPS,
   REFINING_SOCKET_STYLE,
   VALID_ARTIFACT_BASES,
-  findAutoFillMaterialIds,
+  artifactBaseValueRatio,
   loadArtifactBaseMeta,
   resolveRecipeIcon,
   type ArtifactBaseMeta,
   type ArtifactRoleChipId,
 } from "./refining_helpers.js";
-import { computeTierScaledForgePreview } from "./refining_logic.js";
 import {
-  computeItemizedFuelBreakdown,
-  computeRefiningGradeOdds,
   deriveCrafterSnapshot,
   evaluateForgeConfirmReasons,
+  forgeBlockReason,
+  forgeCostLt,
+  planAutoFillMaterials,
+  resolveForgeQuote,
+  seasonTimeWarning,
+  summarizeSlottedMaterials,
   type CrafterStatsSnapshot,
-  type RefiningOutcomePayload,
 } from "./refining_preview_logic.js";
+import type { RunRefiningAction } from "./craft_outcome.js";
 import { RefiningForgePreviewPane } from "./RefiningForgePreviewPane.js";
-import { RefiningAlchemyTab } from "./RefiningAlchemyTab.js";
+import { AlchemyCauldronPanel } from "./RefiningAlchemyTab.js";
 import { formatAccentedSlug } from "../character/character_helpers.js";
 
 export interface RefiningRecipesTabProps {
@@ -58,8 +58,12 @@ export interface RefiningRecipesTabProps {
   readonly qualifiedVariantElems?: readonly string[];
   readonly itemById?: ReadonlyMap<string, ItemCardDto>;
   readonly crafter?: CrafterStatsSnapshot;
+  readonly tierQuotes?: readonly RefiningTierQuoteDto[];
+  readonly materialRarityById?: ReadonlyMap<string, number>;
+  readonly dualFurnaceUnlocked?: boolean;
+  readonly alchemyLevel?: number | null;
   readonly onPickMaterial?: () => void;
-  readonly onAutoFillMaterials?: (ids: readonly string[]) => void;
+  readonly onAutoFillMaterials?: (counts: Readonly<Record<string, number>>) => void;
   readonly onClearMaterials?: () => void;
   readonly onRemoveMaterial: (id: string) => void;
   readonly onAdjustMaterial?: (id: string, delta: number) => void;
@@ -68,12 +72,7 @@ export interface RefiningRecipesTabProps {
   readonly onCustomNameCommit: (val: string) => void;
   readonly busyCmd: boolean;
   readonly lang: UiLang;
-  readonly onRunAction: (
-    fn: () => Promise<WindowCommandResult>,
-    fxCue?: "alchemy" | "refining" | "craft_masterwork",
-    sfxCue?: "craft_forge" | "craft_pill",
-    outcomeCtx?: Omit<RefiningOutcomePayload, "outcome" | "message" | "leveledUp" | "newLevel">,
-  ) => Promise<void>;
+  readonly onRunAction: RunRefiningAction;
 }
 
 const HEADING_STYLE = {
@@ -99,6 +98,10 @@ export function RefiningRecipesTab({
   qualifiedVariantElems = [],
   itemById,
   crafter,
+  tierQuotes = [],
+  materialRarityById,
+  dualFurnaceUnlocked = false,
+  alchemyLevel = null,
   onPickMaterial,
   onAutoFillMaterials,
   onClearMaterials,
@@ -164,13 +167,31 @@ export function RefiningRecipesTab({
     );
   }, [mode, roleFilteredRecipes, recipes, selectedRecipeId, selectedBase]);
 
-  const autoFillIds = useMemo(() => findAutoFillMaterialIds(invItems), [invItems]);
+  const quoteFor = (recipe: RefiningRecipeDto | null) => resolveForgeQuote({
+    recipe,
+    selectedTier,
+    tierQuotes,
+    baseValueRatio: artifactBaseValueRatio(recipe?.recipe_id, baseMetaMap),
+    kilnFeeLt: effectiveCrafter.isSeatForge ? effectiveCrafter.kilnFeeLt : 0,
+    balanceLt: playerBalance,
+  });
+  const rec = activeForgeRecipe;
+  const quote = quoteFor(rec);
+  const minRarity = quote.minRarity ?? 1;
+  const autoFill = useMemo(
+    () => planAutoFillMaterials({ invItems, minRarity, vMatReq: quote.vMatReq ?? 1, rarityByTemplate: materialRarityById }),
+    [invItems, minRarity, quote.vMatReq, materialRarityById],
+  );
 
   if (mode === "alchemy") {
     return (
-      <RefiningAlchemyTab
+      <AlchemyCauldronPanel
         recipes={recipes}
         invItems={invItems}
+        dualFurnaceUnlocked={dualFurnaceUnlocked}
+        alchemyLevel={alchemyLevel}
+        focusPct={effectiveCrafter.focusPct}
+        playerBalance={playerBalance}
         onFilterChange={onFilterChange}
         busyCmd={busyCmd}
         lang={lang}
@@ -179,97 +200,62 @@ export function RefiningRecipesTab({
     );
   }
 
-  const rec = activeForgeRecipe;
-  const isNamedBlueprintRow = rec?.category.trim().toLowerCase() === "named_forge";
-  const scaledActive = rec !== null ? computeTierScaledForgePreview(rec, selectedTier) : null;
-  const displayTier = scaledActive !== null ? scaledActive.displayTier : selectedTier;
-  const zeroTier = Math.max(0, Math.min(4, displayTier - 1));
-  const fuel = computeItemizedFuelBreakdown({
-    zeroBasedTier: zeroTier,
-    baseKilnFeeLt: scaledActive?.kilnFeeLt ?? 0,
-    playerBalance,
-    hoaPurity: effectiveCrafter.firePurity,
-    furnaceLevel: effectiveCrafter.furnaceLevel,
-    isBoundMode,
-    isNamedBlueprint: isNamedBlueprintRow,
-  });
-  const requiredFeeLt = fuel.totalFeeLt;
-  const affordable = playerBalance >= requiredFeeLt;
-  const hasMaterials = selectedMaterials.length > 0;
+  const isNamedBlueprintRow = quote.isNamed;
+  const { displayTier, zeroTier } = quote;
+  const costLt = forgeCostLt(quote, isBoundMode);
   const matchingScroll = rec !== null ? (blueprintScrolls.find((s) => s.template_id === rec.recipe_id) ?? null) : null;
   const activeBaseMeta = baseMetaMap.get(rec?.recipe_id ?? selectedBase) ?? null;
-
-  const slottedMatValueLt = selectedMaterialItems.reduce(
-    (acc, m) => acc + Math.max(0, m.value_lt),
-    0,
-  );
-  const gradeOdds = computeRefiningGradeOdds({
-    zeroBasedTier: zeroTier,
-    skillLevel: effectiveCrafter.skillLevel,
-    hoaPurity: effectiveCrafter.firePurity,
-    furnaceLevel: effectiveCrafter.furnaceLevel,
-    khiVan: effectiveCrafter.khiVan,
-    slottedMatValueLt,
-    avgMatRarity: selectedMaterialItems.length > 0
-      ? selectedMaterialItems.reduce((a, m) => a + Math.max(1, m.rarity || 1), 0) / selectedMaterialItems.length
-      : zeroTier + 1,
-    hasForgeScarred: effectiveCrafter.hasForgeScarred,
-  });
+  const slotted = summarizeSlottedMaterials(selectedMaterialItems, minRarity, materialRarityById);
   const confirmCheck = evaluateForgeConfirmReasons({
     selectedMaterials: selectedMaterialItems,
-    zeroBasedTier: zeroTier,
-    successRate: scaledActive?.successRate ?? 0.5,
-    rho: gradeOdds.rho,
+    minRarity,
+    successRate: quote.oddsPct !== null ? quote.oddsPct / 100 : null,
+    rho: quote.vMatReq !== null ? slotted.totalValueLt / Math.max(1, quote.vMatReq) : 1,
     isBoundMode,
     isNamedBlueprint: isNamedBlueprintRow,
-    totalCostLt: requiredFeeLt,
+    totalCostLt: costLt ?? 0,
+    rarityByTemplate: materialRarityById,
     lang,
   });
 
-  const autoFillEnabled = autoFillIds.length > 0;
-  const canForge = rec !== null && rec.known && hasMaterials && affordable;
-  const forgeBlockReason = rec === null
-    ? uiText(lang, "Select an artifact base to begin forging.", "Chọn một phôi pháp bảo để bắt đầu.", "请选择一种法宝器型。")
-    : !rec.known
-      ? uiText(lang, "Blueprint locked — learn the matching scroll first.", "Đồ phổ chưa mở — cần học quyển đồ phổ trước.", "图谱未解锁——请先学习对应图谱。")
-      : !hasMaterials
-        ? autoFillEnabled
-          ? uiText(lang, "Slot at least 1 structural material (or click Auto-Fill).", "Cần đặt ít nhất 1 nguyên liệu cấu trúc (hoặc nhấn Tự Động Chọn).", "请至少置入1件主材（或点击自动填材）。")
-          : uiText(lang, "Acquire structural materials from Market or Exploration to forge.", "Hãy tìm nguyên liệu cấu trúc từ Phường Thị hoặc Thám Hiểm để khai lò.", "请先通过坊市或探索获取主材后再开炉。")
-        : !affordable
-          ? uiText(lang, `Insufficient Spirit Stones (need ${requiredFeeLt} LT, have ${Math.floor(playerBalance)} LT).`, `Không đủ Linh Thạch (cần ${requiredFeeLt} LT, có ${Math.floor(playerBalance)} LT).`, `灵石不足（需 ${requiredFeeLt} 灵石，当前 ${Math.floor(playerBalance)} 灵石）。`)
-          : null;
+  const autoFillEnabled = autoFill.meetsRequirement;
+  const blockReason = forgeBlockReason({
+    recipe: rec,
+    quote,
+    slotted,
+    slottedCount: selectedMaterials.length,
+    costLt,
+    balanceLt: playerBalance,
+    canAutoFill: autoFillEnabled,
+    lang,
+  });
+  const canForge = blockReason === null;
+  const seasonWarning = seasonTimeWarning(effectiveCrafter.focusPct, lang);
 
   const dispatchForge = (): void => {
-    const targetRec = rec;
-    const recipeId = targetRec !== null ? targetRec.recipe_id : selectedBase;
-    const tierArg = isNamedBlueprintRow ? displayTier : selectedTier;
-    const label = targetRec !== null ? targetRec.name : humanizeSlug(selectedBase);
-    void onRunAction(
-      () => dispatchWindowCommand({
+    if (rec === null) return;
+    void onRunAction({
+      commands: [{
         kind: "refining_op",
         op: isNamedBlueprintRow ? "named_forge" : "custom_forge",
         item_id: null,
-        recipe_id: recipeId,
-        tier: tierArg,
+        recipe_id: rec.recipe_id,
+        tier: displayTier,
         material_ids: [...selectedMaterials],
         extra_key: customName.trim().length > 0 ? customName.trim() : null,
         variant_elem: !isNamedBlueprintRow && selectedVariantElem.length > 0 ? selectedVariantElem : null,
         bound: isBoundMode,
-      }),
-      "refining",
-      "craft_forge",
-      {
-        itemName: label,
-        tierLabel: `T${Math.max(0, tierArg - 1)}`,
-        rolledStats: [],
-        oddsPct: (scaledActive?.successRate ?? 0.5) * 100,
-        fuelBurnedLt: fuel.burnFeeLt,
-        commissionFeeLt: fuel.commissionFeeLt,
-        xpGained: fuel.xpSuccess,
-        oldLevel: effectiveCrafter.skillLevel,
-      },
-    );
+      }],
+      fxCue: "refining",
+      sfxCue: "craft_forge",
+      targetName: rec.name,
+      repeatable: true,
+    });
+  };
+  const learnScroll = (scroll: ItemCardDto, recipeId: string, tier: number | null): void => {
+    void onRunAction({
+      commands: [{ kind: "refining_op", op: "learn_blueprint", item_id: scroll.id, recipe_id: recipeId, tier, material_ids: [], extra_key: null }],
+    });
   };
 
   const variantControlSlot = qualifiedVariantElems.length > 0 ? (
@@ -336,8 +322,8 @@ export function RefiningRecipesTab({
               </button>
             </div>
             <span style={{ fontSize: "var(--ttd-text-xs)", color: isBoundMode ? "var(--ttd-delta-pos)" : "var(--ttd-ink-muted)", fontWeight: isBoundMode ? 700 : 400 }} data-testid="refining-mode-savings">
-              {fuel.personalSavingsLt > 0
-                ? uiText(lang, isBoundMode ? `Saves ${fuel.personalSavingsLt} LT` : `Imprint saves ${fuel.personalSavingsLt} LT`, isBoundMode ? `Tiết kiệm ${fuel.personalSavingsLt} LT` : `Hồn ấn tiết kiệm ${fuel.personalSavingsLt} LT`, isBoundMode ? `省 ${fuel.personalSavingsLt} 灵石` : `魂印可省 ${fuel.personalSavingsLt} 灵石`)
+              {quote.savingsLt !== null && quote.savingsLt > 0
+                ? uiText(lang, isBoundMode ? `Saves ${quote.savingsLt} LT` : `Imprint saves ${quote.savingsLt} LT`, isBoundMode ? `Tiết kiệm ${quote.savingsLt} LT` : `Hồn ấn tiết kiệm ${quote.savingsLt} LT`, isBoundMode ? `省 ${quote.savingsLt} 灵石` : `魂印可省 ${quote.savingsLt} 灵石`)
                 : ""}
             </span>
           </div>
@@ -347,8 +333,9 @@ export function RefiningRecipesTab({
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 4, flex: 1, minHeight: 350, maxHeight: 500, overflowY: "auto", paddingRight: 2 }} data-testid="refining-base-list">
               {roleFilteredRecipes.map((row) => {
-                const rowScaled = computeTierScaledForgePreview(row, selectedTier);
-                const rowRate = Math.max(0, Math.min(100, rowScaled.successRate * 100));
+                const rowQuote = quoteFor(row);
+                const rowCost = forgeCostLt(rowQuote, isBoundMode);
+                const rowOdds = rowQuote.oddsPct;
                 const rowIsBase = row.category.trim().toLowerCase() === "forge";
                 const isSelected = activeForgeRecipe?.recipe_id === row.recipe_id;
                 const meta = baseMetaMap.get(row.recipe_id);
@@ -384,10 +371,10 @@ export function RefiningRecipesTab({
                     </div>
                     <div style={{ textAlign: "right", fontSize: "var(--ttd-text-xs)", flexShrink: 0 }}>
                       <div style={{ fontWeight: 700, color: "var(--ttd-ink-gilt)", display: "inline-flex", alignItems: "center", gap: 4 }}>
-                        <span>T{Math.max(0, rowScaled.displayTier - 1)} ·</span>
-                        <SpiritStoneAmount amount={rowScaled.kilnFeeLt} mode="icon_unit" size={14} />
+                        <span>T{rowQuote.zeroTier} ·</span>
+                        {rowCost !== null ? <SpiritStoneAmount amount={rowCost} mode="icon_unit" size={14} /> : <span>—</span>}
                       </div>
-                      <div style={{ color: rowRate >= 65 ? "var(--ttd-delta-pos)" : "var(--ttd-ink-muted)" }}>{formatNum(rowRate, 0)}%</div>
+                      <div style={{ color: rowOdds !== null && rowOdds >= 65 ? "var(--ttd-delta-pos)" : "var(--ttd-ink-muted)" }}>{rowOdds !== null ? `${formatNum(rowOdds, 0)}%` : "—"}</div>
                     </div>
                   </button>
                 );
@@ -400,10 +387,15 @@ export function RefiningRecipesTab({
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, flexWrap: "wrap" }}>
             <span style={{ ...SUBTLE_LABEL_STYLE, color: "var(--ttd-ink-gilt)", fontWeight: 700 }}>
               {uiText(lang, "Structural Materials", "Nguyên Liệu Cấu Trúc", "主材槽位")} ({selectedMaterials.length})
+              {quote.vMatReq !== null && (
+                <span data-testid="refining-material-floor" style={{ marginLeft: 6, fontWeight: 600, color: slotted.totalValueLt >= quote.vMatReq ? "var(--ttd-delta-pos)" : "var(--ttd-ink-muted)" }}>
+                  {Math.floor(slotted.totalValueLt)} / {quote.vMatReq} LT · {uiText(lang, `rarity ${minRarity}+`, `phẩm ${minRarity}+`, `${minRarity} 阶以上`)}
+                </span>
+              )}
             </span>
             <div style={FILTER_ROW_STYLE}>
               {onAutoFillMaterials !== undefined && (
-                <button type="button" className="ttd-wood-btn" disabled={busyCmd || autoFillIds.length === 0} data-testid="btn-refining-auto-fill" onClick={() => onAutoFillMaterials(autoFillIds)}>
+                <button type="button" className="ttd-wood-btn" disabled={busyCmd || !autoFillEnabled} data-testid="btn-refining-auto-fill" onClick={() => onAutoFillMaterials(autoFill.counts)}>
                   {uiText(lang, "Auto-Fill", "Tự Chọn", "自动填材")}
                 </button>
               )}
@@ -457,7 +449,7 @@ export function RefiningRecipesTab({
             <div style={{ ...FILTER_ROW_STYLE, paddingTop: 6, borderTop: "1px solid var(--ttd-parchment-border)" }} data-testid="refining-owned-blueprints">
               <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Owned Blueprints:", "Đồ phổ đang giữ:", "持有图谱：")}</span>
               {blueprintScrolls.map((scroll) => (
-                <button key={scroll.id} type="button" className="ttd-wood-btn" disabled={busyCmd} data-testid={`btn-learn-blueprint-${scroll.id}`} onClick={() => void onRunAction(() => dispatchWindowCommand({ kind: "refining_op", op: "learn_blueprint", item_id: scroll.id, recipe_id: scroll.template_id ?? scroll.id, tier: null, material_ids: [], extra_key: null }))}>
+                <button key={scroll.id} type="button" className="ttd-wood-btn" disabled={busyCmd} data-testid={`btn-learn-blueprint-${scroll.id}`} onClick={() => learnScroll(scroll, scroll.template_id ?? scroll.id, null)}>
                   {uiText(lang, `Learn ${scroll.name}`, `Học ${scroll.name}`, `学习${scroll.name}`)}
                 </button>
               ))}
@@ -469,11 +461,12 @@ export function RefiningRecipesTab({
       <RefiningForgePreviewPane
         activeRecipe={rec}
         selectedBase={selectedBase}
-        selectedTier={selectedTier}
+        quote={quote}
         baseMeta={activeBaseMeta}
         playerBalance={playerBalance}
         selectedMaterialsCount={selectedMaterials.length}
         selectedMaterialItems={selectedMaterialItems}
+        {...(materialRarityById !== undefined ? { materialRarityById } : {})}
         variantElem={selectedVariantElem}
         isBoundMode={isBoundMode}
         crafter={effectiveCrafter}
@@ -485,14 +478,15 @@ export function RefiningRecipesTab({
         onCustomNameCommit={onCustomNameCommit}
         matchingScroll={matchingScroll}
         busyCmd={busyCmd}
-        onLearnMatchingScroll={rec !== null && matchingScroll !== null ? () => void onRunAction(() => dispatchWindowCommand({ kind: "refining_op", op: "learn_blueprint", item_id: matchingScroll.id, recipe_id: rec.recipe_id, tier: displayTier, material_ids: [], extra_key: null })) : null}
+        onLearnMatchingScroll={rec !== null && matchingScroll !== null ? () => learnScroll(matchingScroll, rec.recipe_id, displayTier) : null}
         lang={lang}
         commitSlot={
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-            <span data-testid="refining-forge-status-text" style={{ fontSize: "var(--ttd-text-xs)", color: canForge ? "var(--ttd-delta-pos)" : "var(--ttd-delta-neg)" }}>
+            <span data-testid="refining-forge-status-text" style={{ fontSize: "var(--ttd-text-xs)", color: canForge && seasonWarning === null ? "var(--ttd-delta-pos)" : "var(--ttd-delta-neg)" }}>
               {canForge && rec !== null
                 ? uiText(lang, `Ready to forge ${rec.name} (T${zeroTier}) with ${selectedMaterials.length} material(s).`, `Sẵn sàng khai lò ${rec.name} (T${zeroTier}) với ${selectedMaterials.length} nguyên liệu.`, `就绪：以 ${selectedMaterials.length} 件主材开炉炼制 ${rec.name}（T${zeroTier}）。`)
-                : forgeBlockReason}
+                : blockReason}
+              {canForge && seasonWarning !== null ? ` ${seasonWarning}` : ""}
             </span>
             <span
               tabIndex={0}
@@ -502,7 +496,7 @@ export function RefiningRecipesTab({
                 inlineFallback: buildInlineTooltip(
                   `ui:refining:forge-commit:${rec?.recipe_id ?? selectedBase}`,
                   rec !== null ? rec.name : uiText(lang, "Custom Forge", "Rèn Tùy Biến", "自定义炼器"),
-                  forgeBlockReason ?? uiText(lang, "Ignite furnace with selected materials.", "Khai lò với nguyên liệu đã chọn.", "以所选主材开炉炼制。"),
+                  blockReason ?? uiText(lang, "Ignite furnace with selected materials.", "Khai lò với nguyên liệu đã chọn.", "以所选主材开炉炼制。"),
                 ),
               })}
             >

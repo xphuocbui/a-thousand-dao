@@ -12,12 +12,10 @@ import {
   SECTION_STYLE,
   SECTION_TITLE_STYLE,
   SUBTLE_LABEL_STYLE,
-  dispatchWindowCommand,
   humanizeSlug,
   resolveItemIcon,
   uiText,
   type UiLang,
-  type WindowCommandResult,
 } from "../../components/index.js";
 import { FILIGREE_RULE_STYLE } from "../../components/panel_styles.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
@@ -26,8 +24,11 @@ import {
   REFINING_DIAGRAM_ICON,
   REFINING_SOCKET_STYLE,
   VALID_ARTIFACT_BASES,
+  artifactBaseValueRatio,
   formatMultiKilnOpLabel,
   formatRefiningBaseName,
+  getCachedArtifactBaseMeta,
+  loadArtifactBaseMeta,
 } from "./refining_helpers.js";
 import {
   blueprintMinDisplayTier,
@@ -36,6 +37,9 @@ import {
   getAllowedMultiJobTiers,
 } from "./refining_logic.js";
 import { formatAccentedSlug } from "../character/character_helpers.js";
+
+import type { RunRefiningAction } from "./craft_outcome.js";
+import { forgeBlockReason, forgeCostLt, resolveForgeQuote, summarizeSlottedMaterials } from "./refining_preview_logic.js";
 
 export { buildRefiningMultiCommand };
 
@@ -47,6 +51,7 @@ export interface RefiningKilnAndNamedTabProps {
   readonly selectedMaterials: readonly string[];
   readonly selectedMaterialCounts?: Readonly<Record<string, number>>;
   readonly itemById?: ReadonlyMap<string, ItemCardDto>;
+  readonly materialRarityById?: ReadonlyMap<string, number>;
   readonly onRemoveMaterial: (id: string) => void;
   readonly onAdjustMaterial?: (id: string, delta: number) => void;
   readonly onPickMaterial: () => void;
@@ -54,11 +59,7 @@ export interface RefiningKilnAndNamedTabProps {
   readonly onCustomNameCommit: (val: string) => void;
   readonly busyCmd: boolean;
   readonly lang: UiLang;
-  readonly onRunAction: (
-    fn: () => Promise<WindowCommandResult>,
-    fxCue?: "alchemy" | "refining" | "craft_masterwork",
-    sfxCue?: "craft_forge" | "craft_pill",
-  ) => Promise<void>;
+  readonly onRunAction: RunRefiningAction;
 }
 
 let namedBlueprintsPromise: Promise<ReadonlyArray<{ readonly id: string; readonly name: string; readonly grade: number }>> | null = null;
@@ -100,7 +101,7 @@ function loadNamedBlueprints(): Promise<ReadonlyArray<{ readonly id: string; rea
 /** Renders the Named Forge commissioning bench and multi-step kiln controls. */
 export function RefiningKilnAndNamedTab({
   data, ownedTalismans = [], sealingExhaustionSeasons = 0, isJobPaused = false,
-  selectedMaterials, selectedMaterialCounts, itemById, onRemoveMaterial,
+  selectedMaterials, selectedMaterialCounts, itemById, materialRarityById, onRemoveMaterial,
   onAdjustMaterial, onPickMaterial, customName, onCustomNameCommit, busyCmd, lang, onRunAction,
 }: RefiningKilnAndNamedTabProps) {
   const [selectedBase, setSelectedBase] = useState<string>(VALID_ARTIFACT_BASES[0] ?? "phi_kiem");
@@ -140,6 +141,31 @@ export function RefiningKilnAndNamedTab({
     data.recipes.filter((r) => r.category === "named_forge" && r.known).map((r) => r.recipe_id),
   );
   const blueprintKnown = !isNamedSelected || knownNamedSet.has(selectedBlueprint);
+  const forgeTier = Math.max(minForgeTier, selectedTier);
+  const targetRecipe = data.recipes.find((r) => r.recipe_id === (isNamedSelected ? selectedBlueprint : selectedBase)) ?? null;
+  // A named blueprint is quoted only at its own tier; raised tiers are priced by the server on commit.
+  const quotedRecipe = targetRecipe !== null && (!isNamedSelected || targetRecipe.tier === forgeTier) ? targetRecipe : null;
+  const forgeQuote = resolveForgeQuote({
+    recipe: quotedRecipe, selectedTier: forgeTier, tierQuotes: isNamedSelected ? [] : data.forge_tier_quotes ?? [], balanceLt: data.player_balance,
+    baseValueRatio: artifactBaseValueRatio(selectedBase, getCachedArtifactBaseMeta()), kilnFeeLt: data.venue_quote?.kiln_active === true ? data.venue_quote.kiln_fee_lt : 0,
+  });
+  const slottedUnits = selectedMaterials.map((id) => itemById?.get(id)).filter((x): x is ItemCardDto => x !== undefined);
+  const forgeBlock = quotedRecipe !== null
+    ? forgeBlockReason({
+        recipe: quotedRecipe,
+        quote: forgeQuote,
+        slotted: summarizeSlottedMaterials(slottedUnits, forgeQuote.minRarity ?? 1, materialRarityById),
+        slottedCount: selectedMaterials.length,
+        costLt: forgeCostLt(forgeQuote, false),
+        balanceLt: data.player_balance,
+        canAutoFill: false,
+        lang,
+      })
+    : !blueprintKnown
+      ? uiText(lang, "Learn this named blueprint scroll before forging.", "Hãy học đồ phổ danh bảo này trước khi rèn.", "请先学习该名器图谱后再开炉。")
+      : selectedMaterials.length === 0
+        ? uiText(lang, "Slot at least 1 structural material.", "Cần đặt ít nhất 1 nguyên liệu cấu trúc.", "请至少置入1件主材。")
+        : null;
   const groupedMaterials = selectedMaterialCounts
     ? Object.entries(selectedMaterialCounts).filter(([, qty]) => qty > 0)
     : Array.from(
@@ -152,12 +178,9 @@ export function RefiningKilnAndNamedTab({
 
   useEffect(() => {
     let cancelled = false;
-    void loadNamedBlueprints().then((list) => {
-      if (!cancelled) setNamedBlueprints(list);
-    });
-    return () => {
-      cancelled = true;
-    };
+    // The base values are read from their cache, so they must be in before this state change re-renders.
+    void Promise.all([loadNamedBlueprints(), loadArtifactBaseMeta()]).then(([list]) => { if (!cancelled) setNamedBlueprints(list); });
+    return () => { cancelled = true; };
   }, []);
 
   return (
@@ -246,7 +269,7 @@ export function RefiningKilnAndNamedTab({
             >
               {[1, 2, 3, 4, 5].map((t) => (
                 <option key={t} value={t} disabled={t < minForgeTier}>
-                  T{t}
+                  T{t - 1}
                 </option>
               ))}
             </select>
@@ -282,33 +305,32 @@ export function RefiningKilnAndNamedTab({
                   isNamedSelected
                     ? uiText(lang, "Inscribe Named Forge", "Khai Lò Danh Bảo", "开炉炼制名器")
                     : uiText(lang, "Run Custom Forge", "Rèn Tùy Biến", "自定义炼器"),
-                  !blueprintKnown
-                    ? uiText(lang, "Learn this named blueprint scroll before forging.", "Hãy học đồ phổ danh bảo này trước khi rèn.", "请先学习该名器图谱后再开炉。")
-                    : uiText(lang, "Ignite the furnace with currently slotted materials.", "Khai lò với các nguyên liệu đã đặt.", "以当前置入的材料开炉炼制。"),
+                  forgeBlock ?? uiText(lang, "Ignite the furnace with currently slotted materials.", "Khai lò với các nguyên liệu đã đặt.", "以当前置入的材料开炉炼制。"),
                 ),
               })}
             >
               <button
                 type="button"
                 className="ttd-btn ttd-btn-compact ttd-btn-commit"
-                disabled={busyCmd || !blueprintKnown}
+                disabled={busyCmd || forgeBlock !== null}
                 data-testid="btn-refining-inscribe-forge"
                 onClick={() =>
-                  void onRunAction(
-                    () =>
-                      dispatchWindowCommand({
-                        kind: "refining_op",
-                        op: isNamedSelected ? "named_forge" : "custom_forge",
-                        item_id: null,
-                        recipe_id: isNamedSelected ? selectedBlueprint : selectedBase,
-                        tier: Math.max(minForgeTier, selectedTier),
-                        material_ids: [...selectedMaterials],
-                        extra_key: !isNamedSelected && cleanInscription.length > 0 ? cleanInscription : null,
-                        variant_elem: !isNamedSelected && selectedVariantElem.length > 0 ? selectedVariantElem : null,
-                      }),
-                    "craft_masterwork",
-                    "craft_forge",
-                  )
+                  void onRunAction({
+                    commands: [{
+                      kind: "refining_op",
+                      op: isNamedSelected ? "named_forge" : "custom_forge",
+                      item_id: null,
+                      recipe_id: isNamedSelected ? selectedBlueprint : selectedBase,
+                      tier: forgeTier,
+                      material_ids: [...selectedMaterials],
+                      extra_key: !isNamedSelected && cleanInscription.length > 0 ? cleanInscription : null,
+                      variant_elem: !isNamedSelected && selectedVariantElem.length > 0 ? selectedVariantElem : null,
+                    }],
+                    fxCue: "craft_masterwork",
+                    sfxCue: "craft_forge",
+                    targetName: targetRecipe?.name ?? activeBlueprint?.name ?? formatRefiningBaseName(selectedBase),
+                    repeatable: true,
+                  })
                 }
               >
                 {isNamedSelected
@@ -317,6 +339,9 @@ export function RefiningKilnAndNamedTab({
               </button>
             </span>
           </div>
+          {forgeBlock !== null && (
+            <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }} data-testid="refining-kiln-forge-block">{forgeBlock}</span>
+          )}
         </div>
       </div>
 
@@ -342,24 +367,8 @@ export function RefiningKilnAndNamedTab({
                 </button>
                 {onAdjustMaterial !== undefined && maxQty > 1 && (
                   <>
-                    <button
-                      type="button"
-                      className="ttd-btn ttd-btn-compact"
-                      disabled={busyCmd || qty <= 1}
-                      aria-label={`Decrease ${matLabel}`}
-                      onClick={() => onAdjustMaterial(mid, -1)}
-                    >
-                      -
-                    </button>
-                    <button
-                      type="button"
-                      className="ttd-btn ttd-btn-compact"
-                      disabled={busyCmd || qty >= maxQty}
-                      aria-label={`Increase ${matLabel}`}
-                      onClick={() => onAdjustMaterial(mid, 1)}
-                    >
-                      +
-                    </button>
+                    <button type="button" className="ttd-btn ttd-btn-compact" disabled={busyCmd || qty <= 1} aria-label={`Decrease ${matLabel}`} onClick={() => onAdjustMaterial(mid, -1)}>-</button>
+                    <button type="button" className="ttd-btn ttd-btn-compact" disabled={busyCmd || qty >= maxQty} aria-label={`Increase ${matLabel}`} onClick={() => onAdjustMaterial(mid, 1)}>+</button>
                   </>
                 )}
               </div>
@@ -518,11 +527,12 @@ export function RefiningKilnAndNamedTab({
                     selectedMaterials,
                     sealArtKey: jobKind === "seal_phu_bao" && activeSealArtId.length > 0 ? activeSealArtId : null,
                   });
-                  void onRunAction(
-                    () => dispatchWindowCommand(cmd),
-                    op === "multi_end" && !isActiveSealJob ? "craft_masterwork" : "refining",
-                    "craft_forge",
-                  );
+                  void onRunAction({
+                    commands: [cmd],
+                    fxCue: op === "multi_end" && !isActiveSealJob ? "craft_masterwork" : "refining",
+                    sfxCue: "craft_forge",
+                    targetName: uiText(lang, "Phù Bảo", "Phù Bảo", "符宝"),
+                  });
                 }}
               >
                 {label}

@@ -380,7 +380,7 @@ describe("W21-07-05, 06, 07, 13, 14 — Observer Callbacks, CapsuleSwitch, GodMo
       "ui/overlays/TitleNewGameModal.tsx",
       "ui/overlays/GameMenuOverlay.tsx",
       "ui/hud/ObserverWorldPulseDock.tsx",
-      "ui/overlays/GodModeDrawer.tsx",
+      "ui/overlays/god_mode_guard.tsx",
       "ui/overlays/ObserverJournalOverlay.tsx",
     ]) {
       assert.ok(readSrc(rel).includes('objectPosition: "50% 35%"'), `${rel} must set explicit objectPosition`);

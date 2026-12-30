@@ -141,7 +141,7 @@ describe("Wave 23b — R23-WEB-P1-02 & R23-LP03-P1-01 regressions", () => {
 
     const drawSrc = readWin("talismans", "TalismanDrawCanvas.tsx");
     assert.match(drawSrc, /materialRarityById\?:\s*ReadonlyMap<string,\s*number>/);
-    assert.match(drawSrc, /sumQualifyingTalismanMaterialsLt\(inventoryItems,\s*drawPreview\.minMatRarity,\s*materialRarityById\)/);
+    assert.match(drawSrc, /sumQualifyingTalismanMaterialsLt\(inventoryItems,\s*quote\.minRarity,\s*materialRarityById\)/);
   });
 
   it("R23-LP03-P1-01: FinderRow uses eager decoding='sync' and character_finder/route.tsx warms visible portraits", () => {

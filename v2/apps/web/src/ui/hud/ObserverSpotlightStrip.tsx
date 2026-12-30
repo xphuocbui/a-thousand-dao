@@ -10,9 +10,11 @@
  * - Collapse chevron glyphs (`▸`/`▾`) & compact 2-card peek toggle (`+n` / `2`)
  */
 
-import { useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { PSEUDO_LOCALE, pseudoTransform } from "../../l10n/index.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../tooltip/use_tooltip_trigger.js";
+import { registerObserverFollow } from "./observer_dock_store.js";
+import { mergeSpotlightEntries, toObserverLang, useObserverDashboard } from "./observer_live_data.js";
 
 function obsText(locale: string, en: string, vi: string, zh: string): string {
   if (locale === PSEUDO_LOCALE) return pseudoTransform(en);
@@ -42,7 +44,7 @@ const BTN_STYLE: CSSProperties = {
 const BTN_ACTIVE_STYLE: CSSProperties = {
   ...BTN_STYLE,
   backgroundColor: "var(--ttd-tab-active-bg)",
-  borderColor: "var(--ttd-brass-bright)",
+  border: "1px solid var(--ttd-brass-bright)",
   color: "var(--ttd-gold-tab)",
 };
 
@@ -84,7 +86,7 @@ function realmFrameBorderColor(realmIndex: number | undefined, alive: boolean): 
 
 /** Flush bottom-left `576px` 2x2 Spotlight Strip of up to 4 watched or auto-suggested cultivator cards. */
 export function ObserverSpotlightStrip({
-  entries,
+  entries: baseEntries,
   suggestedEntries = [],
   followedPid = "",
   focusedPid = "",
@@ -99,6 +101,11 @@ export function ObserverSpotlightStrip({
 }: ObserverSpotlightStripProps) {
   const [collapsed, setCollapsed] = useState(false);
   const [compactExpanded, setCompactExpanded] = useState(false);
+  const entries = mergeSpotlightEntries(baseEntries, useObserverDashboard(), toObserverLang(locale));
+
+  const onFollowRef = useRef(onFollow);
+  onFollowRef.current = onFollow;
+  useEffect(() => registerObserverFollow(followedPid, (pid) => onFollowRef.current(pid)), [followedPid]);
 
   const usingAuto = entries.length === 0 && suggestedEntries.length > 0;
   const sourceList = usingAuto

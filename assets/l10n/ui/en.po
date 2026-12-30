@@ -26267,7 +26267,7 @@ msgid "ui.codex.title"
 msgstr "Codex"
 
 msgid "ui.dao_do.title"
-msgstr "Dao Do"
+msgstr "Đạo Đồ"
 
 msgid "ui.economy.title"
 msgstr "Economy"
@@ -26409,3 +26409,96 @@ msgstr "Clan (M)"
 
 msgid "ui.menu.fighter_preset.short.gia_toc_f"
 msgstr "Clan (F)"
+
+msgid "ui.map.lens.group_grand_sim"
+msgstr "GRAND-SIM"
+
+msgid "ui.map.lens.group_regional"
+msgstr "REGIONAL"
+
+msgid "ui.map.lens.active_legend"
+msgstr "Legend:"
+
+msgid "ui.map.context.travel_tip"
+msgstr "Open Season Focus Comparison to stage travel and utility talismans."
+
+msgid "ui.map.context.blink_tip"
+msgstr "Instantly blink to this place using your Đạo Đồ Blink Mark."
+
+msgid "ui.map.context.teleport_tip"
+msgstr "Instant transit between linked Teleport Arrays for a stone fee."
+
+msgid "ui.map.context.tile_tip"
+msgstr "Zoom to this wilderness tile and inspect its province qi & terrain."
+
+msgid "ui.map.context.inspect_tip"
+msgstr "Open the Province ledger for governance, works, and places."
+
+msgid "ui.map.context.tag_market"
+msgstr "Market"
+
+msgid "ui.map.context.market_tip"
+msgstr "Trade regional goods, showcase artifacts, and auctions."
+
+msgid "ui.map.context.tag_person"
+msgstr "Cultivator"
+
+msgid "ui.map.context.traveler_tip"
+msgstr "Open this traveler's character sheet."
+
+msgid "ui.map.context.watch_traveler_tip"
+msgstr "Add this traveler to your Observer Watchlist."
+
+msgid "ui.map.context.tag_sect"
+msgstr "Sect"
+
+msgid "ui.map.context.sect_tip"
+msgstr "Inspect the controlling sect's leadership, diplomacy, and halls."
+
+msgid "ui.map.context.places_tip"
+msgstr "Open the Places Atlas focused on this location."
+
+msgid "ui.map.context.abode_tip"
+msgstr "Manage or claim a Cave Abode at this site."
+
+msgid "ui.map.context.watch_tip"
+msgstr "Track major events at this site or sect in Observer Mode."
+
+msgid "ui.map.context.pin_tip"
+msgstr "Pin or unpin this entity in the right-hand Outliner rail."
+
+msgid "ui.map.context.select_place_pin"
+msgstr "Right-click a specific place pin to travel there."
+
+msgid "ui.map.context.abode_occupied"
+msgstr "Cannot claim an abode on an occupied settlement."
+
+msgid "ui.map.context.no_market"
+msgstr "No market available at this site."
+
+msgid "ui.common.ready"
+msgstr "Ready"
+
+msgid "ui.common.home"
+msgstr "Home"
+
+msgid "ui.common.updated"
+msgstr "Updated."
+
+msgid "ui.hud.end_turn_focus"
+msgstr "End turn: {focus}"
+
+msgid "ui.tooltip.item_record"
+msgstr "Item details"
+
+msgid "ui.tooltip.province_actions_hint"
+msgstr "Click to inspect · Right-click actions"
+
+msgid "ui.tooltip.shortcuts_q"
+msgstr "Esc close · Q inspect"
+
+msgid "ui.tooltip.shortcuts_f2"
+msgstr "Esc close · F2 inspect"
+
+msgid "ui.tooltip.trail"
+msgstr "Opened from"

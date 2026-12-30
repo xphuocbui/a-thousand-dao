@@ -45,6 +45,13 @@
   flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; overflow: visible;
 }
 
+/* The docked clock needs no second bar row, so Observer windows open at the mortal-play height (T-079). */
+:root[data-observer-clock-docked="true"],
+:root[data-observer-mode="true"][data-observer-clock-docked="true"],
+:root[data-observer-clock-docked="true"] [data-observer-mode="true"] {
+  --ttd-window-top: 84px;
+}
+
 .ttd-topbar-vital {
   display: inline-flex; align-items: center; gap: 7px; padding: 0 6px;
   min-height: 44px; min-width: 124px; border: none; border-radius: 3px;

@@ -137,8 +137,8 @@ function testRealL10nCatalogs() {
   const zhCat = parsePo(zhSrc);
 
   assert.ok(enCat.count >= contract.l10n.en.total_entries);
-  // +18 Living Fighters keys (ui.settings.fighter_style* and ui.menu.fighter_preset.*).
-  assert.equal(enCat.count, 8784);
+  // +18 Living Fighters keys (8784) + 31 T-118 missing map/tooltip/hud/common keys (8815).
+  assert.equal(enCat.count, 8815);
   assert.equal(enCat.missingCount, 0);
   assert.equal(enCat.msgctxtCount, 19);
   assert.equal(enCat.pluralCount, 6);

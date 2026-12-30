@@ -305,7 +305,8 @@ describe("Wave 16 8B P1 mandatory regression tests (13/13)", () => {
     assert.match(arsenalSrc, /select-talisman-guard-/);
 
     const sealBarSrc = readWin("talismans", "TalismanSealControlBar.tsx");
-    assert.match(sealBarSrc, /data\.sealing_exhaustion_seasons > 0/);
+    assert.match(sealBarSrc, /exhaustionSeasons: data\.sealing_exhaustion_seasons/);
+    assert.match(readWin("talismans", "talisman_preview_logic.ts"), /params\.exhaustionSeasons > 0/);
   });
 
   it("RC16-8B-P1-08: inventory matches crafting_talismans.json (than_hanh slottable), includes beast_material, guards lost/planted/reserved/consigned", () => {

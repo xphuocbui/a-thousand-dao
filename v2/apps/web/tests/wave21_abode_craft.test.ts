@@ -33,46 +33,46 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const WIN = path.resolve(HERE, "../src/ui/windows");
 const readWin = (...segs: string[]): string => fs.readFileSync(path.join(WIN, ...segs), "utf8");
 
-const { computeTierScaledForgePreview } = await import("../src/ui/windows/refining/refining_logic.js");
+const { resolveForgeQuote } = await import("../src/ui/windows/refining/refining_preview_logic.js");
 const { formatAlchemyEffectSummary } = await import("../src/ui/windows/refining/refining_helpers.js");
-const { estimateTalismanDrawPreview, formatTalismanRangeLabel } = await import(
-  "../src/ui/windows/talismans/talisman_logic.js"
-);
+const { formatTalismanRangeLabel } = await import("../src/ui/windows/talismans/talisman_logic.js");
+const { resolveTalismanDrawQuote } = await import("../src/ui/windows/talismans/talisman_preview_logic.js");
+const { DEFAULT_TALISMAN_CONFIG } = await import("../src/ui/windows/talismans/talisman_helpers.js");
 const { ABODE_JUMP_TABS } = await import("../src/ui/windows/abode/abode_helpers.js");
 
 describe("Wave 21 w21-09-abode-craft Regression Contracts", () => {
   it("W21-09-01: locks Ignite Furnace on 0 materials or unaffordable fee and exposes Auto-Fill", () => {
     const src = readWin("refining", "RefiningRecipesTab.tsx");
-    assert.match(src, /const hasMaterials = selectedMaterials\.length > 0;/);
-    assert.match(src, /const affordable = playerBalance >= requiredFeeLt;/);
-    assert.match(src, /const canForge = rec !== null && rec\.known && hasMaterials && affordable;/);
+    // T-048: one shared gate decides the button and its reason (behaviour covered in t048_t066).
+    assert.match(src, /const canForge = blockReason === null;/);
     assert.match(src, /disabled=\{busyCmd \|\| !canForge\}/);
     assert.match(src, /btn-refining-auto-fill/);
-    assert.match(src, /Slot at least 1 structural material/);
+    assert.match(readWin("refining", "refining_preview_logic.ts"), /Slot at least 1 structural material/);
     assert.doesNotMatch(src, /data-testid="refining-base-select"/);
     assert.doesNotMatch(src, /maxHeight:\s*350/);
   });
 
   it("W21-09-03/04: scales T2-T5 Forge fees/odds live and upgrades Alchemy table", () => {
-    const base = { category: "forge", tier: 1, kiln_fee_lt: 17, success_rate: 0.8 };
-    const t1 = computeTierScaledForgePreview(base, 1);
-    const t2 = computeTierScaledForgePreview(base, 2);
-    const t5 = computeTierScaledForgePreview(base, 5);
-    assert.equal(t1.displayTier, 1);
-    assert.equal(t1.kilnFeeLt, 17);
-    assert.equal(t1.isScaledEstimate, false);
-    assert.equal(t2.displayTier, 2);
-    assert.ok(t2.kilnFeeLt > t1.kilnFeeLt);
-    assert.ok(t2.successRate < t1.successRate);
-    assert.equal(t2.isScaledEstimate, true);
-    assert.equal(t5.displayTier, 5);
-    assert.ok(t5.kilnFeeLt > t2.kilnFeeLt);
+    // T-048: fees and odds come from the server's tier quotes; nothing is extrapolated client-side.
+    const base = { recipe_id: "phi_kiem", name: "Phi Kiếm", category: "forge", tier: 1, kiln_fee_lt: 17, success_rate: 0.8, known: true };
+    const quoteRow = (tier: number, fuel: number, odds: number) => ({
+      tier, v_mat_req: 20 * (tier + 1), min_rarity: Math.min(4, tier + 1), min_skill_level: tier,
+      unbound_fuel_lt: fuel, personal_fuel_lt: fuel - 4, personal_savings_lt: 4, base_odds_pct: odds,
+      grade_cap: 1, grade_probs: [0.7, 0.3], xp_success: 40, xp_fail: 20, realm_ok: true, skill_ok: true,
+    });
+    const tierQuotes = [quoteRow(0, 17, 80), quoteRow(1, 96, 71.5), quoteRow(4, 9000, 22)];
+    const t1 = resolveForgeQuote({ recipe: base, selectedTier: 1, tierQuotes });
+    const t2 = resolveForgeQuote({ recipe: base, selectedTier: 2, tierQuotes });
+    const t5 = resolveForgeQuote({ recipe: base, selectedTier: 5, tierQuotes });
+    assert.deepEqual([t1.displayTier, t1.unboundLt, t1.oddsPct], [1, 17, 80]);
+    assert.deepEqual([t2.displayTier, t2.unboundLt, t2.personalLt, t2.oddsPct], [2, 96, 92, 71.5]);
+    assert.deepEqual([t5.displayTier, t5.unboundLt, t5.oddsPct], [5, 9000, 22]);
+    const unquoted = resolveForgeQuote({ recipe: base, selectedTier: 3, tierQuotes });
+    assert.deepEqual([unquoted.unboundLt, unquoted.oddsPct], [null, null]);
 
-    const named = { category: "named_forge", tier: 2, kiln_fee_lt: 120, success_rate: 0.65 };
-    const namedScaled = computeTierScaledForgePreview(named, 5);
-    assert.equal(namedScaled.displayTier, 2);
-    assert.equal(namedScaled.kilnFeeLt, 120);
-    assert.equal(namedScaled.isScaledEstimate, false);
+    const named = { ...base, category: "named_forge", tier: 2, kiln_fee_lt: 120, success_rate: 0.65 };
+    const namedQuote = resolveForgeQuote({ recipe: named, selectedTier: 5, tierQuotes });
+    assert.deepEqual([namedQuote.displayTier, namedQuote.personalLt, namedQuote.unboundLt], [2, 120, null]);
 
     const alchSrc = readWin("refining", "RefiningAlchemyTab.tsx");
     assert.match(alchSrc, /Ingredients & Owned/);
@@ -104,7 +104,7 @@ describe("Wave 21 w21-09-abode-craft Regression Contracts", () => {
     assert.match(kilnSrc, /width:\s*"auto",\s*minWidth:\s*0,\s*maxWidth:\s*190/);
     assert.match(kilnSrc, /width:\s*"auto",\s*minWidth:\s*0,\s*maxWidth:\s*185/);
     const forgeSrc = readWin("refining", "RefiningRecipesTab.tsx");
-    assert.match(forgeSrc, /const autoFillEnabled = autoFillIds\.length > 0;/);
+    assert.match(forgeSrc, /const autoFillEnabled = autoFill\.meetsRequirement;/);
     assert.match(forgeSrc, /Acquire structural materials from Market or Exploration to forge\./);
   });
 
@@ -142,17 +142,19 @@ describe("Wave 21 w21-09-abode-craft Regression Contracts", () => {
     assert.match(brushSrc, /opacity:\s*0\.28/);
     assert.match(brushSrc, /talisman-seal-stamp/);
 
-    const stats = estimateTalismanDrawPreview({
-      isPhuBao: false,
-      minLevel: 0,
-      zeroBasedTier: 0,
-      yieldBase: 2,
+    const quote = resolveTalismanDrawQuote({
+      pattern: {
+        pattern_id: "hoa_cau", name: "Hỏa Cầu Phù", element: "hoa", tier: 0, known: true, is_phu_bao: false, is_scaled: true,
+        min_level: 0, max_tier: 4, is_combat_slottable: true, draw_odds_pct: 63.5, ink_cost_lt: 5, expected_yield: 1.3, xp_success: 40, xp_fail: 20,
+      },
+      tier: 0,
+      realmIndex: 0,
+      config: DEFAULT_TALISMAN_CONFIG,
     });
-    assert.ok(stats.inkCostLt > 0);
-    assert.equal(stats.yieldMin, 2);
-    assert.ok(stats.yieldMax >= stats.yieldMin);
-    assert.ok(stats.xpGain > 0);
-    assert.ok(stats.estSuccessPct >= 5 && stats.estSuccessPct <= 95);
+    assert.deepEqual(
+      [quote.exact, quote.inkLt, quote.oddsPct, quote.expectedYield, quote.xpSuccess, quote.xpFail],
+      [true, 5, 63.5, 1.3, 40, 20],
+    );
 
     assert.equal(formatTalismanRangeLabel(true, 0, 4, 0), "T1");
     assert.equal(formatTalismanRangeLabel(true, 0, 4, 2), "T1..T3");

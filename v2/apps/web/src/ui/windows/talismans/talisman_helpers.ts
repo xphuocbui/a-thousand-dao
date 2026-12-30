@@ -14,7 +14,6 @@ import {
   VALID_UTILITY_CONTEXTS,
   buildTalismanGuardCommand,
   buildUnslotTalismanCommand,
-  estimateTalismanDrawPreview,
   formatTalismanRangeLabel,
   formatTalismanTierLabel,
   sumQualifyingTalismanMaterialsLt,
@@ -25,7 +24,6 @@ export {
   VALID_UTILITY_CONTEXTS,
   buildTalismanGuardCommand,
   buildUnslotTalismanCommand,
-  estimateTalismanDrawPreview,
   formatTalismanRangeLabel,
   formatTalismanTierLabel,
   sumQualifyingTalismanMaterialsLt,
@@ -57,21 +55,30 @@ export const TALISMAN_CATEGORY_CHIPS: ReadonlyArray<{
 let talismanCatalogPromise: Promise<ReadonlyMap<string, TalismanCatalogMeta>> | null = null;
 let materialRarityPromise: Promise<ReadonlyMap<string, number>> | null = null;
 
+/** Tables from `crafting_talismans.json`, used only for tiers the server does not quote. */
 export interface TalismanCatalogConfig {
-  readonly inkFrac: number;
-  readonly phuBaoInkFrac: number;
   readonly vMatTable: readonly number[];
   readonly minRarityTable: readonly number[];
   readonly xpBaseTable: readonly number[];
+  readonly valueScale: readonly number[];
+  readonly minLevelByTier: readonly number[];
+  readonly failXpFraction: number;
 }
 
 export const DEFAULT_TALISMAN_CONFIG: TalismanCatalogConfig = {
-  inkFrac: 0.44,
-  phuBaoInkFrac: 1.25,
   vMatTable: [10, 55, 300, 1600, 9000],
   minRarityTable: [1, 2, 3, 4, 4],
   xpBaseTable: [25, 50, 100, 180, 280],
+  valueScale: [1, 6, 35, 200, 1200],
+  minLevelByTier: [0, 2, 4, 6, 8],
+  failXpFraction: 0.5,
 };
+
+function numberTable(raw: unknown, fallback: readonly number[]): readonly number[] {
+  if (!Array.isArray(raw)) return fallback;
+  const out = raw.filter((n): n is number => typeof n === "number" && Number.isFinite(n));
+  return out.length > 0 ? out : fallback;
+}
 
 let cachedTalismanConfig: TalismanCatalogConfig = DEFAULT_TALISMAN_CONFIG;
 
@@ -107,19 +114,21 @@ export function loadTalismanCatalogMeta(): Promise<ReadonlyMap<string, TalismanC
         return new Map<string, TalismanCatalogMeta>();
       }
       const raw = (await res.json()) as {
-        readonly ink_frac?: unknown;
-        readonly phu_bao_ink_frac?: unknown;
+        readonly talisman_value_scale?: unknown;
+        readonly min_level_by_tier?: unknown;
+        readonly fail_xp_fraction?: unknown;
         readonly V_mat_talisman?: unknown;
         readonly min_rarity?: unknown;
         readonly xp_base?: unknown;
         readonly talismans?: unknown;
       };
       cachedTalismanConfig = {
-        inkFrac: typeof raw.ink_frac === "number" && Number.isFinite(raw.ink_frac) ? raw.ink_frac : 0.44,
-        phuBaoInkFrac: typeof raw.phu_bao_ink_frac === "number" && Number.isFinite(raw.phu_bao_ink_frac) ? raw.phu_bao_ink_frac : 1.25,
-        vMatTable: Array.isArray(raw.V_mat_talisman) ? raw.V_mat_talisman.filter((n): n is number => typeof n === "number") : DEFAULT_TALISMAN_CONFIG.vMatTable,
-        minRarityTable: Array.isArray(raw.min_rarity) ? raw.min_rarity.filter((n): n is number => typeof n === "number") : DEFAULT_TALISMAN_CONFIG.minRarityTable,
-        xpBaseTable: Array.isArray(raw.xp_base) ? raw.xp_base.filter((n): n is number => typeof n === "number") : DEFAULT_TALISMAN_CONFIG.xpBaseTable,
+        vMatTable: numberTable(raw.V_mat_talisman, DEFAULT_TALISMAN_CONFIG.vMatTable),
+        minRarityTable: numberTable(raw.min_rarity, DEFAULT_TALISMAN_CONFIG.minRarityTable),
+        xpBaseTable: numberTable(raw.xp_base, DEFAULT_TALISMAN_CONFIG.xpBaseTable),
+        valueScale: numberTable(raw.talisman_value_scale, DEFAULT_TALISMAN_CONFIG.valueScale),
+        minLevelByTier: numberTable(raw.min_level_by_tier, DEFAULT_TALISMAN_CONFIG.minLevelByTier),
+        failXpFraction: typeof raw.fail_xp_fraction === "number" && Number.isFinite(raw.fail_xp_fraction) ? raw.fail_xp_fraction : DEFAULT_TALISMAN_CONFIG.failXpFraction,
       };
       const map = new Map<string, TalismanCatalogMeta>();
       if (Array.isArray(raw.talismans)) {
@@ -167,7 +176,33 @@ export function parseMaterialRarityMap(raw: unknown): ReadonlyMap<string, number
   return map;
 }
 
-/** Loads read-only material template rarities from `items_materials.json` (`R23-WEB-P1-02`). */
+/** Templates `items_materials.json` ships without an element: they can never serve as an elemental catalyst. */
+export const NEUTRAL_MATERIAL_TEMPLATES: ReadonlySet<string> = new Set([
+  "linh_thach_khoang", "yeu_dan", "yeu_cot", "yeu_thu_bi", "linh_tuyen_thuy", "yeu_vuong_cot", "hoa_hinh_yeu_dan", "yeu_dan_kim", "yeu_hon_tinh",
+]);
+
+let cachedMaterialElements: ReadonlyMap<string, string> = new Map();
+
+/** Returns the `template_id -> element` map filled by `loadTalismanMaterialRarities` (`""` is neutral). */
+export function getCachedMaterialElements(): ReadonlyMap<string, string> {
+  return cachedMaterialElements;
+}
+
+/** Parses `items_materials.json` into a `template_id -> element` map, keeping neutral materials as `""`. */
+export function parseMaterialElementMap(raw: unknown): ReadonlyMap<string, string> {
+  const map = new Map<string, string>();
+  const list = typeof raw === "object" && raw !== null ? (raw as { readonly materials?: unknown }).materials : undefined;
+  if (!Array.isArray(list)) return map;
+  for (const entry of list) {
+    if (typeof entry !== "object" || entry === null) continue;
+    const item = entry as { readonly id?: unknown; readonly element?: unknown };
+    if (typeof item.id !== "string" || typeof item.element !== "string") continue;
+    map.set(item.id.trim().toLowerCase(), item.element.trim().toLowerCase());
+  }
+  return map;
+}
+
+/** Loads read-only material template rarities (and elements) from `items_materials.json` (`R23-WEB-P1-02`). */
 export function loadTalismanMaterialRarities(): Promise<ReadonlyMap<string, number>> {
   if (materialRarityPromise !== null) return materialRarityPromise;
   if (typeof fetch !== "function") {
@@ -179,7 +214,9 @@ export function loadTalismanMaterialRarities(): Promise<ReadonlyMap<string, numb
         materialRarityPromise = null;
         return new Map<string, number>();
       }
-      return parseMaterialRarityMap(await res.json());
+      const raw: unknown = await res.json();
+      cachedMaterialElements = parseMaterialElementMap(raw);
+      return parseMaterialRarityMap(raw);
     })
     .catch(() => {
       materialRarityPromise = null;

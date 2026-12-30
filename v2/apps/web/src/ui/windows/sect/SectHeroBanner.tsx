@@ -1,6 +1,7 @@
 /**
  * Full-width v1 illustrated Sect Hero Banner (`sect_window.gd:1171-1707` parity):
  * - Full-width place painting with dark title plate (`name`, `hanzi`, hegemony rank)
+ * - `W4` pills: hegemony, access, Head Elo, works, stipend and wars, all from live `SectView` fields
  * - Bottom-right carved Tier/Path ribbon + heraldry seal (`seal_vermilion` / `seal_jade`)
  * - Sect Head portrait medallion with realm frame (`frame_portrait_realm_0..4.png`) + docked nameplate
  * - 4-stat grid (`Founded`, `Members`, `Treasury`, `Holds`) with rich hover tooltips
@@ -27,6 +28,15 @@ import {
   trSect,
   type SectVisualMeta,
 } from "./sect_helpers.js";
+import { buildSectBannerPills, type SectPillTone } from "./sect_contracts.js";
+
+/** Ink colour for each pill tone; the border carries the same signal. */
+const PILL_TONE_COLOR: Readonly<Record<SectPillTone, string>> = {
+  good: "var(--ttd-jade)",
+  warn: "var(--ttd-ink-gilt)",
+  bad: "var(--ttd-delta-neg)",
+  neutral: "var(--ttd-ink-dark)",
+};
 
 type ExtendedSectMeta = SectView & {
   readonly founded_year?: number | null;
@@ -80,7 +90,7 @@ export function SectHeroBanner({
   const leaderRow = data.leader_id !== null
     ? (data.members.find((m) => m.person_id === data.leader_id) ?? null)
     : null;
-  const leaderRealm = Math.max(0, Math.min(4, leaderRow?.realm_index ?? (data.sect_kind === "great" ? 3 : 2)));
+  const leaderRealm = Math.max(0, Math.min(4, data.leader_realm_index ?? leaderRow?.realm_index ?? 0));
   const headPortraitUrl = resolvePortraitUrl({
     person_id: data.leader_id ?? `head_${data.sect_id}`,
     name: data.leader_name ?? data.name,
@@ -108,6 +118,8 @@ export function SectHeroBanner({
           data.seat_facilities!.some((sf) => sf.toLowerCase().includes(f.id.split("_")[0] ?? f.id)),
         )
       : DEFAULT_FACILITIES;
+
+  const w4Pills = buildSectBannerPills(data, lang);
 
   const kpiTip = (key: string, title: string, body: string) =>
     createTooltipTriggerProps<HTMLDivElement>({
@@ -155,9 +167,6 @@ export function SectHeroBanner({
               {data.name}
               {visualMeta.hanzi.length > 0 && (
                 <span style={{ marginLeft: 6, fontSize: "var(--ttd-text-small)", color: "var(--ttd-gold-tab)", opacity: 0.85, fontWeight: 500 }}>{visualMeta.hanzi}</span>
-              )}
-              {data.hegemony_rank > 0 && (
-                <span style={{ marginLeft: 6, fontSize: "var(--ttd-text-compact)", color: "var(--ttd-brass-bright)" }}>#{data.hegemony_rank}</span>
               )}
             </h2>
           </div>
@@ -310,6 +319,36 @@ export function SectHeroBanner({
                 </span>
               </div>
             )}
+          </div>
+
+          {/* W4 status pills (`T-066`) */}
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 5 }} data-testid="sect-w4-pills">
+            {w4Pills.map((pill) => (
+              <span
+                key={pill.id}
+                {...createTooltipTriggerProps<HTMLSpanElement>({
+                  entityKey: `ui:sect:w4:${pill.id}`,
+                  placement: "bottom-left",
+                  inlineFallback: buildInlineTooltip(`ui:sect:w4:${pill.id}`, pill.title, pill.body, pill.label),
+                })}
+                data-testid={`sect-w4-pill-${pill.id}`}
+                data-tone={pill.tone}
+                style={{
+                  padding: "2px 8px",
+                  borderRadius: 2,
+                  border: `1px solid ${pill.tone === "neutral" ? "var(--ttd-sepia-line)" : PILL_TONE_COLOR[pill.tone]}`,
+                  backgroundColor: "var(--ttd-row-paper)",
+                  fontSize: "var(--ttd-text-xs)",
+                  fontWeight: 600,
+                  fontVariantNumeric: "tabular-nums",
+                  whiteSpace: "nowrap",
+                  color: PILL_TONE_COLOR[pill.tone],
+                  cursor: "help",
+                }}
+              >
+                {pill.label}
+              </span>
+            ))}
           </div>
 
           {/* Clickable SeatFacilitiesRow Chips */}

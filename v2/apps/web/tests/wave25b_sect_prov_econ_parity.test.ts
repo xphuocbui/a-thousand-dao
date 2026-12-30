@@ -461,6 +461,7 @@ describe("Wave 25b — 3. Sect v1 parity (Hero Banner, Your Place, Desert, Halls
         playerStanding: 42,
         playerExpelled: false,
         atSectSeat: true,
+        stipend: { yearlyLt: 108, yearlyCp: 22, rankMult: 1.5 },
         disabledAll: false,
         lang: "en",
         onPromoteSelf: () => {},

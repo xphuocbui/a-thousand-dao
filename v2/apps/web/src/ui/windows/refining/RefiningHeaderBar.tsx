@@ -1,9 +1,8 @@
 /**
  * R1 Tab Bar + R2 Furnace & Skill Status Header Bar for Refining & Alchemy (`refining/`).
  *
- * Displays facility status (`Home Earth-Fire Furnace` vs `Portable Furnace`, `Seat Forge`),
- * `Khí Đạo Lv.X/9` XP bar, `Metal` / `Fire` root readouts, `Focus` bar, blueprint count,
- * active kiln status, and spirit stone balance.
+ * Displays the server-quoted facility, `Khí Đạo Lv.X/9` XP bar, `Metal` / `Fire` roots, season
+ * time left, blueprint count, active kiln status, and spirit stone balance.
  */
 
 import type { RefiningDetailView } from "@ttd/bridge-types";
@@ -21,7 +20,7 @@ import {
   REFINING_TABS,
   type RefiningTabId,
 } from "./refining_helpers.js";
-import type { CrafterStatsSnapshot } from "./refining_preview_logic.js";
+import { formatFacilityLabel, type CrafterStatsSnapshot } from "./refining_preview_logic.js";
 
 export interface RefiningHeaderBarProps {
   readonly tab: RefiningTabId;
@@ -46,8 +45,11 @@ export function RefiningHeaderBar({
   lang,
 }: RefiningHeaderBarProps) {
   const activeJobLabel = data?.active_multi_job ?? null;
-  const xpPct = Math.max(0, Math.min(100, Math.round((crafter.skillXp / Math.max(1, crafter.skillNextXp)) * 100)));
-  const focusBarPct = Math.max(0, Math.min(100, Math.round((crafter.focusPct / 120) * 100)));
+  const atMaxSkill = crafter.quoted && crafter.skillNextXp <= 0;
+  const xpPct = atMaxSkill ? 100 : Math.max(0, Math.min(100, Math.round((crafter.skillXp / Math.max(1, crafter.skillNextXp)) * 100)));
+  const xpText = atMaxSkill ? uiText(lang, "max level", "cấp tối đa", "满级") : `${crafter.skillXp}/${crafter.skillNextXp} XP`;
+  const facility = formatFacilityLabel(crafter.facilityKind, crafter.furnaceLevel || crafter.sectHallLevel, lang);
+  const facilityPts = Math.round(crafter.furnaceSuccessPts + crafter.sectHallSuccessPts);
 
   return (
     <div style={{ display: "flex", flexDirection: "column" }} data-testid="refining-workbench-header">
@@ -121,23 +123,18 @@ export function RefiningHeaderBar({
                 entityKey: "ui:refining:facility",
                 inlineFallback: buildInlineTooltip(
                   "ui:refining:facility",
-                  uiText(lang, crafter.facilityLabel, crafter.furnaceLevel > 0 ? "Địa Hỏa Lò (Động Phủ)" : "Lò Di Động", crafter.furnaceLevel > 0 ? "洞府地火炉" : "便携炼炉"),
-                  crafter.furnaceLevel > 0
-                    ? uiText(lang, `Earth-Fire Furnace Lv.${crafter.furnaceLevel} lowers fuel cost and raises forge odds.`, `Địa Hỏa Lò C${crafter.furnaceLevel} giảm nhiên liệu và tăng tỷ lệ thành công.`, `地火炉 ${crafter.furnaceLevel}级可降低炉费并提升成功率。`)
-                    : uiText(lang, "Portable furnace imposes no bonus. Build an Earth-Fire Furnace in your Cave Abode.", "Lò di động không có thưởng. Hãy xây Địa Hỏa Lò tại Động Phủ.", "便携炉无额外加成，可在洞府营建地火炉。"),
+                  facility,
+                  crafter.facilityKind === "portable"
+                    ? uiText(lang, "No facility bonus. Build an Earth-Fire Furnace in your Cave Abode.", "Không có thưởng cơ sở. Hãy xây Địa Hỏa Lò tại Động Phủ.", "无设施加成，可在洞府营建地火炉。")
+                    : uiText(lang, `+${facilityPts}% forge odds. Fuel cut ${(crafter.fuelCutPct ?? 0).toFixed(1)}%.`, `+${facilityPts}% tỷ lệ rèn. Giảm nhiên liệu ${(crafter.fuelCutPct ?? 0).toFixed(1)}%.`, `成功率 +${facilityPts}%，燃料减免 ${(crafter.fuelCutPct ?? 0).toFixed(1)}%。`),
                 ),
               })}
             >
               <img src={REFINING_FORGE_ICON} alt="" aria-hidden="true" width={16} height={16} decoding="sync" />
-              {uiText(
-                lang,
-                crafter.facilityLabel,
-                crafter.furnaceLevel > 0 ? "Địa Hỏa Lò (Động Phủ)" : "Lò Di Động",
-                crafter.furnaceLevel > 0 ? "洞府地火炉" : "便携炼炉",
-              )}
+              {facility}
               {crafter.isSeatForge && (
                 <span style={{ ...PILL_BADGE_STYLE, borderColor: "var(--ttd-brass-bright)" }} data-testid="refining-seat-forge-pill">
-                  {uiText(lang, "Seat Forge", "Lò Tông Môn", "宗门器堂")}
+                  {uiText(lang, "Seat Kiln active", "Lò Tông Môn", "宗门炉启用")}
                 </span>
               )}
             </span>
@@ -151,7 +148,7 @@ export function RefiningHeaderBar({
                 inlineFallback: buildInlineTooltip(
                   "ui:refining:skill",
                   uiText(lang, "Khí Đạo Mastery", "Tạo Nghệ Khí Đạo", "器道造诣"),
-                  uiText(lang, `Level ${crafter.skillLevel}/${crafter.skillMaxLevel} (${crafter.skillXp}/${crafter.skillNextXp} XP). Each level adds +6% forge odds.`, `Cấp ${crafter.skillLevel}/${crafter.skillMaxLevel} (${crafter.skillXp}/${crafter.skillNextXp} XP). Mỗi cấp +6% tỷ lệ.`, `等级 ${crafter.skillLevel}/${crafter.skillMaxLevel}（${crafter.skillXp}/${crafter.skillNextXp} 经验），每级+6%成功率。`),
+                  uiText(lang, `Level ${crafter.skillLevel}/${crafter.skillMaxLevel} (${xpText}). Higher levels raise forge odds and the grade cap.`, `Cấp ${crafter.skillLevel}/${crafter.skillMaxLevel} (${xpText}). Cấp cao hơn tăng tỷ lệ rèn và trần phẩm cấp.`, `等级 ${crafter.skillLevel}/${crafter.skillMaxLevel}（${xpText}），等级越高成功率与品阶上限越高。`),
                 ),
               })}
             >
@@ -172,9 +169,9 @@ export function RefiningHeaderBar({
               data-testid="refining-focus-chip"
               style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: "var(--ttd-text-xs)" }}
             >
-              <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Focus", "Tâm Lực", "专注")}:</span>
+              <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Season left", "Mùa còn lại", "本季剩余")}:</span>
               <span className="ttd-kit-bar-trough" style={{ width: 48, height: 7, minHeight: 7, display: "inline-block" }}>
-                <span style={{ display: "block", height: "100%", width: `${focusBarPct}%`, backgroundColor: "var(--ttd-cult-bar-fill)", borderRadius: 2 }} />
+                <span style={{ display: "block", height: "100%", width: `${crafter.focusPct}%`, backgroundColor: "var(--ttd-cult-bar-fill)", borderRadius: 2 }} />
               </span>
               <strong>{crafter.focusPct}%</strong>
             </span>

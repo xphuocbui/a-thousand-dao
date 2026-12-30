@@ -93,6 +93,8 @@ class FakeNode extends FakeEvents {
   querySelectorAll(): readonly FakeNode[] { return []; }
   closest(): null { return null; }
   focus(): void {}
+  /** No drawing: canvas code sees a browser without a 2D context. */
+  getContext(): null { return null; }
   getBoundingClientRect(): Bag { return { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }; }
 }
 
@@ -162,15 +164,26 @@ export async function mountTree(node: ReactNode): Promise<MountedTree> {
     },
     text: () => container.textContent,
     find: (testId) => container.findByAttribute("data-testid", testId),
-    click: (testId) => {
-      const target = container.findByAttribute("data-testid", testId);
-      const propsKey = Object.keys(target ?? {}).find((key) => key.startsWith("__reactProps$"));
-      if (target === null || propsKey === undefined) throw new Error(`nothing to click at ${testId}`);
-      const props = Reflect.get(target, propsKey) as { readonly onClick?: (ev: unknown) => void };
-      props.onClick?.({});
-    },
+    click: (testId) => fire(container, testId, "onClick", {}),
   };
 }
+
+function fire(root: FakeNode, testId: string, handler: "onClick" | "onChange", ev: unknown): void {
+  const target = root.findByAttribute("data-testid", testId);
+  const propsKey = Object.keys(target ?? {}).find((key) => key.startsWith("__reactProps$"));
+  if (target === null || propsKey === undefined) throw new Error(`nothing to ${handler === "onClick" ? "click" : "change"} at ${testId}`);
+  const props = Reflect.get(target, propsKey) as Partial<Record<typeof handler, (ev: unknown) => void>>;
+  props[handler]?.(ev);
+}
+
+/** Lookups over the whole page, for content portalled out of the mounted tree. */
+export const page = {
+  find: (testId: string): FakeNode | null => fakeDocument.body.findByAttribute("data-testid", testId),
+  text: (testId: string): string => page.find(testId)?.textContent ?? "",
+  click: (testId: string): void => fire(fakeDocument.body, testId, "onClick", {}),
+  /** Calls the React `onChange` of a `<select>` or `<input>` with this value. */
+  change: (testId: string, value: string): void => fire(fakeDocument.body, testId, "onChange", { target: { value }, currentTarget: { value } }),
+};
 
 /** Polls until `ready()` holds; fails with `what` after `ms`. */
 export async function until(ready: () => boolean, what: string, ms = 5_000): Promise<void> {

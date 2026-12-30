@@ -80,62 +80,6 @@ export function formatTalismanRangeLabel(
   return top <= 1 ? "T1" : `T1..T${top}`;
 }
 
-export interface TalismanDrawPreviewStats {
-  readonly inkCostLt: number;
-  readonly yieldMin: number;
-  readonly yieldMax: number;
-  readonly minSkillLevel: number;
-  readonly xpGain: number;
-  readonly estSuccessPct: number;
-  readonly requiredMatValueLt: number;
-  readonly minMatRarity: number;
-}
-
-const DEFAULT_V_MAT_TALISMAN: readonly number[] = [10, 55, 300, 1600, 9000];
-const DEFAULT_MIN_RARITY: readonly number[] = [1, 2, 3, 4, 4];
-const DEFAULT_XP_BASE: readonly number[] = [25, 50, 100, 180, 280];
-
-/**
- * Computes quantitative `DRAW PREVIEW` metrics (`W21-09-06`, `W22-WEB-P1-12`) from pattern metadata and
- * `crafting_talismans.json` config constants matching `sim-rules/src/crafting/talismans.rs`.
- */
-export function estimateTalismanDrawPreview(params: {
-  readonly isPhuBao: boolean;
-  readonly minLevel: number;
-  readonly zeroBasedTier: number;
-  readonly yieldBase: number;
-  readonly inkFrac?: number;
-  readonly phuBaoInkFrac?: number;
-  readonly vMatTable?: readonly number[];
-  readonly minRarityTable?: readonly number[];
-  readonly xpBaseTable?: readonly number[];
-  readonly skillLevel?: number | null;
-}): TalismanDrawPreviewStats {
-  const tierIdx = Math.max(0, Math.min(4, Math.trunc(params.zeroBasedTier)));
-  const vMat = params.vMatTable?.[tierIdx] ?? DEFAULT_V_MAT_TALISMAN[tierIdx] ?? 10;
-  const minMatRarity = params.minRarityTable?.[tierIdx] ?? DEFAULT_MIN_RARITY[tierIdx] ?? 1;
-  const frac = params.isPhuBao ? (params.phuBaoInkFrac ?? 1.25) : (params.inkFrac ?? 0.44);
-  const inkCostLt = Math.max(1, Math.ceil(vMat * frac));
-  const yieldMin = Math.max(1, Math.trunc(params.yieldBase || 1));
-  const yieldMax = params.isPhuBao ? 1 : yieldMin + 1;
-  const baseXp = params.xpBaseTable?.[tierIdx] ?? DEFAULT_XP_BASE[tierIdx] ?? 25;
-  const xpGain = params.isPhuBao ? Math.round(baseXp * 1.5) : baseXp;
-  const skill = params.skillLevel ?? params.minLevel;
-  const diff = 40 + tierIdx * 10;
-  const rawPct = Math.round(50 + (skill - params.minLevel) * 6 - (diff - 40) * 0.6);
-  const estSuccessPct = Math.max(5, Math.min(95, rawPct));
-  return {
-    inkCostLt,
-    yieldMin: params.isPhuBao ? 1 : yieldMin,
-    yieldMax,
-    minSkillLevel: Math.max(0, Math.trunc(params.minLevel)),
-    xpGain,
-    estSuccessPct,
-    requiredMatValueLt: vMat,
-    minMatRarity,
-  };
-}
-
 /**
  * Sums total LT value of qualifying crafting materials meeting `minRarity`, matching
  * Rust `smart_pick_talisman_inputs` (`talisman_inputs.rs:216-258`, `W22-WEB-P1-12`, `R23-WEB-P1-02`).

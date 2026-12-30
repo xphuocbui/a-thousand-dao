@@ -221,7 +221,7 @@ describe("Wave 20 VC-04 — TopHudBar, IC-W20-06 Portal, Portrait Card, BottomBa
     assert.ok(mortalHtml.includes('data-testid="btn-toggle-outliner-bar"'));
     assert.equal(mortalHtml.includes('id="ttd-topbar-observer-slot"'), false);
 
-    // Observer Mode (IC-W20-06): hides mortal vitals & duplicate date cartouche, renders #ttd-topbar-observer-slot
+    // Observer Mode (IC-W20-06, T-079): hides mortal vitals, keeps the Year/Season cartouche, renders #ttd-topbar-observer-slot
     const obsHtml = renderToStaticMarkup(
       createElement(TopHudBar, {
         transport: "wasm-worker",
@@ -247,7 +247,7 @@ describe("Wave 20 VC-04 — TopHudBar, IC-W20-06 Portal, Portrait Card, BottomBa
     );
     assert.ok(obsHtml.includes('id="ttd-topbar-observer-slot"'));
     assert.equal(obsHtml.includes('data-testid="hud-stones"'), false);
-    assert.equal(obsHtml.includes("ttd-topbar-cartouche"), false);
+    assert.ok(obsHtml.includes("ttd-topbar-cartouche"));
     assert.equal(obsHtml.includes('data-testid="btn-toggle-outliner-bar"'), false);
   });
 

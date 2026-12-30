@@ -15,8 +15,10 @@ import {
   isWorldReplaceCommand,
 } from "./port_protocol_helpers.js";
 import {
+  executeRawBytesPost,
   extractSimErrorMessage,
   normalizeWasmWireError,
+  prepareTransferableBytes,
   readEnvelopeMeta,
   safeParseJson,
   toUint8Array,
@@ -41,7 +43,16 @@ interface ActiveStepRun {
 const workerScope: WorkerGlobalLike = globalThis;
 const encoder = new TextEncoder();
 
+function postWorkerMessage(message: unknown, transfer?: Transferable[]): void {
+  if (transfer !== undefined && transfer.length > 0) {
+    Reflect.apply(workerScope.postMessage, workerScope, [message, transfer]);
+  } else {
+    workerScope.postMessage(message);
+  }
+}
+
 let host: WasmSimHost | null = null;
+let wasmMemory: WebAssembly.Memory | null = null;
 let initPromise: Promise<WasmSimHost> | null = null;
 let disposed = false;
 let configuredSeed: string | undefined;
@@ -74,7 +85,8 @@ async function ensureHostLoaded(seedOverride?: string): Promise<WasmSimHost> {
   if (initPromise === null) {
     const seed = seedOverride ?? readInitialSeed();
     initPromise = (async (): Promise<WasmSimHost> => {
-      await initWasm();
+      const wasmExports = await initWasm();
+      wasmMemory = wasmExports?.memory ?? null;
       if (disposed) {
         throw new Error("WasmSimHost disposed during init");
       }
@@ -153,7 +165,8 @@ async function handlePost(reqId: number, req: Record<string, unknown>): Promise<
         const busyBytes = encoder.encode(
           JSON.stringify({ kind: "error", error: { code: "busy", message: "multi-step run in progress" } }),
         );
-        workerScope.postMessage({ op: "post", reqId, replyBytes: busyBytes });
+        const { view, transfer } = prepareTransferableBytes(busyBytes, wasmMemory?.buffer);
+        postWorkerMessage({ op: "post", reqId, replyBytes: view, revision, isError: true }, transfer);
         return;
       } else {
         workerScope.postMessage({
@@ -164,6 +177,25 @@ async function handlePost(reqId: number, req: Record<string, unknown>): Promise<
         return;
       }
     }
+    if (req["rawBytes"] === true) {
+      const out = executeRawBytesPost(
+        sim,
+        inputBytes,
+        isCommand,
+        isReadOnlyCommandFlag,
+        revision,
+        lastSeason,
+        () => wasmMemory?.buffer,
+      );
+      revision = out.revision;
+      lastSeason = out.season;
+      postWorkerMessage(
+        { op: "post", reqId, replyBytes: out.view, revision: out.revision, isError: out.isError },
+        out.transfer,
+      );
+      return;
+    }
+
     const replyBytes = sim.post(inputBytes);
     const { text, value } = safeParseJson(replyBytes);
 
@@ -178,15 +210,6 @@ async function handlePost(reqId: number, req: Record<string, unknown>): Promise<
 
     const kind = value["kind"];
     const isErr = kind === "error" || kind === "sim_fault";
-
-    if (req["rawBytes"] === true) {
-      if (isCommand && !isErr && !isReadOnlyCommandFlag) {
-        revision += 1;
-        updateLastSeasonFromReply(value);
-      }
-      workerScope.postMessage({ op: "post", reqId, replyBytes });
-      return;
-    }
 
     if (isErr) {
       workerScope.postMessage({

@@ -424,7 +424,7 @@ describe("U11 Refining 4-Tab Workbench UI & logic contracts", () => {
 
     const recipesSrc = readWin("refining", "RefiningRecipesTab.tsx");
     const alchemySrc = readWin("refining", "RefiningAlchemyTab.tsx");
-    assert.ok(alchemySrc.includes("disabled={busyCmd || !rec.known}"));
+    assert.ok(alchemySrc.includes("disabled={busyCmd || blockReason !== null}"));
     assert.ok(recipesSrc.includes("disabled={busyCmd || !canForge}"));
     assert.ok(recipesSrc.includes('op: isNamedBlueprintRow ? "named_forge" : "custom_forge"'));
   });
@@ -543,16 +543,17 @@ describe("U11 Talismans Screen & Touchpoints UI contracts", () => {
     assert.ok(arsenalSrc.includes('if (ctx === "breakthrough") return tpl === "pha_canh" || uk === "breakthrough";'));
     assert.ok(arsenalSrc.includes('if (ctx === "travel") return uk === "travel" || uk === "conceal";'));
     assert.ok(arsenalSrc.includes('if (ctx === "event") return uk === "evade" || uk === "conceal" || uk === "event";'));
-    assert.ok(arsenalSrc.includes("disabled={busyCmd || !pat.known || pat.is_phu_bao}"));
+    assert.ok(arsenalSrc.includes("disabled={busyCmd || drawBlock !== null}"));
 
     const drawSrc = readWin("talismans", "TalismanDrawCanvas.tsx");
-    assert.ok(drawSrc.includes("disabled={busyCmd || activePattern === null || !activePattern.known || activePattern.is_phu_bao || missingQualifyingMat}"));
-    assert.ok(drawSrc.includes("verifyDrawCount: true"));
+    assert.ok(drawSrc.includes("disabled={busyCmd || drawBlock !== null}"));
 
     const routeSrc = readWin("talismans", "route.tsx");
     assert.ok(routeSrc.includes("disabled={busyOrLocked || !hasSlottedPhuBao}"));
     assert.ok(routeSrc.includes('op: "set_phu_bao_blind_auto_arm"'));
     assert.ok(routeSrc.includes('op: "set_phu_bao_safety_latch"'));
-    assert.ok(routeSrc.includes("refreshed.talismans.length <= prevOwnedCount && nextQty <= prevTotalQty"));
+    // T-048: the server's CraftOutcomeDto reports a draw; owned counts are never compared to guess it.
+    assert.ok(!routeSrc.includes("prevOwnedCount") && !drawSrc.includes("verifyDrawCount"));
+    assert.ok(routeSrc.includes("useCraftRunner"));
   });
 });

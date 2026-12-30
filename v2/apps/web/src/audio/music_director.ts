@@ -33,6 +33,7 @@ import {
   buildStingerContext,
   formatDisplayTrackTitle,
 } from "./music_stinger_state.js";
+import { formatMusicPoolDisplayName } from "./music_pools.js";
 
 export { AmbienceDirector, resolveAmbiencePool, type AmbienceDirectorOptions } from "./ambience_director.js";
 export { createHtmlAudioStreamDeck, type StreamDeckFactory, type StreamDeckLike } from "./stream_deck.js";
@@ -126,6 +127,11 @@ export class MusicDirector {
     return formatDisplayTrackTitle(this.currentTrack, locale);
   }
 
+  /** Returns localized display name for the active pool (including Great Sect suffix for `sect_theme`). */
+  displayActivePoolName(locale: string): string {
+    return formatMusicPoolDisplayName(this.activePool, locale, this.activeSectKey);
+  }
+
   /** Subscribes to track/pool/pause state changes; returns an unsubscribe callback. */
   subscribe(listener: MusicStateListener): () => void {
     this.listeners.add(listener);
@@ -137,9 +143,19 @@ export class MusicDirector {
   setSimulatedRemainingSec(seconds: number): void { this.simulatedRemainingSec = seconds; }
 
   setPoolEnabled(poolId: string, enabled: boolean): void {
-    if (enabled) this.disabledPools.delete(poolId);
-    else this.disabledPools.add(poolId);
-    if (this.lastCtx !== null) this.evaluateContext(this.lastCtx);
+    if (enabled) {
+      this.disabledPools.delete(poolId);
+    } else {
+      this.disabledPools.add(poolId);
+      if (poolId === "event_special") {
+        this.clearStinger(); this.consumePendingFollowUp(); this.playingFollowUpTrackId = null;
+      }
+    }
+    if (this.lastCtx !== null) {
+      this.evaluateContext(this.lastCtx);
+    } else if (!enabled && this.activePool === poolId) {
+      this.activePool = ""; this.activeSectKey = ""; this.stop();
+    }
   }
 
   isPoolEnabled(poolId: string): boolean { return !this.disabledPools.has(poolId); }
@@ -194,7 +210,7 @@ export class MusicDirector {
     }
     // Never mutate `this.lastCtx` with stinger's ephemeral `specialEvent: true` (RC607-P2-12).
     if (!fromStinger) this.lastCtx = { ...ctx };
-    const sectKey = (ctx.sectKey ?? "").trim();
+    const sectKey = (ctx.sectKey ?? "").trim().toLowerCase();
     const tied = highestPriorityMusicPools(this.musicCfg, ctx, this.disabledPools, this.stinger.isActive());
     let targetPool = "";
     if (tied.length > 0) {
@@ -231,13 +247,14 @@ export class MusicDirector {
     }
 
     const interrupts = shouldPoolInterrupt(targetPool, this.musicCfg.pools[targetPool], ctx);
+    const activePoolDisabled = this.activePool.length > 0 && this.disabledPools.has(this.activePool);
     // Keep stinger follow-up (e.g. `after_the_tribulation_rain`) playing across unpause/non-interrupt updates (`RC15-7B-P1-02`).
-    if (!fromStinger && !interrupts && this.playingFollowUpTrackId !== null
+    if (!fromStinger && !interrupts && !activePoolDisabled && this.playingFollowUpTrackId !== null
       && this.activePool === "event_special" && this.currentTrack?.id === this.playingFollowUpTrackId) {
       this.pendingPool = targetPool; this.pendingSectKey = sectKey; this.emit();
       return { pool: targetPool, action: "defer_until_end" };
     }
-    if (interrupts) this.playingFollowUpTrackId = null;
+    if (interrupts || activePoolDisabled) this.playingFollowUpTrackId = null;
     const leavingFight = prevInFight && !inFight && this.activePool === "war" && targetPool !== "war";
     if (!this.isPlaying()) {
       this.clearTimer("gap"); this.inSilenceGap = false; this.gapExpiredWhilePaused = false;
@@ -253,7 +270,7 @@ export class MusicDirector {
 
     this.pendingPool = targetPool;
     this.pendingSectKey = sectKey;
-    if (interrupts || leavingFight || this.remainingSec() > this.musicCfg.longRemainingSec) {
+    if (interrupts || leavingFight || activePoolDisabled || this.remainingSec() > this.musicCfg.longRemainingSec) {
       this.beginCrossfade(interrupts);
       return { pool: targetPool, action: interrupts ? "interrupt_fade" : "long_fade" };
     }
@@ -328,7 +345,7 @@ export class MusicDirector {
       this.pendingPool = ""; this.pendingSectKey = "";
     } else if (this.lastCtx !== null) {
       const next = this.selectActivePool(this.lastCtx);
-      if (next.length > 0) this.switchPoolState(next, (this.lastCtx.sectKey ?? "").trim());
+      if (next.length > 0) this.switchPoolState(next, (this.lastCtx.sectKey ?? "").trim().toLowerCase());
     }
     if (this.activePool.length > 0 && !this.paused) this.startNextTrack(this.activePool, this.activeSectKey);
     else { this.currentTrack = null; this.emit(); }
@@ -489,7 +506,7 @@ export class MusicDirector {
     }
     if (this.lastCtx !== null) {
       const freshPool = this.selectActivePool(this.lastCtx);
-      const freshSect = (this.lastCtx.sectKey ?? "").trim();
+      const freshSect = (this.lastCtx.sectKey ?? "").trim().toLowerCase();
       if (freshPool === "event_special" && this.lastCtx.preferredTrackId !== undefined && this.lastCtx.preferredTrackId.length > 0) {
         this.preferredNextTrackId = this.lastCtx.preferredTrackId.trim();
       }
@@ -520,7 +537,7 @@ export class MusicDirector {
     const cleanCtx: MusicContext = { ...restCtx, specialEvent: false };
     this.lastCtx = cleanCtx;
     const targetAfter = this.selectActivePool(cleanCtx);
-    const sectAfter = (cleanCtx.sectKey ?? "").trim();
+    const sectAfter = (cleanCtx.sectKey ?? "").trim().toLowerCase();
     if (targetAfter.length > 0 && (targetAfter !== this.activePool || (targetAfter === "sect_theme" && sectAfter !== this.activeSectKey))) {
       this.pendingPool = targetAfter; this.pendingSectKey = sectAfter;
       this.beginCrossfade(cleanCtx.inFight === true);

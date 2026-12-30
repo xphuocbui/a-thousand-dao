@@ -1,38 +1,25 @@
 /**
- * Pure zero-JSX preview & outcome computation helpers for Artifact Refining & Alchemy.
+ * Pure zero-JSX quote resolution & preview helpers for Artifact Refining (`refining/`).
  *
- * Mirrors canonical constants in `assets/data/crafting_refining.json`:
- * - Grade odds (`Hạ / Trung / Thượng / Cực / Tuyệt`), `grade_cap`, `Khí Vận` crit (`+1 rank`)
- * - Affix bias multipliers (`f4_element_affixes`, `f4_kind_affixes`, `affix_bias_k`)
- * - Itemized fuel breakdown (`hoa_fuel_cut_per_purity`, `furnace_fuel_cut_per_level`, burn vs fee)
- * - Pre-commit Forge confirmation reasons (cracked billet risk, high rarity, high rho, personal bind)
- * - R6 outcome parsing from command replies + view deltas
+ * Odds, fuel, savings, XP, grade distribution and requirements all come from the server's
+ * `RefiningTierQuoteDto` / `CrafterVenueQuoteDto` / `RefiningRecipeDto` (`T-048`, `RC24-001`).
+ * Nothing here recomputes a craft formula: a value the server did not quote is `null` and
+ * the UI shows a dash.
  */
 
-import type { CharacterView, ItemCardDto, RefiningItemDto, RefiningRecipeDto } from "@ttd/bridge-types";
-import type { UiLang, WindowCommandResult } from "../../components/index.js";
+import type {
+  CharacterView,
+  CrafterVenueQuoteDto,
+  ItemCardDto,
+  RefiningItemDto,
+  RefiningRecipeDto,
+  RefiningTierQuoteDto,
+} from "@ttd/bridge-types";
+import type { UiLang } from "../../components/index.js";
 import { uiText } from "../../components/panel_styles.js";
-import {
-  TIER_DIFFICULTIES,
-  TIER_FUEL_RATES,
-  TIER_V_MAT_TARGETS,
-} from "./refining_logic.js";
+import { AFFIX_DISPLAY_LABELS, GRADE_LABELS } from "./refining_labels.js";
 
-/** Canonical 5-grade names matching v1 `refining_window.gd` (`Hạ` .. `Tuyệt`). */
-export const GRADE_LABELS: ReadonlyArray<{
-  readonly idx: number;
-  readonly vi: string;
-  readonly en: string;
-  readonly zh: string;
-  readonly barColorVar: string;
-  readonly textColorVar: string;
-}> = [
-  { idx: 0, vi: "Hạ Phẩm", en: "Hạ (Low)", zh: "下品", barColorVar: "var(--ttd-rarity-bar-0)", textColorVar: "var(--ttd-rarity-0)" },
-  { idx: 1, vi: "Trung Phẩm", en: "Trung (Mid)", zh: "中品", barColorVar: "var(--ttd-rarity-bar-1)", textColorVar: "var(--ttd-rarity-1)" },
-  { idx: 2, vi: "Thượng Phẩm", en: "Thượng (High)", zh: "上品", barColorVar: "var(--ttd-rarity-bar-2)", textColorVar: "var(--ttd-rarity-2)" },
-  { idx: 3, vi: "Cực Phẩm", en: "Cực (Peak)", zh: "极品", barColorVar: "var(--ttd-rarity-bar-3)", textColorVar: "var(--ttd-rarity-3)" },
-  { idx: 4, vi: "Tuyệt Phẩm", en: "Tuyệt (Peerless)", zh: "绝品", barColorVar: "var(--ttd-rarity-bar-4)", textColorVar: "var(--ttd-rarity-4)" },
-];
+export { GRADE_LABELS };
 
 /** Canonical F4 elemental affix pools from `assets/data/crafting_refining.json`. */
 const F4_ELEMENT_AFFIXES: Readonly<Record<string, readonly string[]>> = {
@@ -48,46 +35,30 @@ const F4_KIND_AFFIXES: Readonly<Record<string, readonly string[]>> = {
   special: ["linh", "tu_khi", "phuc_duyen", "tat_phat", "hoi_linh", "an_hon", "chi_mang"],
 };
 
-const AFFIX_DISPLAY_LABELS: Readonly<Record<string, { readonly en: string; readonly vi: string; readonly zh: string }>> = {
-  liet: { en: "Fierce (ATK)", vi: "Liệt (Công)", zh: "烈（攻）" },
-  thiet_bich: { en: "Iron Wall (DEF)", vi: "Thiết Bích (Thủ)", zh: "铁壁（防）" },
-  chi_mang: { en: "Crit Strike", vi: "Chí Mạng", zh: "暴击" },
-  pha_sat: { en: "Slaying Break", vi: "Phá Sát", zh: "破煞" },
-  xuyen_giap: { en: "Armor Pierce", vi: "Xuyên Giáp", zh: "穿甲" },
-  kim_than: { en: "Golden Body", vi: "Kim Thân", zh: "金身" },
-  linh: { en: "Spirit Surge", vi: "Linh", zh: "灵" },
-  cuong_cong: { en: "Heavy Strike", vi: "Cường Công", zh: "强攻" },
-  pha_khang: { en: "Resist Break", vi: "Phá Kháng", zh: "破抗" },
-  tich_the: { en: "Momentum", vi: "Tích Thế", zh: "积势" },
-  kien: { en: "Stalwart", vi: "Kiên", zh: "坚" },
-  tinh_tam: { en: "Calm Mind", vi: "Tĩnh Tâm", zh: "静心" },
-  hoi_linh: { en: "Qi Recovery", vi: "Hồi Linh", zh: "回灵" },
-  ho_the: { en: "Body Ward", vi: "Hộ Thể", zh: "护体" },
-  an_hon: { en: "Soul Guard", vi: "An Hồn", zh: "安魂" },
-  ho_than: { en: "Ward Shield", vi: "Hộ Thân", zh: "护身" },
-  tu_khi: { en: "Gather Qi", vi: "Tụ Khí", zh: "聚气" },
-  duong_sinh: { en: "Nourish Life", vi: "Dưỡng Sinh", zh: "养生" },
-  hoi_huyet: { en: "HP Regen", vi: "Hồi Huyết", zh: "回血" },
-  truong_ton: { en: "Longevity", vi: "Trường Tồn", zh: "长存" },
-  tat_phat: { en: "Swift Strike", vi: "Tất Phát", zh: "疾发" },
-  ngu_thu: { en: "Beast Command", vi: "Ngự Thú", zh: "御兽" },
-  phuc_duyen: { en: "Karma Luck", vi: "Phúc Duyên", zh: "福缘" },
-};
-
 export interface CrafterStatsSnapshot {
+  /** False until the server venue quote arrives; stats then fall back to the character sheet. */
+  readonly quoted: boolean;
   readonly skillLevel: number;
   readonly skillMaxLevel: number;
   readonly skillXp: number;
+  /** XP needed for the next level, or `0` at max level. */
   readonly skillNextXp: number;
   readonly metalPurity: number;
   readonly firePurity: number;
   readonly waterPurity: number;
   readonly soul: number;
   readonly khiVan: number;
+  /** Season time still available to craft with (`0..100`). */
   readonly focusPct: number;
   readonly furnaceLevel: number;
-  readonly facilityLabel: string;
+  readonly furnaceSuccessPts: number;
+  readonly sectHallLevel: number;
+  readonly sectHallSuccessPts: number;
+  readonly facilityKind: string;
   readonly isSeatForge: boolean;
+  readonly kilnFeeLt: number;
+  readonly fuelCutPct: number | null;
+  readonly critPct: number | null;
   readonly hasForgeScarred: boolean;
 }
 
@@ -101,96 +72,313 @@ export function readCharacterStat(charView: CharacterView | null | undefined, ke
   return fallback;
 }
 
-/** Derives crafter status bar readouts from `CharacterView` with honest defaults when fields are absent from DTO. */
+function finite(value: number, fallback = 0): number {
+  return Number.isFinite(value) ? value : fallback;
+}
+
+/** Builds the crafter status readout from the server venue quote, or the character sheet while it loads. */
 export function deriveCrafterSnapshot(
   charView: CharacterView | null | undefined,
-  opts?: { readonly facilityOverride?: string; readonly furnaceLevel?: number; readonly skillKey?: "luyen_khi" | "phu_luc" },
+  venue?: CrafterVenueQuoteDto | null,
 ): CrafterStatsSnapshot {
-  const skillKey = opts?.skillKey ?? "luyen_khi";
-  const rawSkill = readCharacterStat(charView, [skillKey, `${skillKey}_level`, skillKey === "luyen_khi" ? "refining_level" : "talisman_level"], 0);
-  const skillLevel = Math.max(0, Math.min(9, Math.floor(rawSkill)));
-  const skillXp = Math.max(0, Math.round(readCharacterStat(charView, [`${skillKey}_xp`], 0)));
-  const metalPurity = Math.max(0, Math.round(readCharacterStat(charView, ["kim_purity", "el_kim_purity", "metal_purity"], 25)));
-  const firePurity = Math.max(0, Math.round(readCharacterStat(charView, ["hoa_purity", "el_hoa_purity", "fire_purity"], 20)));
-  const waterPurity = Math.max(0, Math.round(readCharacterStat(charView, ["thuy_purity", "el_thuy_purity", "water_purity"], 20)));
-  const soul = Math.max(0, Math.round(readCharacterStat(charView, ["than_hon", "soul", "divine_sense"], 50)));
-  const khiVan = Math.max(0, Math.round(readCharacterStat(charView, ["khi_van", "luck", "fortune"], 50)));
-  const focusPct = Math.max(10, Math.min(150, Math.round(readCharacterStat(charView, ["focus_yield_pct", "cult_focus_pct"], 100))));
-  const hasForgeScarred = charView?.traits.some((t) => t.id.toLowerCase().includes("forge_scarred")) ?? false;
-  const isSeatForge = charView?.sect_id !== null && charView?.sect_id !== undefined;
-  const furnaceLevel = opts?.furnaceLevel ?? (isSeatForge ? 1 : 0);
-  const facilityLabel = opts?.facilityOverride
-    ?? (furnaceLevel > 0 ? "Home Earth-Fire Furnace" : "Portable Furnace");
+  if (venue !== null && venue !== undefined) {
+    return {
+      quoted: true,
+      skillLevel: venue.skill_level,
+      skillMaxLevel: venue.skill_max_level,
+      skillXp: Math.max(0, Math.floor(finite(venue.skill_xp))),
+      skillNextXp: Math.max(0, Math.round(finite(venue.skill_next_xp))),
+      metalPurity: Math.round(finite(venue.kim_purity)),
+      firePurity: Math.round(finite(venue.hoa_purity)),
+      waterPurity: Math.round(finite(venue.thuy_purity)),
+      soul: Math.round(finite(venue.than_hon)),
+      khiVan: Math.round(finite(venue.khi_van)),
+      focusPct: Math.max(0, Math.min(100, Math.round(finite(venue.focus_remaining_pct)))),
+      furnaceLevel: venue.home_work_level,
+      furnaceSuccessPts: finite(venue.home_work_success_pts),
+      sectHallLevel: venue.sect_hall_level,
+      sectHallSuccessPts: finite(venue.sect_hall_success_pts),
+      facilityKind: venue.facility_kind,
+      isSeatForge: venue.kiln_active,
+      kilnFeeLt: finite(venue.kiln_fee_lt),
+      fuelCutPct: finite(venue.fire_fuel_cut_pct),
+      critPct: finite(venue.p_crit_pct),
+      hasForgeScarred: venue.has_forge_scarred,
+    };
+  }
+  const stat = (keys: readonly string[]): number => Math.max(0, Math.round(readCharacterStat(charView, keys, 0)));
   return {
-    skillLevel,
+    quoted: false,
+    skillLevel: Math.min(9, stat(["luyen_khi", "luyen_khi_level", "refining_level"])),
     skillMaxLevel: 9,
-    skillXp,
-    skillNextXp: 100,
-    metalPurity,
-    firePurity,
-    waterPurity,
-    soul,
-    khiVan,
-    focusPct,
-    furnaceLevel,
-    facilityLabel,
-    isSeatForge,
-    hasForgeScarred,
+    skillXp: stat(["luyen_khi_xp"]),
+    skillNextXp: 0,
+    metalPurity: stat(["kim_purity", "el_kim_purity", "metal_purity"]),
+    firePurity: stat(["hoa_purity", "el_hoa_purity", "fire_purity"]),
+    waterPurity: stat(["thuy_purity", "el_thuy_purity", "water_purity"]),
+    soul: stat(["than_hon", "soul", "divine_sense"]),
+    khiVan: stat(["khi_van", "luck", "fortune"]),
+    focusPct: 100,
+    furnaceLevel: 0,
+    furnaceSuccessPts: 0,
+    sectHallLevel: 0,
+    sectHallSuccessPts: 0,
+    facilityKind: "portable",
+    isSeatForge: false,
+    kilnFeeLt: 0,
+    fuelCutPct: null,
+    critPct: null,
+    hasForgeScarred: charView?.traits.some((t) => t.id.toLowerCase().includes("forge_scarred")) ?? false,
   };
 }
 
-export interface GradeOddsResult {
-  readonly probs: readonly [number, number, number, number, number];
-  readonly gradeCap: number;
-  readonly pCritPct: number;
-  readonly rho: number;
+/** Localized facility name for a `CrafterVenueQuoteDto.facility_kind` slug. */
+export function formatFacilityLabel(kind: string, level: number, lang: UiLang): string {
+  const lv = level > 0 ? uiText(lang, ` Lv.${level}`, ` C${level}`, ` ${level}级`) : "";
+  switch (kind) {
+    case "home_furnace":
+      return uiText(lang, `Home Earth-Fire Furnace${lv}`, `Địa Hỏa Lò (Động Phủ)${lv}`, `洞府地火炉${lv}`);
+    case "seat_kiln":
+      return uiText(lang, "Great Kiln", "Đại Đan Lô", "宗门大丹炉");
+    case "home_altar":
+      return uiText(lang, `Home Talisman Altar${lv}`, `Phù Án (Động Phủ)${lv}`, `洞府符案${lv}`);
+    case "sect_hall":
+      return uiText(lang, `Sect Hall${lv}`, `Đường Tông Môn${lv}`, `宗门堂口${lv}`);
+    default:
+      return uiText(lang, "Portable Kit", "Bộ Đồ Nghề Di Động", "便携器具");
+  }
+}
+
+/** Server-quoted numbers for one forge target. `null` means "not quoted". */
+export interface ForgeQuote {
+  /** 1-based tier shown and sent on the wire. */
+  readonly displayTier: number;
+  readonly zeroTier: number;
+  readonly isNamed: boolean;
+  readonly oddsPct: number | null;
+  readonly unboundLt: number | null;
+  readonly personalLt: number | null;
+  readonly savingsLt: number | null;
+  /** True when that mode's fuel is the reference quote scaled to this base's own value. */
+  readonly unboundIsScaled: boolean;
+  readonly personalIsScaled: boolean;
+  readonly vMatReq: number | null;
+  readonly minRarity: number | null;
+  readonly minSkillLevel: number | null;
+  readonly xpSuccess: number | null;
+  readonly xpFail: number | null;
+  readonly gradeCap: number | null;
+  readonly gradeProbs: readonly number[] | null;
+  readonly realmOk: boolean;
+  readonly skillOk: boolean;
+}
+
+/** Base shape whose value the server's per-tier fuel quotes are computed for. */
+export const REFERENCE_BASE_ID = "phi_kiem";
+
+/** Scales fuel but not the flat Great Kiln fee, which is in the quote only if the purse covers it (`quote_gp_kiln_strict`). */
+function scaleFuel(totalLt: number, ratio: number, feeLt = 0, balanceLt = totalLt): number {
+  if (ratio === 1) return totalLt;
+  const fee = feeLt > 0 && totalLt > feeLt && balanceLt >= totalLt ? feeLt : 0;
+  return Math.max(1, Math.round((totalLt - fee) * ratio)) + fee;
 }
 
 /**
- * Computes live 5-segment grade odds matching `crafting_refining.json` (`grade_mod_k`,
- * `rho_grade_k`, `rarity_heat_k`, `furnace_grade_heat`, `crit_per_khi_van`, `crit_cap`).
+ * Resolves the server quote for a forge target.
+ *
+ * Tier quotes are issued for the reference base, and fuel is proportional to a base's own
+ * value, so other bases scale it by `baseValueRatio` (exact to rounding). The recipe row's own
+ * fee is preferred wherever it covers the selected tier and mode.
  */
-export function computeRefiningGradeOdds(params: {
-  readonly zeroBasedTier: number;
-  readonly skillLevel: number;
-  readonly hoaPurity: number;
-  readonly furnaceLevel: number;
-  readonly khiVan: number;
-  readonly slottedMatValueLt: number;
-  readonly avgMatRarity: number;
-  readonly hasForgeScarred: boolean;
-}): GradeOddsResult {
-  const tierIdx = Math.max(0, Math.min(4, Math.trunc(params.zeroBasedTier)));
-  const vReq = Math.max(1, TIER_V_MAT_TARGETS[tierIdx] ?? 30);
-  const rho = params.slottedMatValueLt > 0 ? params.slottedMatValueLt / vReq : 1.0;
-  const minRarity = Math.max(1, Math.min(4, tierIdx + 1));
-  const rawCap = Math.min(4, Math.floor(params.skillLevel / 2) + (rho >= 1.5 ? 1 : 0));
-  const gradeCap = Math.max(0, Math.min(4, rawCap + (tierIdx >= 2 ? 1 : 0)));
-  const heat =
-    0.8 +
-    Math.min(1.8, params.skillLevel * 0.14) +
-    Math.max(-0.4, (rho - 1.0) * 0.65) +
-    Math.max(0, params.avgMatRarity - minRarity) * 0.25 +
-    params.furnaceLevel * 0.08 +
-    params.hoaPurity * 0.008 -
-    (params.hasForgeScarred ? 0.35 : 0);
-
-  const weights = [0, 0, 0, 0, 0];
-  for (let i = 0; i <= gradeCap; i += 1) {
-    const dist = Math.abs(i - heat);
-    weights[i] = Math.exp(-dist * dist * 0.9);
+export function resolveForgeQuote(params: {
+  readonly recipe: RefiningRecipeDto | null;
+  readonly selectedTier: number;
+  readonly tierQuotes: readonly RefiningTierQuoteDto[];
+  readonly baseValueRatio?: number | undefined;
+  readonly kilnFeeLt?: number;
+  readonly balanceLt?: number;
+}): ForgeQuote {
+  const { recipe } = params;
+  const isNamed = recipe?.category.trim().toLowerCase() === "named_forge";
+  const recipeTier = Math.max(1, Math.min(5, Math.trunc(recipe?.tier ?? 1)));
+  const displayTier = isNamed ? recipeTier : Math.max(1, Math.min(5, Math.trunc(params.selectedTier) || recipeTier));
+  const zeroTier = displayTier - 1;
+  const own = recipe !== null && recipeTier === displayTier ? recipe : null;
+  const base = { displayTier, zeroTier, isNamed };
+  const quote = isNamed ? undefined : params.tierQuotes.find((q) => q.tier === zeroTier);
+  if (quote === undefined) {
+    const fee = own?.kiln_fee_lt ?? null;
+    return {
+      ...base,
+      oddsPct: own !== null ? own.success_rate * 100 : null,
+      unboundLt: isNamed ? null : fee,
+      personalLt: isNamed ? fee : null,
+      savingsLt: null,
+      unboundIsScaled: false,
+      personalIsScaled: false,
+      vMatReq: own?.v_mat_req ?? null,
+      minRarity: own?.min_rarity ?? null,
+      minSkillLevel: own?.min_skill_level ?? null,
+      xpSuccess: own?.xp_success ?? null,
+      xpFail: own?.xp_fail ?? null,
+      gradeCap: null,
+      gradeProbs: null,
+      realmOk: true,
+      skillOk: true,
+    };
   }
-  if (params.hasForgeScarred) weights[0] = (weights[0] ?? 0) * 1.45;
-  const sum = weights.reduce((acc, v) => acc + v, 0) || 1;
-  const probs: [number, number, number, number, number] = [
-    (weights[0] ?? 0) / sum,
-    (weights[1] ?? 0) / sum,
-    (weights[2] ?? 0) / sum,
-    (weights[3] ?? 0) / sum,
-    (weights[4] ?? 0) / sum,
-  ];
-  const pCrit = Math.min(0.5, Math.max(0.015, params.khiVan * 0.0015));
-  return { probs, gradeCap, pCritPct: pCrit * 100, rho };
+  const ratio = params.baseValueRatio !== undefined && params.baseValueRatio > 0 ? params.baseValueRatio : 1;
+  const unboundLt = own !== null ? own.kiln_fee_lt : scaleFuel(quote.unbound_fuel_lt, ratio, params.kilnFeeLt, params.balanceLt);
+  const personalLt = scaleFuel(quote.personal_fuel_lt, ratio, params.kilnFeeLt, params.balanceLt);
+  return {
+    ...base,
+    oddsPct: quote.base_odds_pct,
+    unboundLt,
+    personalLt,
+    savingsLt: Math.max(0, unboundLt - personalLt),
+    unboundIsScaled: own === null && ratio !== 1,
+    personalIsScaled: ratio !== 1,
+    vMatReq: quote.v_mat_req,
+    minRarity: quote.min_rarity,
+    minSkillLevel: quote.min_skill_level,
+    xpSuccess: quote.xp_success,
+    xpFail: quote.xp_fail,
+    gradeCap: quote.grade_cap,
+    gradeProbs: quote.grade_probs,
+    realmOk: quote.realm_ok,
+    skillOk: quote.skill_ok,
+  };
+}
+
+/** Fuel charged for the chosen mode; named artifacts are always forged Personal. */
+export function forgeCostLt(quote: ForgeQuote, isBound: boolean): number | null {
+  return quote.isNamed || isBound ? quote.personalLt : quote.unboundLt;
+}
+
+/**
+ * True when the slots hold more value or rarity than the tier asks for. The server quotes
+ * fuel at exactly the required materials and charges more for better ones, because they raise
+ * the expected grade, so the quoted cost is then only a minimum. Named forges have a fixed cost.
+ */
+export function forgeCostIsMinimum(quote: ForgeQuote, units: readonly ItemCardDto[], rarityByTemplate?: ReadonlyMap<string, number>): boolean {
+  if (quote.isNamed || quote.vMatReq === null) return false;
+  const floor = quote.minRarity ?? 1;
+  return units.reduce((sum, u) => sum + Math.max(0, u.value_lt), 0) > quote.vMatReq || units.some((u) => resolveMaterialRarity(u, rarityByTemplate) > floor);
+}
+
+/** Resolves a material's rarity the way the server does: item value, then template, then 1. */
+export function resolveMaterialRarity(item: ItemCardDto, rarityByTemplate?: ReadonlyMap<string, number>): number {
+  if (item.rarity > 0) return item.rarity;
+  return rarityByTemplate?.get(item.template_id ?? item.id) ?? 1;
+}
+
+export interface SlottedMaterialSummary {
+  readonly totalValueLt: number;
+  /** Units below the tier's minimum rarity; the server refuses a custom forge with any. */
+  readonly tooCommon: number;
+}
+
+/** Sums slotted material units (one array entry per unit) against a tier's rarity floor. */
+export function summarizeSlottedMaterials(
+  units: readonly ItemCardDto[],
+  minRarity: number,
+  rarityByTemplate?: ReadonlyMap<string, number>,
+): SlottedMaterialSummary {
+  let totalValueLt = 0;
+  let tooCommon = 0;
+  for (const unit of units) {
+    if (resolveMaterialRarity(unit, rarityByTemplate) < minRarity) tooCommon += 1;
+    else totalValueLt += Math.max(0, unit.value_lt);
+  }
+  return { totalValueLt, tooCommon };
+}
+
+/** First reason the server would refuse this forge, or `null` when the commit is valid. */
+export function forgeBlockReason(params: {
+  readonly recipe: RefiningRecipeDto | null;
+  readonly quote: ForgeQuote;
+  readonly slotted: SlottedMaterialSummary;
+  readonly slottedCount: number;
+  readonly costLt: number | null;
+  readonly balanceLt: number;
+  readonly canAutoFill: boolean;
+  readonly lang: UiLang;
+}): string | null {
+  const { recipe, quote, slotted, lang } = params;
+  if (recipe === null) return uiText(lang, "Select an artifact base to begin forging.", "Chọn một phôi pháp bảo để bắt đầu.", "请选择一种法宝器型。");
+  if (!recipe.known) return uiText(lang, "Blueprint locked — learn the matching scroll first.", "Đồ phổ chưa mở — cần học quyển đồ phổ trước.", "图谱未解锁——请先学习对应图谱。");
+  if (!quote.realmOk) return uiText(lang, `Your realm is too low to forge T${quote.zeroTier}.`, `Cảnh giới chưa đủ để rèn T${quote.zeroTier}.`, `境界不足，无法炼制 T${quote.zeroTier}。`);
+  if (!quote.skillOk) {
+    const need = Math.max(0, (quote.minSkillLevel ?? 1) - 1);
+    return uiText(lang, `Needs Khí Đạo Lv.${need} or higher.`, `Cần Khí Đạo C${need} trở lên.`, `需器道 ${need} 级以上。`);
+  }
+  if (params.slottedCount === 0) {
+    return params.canAutoFill
+      ? uiText(lang, "Slot at least 1 structural material (or click Auto-Fill).", "Cần đặt ít nhất 1 nguyên liệu cấu trúc (hoặc nhấn Tự Chọn).", "请至少置入1件主材（或点击自动填材）。")
+      : uiText(lang, "Acquire structural materials from Market or Exploration to forge.", "Hãy tìm nguyên liệu cấu trúc từ Phường Thị hoặc Thám Hiểm để khai lò.", "请先通过坊市或探索获取主材后再开炉。");
+  }
+  if (slotted.tooCommon > 0 && !quote.isNamed) {
+    return uiText(lang, `Remove ${slotted.tooCommon} material(s) below rarity ${quote.minRarity}.`, `Gỡ ${slotted.tooCommon} nguyên liệu dưới phẩm ${quote.minRarity}.`, `请移除 ${slotted.tooCommon} 件低于 ${quote.minRarity} 阶的材料。`);
+  }
+  if (quote.vMatReq !== null && slotted.totalValueLt < quote.vMatReq) {
+    const have = Math.floor(slotted.totalValueLt);
+    return uiText(lang, `Materials are worth ${have} of the ${quote.vMatReq} LT required.`, `Nguyên liệu trị giá ${have} / ${quote.vMatReq} LT cần có.`, `材料价值 ${have} / 需 ${quote.vMatReq} 灵石。`);
+  }
+  if (params.costLt !== null && params.balanceLt < params.costLt) {
+    const have = Math.floor(params.balanceLt);
+    return uiText(lang, `Insufficient Spirit Stones (need ${params.costLt} LT, have ${have} LT).`, `Không đủ Linh Thạch (cần ${params.costLt} LT, có ${have} LT).`, `灵石不足（需 ${params.costLt} 灵石，当前 ${have} 灵石）。`);
+  }
+  return null;
+}
+
+/** Warning shown when this season has too little time left; not a hard block, since rollover may apply. */
+export function seasonTimeWarning(focusPct: number, lang: UiLang, neededPct = 100): string | null {
+  if (focusPct >= neededPct) return null;
+  return uiText(
+    lang,
+    `Season time left: ${focusPct}% (this needs ${neededPct}%).`,
+    `Thời gian mùa còn: ${focusPct}% (cần ${neededPct}%).`,
+    `本季剩余时间 ${focusPct}%（需 ${neededPct}%）。`,
+  );
+}
+
+export interface AutoFillPlan {
+  /** Units to slot per item ID. */
+  readonly counts: Readonly<Record<string, number>>;
+  readonly totalValueLt: number;
+  readonly meetsRequirement: boolean;
+}
+
+const FORGE_MATERIAL_KINDS: ReadonlySet<string> = new Set(["material", "ore", "beast_material", "special", "beast_core"]);
+
+/** Picks the commonest, cheapest owned materials that satisfy a tier's rarity and value floor. */
+export function planAutoFillMaterials(params: {
+  readonly invItems: readonly ItemCardDto[];
+  readonly minRarity: number;
+  readonly vMatReq: number;
+  readonly rarityByTemplate?: ReadonlyMap<string, number> | undefined;
+}): AutoFillPlan {
+  const usable = params.invItems
+    .filter((it) =>
+      FORGE_MATERIAL_KINDS.has(it.kind.trim().toLowerCase()) &&
+      (it.template_id ?? it.id) !== "linh_thach_khoang" &&
+      it.qty >= 1 && it.value_lt > 0 &&
+      !it.bound && !it.equipped && !it.reserved && !it.consigned && !it.lost &&
+      resolveMaterialRarity(it, params.rarityByTemplate) >= params.minRarity)
+    .sort((a, b) =>
+      resolveMaterialRarity(a, params.rarityByTemplate) - resolveMaterialRarity(b, params.rarityByTemplate) ||
+      a.value_lt - b.value_lt ||
+      a.id.localeCompare(b.id));
+  const counts: Record<string, number> = {};
+  let totalValueLt = 0;
+  for (const it of usable) {
+    if (totalValueLt >= params.vMatReq) break;
+    const wanted = Math.ceil((params.vMatReq - totalValueLt) / it.value_lt);
+    const take = Math.max(1, Math.min(Math.floor(it.qty), wanted));
+    counts[it.id] = take;
+    totalValueLt += take * it.value_lt;
+  }
+  return { counts, totalValueLt, meetsRequirement: totalValueLt >= params.vMatReq && totalValueLt > 0 };
 }
 
 export interface AffixBiasEntry {
@@ -251,64 +439,6 @@ export function computeAffixBiasWeights(params: {
   return entries.sort((a, b) => b.multiplier - a.multiplier || a.key.localeCompare(b.key)).slice(0, 8);
 }
 
-export interface ItemizedFuelBreakdown {
-  readonly fireCutPct: number;
-  readonly burnFeeLt: number;
-  readonly commissionFeeLt: number;
-  readonly payeeLabel: string;
-  readonly totalFeeLt: number;
-  readonly balanceAfterLt: number;
-  readonly unboundFeeLt: number;
-  readonly personalFeeLt: number;
-  readonly personalSavingsLt: number;
-  readonly xpSuccess: number;
-  readonly xpFail: number;
-}
-
-/** Computes itemized fuel, Fire-root cut %, post-craft balance, forge mode savings, and XP preview. */
-export function computeItemizedFuelBreakdown(params: {
-  readonly zeroBasedTier: number;
-  readonly baseKilnFeeLt: number;
-  readonly playerBalance: number;
-  readonly hoaPurity: number;
-  readonly furnaceLevel: number;
-  readonly isBoundMode: boolean;
-  readonly isNamedBlueprint: boolean;
-  readonly isCommission?: boolean;
-}): ItemizedFuelBreakdown {
-  const tierIdx = Math.max(0, Math.min(4, Math.trunc(params.zeroBasedTier)));
-  const rawCut = params.hoaPurity * 0.003 + params.furnaceLevel * 0.03;
-  const fireCutFrac = Math.min(0.4, (rawCut / (rawCut + 0.3)) * 0.4);
-  const fireCutPct = Math.round(fireCutFrac * 1000) / 10;
-  const vReq = TIER_V_MAT_TARGETS[tierIdx] ?? 30;
-  const tierFuelRate = TIER_FUEL_RATES[tierIdx] ?? 0.58;
-  const namedMult = params.isNamedBlueprint ? 1.35 : 1.0;
-  const unboundRaw = params.baseKilnFeeLt > 0
-    ? params.baseKilnFeeLt
-    : Math.max(1, Math.round(vReq * tierFuelRate * namedMult * (1 - fireCutFrac)));
-  const unboundFeeLt = Math.max(1, Math.round(unboundRaw));
-  const personalFeeLt = Math.max(1, Math.round(unboundFeeLt * 0.78));
-  const activeFee = params.isBoundMode ? personalFeeLt : unboundFeeLt;
-  const commissionFeeLt = params.isCommission ? Math.round(activeFee * 0.5) : 0;
-  const burnFeeLt = activeFee;
-  const totalFeeLt = burnFeeLt + commissionFeeLt;
-  const xpBaseTable = [40, 80, 140, 220, 320];
-  const baseXp = Math.round((xpBaseTable[tierIdx] ?? 40) * (params.isNamedBlueprint ? 1.5 : 1.0));
-  return {
-    fireCutPct,
-    burnFeeLt,
-    commissionFeeLt,
-    payeeLabel: params.isCommission ? "Sect Kiln" : "burn_craft",
-    totalFeeLt,
-    balanceAfterLt: Math.floor(params.playerBalance) - totalFeeLt,
-    unboundFeeLt,
-    personalFeeLt,
-    personalSavingsLt: Math.max(0, unboundFeeLt - personalFeeLt),
-    xpSuccess: params.isCommission ? 0 : baseXp,
-    xpFail: params.isCommission ? 0 : Math.round(baseXp * 0.5),
-  };
-}
-
 export interface ForgeConfirmCheck {
   readonly required: boolean;
   readonly focusCancel: boolean;
@@ -319,17 +449,20 @@ export interface ForgeConfirmCheck {
 /** Evaluates pre-commit forge confirmation reasons matching v1 `refining_window.gd:3916-3966`. */
 export function evaluateForgeConfirmReasons(params: {
   readonly selectedMaterials: readonly ItemCardDto[];
-  readonly zeroBasedTier: number;
-  readonly successRate: number;
+  readonly minRarity: number;
+  /** Quoted odds (`0..1`), or `null` when the server gave none. */
+  readonly successRate: number | null;
+  /** Slotted material value over the required value. */
   readonly rho: number;
   readonly isBoundMode: boolean;
   readonly isNamedBlueprint: boolean;
   readonly totalCostLt: number;
+  readonly rarityByTemplate?: ReadonlyMap<string, number> | undefined;
   readonly lang: UiLang;
 }): ForgeConfirmCheck {
   const reasons: string[] = [];
-  const minRarity = Math.max(1, Math.min(4, Math.trunc(params.zeroBasedTier) + 1));
-  if (params.successRate < 0.75) {
+  const { minRarity } = params;
+  if (params.successRate !== null && params.successRate < 0.75) {
     reasons.push(
       uiText(
         params.lang,
@@ -339,7 +472,7 @@ export function evaluateForgeConfirmReasons(params: {
       ),
     );
   }
-  const hasHighRarity = params.selectedMaterials.some((m) => (m.rarity ?? 1) > minRarity);
+  const hasHighRarity = params.selectedMaterials.some((m) => resolveMaterialRarity(m, params.rarityByTemplate) > minRarity);
   if (hasHighRarity) {
     reasons.push(
       uiText(
@@ -381,69 +514,9 @@ export function evaluateForgeConfirmReasons(params: {
   }
   return {
     required: reasons.length > 0,
-    focusCancel: params.successRate < 0.5 || hasHighRarity,
+    focusCancel: (params.successRate !== null && params.successRate < 0.5) || hasHighRarity,
     reasons,
     totalCostLt: params.totalCostLt,
-  };
-}
-
-export type RefiningOutcomeKind = "success" | "crit" | "safe_fail" | "cracked_billet" | "natal_attuned";
-
-export interface RefiningOutcomePayload {
-  readonly outcome: RefiningOutcomeKind;
-  readonly isNatal?: boolean;
-  readonly itemName: string;
-  readonly tierLabel: string;
-  readonly rolledStats: readonly string[];
-  readonly oddsPct: number;
-  readonly fuelBurnedLt: number;
-  readonly commissionFeeLt: number;
-  readonly xpGained: number;
-  readonly leveledUp: boolean;
-  readonly oldLevel: number;
-  readonly newLevel: number;
-  readonly message: string;
-}
-
-/** Builds an R6 Outcome Overlay payload from a command result and active forge preview context. */
-export function buildRefiningOutcomePayload(params: {
-  readonly result: WindowCommandResult;
-  readonly itemName: string;
-  readonly tierLabel: string;
-  readonly oddsPct: number;
-  readonly fuelBurnedLt: number;
-  readonly commissionFeeLt?: number;
-  readonly xpSuccess: number;
-  readonly xpFail: number;
-  readonly isNatal?: boolean;
-  readonly oldLevel: number;
-  readonly newLevel: number;
-  readonly rolledStats?: readonly string[];
-}): RefiningOutcomePayload {
-  const msg = params.result.message || "";
-  const lower = msg.toLowerCase();
-  let outcome: RefiningOutcomeKind = "success";
-  if (params.isNatal) {
-    outcome = "natal_attuned";
-  } else if (!params.result.ok) {
-    outcome = lower.includes("safe") || lower.includes("intact") ? "safe_fail" : "cracked_billet";
-  } else if (lower.includes("crit") || lower.includes("tuyệt") || lower.includes("khi van") || lower.includes("masterwork")) {
-    outcome = "crit";
-  }
-  const xpGained = params.isNatal ? 0 : params.result.ok ? params.xpSuccess : params.xpFail;
-  return {
-    outcome,
-    itemName: params.itemName,
-    tierLabel: params.tierLabel,
-    rolledStats: params.rolledStats ?? [],
-    oddsPct: params.oddsPct,
-    fuelBurnedLt: params.fuelBurnedLt,
-    commissionFeeLt: params.commissionFeeLt ?? 0,
-    xpGained,
-    leveledUp: !params.isNatal && params.newLevel > params.oldLevel,
-    oldLevel: params.oldLevel,
-    newLevel: params.newLevel,
-    message: msg,
   };
 }
 
@@ -456,13 +529,11 @@ export function computeUpgradeDiffPreview(
   readonly nextGradeDisplay: number;
   readonly gradeCapDisplay: number;
   readonly candidateArts: readonly string[];
-  readonly difficulty: number;
 } {
   const zeroTier = Math.max(0, Math.min(4, Math.trunc(item.tier)));
   const nextTier = Math.min(4, zeroTier + 1);
   const gradeCap = Math.min(4, zeroTier + 2);
   const nextGrade = Math.min(gradeCap, item.grade + 1);
-  const difficulty = TIER_DIFFICULTIES[zeroTier] ?? 40;
   const candidateArts = recipes
     .filter((r) => r.category.trim().toLowerCase() !== "alchemy")
     .slice(0, 4)
@@ -472,6 +543,5 @@ export function computeUpgradeDiffPreview(
     nextGradeDisplay: nextGrade,
     gradeCapDisplay: gradeCap,
     candidateArts,
-    difficulty,
   };
 }

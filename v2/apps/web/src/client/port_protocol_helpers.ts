@@ -32,7 +32,11 @@ export function resolveRpcTimeoutMs(
   if (explicitTimeoutMs !== undefined) {
     return explicitTimeoutMs;
   }
-  if (commandKind !== undefined && EXTENDED_TIMEOUT_COMMANDS.has(commandKind as Command["kind"])) {
+  if (
+    commandKind !== undefined &&
+    (EXTENDED_TIMEOUT_COMMANDS.has(commandKind as Command["kind"]) ||
+      commandKind === "run_turn_verb")
+  ) {
     return Math.max(defaultTimeoutMs, HEAVY_COMMAND_RPC_TIMEOUT_MS);
   }
   return defaultTimeoutMs;
@@ -357,10 +361,92 @@ export function extractReplySimHash(value: Record<string, unknown>): string {
   return "0";
 }
 
-/** Decodes raw UTF-8 `replyBytes` frames (`rawBytes: true`) into a typed `Reply` (`RC8A-P3-11`). */
-export function decodeRawPostReplyBytes(replyBytes: Uint8Array): Reply {
+/** Optional worker-supplied metadata accompanying a `rawBytes` reply frame (`T-147`). */
+export interface RawPostReplyMeta {
+  readonly revision?: number;
+  readonly isError?: boolean;
+}
+
+const RAW_ERROR_HEAD_RE = /^\s*\{\s*"kind"\s*:\s*"(?:error|sim_fault)"/;
+const RAW_ERROR_ANY_RE = /"kind"\s*:\s*"(?:error|sim_fault)"/;
+const RAW_NON_ERROR_KIND_RE = /^\s*\{\s*"kind"\s*:\s*"(?!error"|sim_fault")[a-z0-9_]+"/;
+const RAW_HEAD_KIND_RE = /^\s*\{\s*"kind"\s*:\s*"([a-z0-9_]+)"/;
+const RAW_TAIL_KIND_RE = /,\s*"kind"\s*:\s*"([a-z0-9_]+)"\s*\}\s*$/;
+const RAW_HASH_REPLY_KINDS: ReadonlySet<string> = new Set([
+  "pong",
+  "hud_summary",
+  "season_report",
+  "action_ack",
+  "world_summary",
+]);
+const RAW_ACTION_ACK_FULL_SCAN_LIMIT = 65_536;
+const RAW_STATE_HASH_RE = /(?:^|[{,])\s*"state_hash"\s*:\s*"([^"]+)"/;
+const RAW_SIM_HASH_RE = /(?:^|[{,])\s*"sim_hash"\s*:\s*"([^"]+)"/;
+const RAW_RNG_STATE_RE = /(?:^|[{,])\s*"rng_state"\s*:\s*"([^"]+)"/;
+
+function looksLikeRawErrorJson(payloadJson: string): boolean {
+  const head = payloadJson.slice(0, 256);
+  if (RAW_ERROR_HEAD_RE.test(head)) return true;
+  if (RAW_NON_ERROR_KIND_RE.test(head)) return false;
+  if (RAW_ERROR_ANY_RE.test(head)) return true;
+  if (payloadJson.length > 256) {
+    return RAW_ERROR_ANY_RE.test(payloadJson.slice(-256));
+  }
+  return false;
+}
+
+function extractRawReplyField(payloadJson: string, re: RegExp, allowFullScan: boolean): string | null {
+  const headMatch = re.exec(payloadJson.slice(0, 2048));
+  if (headMatch?.[1] !== undefined && headMatch[1].length > 0) {
+    return headMatch[1];
+  }
+  if (payloadJson.length > 2048) {
+    const tailMatch = re.exec(payloadJson.slice(-512));
+    if (tailMatch?.[1] !== undefined && tailMatch[1].length > 0) {
+      return tailMatch[1];
+    }
+    if (allowFullScan) {
+      const fullMatch = re.exec(payloadJson);
+      if (fullMatch?.[1] !== undefined && fullMatch[1].length > 0) {
+        return fullMatch[1];
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * Decodes raw UTF-8 `replyBytes` frames (`rawBytes: true`) into a typed `Reply` (`RC8A-P3-11`, `T-147`).
+ *
+ * Non-error payloads skip `JSON.parse` so the caller performs the single JSON parse on the main thread.
+ */
+export function decodeRawPostReplyBytes(replyBytes: Uint8Array, meta?: RawPostReplyMeta): Reply {
   try {
     const payloadJson = textDecoder.decode(replyBytes);
+    const trimmed = payloadJson.trim();
+    if (trimmed.length < 2 || trimmed[0] !== "{" || trimmed[trimmed.length - 1] !== "}") {
+      return makeReplyErr("sim_fault", "raw replyBytes did not decode to an object");
+    }
+    const revision =
+      typeof meta?.revision === "number" && Number.isFinite(meta.revision) ? meta.revision : 0;
+    const mustParseError =
+      meta?.isError === true || (meta?.isError === undefined && looksLikeRawErrorJson(trimmed));
+    if (!mustParseError) {
+      const replyKind =
+        RAW_HEAD_KIND_RE.exec(trimmed.slice(0, 64))?.[1] ??
+        RAW_TAIL_KIND_RE.exec(trimmed.length > 128 ? trimmed.slice(-128) : trimmed)?.[1];
+      if (replyKind === undefined || !RAW_HASH_REPLY_KINDS.has(replyKind)) {
+        return { ok: true, revision, simHash: "0", rngState: "0", payloadJson };
+      }
+      const allowFullScan =
+        replyKind === "action_ack" && payloadJson.length <= RAW_ACTION_ACK_FULL_SCAN_LIMIT;
+      const simHash =
+        extractRawReplyField(payloadJson, RAW_STATE_HASH_RE, allowFullScan) ??
+        extractRawReplyField(payloadJson, RAW_SIM_HASH_RE, allowFullScan) ??
+        "0";
+      const rngState = extractRawReplyField(payloadJson, RAW_RNG_STATE_RE, allowFullScan) ?? "0";
+      return { ok: true, revision, simHash, rngState, payloadJson };
+    }
     const parsed: unknown = JSON.parse(payloadJson);
     if (!isObjectRecord(parsed)) {
       return makeReplyErr("sim_fault", "raw replyBytes did not decode to an object");
@@ -387,7 +473,7 @@ export function decodeRawPostReplyBytes(replyBytes: Uint8Array): Reply {
     }
     return {
       ok: true,
-      revision: 0,
+      revision,
       simHash: extractReplySimHash(parsed),
       rngState: typeof parsed["rng_state"] === "string" ? parsed["rng_state"] : "0",
       payloadJson,

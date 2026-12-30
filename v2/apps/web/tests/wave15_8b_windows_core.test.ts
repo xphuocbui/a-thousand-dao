@@ -132,7 +132,8 @@ describe("Wave 15 8B P1 mandatory regression tests (8/8)", () => {
     assert.ok(!kilnSrc.includes("combat_library.json"));
     assert.ok(kilnSrc.includes("data.sealable_arts"));
     assert.ok(kilnSrc.includes('typeof rec.grade === "number" && rec.grade >= 4'));
-    assert.ok(kilnSrc.includes("disabled={busyCmd || !blueprintKnown}"));
+    assert.ok(kilnSrc.includes("disabled={busyCmd || forgeBlock !== null}"));
+    assert.ok(kilnSrc.includes(": !blueprintKnown"));
     assert.ok(kilnSrc.includes('const beginBlocked = op === "multi_begin" && (hasActiveJob || sealExhausted);'));
     assert.ok(kilnSrc.includes('const stepBlockedPaused = op === "multi_step" && isJobPaused;'));
 

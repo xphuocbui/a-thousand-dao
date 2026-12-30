@@ -8,7 +8,7 @@
  */
 
 import { useEffect, useState } from "react";
-import type { CharacterView, PlaceDetailView, SectView, WorldLegendsView } from "@ttd/bridge-types";
+import type { CharacterView, SectView, WorldLegendsView } from "@ttd/bridge-types";
 import { playUiCue } from "../../../audio/ui_cues.js";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
 import {
@@ -34,6 +34,7 @@ import {
 import { SectFooterBar } from "./SectFooterBar.js";
 import { SectGreatList } from "./SectGreatList.js";
 import { SectHeroBanner } from "./SectHeroBanner.js";
+import { SectJoinReasonList } from "./SectJoinPanel.js";
 import { SectRogueView } from "./SectRogueView.js";
 import { SectRosterSection } from "./SectRosterSection.js";
 import {
@@ -52,6 +53,7 @@ import {
   trSect,
 } from "./sect_helpers.js";
 import { useSectCatalogData } from "./use_sect_catalog.js";
+import { resolveJoinGate, resolveServerStipend } from "./sect_contracts.js";
 import { buildLeaveSectCommand } from "./sect_gates.js";
 import { QueryErrorNotice } from "../../components/QueryErrorNotice.js";
 
@@ -69,7 +71,6 @@ type ExtendedCharacterView = CharacterView & {
   readonly known_diagrams?: readonly string[];
   readonly bought_sect_starter_companion?: boolean;
 };
-type ExtendedPlaceDetailView = PlaceDetailView & { readonly hall_of?: string | null };
 type ExtendedSectView = SectView & {
   readonly treasury_shop?: readonly SectShopItemLike[];
   readonly cong_phap_manuals?: readonly SectCongPhapManualLike[];
@@ -86,8 +87,9 @@ function SectPanel({ subject, locked }: WindowRouteProps) {
   const [activeTab, setActiveTab] = useState<SectTabId>("overview");
   const [cmdStatus, setCmdStatus] = useState<WindowCommandResult | null>(null);
   const [busyCmd, setBusyCmd] = useState(false);
-  const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
-  const [joinConfirmOpen, setJoinConfirmOpen] = useState(false);
+  // Confirms remember the sect they were opened on, so one can never act on a sect inspected later.
+  const [leaveConfirmSectId, setLeaveConfirmSectId] = useState<string | null>(null);
+  const [joinConfirmSectId, setJoinConfirmSectId] = useState<string | null>(null);
   const [treasuryCoPay, setTreasuryCoPay] = useState(false);
 
   useEffect(() => {
@@ -112,13 +114,14 @@ function SectPanel({ subject, locked }: WindowRouteProps) {
   const player = playerQuery.data;
   const rawPlayerLocationId = player?.location_id?.trim() ?? "";
   const playerLocationId = rawPlayerLocationId.length > 0 ? rawPlayerLocationId : null;
-  const placeQuery = useWindowQuery<ExtendedPlaceDetailView & { readonly kind: "place_detail" }>(
-    `place_detail:sect_loc:${playerLocationId ?? "none"}`,
-    { kind: "place_detail", place_id: playerLocationId ?? "" },
-    playerLocationId !== null,
-  );
-
   const data = query.data;
+  // Only navigation clears the notice: joining from the rogue view also changes `data.sect_id`.
+  useEffect(() => { setCmdStatus(null); }, [effectiveSectId]);
+  useEffect(() => {
+    setJoinConfirmSectId(null);
+    setLeaveConfirmSectId(null);
+    setTreasuryCoPay(false);
+  }, [effectiveSectId, data?.sect_id]);
   const rawPlayerSectId = player?.sect_id?.trim() ?? "";
   const playerSectId = rawPlayerSectId.length > 0 ? rawPlayerSectId : null;
   const isRoguePlayer = data !== null && !data.player_is_member && playerSectId === null;
@@ -164,33 +167,27 @@ function SectPanel({ subject, locked }: WindowRouteProps) {
   const playerSectName = rawPlayerSectName.length > 0 ? rawPlayerSectName : playerSectId;
   const rawHqPlaceId = data?.hq_place_id?.trim() ?? "";
   const hqPlaceId = rawHqPlaceId.length > 0 ? rawHqPlaceId : null;
-  const atBranchHall =
-    data !== null &&
-    ((typeof placeQuery.data?.hall_of === "string" &&
-      (placeQuery.data.hall_of === data.sect_id || placeQuery.data.hall_of === data.key)) ||
-      (placeQuery.data?.place_kind === "sect_hall" && placeQuery.data?.owner_sect_id === data.sect_id));
   const atSectHq = data !== null && hqPlaceId !== null && playerLocationId !== null && hqPlaceId === playerLocationId;
-  const atSectSeat = atSectHq || atBranchHall;
-  const canJoin = data !== null && !data.player_is_member && playerSectId === null && atSectSeat;
-  const joinBlockedReason =
+  // Server verdicts (`T-066`): the seat check also covers branch halls, and joins honour every F11 gate.
+  const atSectSeat = data?.join_eligibility?.at_seat_or_hall ?? atSectHq;
+  const joinGate =
     data === null || data.player_is_member
       ? null
-      : playerSectId !== null
-        ? trSect(lang, `Already a member of ${playerSectName ?? playerSectId}`, `Đã thuộc ${playerSectName ?? playerSectId}`, `已隶属${playerSectName ?? playerSectId}`)
-        : !atSectSeat
-          ? trSect(lang, "Travel to sect seat or branch hall to join", "Hãy đến sơn môn hoặc phân đường để gia nhập", "须前往宗门总坛或分堂方可拜入")
-          : null;
-
+      : resolveJoinGate(data, playerSectName, lang);
+  const canJoin = joinGate !== null && joinGate.canJoin;
   const visualMeta = data !== null ? resolveSectVisualMeta(data.key, data.name, data.alignment) : null;
   const disabledAll = busyCmd || locked;
-  const localOwnerSectId = placeQuery.data?.owner_sect_id?.trim() ?? "";
-  const localSectName =
-    localOwnerSectId.length > 0
-      ? (liveSects[localOwnerSectId]?.name ?? dynamicCatalog.find((c) => c.sectId === localOwnerSectId)?.name ?? localOwnerSectId)
-      : null;
+  const seatedSectId = data?.seated_at_player_loc_sect_id ?? null;
+  const seatedQuery = useWindowQuery<SectView & { readonly kind: "sect_detail" }>(
+    `sect_detail:seated:${seatedSectId ?? "none"}`,
+    { kind: "sect_detail", sect_id: seatedSectId },
+    isRogueOverview && seatedSectId !== null,
+  );
+  const seatedSect = seatedSectId !== null && seatedQuery.data?.sect_id === seatedSectId ? seatedQuery.data : null;
+  const localSectName = data?.seated_at_player_loc_sect_name ?? null;
   const otherLocalSectNames =
     playerLocationId !== null
-      ? Object.values(liveSects).filter((s) => s.hq_place_id === playerLocationId && s.sect_id !== localOwnerSectId).map((s) => s.name)
+      ? Object.values(liveSects).filter((s) => s.hq_place_id === playerLocationId && s.sect_id !== seatedSectId).map((s) => s.name)
       : [];
   const heroArtUrl =
     hqPlaceId !== null && hqPlaceId.length > 0
@@ -203,13 +200,15 @@ function SectPanel({ subject, locked }: WindowRouteProps) {
     }
   }, [heroArtUrl, isRogueOverview]);
 
+  const joinReasonText = joinGate?.reasons.map((r) => r.text).join(" ") ?? "";
+  const joinTipKey = `ui:sect:join:${data?.sect_id ?? "none"}`;
   const joinBtnTip = createTooltipTriggerProps<HTMLSpanElement>({
-    entityKey: `ui:sect:join:${data?.sect_id ?? "none"}`,
-    disabled: joinBlockedReason === null,
+    entityKey: joinTipKey,
+    disabled: joinReasonText.length === 0,
     placement: "top-left",
     inlineFallback:
-      joinBlockedReason !== null
-        ? buildInlineTooltip(`ui:sect:join:${data?.sect_id ?? "none"}`, trSect(lang, "Cannot Join Sect", "Chưa thể gia nhập", "暂不可拜入"), joinBlockedReason)
+      joinReasonText.length > 0
+        ? buildInlineTooltip(joinTipKey, trSect(lang, "Cannot Join Sect", "Chưa thể gia nhập", "暂不可拜入"), joinReasonText)
         : undefined,
   });
 
@@ -219,6 +218,10 @@ function SectPanel({ subject, locked }: WindowRouteProps) {
     { id: "diplomacy", en: "Diplomacy", vi: "Ngoại giao", zh: "外交", icon: "/assets/icons/ui/win_relationships.png" },
     { id: "works", en: "Treasury & Works", vi: "Quốc khố & Công trình", zh: "国库与营造", icon: "/assets/icons/ui/win_economy.png" },
   ];
+
+  const joinSect = (sectId: string): void => {
+    void runAction(() => dispatchWindowCommand({ kind: "join_sect", sect_id: sectId }), playSectRankBellSfx);
+  };
 
   const handleTravelToSeat = (targetPlaceId: string, sectName: string): void => {
     void runAction(() =>
@@ -252,6 +255,8 @@ function SectPanel({ subject, locked }: WindowRouteProps) {
           playerLocationId={playerLocationId}
           localSectName={localSectName}
           otherLocalSectNames={otherLocalSectNames}
+          seatedSect={seatedSect}
+          onJoinSeatedSect={joinSect}
           busy={busyCmd}
           locked={locked}
           lang={lang}
@@ -297,13 +302,13 @@ function SectPanel({ subject, locked }: WindowRouteProps) {
                   <button type="button" className="ttd-wood-btn" disabled={disabledAll} data-testid="btn-sect-promote" onClick={() => setActiveTab("overview")}>
                     {trSect(lang, "Promote", "Thăng cấp", "晋升")}
                   </button>
-                  <button type="button" className="ttd-btn ttd-btn-compact ttd-btn-commit" disabled={disabledAll} data-testid="btn-sect-leave" onClick={() => setLeaveConfirmOpen(true)}>
+                  <button type="button" className="ttd-btn ttd-btn-compact ttd-btn-commit" disabled={disabledAll} data-testid="btn-sect-leave" onClick={() => setLeaveConfirmSectId(data.sect_id)}>
                     {trSect(lang, "Leave", "Rời tông", "离开宗门")}
                   </button>
                 </>
               ) : (
                 <span style={{ display: "inline-flex" }} {...joinBtnTip}>
-                  <button type="button" className="ttd-wood-btn" disabled={disabledAll || !canJoin} data-testid="btn-sect-join" onClick={() => setJoinConfirmOpen(true)}>
+                  <button type="button" className="ttd-wood-btn" disabled={disabledAll || !canJoin} data-testid="btn-sect-join" onClick={() => setJoinConfirmSectId(data.sect_id)}>
                     {trSect(lang, "Join Sect", "Gia nhập", "拜入宗门")}
                   </button>
                 </span>
@@ -311,7 +316,7 @@ function SectPanel({ subject, locked }: WindowRouteProps) {
             </div>
           </div>
 
-          {joinConfirmOpen && !data.player_is_member && (
+          {joinConfirmSectId === data.sect_id && canJoin && (
             <div
               role="alertdialog"
               data-testid="sect-join-confirm-row"
@@ -330,39 +335,42 @@ function SectPanel({ subject, locked }: WindowRouteProps) {
             >
               <span>{trSect(lang, `Swear allegiance and join ${data.name}?`, `Bái nhập và gia nhập ${data.name}?`, `确认拜入${data.name}？`)}</span>
               <div style={{ display: "flex", gap: 6 }}>
-                <button type="button" className="ttd-wood-btn" autoFocus data-testid="btn-sect-join-cancel" onClick={() => setJoinConfirmOpen(false)}>
+                <button type="button" className="ttd-wood-btn" autoFocus data-testid="btn-sect-join-cancel" onClick={() => setJoinConfirmSectId(null)}>
                   {trSect(lang, "Cancel", "Hủy", "取消")}
                 </button>
-                <button type="button" className="ttd-btn ttd-btn-compact ttd-btn-commit" disabled={disabledAll} data-testid="btn-sect-join-confirm" onClick={() => { setJoinConfirmOpen(false); void runAction(() => dispatchWindowCommand({ kind: "join_sect", sect_id: data.sect_id })); }}>
+                <button type="button" className="ttd-btn ttd-btn-compact ttd-btn-commit" disabled={disabledAll} data-testid="btn-sect-join-confirm" onClick={() => { setJoinConfirmSectId(null); joinSect(data.sect_id); }}>
                   {trSect(lang, "Confirm Join", "Xác nhận gia nhập", "确认拜入")}
                 </button>
               </div>
             </div>
           )}
 
-          {!data.player_is_member && joinBlockedReason !== null && (
-            <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", fontStyle: "italic" }} data-testid="sect-join-reason">
-              {joinBlockedReason}
+          {joinGate !== null && !joinGate.canJoin && (
+            <div data-testid="sect-join-reason">
+              <SectJoinReasonList gate={joinGate} />
             </div>
           )}
 
-          {leaveConfirmOpen && data.player_is_member && (
+          {leaveConfirmSectId === data.sect_id && data.player_is_member && (
             <SectLeaveConfirmDialog
               sectName={data.name}
               currentStanding={data.player_standing ?? 0}
               busy={disabledAll}
               lang={lang}
-              onCancel={() => setLeaveConfirmOpen(false)}
+              onCancel={() => setLeaveConfirmSectId(null)}
               onConfirm={(desert) => {
-                setLeaveConfirmOpen(false);
+                setLeaveConfirmSectId(null);
                 void runAction(() => dispatchWindowCommand(buildLeaveSectCommand(desert)));
               }}
             />
           )}
 
+          {/* Per-sect children remount on a sect switch; siblings need distinct key prefixes. */}
           {activeTab === "overview" && (
             <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
               <SectYourPlaceSection
+                key={`place:${data.sect_id}`}
+                sectId={data.sect_id}
                 isMember={data.player_is_member}
                 playerRank={player?.sect_rank ?? null}
                 playerRankId={player?.sect_rank_id ?? null}
@@ -371,8 +379,7 @@ function SectPanel({ subject, locked }: WindowRouteProps) {
                 playerStanding={data.player_standing ?? 0}
                 playerExpelled={data.player_expelled}
                 atSectSeat={atSectSeat}
-                {...(data.yearly_stipend_lt !== undefined ? { yearlyStipendLt: data.yearly_stipend_lt } : {})}
-                {...(data.yearly_stipend_cp !== undefined ? { yearlyStipendCp: data.yearly_stipend_cp } : {})}
+                stipend={resolveServerStipend(data)}
                 {...(data.enforcement_warning !== undefined ? { enforcementWarning: data.enforcement_warning } : {})}
                 {...(data.enforcement_warning_count !== undefined ? { enforcementWarningCount: data.enforcement_warning_count } : {})}
                 {...(data.atonement_cooldown_left !== undefined ? { atonementCooldownLeft: data.atonement_cooldown_left } : {})}
@@ -383,6 +390,7 @@ function SectPanel({ subject, locked }: WindowRouteProps) {
                 onAtoneExpulsion={() => void runAction(() => dispatchWindowCommand({ kind: "atone_sect_expulsion", sect_id: data.sect_id }))}
               />
               <SectRosterSection
+                key={`roster:${data.sect_id}`}
                 sectId={data.sect_id}
                 sectName={data.name}
                 members={data.members}
@@ -413,6 +421,7 @@ function SectPanel({ subject, locked }: WindowRouteProps) {
 
           {activeTab === "diplomacy" && (
             <SectDiplomacyTab
+              key={`diplomacy:${data.sect_id}`}
               data={data}
               playerPersonId={player?.person_id ?? null}
               playerRealmIndex={player?.realm_index ?? null}
@@ -438,6 +447,7 @@ function SectPanel({ subject, locked }: WindowRouteProps) {
           {activeTab === "works" && (
             <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
               <SectTreasuryShop
+                key={`shop:${data.sect_id}`}
                 sectId={data.sect_id}
                 sectKey={data.key}
                 isMember={data.player_is_member}
@@ -463,6 +473,7 @@ function SectPanel({ subject, locked }: WindowRouteProps) {
                 onRunAction={runAction}
               />
               <SectWorksSection
+                key={`works:${data.sect_id}`}
                 sectId={data.sect_id}
                 sectKey={data.key}
                 treasuryLt={data.treasury_lt}
@@ -479,6 +490,10 @@ function SectPanel({ subject, locked }: WindowRouteProps) {
                 {...(data.treasury_copay_eligible !== undefined ? { treasuryCopayEligible: data.treasury_copay_eligible } : {})}
                 {...(data.treasury_copay_used !== undefined ? { treasuryCopayUsed: data.treasury_copay_used } : {})}
                 {...(data.treasury_copay_floor_lt !== undefined ? { treasuryCopayFloorLt: data.treasury_copay_floor_lt } : {})}
+                {...(data.treasury_copay_share !== undefined ? { treasuryCopayShare: data.treasury_copay_share } : {})}
+                {...(data.treasury_copay_max_lt !== undefined ? { treasuryCopayMaxLt: data.treasury_copay_max_lt } : {})}
+                {...(data.lever_stone_cost !== undefined ? { leverStoneCost: data.lever_stone_cost } : {})}
+                {...(data.lever_contrib_cost !== undefined ? { leverContribCost: data.lever_contrib_cost } : {})}
                 disabledAll={disabledAll}
                 lang={lang}
                 onRunAction={runAction}

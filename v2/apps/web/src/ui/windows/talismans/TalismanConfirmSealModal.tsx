@@ -3,7 +3,7 @@
  *
  * Mirrors v1 `talisman_screen.gd:2904-3059`: displays treasure tier/art/element,
  * before -> after age / lifespan / spirit stones / materials / structural value table,
- * expected success/outcome (`C_pb`, `M_pb`, XP), worst-risk exhaustion warning,
+ * expected success/outcome (charges, `C_pb` art coefficient, `M_pb`, XP), worst-risk exhaustion warning,
  * all 7 stop triggers, and Cancel-first focus with `Escape` dismiss.
  */
 
@@ -39,6 +39,24 @@ export function TalismanConfirmSealModal({
   const cancelBtnRef = useRef<HTMLButtonElement | null>(null);
 
   const stoneShort = preview.stonesAfter < 0;
+  const cPbText = preview.cPbMax !== undefined && preview.cPbMax > preview.cPb
+    ? `${preview.cPb.toFixed(1)}–${preview.cPbMax.toFixed(1)}`
+    : preview.cPb.toFixed(2);
+  const outcomeRows: ReadonlyArray<{ readonly id: string; readonly label: string; readonly value: string }> = [
+    { id: "odds", label: uiText(lang, "Base success chance", "Tỷ lệ thành công gốc", "基础成功率"), value: `${formatNum(preview.successPct, 1)}%` },
+    ...(preview.maxCharges !== undefined
+      ? [{
+          id: "charges",
+          label: uiText(lang, "Charges", "Số lần dùng", "可用次数"),
+          value: preview.usesPerFight !== undefined
+            ? uiText(lang, `${preview.maxCharges} (${preview.usesPerFight} per fight)`, `${preview.maxCharges} (${preview.usesPerFight} mỗi trận)`, `${preview.maxCharges}（每战 ${preview.usesPerFight} 次）`)
+            : String(preview.maxCharges),
+        }]
+      : []),
+    { id: "cpb", label: uiText(lang, "Art coefficient (C_pb)", "Hệ số pháp thuật (C_pb)", "法术系数（C_pb）"), value: `×${cPbText}` },
+    { id: "mpb", label: uiText(lang, "Base power (M_pb)", "Uy lực gốc (M_pb)", "基础威能（M_pb）"), value: preview.mPb.toFixed(1) },
+    { id: "xp", label: uiText(lang, "Phù Đạo XP (success / failure)", "Kinh nghiệm Phù Đạo (thành / bại)", "符道经验（成 / 败）"), value: `+${formatNum(preview.xpSuccess, 1)} / +${formatNum(preview.xpFail, 1)}` },
+  ];
 
   return (
     <RosewoodModalFrame
@@ -71,7 +89,7 @@ export function TalismanConfirmSealModal({
           <button
             type="button"
             className="ttd-btn ttd-btn-compact ttd-btn-commit"
-            disabled={busy}
+            disabled={busy || stoneShort}
             data-testid="btn-talisman-confirm-seal-commit"
             onClick={onConfirm}
           >
@@ -124,14 +142,26 @@ export function TalismanConfirmSealModal({
           <div>
             <div style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Spirit Stones (Ink)", "Linh Thạch (Chu Sa)", "灵石（朱砂）")}</div>
             <strong style={{ color: stoneShort ? "var(--ttd-delta-neg)" : "var(--ttd-ink-gilt)", display: "inline-flex", alignItems: "center", gap: 4 }}>
-              <span>{preview.stonesBefore} {"->"} {preview.stonesAfter} LT</span>
+              <span>{formatNum(preview.stonesBefore, 0)} {"->"} {formatNum(preview.stonesAfter, 0)} LT</span>
               <SpiritStoneAmount amount={preview.inkLt} mode="icon_unit" size={13} />
             </strong>
+            {stoneShort && (
+              <div data-testid="talisman-seal-stone-short" style={{ color: "var(--ttd-delta-neg)" }}>
+                {uiText(lang, "Not enough Spirit Stones.", "Không đủ Linh Thạch.", "灵石不足。")}
+              </div>
+            )}
+            {preview.inkFailRefundLt !== undefined && preview.inkFailRefundLt > 0 && (
+              <div style={{ color: "var(--ttd-delta-pos)" }}>
+                {uiText(lang, `Refunds ${formatNum(preview.inkFailRefundLt, 0)} LT on failure`, `Hoàn ${formatNum(preview.inkFailRefundLt, 0)} LT nếu thất bại`, `失败返还 ${formatNum(preview.inkFailRefundLt, 0)} 灵石`)}
+              </div>
+            )}
           </div>
           <div>
             <div style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Materials / Structural Value", "Nguyên Liệu / Giá Trị Cấu Trúc", "材料 / 结构估值")}</div>
             <strong>
-              {preview.materialStacks} {uiText(lang, "stack(s)", "chồng", "叠")} · {preview.vStruct} / {preview.vReq} LT
+              {preview.materialStacks > 0
+                ? `${preview.materialStacks} ${uiText(lang, "stack(s)", "chồng", "叠")} · ${formatNum(preview.vStruct, 0)} / ${formatNum(preview.vReq, 0)} LT`
+                : uiText(lang, `Picked automatically · ${formatNum(preview.vReq, 0)} LT needed`, `Tự động chọn · cần ${formatNum(preview.vReq, 0)} LT`, `自动选取 · 需 ${formatNum(preview.vReq, 0)} 灵石`)}
             </strong>
           </div>
         </div>
@@ -146,15 +176,20 @@ export function TalismanConfirmSealModal({
             backgroundColor: "var(--ttd-delta-pos-bg)",
             color: "var(--ttd-delta-pos)",
             fontSize: "var(--ttd-text-xs)",
-            fontWeight: 600,
+            display: "grid",
+            gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+            gap: "4px 14px",
           }}
         >
-          {uiText(
-            lang,
-            `Expected Success: ~${formatNum(preview.successPct, 1)}% · Charges: ${preview.cPb.toFixed(2)} · Power M_pb: ${preview.mPb.toFixed(1)} · XP: +${preview.xpSuccess} / +${preview.xpFail}`,
-            `Tỷ Lệ Dự Kiến: ~${formatNum(preview.successPct, 1)}% · Số Lần: ${preview.cPb.toFixed(2)} · Uy Lực: ${preview.mPb.toFixed(1)} · XP: +${preview.xpSuccess} / +${preview.xpFail}`,
-            `预估成功率：~${formatNum(preview.successPct, 1)}% · 威能次数：${preview.cPb.toFixed(2)} · 威能系数：${preview.mPb.toFixed(1)} · 经验：+${preview.xpSuccess} / +${preview.xpFail}`,
-          )}
+          {outcomeRows.map((row) => (
+            <div key={row.id} data-testid={`talisman-seal-outcome-${row.id}`} style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+              <span>{row.label}</span>
+              <strong style={{ whiteSpace: "nowrap" }}>{row.value}</strong>
+            </div>
+          ))}
+          <div style={{ gridColumn: "1 / -1", color: "var(--ttd-ink-muted)" }}>
+            {uiText(lang, "A root that matches the art's element raises the final chance.", "Linh căn hợp hệ pháp thuật sẽ tăng tỷ lệ cuối cùng.", "灵根与法术五行相合时，最终成功率更高。")}
+          </div>
         </div>
 
         {/* Worst Risk Banner */}

@@ -7,54 +7,20 @@
 
 import type { CommandEnvelope, GameClient, Reply, SimError, StepReply } from "@ttd/bridge-types";
 import {
-  DEFAULT_DISPOSE_TIMEOUT_MS,
-  DEFAULT_RPC_TIMEOUT_MS,
-  awaitBarrierWithSignal,
-  buildCompactWireCmd,
-  chainBarrierTail,
-  decodeRawPostReplyBytes,
-  encodeCommandEnvelope,
-  extractCommandKindFromEnvelope,
-  extractCommandOpFromEnvelope,
-  isMutatingSimCommand,
-  isWireResponseFrame,
-  isWorldReplaceCommand,
-  makeReplyErr,
-  normalizeSimError,
-  resolveRpcTimeoutMs,
-  type SimErrorWithDomain,
-  type WireTransportError,
+  DEFAULT_DISPOSE_TIMEOUT_MS, DEFAULT_RPC_TIMEOUT_MS, awaitBarrierWithSignal, buildCompactWireCmd,
+  chainBarrierTail, decodeRawPostReplyBytes, encodeCommandEnvelope, extractCommandKindFromEnvelope,
+  extractCommandOpFromEnvelope, isMutatingSimCommand, isWireResponseFrame, isWorldReplaceCommand,
+  makeReplyErr, normalizeSimError, resolveRpcTimeoutMs, type SimErrorWithDomain, type WireTransportError,
 } from "./port_protocol_helpers.js";
 
 export {
-  ABODE_SEASON_OPS,
-  DEFAULT_DISPOSE_TIMEOUT_MS,
-  DEFAULT_RPC_TIMEOUT_MS,
-  EXTENDED_TIMEOUT_COMMANDS,
-  HEAVY_COMMAND_RPC_TIMEOUT_MS,
-  LOAD_FROM_DISK_COMMANDS,
-  NON_SIM_UI_COMMANDS,
-  NON_WORLD_DIRTY_COMMANDS,
-  READ_ONLY_COMMANDS,
-  SEASON_ADVANCE_COMMANDS,
-  WORLD_REPLACE_COMMANDS,
-  WORLD_REPLACE_MISC_OPS,
-  decodeRawPostReplyBytes,
-  encodeCommandEnvelope,
-  encodeCommandFallback,
-  extractCommandKindFromEnvelope,
-  extractCommandOpFromEnvelope,
-  extractReplySimHash,
-  isMutatingSimCommand,
-  isNonSimUiCommand,
-  isObjectRecord,
-  isReadOnlyCommand,
-  isWorldReplaceCommand,
-  makeReplyErr,
-  normalizeSimError,
-  resolveRpcTimeoutMs,
-  type SimErrorWithDomain,
-  type WireTransportError,
+  ABODE_SEASON_OPS, DEFAULT_DISPOSE_TIMEOUT_MS, DEFAULT_RPC_TIMEOUT_MS, EXTENDED_TIMEOUT_COMMANDS,
+  HEAVY_COMMAND_RPC_TIMEOUT_MS, LOAD_FROM_DISK_COMMANDS, NON_SIM_UI_COMMANDS, NON_WORLD_DIRTY_COMMANDS,
+  READ_ONLY_COMMANDS, SEASON_ADVANCE_COMMANDS, WORLD_REPLACE_COMMANDS, WORLD_REPLACE_MISC_OPS,
+  decodeRawPostReplyBytes, encodeCommandEnvelope, encodeCommandFallback, extractCommandKindFromEnvelope,
+  extractCommandOpFromEnvelope, extractReplySimHash, isMutatingSimCommand, isNonSimUiCommand,
+  isObjectRecord, isReadOnlyCommand, isWorldReplaceCommand, makeReplyErr, normalizeSimError,
+  resolveRpcTimeoutMs, type RawPostReplyMeta, type SimErrorWithDomain, type WireTransportError,
 } from "./port_protocol_helpers.js";
 
 /** Wire command envelope augmented with optional `commandKind` / `commandOp` hints for large payloads. */
@@ -118,6 +84,8 @@ export type SimPortWireResponse =
       readonly reqId: number;
       readonly reply?: Reply;
       readonly replyBytes?: Uint8Array;
+      readonly revision?: number;
+      readonly isError?: boolean;
     }
   | {
       readonly op: "step";
@@ -195,6 +163,7 @@ export class PortRpcSession {
   private readonly defaultTimeoutMs: number;
   private readonly cancelBarrierTimeoutMs: number;
   private readonly allowTransfer: boolean;
+  private readonly preferRawBytes: boolean;
   private readonly onClose: () => void;
   private readonly pending = new Map<number, PendingEntry>();
   private readonly messageHandler: (event: MessageEvent<unknown>) => void;
@@ -211,6 +180,7 @@ export class PortRpcSession {
       readonly defaultTimeoutMs?: number;
       readonly cancelBarrierTimeoutMs?: number;
       readonly allowTransfer?: boolean;
+      readonly preferRawBytes?: boolean;
       readonly onClose?: () => void;
     },
   ) {
@@ -218,6 +188,7 @@ export class PortRpcSession {
     this.defaultTimeoutMs = options?.defaultTimeoutMs ?? DEFAULT_RPC_TIMEOUT_MS;
     this.cancelBarrierTimeoutMs = options?.cancelBarrierTimeoutMs ?? DEFAULT_DISPOSE_TIMEOUT_MS;
     this.allowTransfer = options?.allowTransfer ?? true;
+    this.preferRawBytes = options?.preferRawBytes ?? this.allowTransfer;
     this.onClose = options?.onClose ?? (() => {});
     this.messageHandler = (event: MessageEvent<unknown>) => {
       this.handleMessage(event.data);
@@ -263,6 +234,7 @@ export class PortRpcSession {
         ...(commandKind !== undefined ? { commandKind } : {}),
         ...(commandOp !== undefined ? { commandOp } : {}),
         bytes,
+        ...(this.preferRawBytes ? { rawBytes: true } : {}),
       };
       const transfer: Transferable[] | undefined =
         this.allowTransfer &&
@@ -279,7 +251,10 @@ export class PortRpcSession {
           if (res.reply === undefined) {
             return resolve(
               res.replyBytes instanceof Uint8Array
-                ? decodeRawPostReplyBytes(res.replyBytes)
+                ? decodeRawPostReplyBytes(res.replyBytes, {
+                    ...(res.revision !== undefined ? { revision: res.revision } : {}),
+                    ...(res.isError !== undefined ? { isError: res.isError } : {}),
+                  })
                 : makeReplyErr("sim_fault", "unexpected response frame for post"),
             );
           }

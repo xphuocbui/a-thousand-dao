@@ -6,7 +6,7 @@
  */
 
 import { PILL_BADGE_STYLE, uiText, type UiLang } from "../components/index.js";
-import type { JournalMilestoneSpec } from "./observer_journal_data.js";
+import { formatUnlockStamp, type JournalMilestoneSpec, type JournalUnlockStamp } from "./observer_journal_data.js";
 
 export function JournalIsolationNotice({ lang }: { readonly lang: UiLang }) {
   return (
@@ -41,14 +41,16 @@ export function JournalIsolationNotice({ lang }: { readonly lang: UiLang }) {
 export function JournalMilestoneCard({
   ms,
   unlocked,
-  worldYear,
+  stamp,
   lang,
 }: {
   readonly ms: JournalMilestoneSpec;
   readonly unlocked: boolean;
-  readonly worldYear: number | null;
+  /** When it was recorded; `null` for a locked card or an older save without a stamp. */
+  readonly stamp: JournalUnlockStamp | null;
   readonly lang: UiLang;
 }) {
+  const when = formatUnlockStamp(stamp, lang);
   return (
     <article
       data-testid={`journal-milestone-${ms.id}`}
@@ -109,14 +111,11 @@ export function JournalMilestoneCard({
         <p style={{ margin: 0, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-dark)", lineHeight: 1.35 }}>
           {uiText(lang, ms.descEn, ms.descVi, ms.descZh)}
         </p>
-        <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
+        <div data-testid={`journal-stamp-${ms.id}`} style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
           {unlocked
-            ? uiText(
-                lang,
-                `Recorded in Thiên Đạo chronicle${worldYear !== null ? ` · World Year ${worldYear}` : ""}`,
-                `Đã khắc ghi vào sử ký Thiên Đạo${worldYear !== null ? ` · Năm ${worldYear}` : ""}`,
-                `已镌刻于天道纪事${worldYear !== null ? ` · 第 ${worldYear} 年` : ""}`,
-              )
+            ? when !== null
+              ? uiText(lang, `Recorded in ${when}`, `Ghi chép vào ${when}`, `载录于${when}`)
+              : uiText(lang, "Recorded; date not kept in this save", "Đã ghi chép; bản lưu này không giữ ngày", "已载录；此存档未保留日期")
             : uiText(lang, "Not yet recorded in this sandbox chronicle.", "Chưa ghi nhận trong biên niên sử này.", "尚未在本局沙盒纪事中达成。")}
         </div>
       </div>

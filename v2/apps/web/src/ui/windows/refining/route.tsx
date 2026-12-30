@@ -4,12 +4,13 @@
  * `ViewReq::RefiningDetail` and live `CharacterView`.
  *
  * Mounts `<RefiningHeaderBar>` (R1 tabs + R2 furnace/skill/roots/focus strip) and
- * `<RefiningOutcomeModal>` (R6 outcome overlay for crit / safe_fail / cracked_billet / natal).
+ * `<RefiningOutcomeModal>` (R6 result card fed by the server's `CraftOutcomeDto`, `T-048`).
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type {
   CharacterView,
+  Command,
   InventoryView,
   ItemCardDto,
   RefiningDetailView,
@@ -21,7 +22,7 @@ import { useSimSession } from "../../hud/use_world_session.js";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
 import { useWindowDynamicTitle } from "../../shell/WindowHostFooterContext.js";
 import { NonCombatFxController } from "../../../render/fx/non_combat_fx.js";
-import { playGameSfx, playUiCue } from "../../../audio/ui_cues.js";
+import { playUiCue } from "../../../audio/ui_cues.js";
 import { FullScreenParchmentShell } from "../../components/FullScreenParchmentShell.js";
 import {
   ERROR_NOTICE_STYLE,
@@ -33,8 +34,8 @@ import {
   useWindowQuery,
   useWindowRuntimeEpoch,
   warmImageUrls,
-  type WindowCommandResult,
 } from "../../components/index.js";
+import { loadTalismanMaterialRarities } from "../talismans/talisman_helpers.js";
 import { expandMaterialCounts, reconcileMaterialCounts } from "../beasts/beasts_logic.js";
 import { useEffectiveReducedMotion } from "../fight/reduced_motion.js";
 import { usePaginatedInventory } from "../inventory/use_paginated_inventory.js";
@@ -53,11 +54,13 @@ import { RefiningRecipesTab } from "./RefiningRecipesTab.js";
 import { RefiningKilnAndNamedTab } from "./RefiningKilnAndNamedTab.js";
 import { RefiningItemsTab } from "./RefiningItemsTab.js";
 import { filterSealableCombatTalismans } from "./refining_logic.js";
+import { deriveCrafterSnapshot } from "./refining_preview_logic.js";
 import {
-  buildRefiningOutcomePayload,
-  deriveCrafterSnapshot,
-  type RefiningOutcomePayload,
-} from "./refining_preview_logic.js";
+  craftAgainBlockReason,
+  type RefiningFxCue,
+  type RefiningSfxCue,
+} from "./craft_outcome.js";
+import { useCraftRunner } from "./use_craft_runner.js";
 import { QueryErrorNotice } from "../../components/QueryErrorNotice.js";
 
 export { filterSealableCombatTalismans };
@@ -77,7 +80,7 @@ function resolveRefiningTab(section: string | undefined): RefiningTabId {
 
 function RefiningScreen(props: WindowRouteProps) {
   const lang = useWindowLocale();
-  const { openOverlay } = useSimSession();
+  const { openOverlay, postCommand } = useSimSession();
   const { revision } = useWindowRuntimeEpoch();
   const resolvedSection = useResolvedSection("refining", props.section);
   const fxStageRef = useRef<HTMLDivElement | null>(null);
@@ -96,9 +99,13 @@ function RefiningScreen(props: WindowRouteProps) {
   const [recipeFilterFolded, setRecipeFilterFolded] = useState("");
   const [customName, setCustomName] = useState("");
   const [selectedMaterialCounts, setSelectedMaterialCounts] = useState<Readonly<Record<string, number>>>({});
-  const [cmdStatus, setCmdStatus] = useState<WindowCommandResult | null>(null);
-  const [outcomeModal, setOutcomeModal] = useState<RefiningOutcomePayload | null>(null);
-  const [busyCmd, setBusyCmd] = useState(false);
+  const [materialRarities, setMaterialRarities] = useState<ReadonlyMap<string, number>>(() => new Map());
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadTalismanMaterialRarities().then((map) => { if (!cancelled) setMaterialRarities(map); });
+    return () => { cancelled = true; };
+  }, []);
 
   const settingsQuery = useWindowQuery<SettingsView & { readonly kind: "settings" }>("settings", { kind: "settings" });
   const reducedMotion = useEffectiveReducedMotion(settingsQuery.data?.reduced_motion);
@@ -124,43 +131,14 @@ function RefiningScreen(props: WindowRouteProps) {
     revision,
   });
 
-  const crafter = useMemo(() => deriveCrafterSnapshot(charQuery.data), [charQuery.data]);
+  const crafter = useMemo(() => deriveCrafterSnapshot(charQuery.data, query.data?.venue_quote), [charQuery.data, query.data?.venue_quote]);
 
-  const runAction = async (
-    fn: () => Promise<WindowCommandResult>,
-    fxCue?: "alchemy" | "refining" | "craft_masterwork",
-    sfxCue?: "craft_forge" | "craft_pill",
-    outcomeCtx?: Omit<RefiningOutcomePayload, "outcome" | "message" | "leveledUp" | "newLevel">,
-  ): Promise<void> => {
-    setBusyCmd(true);
-    setCmdStatus(null);
-    const res = await fn();
-    setBusyCmd(false);
-    setCmdStatus(res);
-    if (res.ok) {
-      if (sfxCue !== undefined) playGameSfx(sfxCue);
-      else playUiCue("button_click");
-      if (fxCue !== undefined && fxRef.current !== null) fxRef.current.trigger(fxCue, { intensity: 0.85, durationSec: 1.2 });
-    } else {
-      playGameSfx("sfx_refine_crack_fail");
-    }
-    if (outcomeCtx !== undefined) {
-      setOutcomeModal(buildRefiningOutcomePayload({
-        result: res,
-        itemName: outcomeCtx.itemName,
-        tierLabel: outcomeCtx.tierLabel,
-        oddsPct: outcomeCtx.oddsPct,
-        fuelBurnedLt: outcomeCtx.fuelBurnedLt,
-        commissionFeeLt: outcomeCtx.commissionFeeLt,
-        xpSuccess: outcomeCtx.xpGained,
-        xpFail: Math.round(outcomeCtx.xpGained * 0.5),
-        isNatal: outcomeCtx.isNatal === true,
-        oldLevel: outcomeCtx.oldLevel,
-        newLevel: crafter.skillLevel,
-        rolledStats: outcomeCtx.rolledStats,
-      }));
-    }
-  };
+  const { busy: busyCmd, status: cmdStatus, result: outcomeModal, closeResult, run: runAction } = useCraftRunner<RefiningFxCue, RefiningSfxCue>({
+    post: postCommand,
+    lang,
+    failSfx: "sfx_refine_crack_fail",
+    onSuccessFx: (cue) => fxRef.current?.trigger(cue, { intensity: 0.85, durationSec: 1.2 }),
+  });
 
   const invItems = paginatedInv.items;
   const itemById = useMemo(() => {
@@ -189,17 +167,24 @@ function RefiningScreen(props: WindowRouteProps) {
     setSelectedMaterialCounts((prev) => { if (!(id in prev)) return prev; const copy = { ...prev }; delete copy[id]; return copy; });
   };
 
-  const autoFillMaterials = (ids: readonly string[]): void => {
-    if (ids.length === 0) return;
-    setSelectedMaterialCounts((prev) => {
-      const next = { ...prev };
-      for (const id of ids) {
-        const maxQty = Math.max(1, Math.floor(itemById.get(id)?.qty ?? 1));
-        next[id] = Math.min(maxQty, Math.max(1, next[id] ?? 1));
-      }
-      return next;
-    });
-  };
+  const recipeReady = (recipeId: string): boolean =>
+    query.data?.recipes.find((r) => r.recipe_id === recipeId)?.ingredients_ready !== false;
+  const seasonShareOf = (commands: readonly Command[]): number =>
+    commands.reduce((sum, c) => {
+      if (c.kind !== "craft_action" || c.action !== "craft") return sum + 100;
+      const brews = query.data?.recipes.find((r) => r.recipe_id === c.recipe_id)?.max_brews_per_season ?? 1;
+      return sum + (100 * c.qty) / Math.max(1, brews);
+    }, 0);
+  const againBlockReason = outcomeModal === null ? null : craftAgainBlockReason({
+    commands: outcomeModal.request.commands,
+    ownedQty: (id) => Math.floor(itemById.get(id)?.qty ?? 0),
+    balanceLt: query.data?.player_balance ?? 0,
+    lastCostLt: outcomeModal.payloads.reduce((sum, p) => sum + p.fuelBurnedLt + p.commissionFeeLt, 0),
+    focusRemainingPct: crafter.quoted ? crafter.focusPct : null,
+    focusNeededPct: seasonShareOf(outcomeModal.request.commands),
+    recipeReady,
+    lang,
+  });
 
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
@@ -289,8 +274,12 @@ function RefiningScreen(props: WindowRouteProps) {
                   qualifiedVariantElems={data.qualified_variant_elems}
                   itemById={itemById}
                   crafter={crafter}
+                  tierQuotes={data.forge_tier_quotes ?? []}
+                  materialRarityById={materialRarities}
+                  dualFurnaceUnlocked={data.dual_furnace_unlocked === true}
+                  alchemyLevel={data.crafter_alchemy_level ?? null}
                   onPickMaterial={handlePickMaterial}
-                  onAutoFillMaterials={autoFillMaterials}
+                  onAutoFillMaterials={setSelectedMaterialCounts}
                   onClearMaterials={() => setSelectedMaterialCounts({})}
                   onRemoveMaterial={removeMaterial}
                   onAdjustMaterial={adjustMaterial}
@@ -312,6 +301,7 @@ function RefiningScreen(props: WindowRouteProps) {
                   selectedMaterials={selectedMaterials}
                   selectedMaterialCounts={selectedMaterialCounts}
                   itemById={itemById}
+                  materialRarityById={materialRarities}
                   onRemoveMaterial={removeMaterial}
                   onAdjustMaterial={adjustMaterial}
                   onPickMaterial={handlePickMaterial}
@@ -340,10 +330,14 @@ function RefiningScreen(props: WindowRouteProps) {
 
       {outcomeModal !== null && (
         <RefiningOutcomeModal
-          payload={outcomeModal}
+          payload={outcomeModal.payloads[0]}
+          extraPayloads={outcomeModal.payloads.slice(1)}
           lang={lang}
-          onClose={() => setOutcomeModal(null)}
-          onForgeAgain={() => setOutcomeModal(null)}
+          busy={busyOrLocked}
+          onClose={closeResult}
+          {...(outcomeModal.request.repeatable === true ? { onForgeAgain: () => void runAction(outcomeModal.request) } : {})}
+          forgeAgainBlockReason={againBlockReason}
+          refusalMessage={cmdStatus !== null && !cmdStatus.ok ? formatUserCommandError(cmdStatus, lang) : null}
         />
       )}
     </FullScreenParchmentShell>

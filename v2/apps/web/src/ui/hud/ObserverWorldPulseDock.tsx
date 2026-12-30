@@ -9,7 +9,7 @@
  * - `Live World Feed` with 34px medallions, click-row-to-pan camera (`onLocatePlace`) & Rosewood tooltips
  */
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { PSEUDO_LOCALE, pseudoTransform } from "../../l10n/index.js";
 import { FILIGREE_RULE_STYLE } from "../components/panel_styles.js";
 import { arePulseRowsOverlapping, partitionPulseFeed } from "../overlays/hud_overlays_helpers.js";
@@ -21,6 +21,15 @@ import {
   resolveFeedMedallion,
   resolveRowDateLabel,
 } from "./observer_pulse_helpers.js";
+import { usePulseDockLayout } from "./observer_dock_hooks.js";
+import { useObserverDock } from "./observer_dock_store.js";
+import { OpeningFlashpointsSection, useFlashpointActions } from "./observer_flashpoints_section.js";
+import {
+  dismissOpeningFlashpoints,
+  readOpeningFlashpoints,
+  toObserverLang,
+  useObserverDashboard,
+} from "./observer_live_data.js";
 import { coalesceFallCascadeRows, type PulseFeedRow } from "./world_feed_coalescer.js";
 
 export { arePulseRowsOverlapping, partitionPulseFeed };
@@ -53,7 +62,7 @@ const BTN_STYLE: CSSProperties = {
 const BTN_ACTIVE_STYLE: CSSProperties = {
   ...BTN_STYLE,
   backgroundColor: "var(--ttd-tab-active-bg)",
-  borderColor: "var(--ttd-brass-bright)",
+  border: "1px solid var(--ttd-brass-bright)",
   color: "var(--ttd-gold-tab)",
 };
 
@@ -95,7 +104,15 @@ export function ObserverWorldPulseDock({
   onOpenFeedRow,
   onLocatePlace,
 }: ObserverWorldPulseDockProps) {
+  const lang = toObserverLang(locale);
   const [collapsed, setCollapsed] = useState(initialCollapsed);
+  const [keepOpenBesideGod, setKeepOpenBesideGod] = useState(false);
+  const [, setDismissTick] = useState(0);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const { shiftPx, foldForGodDrawer } = usePulseDockLayout(rootRef);
+  const { followedPid } = useObserverDock();
+  const dashboard = useObserverDashboard();
+  const flashpointActions = useFlashpointActions(lang, dashboard, onLocatePlace);
   const [filter, setFilter] = useState<"all" | PulseFeedRow["category"]>("all");
   const [storiesCap, setStoriesCap] = useState<number>(() => {
     if (typeof window === "undefined") return 2;
@@ -111,16 +128,25 @@ export function ObserverWorldPulseDock({
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  if (collapsed) {
+  useEffect(() => {
+    if (!foldForGodDrawer) setKeepOpenBesideGod(false);
+  }, [foldForGodDrawer]);
+
+  if (collapsed || (foldForGodDrawer && !keepOpenBesideGod)) {
     return (
-      <ObserverPulseCollapsedTab
-        warCount={warCount}
-        climaxCount={climaxCount}
-        locale={locale}
-        onExpand={() => setCollapsed(false)}
-      />
+      <div ref={rootRef} style={{ marginTop: -shiftPx, display: "flex", justifyContent: "flex-end" }}>
+        <ObserverPulseCollapsedTab
+          warCount={warCount}
+          climaxCount={climaxCount}
+          locale={locale}
+          onExpand={() => { setCollapsed(false); setKeepOpenBesideGod(true); }}
+        />
+      </div>
     );
   }
+
+  const flashpoints = readOpeningFlashpoints(dashboard);
+  const watchedIds = new Set((dashboard?.watched ?? []).map((w) => w.target_id));
 
   const { stories, rows } = partitionPulseFeed(coalesceFallCascadeRows(feed), filter, storiesCap);
   const numLoc = locale === "vi" ? "vi-VN" : locale === "zh_CN" ? "zh-CN" : "en-US";
@@ -169,11 +195,13 @@ export function ObserverWorldPulseDock({
   ] as const;
 
   return (
+    <div ref={rootRef} style={{ marginTop: -shiftPx, display: "flex", flexDirection: "column", minHeight: 0 }}>
     <aside
       data-testid="observer-world-pulse-dock"
       style={{
         width: 340,
-        maxHeight: maxHeightExpr,
+        boxSizing: "border-box",
+        maxHeight: shiftPx === 0 ? maxHeightExpr : `calc(${maxHeightExpr} + ${shiftPx}px)`,
         display: "flex",
         flexDirection: "column",
         gap: 7,
@@ -279,7 +307,19 @@ export function ObserverWorldPulseDock({
         ))}
       </div>
 
-      {/* Stories to Watch Section Header + [Legends] button */}
+      {/* On Turn 1 the curated flashpoints stand in for the stories, and share one scroll with the feed. */}
+      <div style={flashpoints.length > 0 ? { flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column", gap: 7 } : { display: "contents" }}>
+      {flashpoints.length > 0 ? (
+        <OpeningFlashpointsSection
+          flashpoints={flashpoints}
+          lang={lang}
+          watchedIds={watchedIds}
+          followedPid={followedPid}
+          {...flashpointActions}
+          onDismiss={() => { dismissOpeningFlashpoints(); setDismissTick((n) => n + 1); }}
+        />
+      ) : (
+      /* Stories to Watch Section Header + [Legends] button */
       <div style={{ display: "flex", flexDirection: "column", gap: 4, flexShrink: 0 }} data-testid="observer-stories-to-watch">
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
           <strong style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-brass-bright)", letterSpacing: "0.05em", textTransform: "uppercase" }}>
@@ -356,8 +396,9 @@ export function ObserverWorldPulseDock({
           </div>
         )}
       </div>
+      )}
 
-      <hr style={FILIGREE_RULE_STYLE} />
+      <hr style={{ ...FILIGREE_RULE_STYLE, flexShrink: 0 }} />
 
       {/* Feed Filter Pills (Title-cased matching v1) */}
       <div data-testid="observer-world-pulse-filters" style={{ display: "flex", gap: 3, flexWrap: "wrap", flexShrink: 0 }}>
@@ -386,9 +427,7 @@ export function ObserverWorldPulseDock({
       <div
         data-testid="observer-world-pulse-feed"
         style={{
-          flex: 1,
-          minHeight: 120,
-          overflowY: "auto",
+          ...(flashpoints.length > 0 ? { flexShrink: 0 } : { flex: 1, minHeight: 120, overflowY: "auto" }),
           display: "flex",
           flexDirection: "column",
           gap: 4,
@@ -478,6 +517,8 @@ export function ObserverWorldPulseDock({
           ))
         )}
       </div>
+      </div>
     </aside>
+    </div>
   );
 }

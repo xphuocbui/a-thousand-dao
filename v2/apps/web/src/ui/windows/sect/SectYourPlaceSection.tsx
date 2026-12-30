@@ -4,7 +4,7 @@
  * and Enforcement Hall discipline/expulsion atonement panel (`sect_window.gd:960-1122, 2961-3057`).
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PANEL_CARD_STYLE } from "../../components/panel_styles.js";
 import {
   SpiritStoneAmount,
@@ -19,16 +19,9 @@ import {
   formatSectRank,
   trSect,
 } from "./sect_helpers.js";
+import type { SectStipend } from "./sect_contracts.js";
 
 const SECT_LADDER_RANKS = ["ngoai_mon", "noi_mon", "truong_lao", "tong_chu"] as const;
-
-const STIPEND_BASE_BY_REALM = [24, 72, 216, 648, 1944] as const;
-const STIPEND_RANK_MULT: Readonly<Record<string, number>> = {
-  ngoai_mon: 1.0,
-  noi_mon: 1.5,
-  truong_lao: 2.5,
-  tong_chu: 4.0,
-};
 
 const ATONEMENT_REALM_MULT = [1.0, 2.0, 4.0, 8.0, 16.0] as const;
 
@@ -94,21 +87,9 @@ export function evaluatePromotionChecklist(params: {
   };
 }
 
-/** Computes yearly stipend Spirit Stones & contribution multiplier matching `economy.json` & `sects_members.json`. */
-export function computeYearlyStipend(realmIndex: number, rank: string | null, rankId?: string | null): {
-  readonly yearlyLt: number;
-  readonly yearlyCp: number;
-  readonly rankMult: number;
-} {
-  const canon = canonicalSectLadderRank(rank, rankId) || "ngoai_mon";
-  const mult = STIPEND_RANK_MULT[canon] ?? 1.0;
-  const rIdx = Math.max(0, Math.min(STIPEND_BASE_BY_REALM.length - 1, Math.trunc(realmIndex)));
-  const yearlyLt = Math.round((STIPEND_BASE_BY_REALM[rIdx] ?? 24) * mult);
-  const yearlyCp = Math.round(15 * mult);
-  return { yearlyLt, yearlyCp, rankMult: mult };
-}
-
 export interface SectYourPlaceSectionProps {
+  /** Sect the confirms apply to; a change disarms them. */
+  readonly sectId?: string;
   readonly isMember: boolean;
   readonly playerRank: string | null;
   readonly playerRankId: string | null;
@@ -117,8 +98,8 @@ export interface SectYourPlaceSectionProps {
   readonly playerStanding: number;
   readonly playerExpelled: boolean;
   readonly atSectSeat: boolean;
-  readonly yearlyStipendLt?: number;
-  readonly yearlyStipendCp?: number;
+  /** Server stipend for this member; null hides the row rather than guess (`T-066`). */
+  readonly stipend?: SectStipend | null;
   readonly enforcementWarning?: string | null;
   readonly enforcementWarningCount?: number;
   readonly atonementCooldownLeft?: number;
@@ -131,6 +112,7 @@ export interface SectYourPlaceSectionProps {
 
 /** Renders "Your Place" full rank ladder, stipend, promotion gate checklist, Cancel-first confirm, and Enforcement Hall. */
 export function SectYourPlaceSection({
+  sectId,
   isMember,
   playerRank,
   playerRankId,
@@ -139,8 +121,7 @@ export function SectYourPlaceSection({
   playerStanding,
   playerExpelled,
   atSectSeat,
-  yearlyStipendLt,
-  yearlyStipendCp,
+  stipend = null,
   enforcementWarning = null,
   enforcementWarningCount = 0,
   atonementCooldownLeft = 0,
@@ -152,6 +133,10 @@ export function SectYourPlaceSection({
 }: SectYourPlaceSectionProps) {
   const [confirmPromote, setConfirmPromote] = useState(false);
   const [confirmAtone, setConfirmAtone] = useState(false);
+  useEffect(() => {
+    setConfirmPromote(false);
+    setConfirmAtone(false);
+  }, [sectId, isMember, playerExpelled]);
   const canonRank = canonicalSectLadderRank(playerRank, playerRankId) || "ngoai_mon";
   const checklist = evaluatePromotionChecklist({
     currentRank: playerRank,
@@ -161,23 +146,19 @@ export function SectYourPlaceSection({
     standing: playerStanding,
     lang,
   });
-  const baseStipend = computeYearlyStipend(playerRealmIndex, playerRank, playerRankId);
-  const stipend = {
-    yearlyLt: typeof yearlyStipendLt === "number" && Number.isFinite(yearlyStipendLt) && yearlyStipendLt > 0 ? yearlyStipendLt : baseStipend.yearlyLt,
-    yearlyCp: typeof yearlyStipendCp === "number" && Number.isFinite(yearlyStipendCp) && yearlyStipendCp > 0 ? yearlyStipendCp : baseStipend.yearlyCp,
-    rankMult: baseStipend.rankMult,
-  };
   const stipendTip = createTooltipTriggerProps<HTMLDivElement>({
     entityKey: "ui:sect:yearly_stipend",
     inlineFallback: buildInlineTooltip(
       "ui:sect:yearly_stipend",
       trSect(lang, "Yearly Sect Stipend", "Bổng Lộc Hằng Năm", "宗门岁俸"),
-      trSect(
-        lang,
-        `Rank multiplier ×${stipend.rankMult.toFixed(2)} paid across 4 seasons (${formatLt(stipend.yearlyLt, lang)} + ${stipend.yearlyCp} contribution / year).`,
-        `Hệ số chức vị ×${stipend.rankMult.toFixed(2)} chi trả qua 4 mùa (${formatLt(stipend.yearlyLt, lang)} + ${stipend.yearlyCp} cống hiến / năm).`,
-        `职阶倍率 ×${stipend.rankMult.toFixed(2)}，按四季发放（年俸 ${formatLt(stipend.yearlyLt, lang)} + ${stipend.yearlyCp} 贡献）。`,
-      ),
+      stipend === null
+        ? ""
+        : trSect(
+            lang,
+            `Rank multiplier ×${stipend.rankMult.toFixed(2)} paid across 4 seasons (${formatLt(stipend.yearlyLt, lang)} + ${formatNum(stipend.yearlyCp, 0)} contribution / year).`,
+            `Hệ số chức vị ×${stipend.rankMult.toFixed(2)} chi trả qua 4 mùa (${formatLt(stipend.yearlyLt, lang)} + ${formatNum(stipend.yearlyCp, 0)} cống hiến / năm).`,
+            `职阶倍率 ×${stipend.rankMult.toFixed(2)}，按四季发放（年俸 ${formatLt(stipend.yearlyLt, lang)} + ${formatNum(stipend.yearlyCp, 0)} 贡献）。`,
+          ),
     ),
   });
 
@@ -237,7 +218,7 @@ export function SectYourPlaceSection({
           </div>
 
           {/* Yearly Stipend Row with Hover Tooltip */}
-          <div
+          {stipend !== null && <div
             {...stipendTip}
             data-testid="sect-yearly-stipend-row"
             style={{
@@ -256,9 +237,9 @@ export function SectYourPlaceSection({
           >
             <strong>{trSect(lang, "Yearly Stipend:", "Bổng lộc năm:", "岁俸：")}</strong>
             <SpiritStoneAmount amount={stipend.yearlyLt} size={13} />
-            <span>· +{stipend.yearlyCp} {trSect(lang, "contrib", "cống hiến", "贡献")}</span>
+            <span>· +{formatNum(stipend.yearlyCp, 0)} {trSect(lang, "contrib", "cống hiến", "贡献")}</span>
             <span style={{ color: "var(--ttd-ink-muted)" }}>(×{stipend.rankMult.toFixed(2)})</span>
-          </div>
+          </div>}
 
           {/* Next-Rank Promotion Gate Checklist */}
           {checklist.nextRank === null ? (

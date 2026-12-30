@@ -2,11 +2,12 @@
  * Upgraded Alchemy cauldron recipe table (`refining/`, audit #28).
  *
  * Includes category filter chips (`All` / `Ready` / `Breakthrough` / `Cultivation` / `Recovery`),
- * batch quantity stepper (`1..99`), and `DualFurnaceSelect` second pill selector.
+ * the server's brews-per-season batch limit, and the `DualFurnaceSelect` second pill (`T-048`).
  */
 
 import { useEffect, useMemo, useState } from "react";
-import type { ItemCardDto, RefiningRecipeDto } from "@ttd/bridge-types";
+import type { Command, ItemCardDto, RefiningRecipeDto } from "@ttd/bridge-types";
+import { useSimSession } from "../../hud/use_world_session.js";
 import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
 import {
   FILTER_ROW_STYLE,
@@ -16,7 +17,6 @@ import {
   SpiritStoneAmount,
   TABLE_CELL_STYLE,
   TABLE_STYLE,
-  dispatchWindowCommand,
   formatNum,
   humanizeSlug,
   resolveItemIcon,
@@ -35,6 +35,16 @@ import {
   resolveRecipeIcon,
   type AlchemyRecipeMeta,
 } from "./refining_helpers.js";
+
+import {
+  buildRefiningOutcomePayload,
+  describeCraftOutcome,
+  runCraftCommands,
+  type RefiningOutcomePayload,
+  type RunRefiningAction,
+} from "./craft_outcome.js";
+import { RefiningOutcomeModal } from "./RefiningOutcomeModal.js";
+import { seasonTimeWarning } from "./refining_preview_logic.js";
 
 export type AlchemyCategoryFilter = "all" | "ready" | "breakthrough" | "cultivation" | "recovery";
 
@@ -62,29 +72,61 @@ export interface RefiningAlchemyTabProps {
   readonly recipes: readonly RefiningRecipeDto[];
   readonly invItems: readonly ItemCardDto[];
   readonly dualFurnaceUnlocked?: boolean;
+  /** Đan Đạo level from the server, or `null` while unknown. */
+  readonly alchemyLevel?: number | null;
+  /** Season time left (`0..100`). */
+  readonly focusPct?: number;
+  /** Spirit Stones on hand, or `null` while unknown (the server still checks the cost). */
+  readonly playerBalance?: number | null;
   readonly onFilterChange: (folded: string) => void;
   readonly busyCmd: boolean;
   readonly lang: UiLang;
-  readonly onRunAction: (
-    fn: () => Promise<WindowCommandResult>,
-    fxCue?: "alchemy" | "refining" | "craft_masterwork",
-    sfxCue?: "craft_forge" | "craft_pill",
-  ) => Promise<void>;
+  /** Host busy/notice wrapper; the tab itself reads the structured outcome and shows the result card. */
+  readonly onRunAction: (fn: () => Promise<WindowCommandResult>) => Promise<void>;
+}
+
+export interface AlchemyCauldronPanelProps extends Omit<RefiningAlchemyTabProps, "onRunAction"> {
+  readonly onRunAction: RunRefiningAction;
+}
+
+/** Why this brew would be refused, or `null` when the server would accept it. */
+export function alchemyBlockReason(params: {
+  readonly recipe: RefiningRecipeDto;
+  readonly qty: number;
+  readonly alchemyLevel: number | null;
+  readonly balanceLt: number | null;
+  readonly lang: UiLang;
+}): string | null {
+  const { recipe, qty, lang } = params;
+  if (!recipe.known) return uiText(lang, "Learn this alchemy recipe before brewing.", "Cần học đan phương này trước khi khai lò.", "请先学习该丹方再开炉。");
+  const minLevel = recipe.min_skill_level ?? 0;
+  if (params.alchemyLevel !== null && params.alchemyLevel + 1 < minLevel) {
+    return uiText(lang, `Needs Đan Đạo Lv.${minLevel - 1} or higher.`, `Cần Đan Đạo C${minLevel - 1} trở lên.`, `需丹道 ${minLevel - 1} 级以上。`);
+  }
+  if (recipe.ingredients_ready === false) return uiText(lang, "Missing herbs for this brew.", "Thiếu dược liệu cho lò này.", "缺少所需药材。");
+  const cost = recipe.kiln_fee_lt * qty;
+  if (params.balanceLt !== null && params.balanceLt < cost) {
+    return uiText(lang, `Insufficient Spirit Stones (need ${formatNum(cost, 0)} LT).`, `Không đủ Linh Thạch (cần ${formatNum(cost, 0)} LT).`, `灵石不足（需 ${formatNum(cost, 0)} 灵石）。`);
+  }
+  return null;
 }
 
 /** Renders the Alchemy Cauldron ledger with category chips, batch stepper, and Dual-Furnace selector. */
-export function RefiningAlchemyTab({
+export function AlchemyCauldronPanel({
   recipes,
   invItems,
-  dualFurnaceUnlocked = true,
+  dualFurnaceUnlocked = false,
+  alchemyLevel = null,
+  focusPct = 100,
+  playerBalance = null,
   onFilterChange,
   busyCmd,
   lang,
   onRunAction,
-}: RefiningAlchemyTabProps) {
+}: AlchemyCauldronPanelProps) {
   const [metaMap, setMetaMap] = useState<ReadonlyMap<string, AlchemyRecipeMeta>>(() => new Map());
   const [category, setCategory] = useState<AlchemyCategoryFilter>("all");
-  const [batchQty, setBatchQty] = useState<number>(1);
+  const [batchRaw, setBatchQty] = useState<number>(1);
   const [secondRecipeId, setSecondRecipeId] = useState<string>("");
 
   useEffect(() => {
@@ -103,46 +145,32 @@ export function RefiningAlchemyTab({
     return map;
   }, [invItems]);
 
-  const readyRecipes = useMemo(() => recipes.filter((r) => r.known), [recipes]);
+  const knownRecipes = useMemo(() => recipes.filter((r) => r.known), [recipes]);
+  const readyRecipes = useMemo(() => knownRecipes.filter((r) => r.ingredients_ready !== false), [knownRecipes]);
+  const maxBrews = Math.max(1, ...recipes.map((r) => r.max_brews_per_season ?? 1));
+  const secondRecipe = dualFurnaceUnlocked ? (knownRecipes.find((r) => r.recipe_id === secondRecipeId) ?? null) : null;
+  // A Dual-Furnace pair already uses both of the season's brews.
+  const maxBatch = secondRecipe !== null ? 1 : maxBrews;
+  const batchQty = Math.max(1, Math.min(maxBatch, batchRaw));
+  const seasonWarning = seasonTimeWarning(focusPct, lang, Math.round(((secondRecipe !== null ? 2 : batchQty) / maxBrews) * 100));
 
   const filteredRecipes = useMemo(() => {
     return recipes.filter((rec) => {
       if (category === "all") return true;
-      if (category === "ready") return rec.known;
+      if (category === "ready") return rec.known && rec.ingredients_ready !== false;
       return classifyAlchemyCategory(metaMap.get(rec.recipe_id)) === category;
     });
   }, [recipes, category, metaMap]);
 
   const handleCraft = (rec: RefiningRecipeDto): void => {
-    const qty = Math.max(1, Math.min(99, Math.floor(batchQty)));
-    void onRunAction(
-      async () => {
-        const first = await dispatchWindowCommand({
-          kind: "craft_action",
-          action: "craft",
-          recipe_id: rec.recipe_id,
-          qty,
-          target_item_id: null,
-        });
-        if (!first.ok || !dualFurnaceUnlocked || secondRecipeId.length === 0) return first;
-        const second = await dispatchWindowCommand({
-          kind: "craft_action",
-          action: "craft",
-          recipe_id: secondRecipeId,
-          qty,
-          target_item_id: null,
-        });
-        return {
-          ok: second.ok,
-          message: second.ok
-            ? uiText(lang, `Dual-Furnace brewed ${rec.name} & ${humanizeSlug(secondRecipeId)} (×${qty}).`, `Song Lò đã luyện ${rec.name} & ${humanizeSlug(secondRecipeId)} (×${qty}).`, `双炉已炼制 ${rec.name} 与 ${humanizeSlug(secondRecipeId)}（×${qty}）。`)
-            : second.message,
-          errorCode: second.errorCode,
-        };
-      },
-      "alchemy",
-      "craft_pill",
-    );
+    const brew = (recipeId: string): Command => ({ kind: "craft_action", action: "craft", recipe_id: recipeId, qty: batchQty, target_item_id: null });
+    void onRunAction({
+      commands: secondRecipe !== null ? [brew(rec.recipe_id), brew(secondRecipe.recipe_id)] : [brew(rec.recipe_id)],
+      fxCue: "alchemy",
+      sfxCue: "craft_pill",
+      targetName: rec.name,
+      repeatable: true,
+    });
   };
 
   return (
@@ -189,19 +217,20 @@ export function RefiningAlchemyTab({
         <div style={FILTER_ROW_STYLE}>
           <div style={{ display: "inline-flex", alignItems: "center", gap: 4 }} data-testid="alchemy-batch-stepper">
             <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Batch:", "Số lò:", "批量：")}</span>
-            <button type="button" className="ttd-wood-btn" style={{ minWidth: 24, padding: "2px 6px" }} disabled={batchQty <= 1} onClick={() => setBatchQty((q) => Math.max(1, q - 1))}>-</button>
+            <button type="button" className="ttd-wood-btn" style={{ minWidth: 24, padding: "2px 6px" }} disabled={batchQty <= 1} onClick={() => setBatchQty(Math.max(1, batchQty - 1))}>-</button>
             <input
               type="number"
               min={1}
-              max={99}
+              max={maxBatch}
               className="ttd-input"
               style={{ flex: "none", width: 48, textAlign: "center" }}
               value={batchQty}
               aria-label={uiText(lang, "Batch quantity", "Số lượng lò", "炼制数量")}
               data-testid="alchemy-batch-input"
-              onChange={(ev) => setBatchQty(Math.max(1, Math.min(99, Math.trunc(Number(ev.target.value) || 1))))}
+              onChange={(ev) => setBatchQty(Math.max(1, Math.min(maxBatch, Math.trunc(Number(ev.target.value) || 1))))}
             />
-            <button type="button" className="ttd-wood-btn" style={{ minWidth: 24, padding: "2px 6px" }} disabled={batchQty >= 99} onClick={() => setBatchQty((q) => Math.min(99, q + 1))}>+</button>
+            <button type="button" className="ttd-wood-btn" style={{ minWidth: 24, padding: "2px 6px" }} disabled={batchQty >= maxBatch} onClick={() => setBatchQty(Math.min(maxBatch, batchQty + 1))}>+</button>
+            <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }} data-testid="alchemy-batch-limit">/ {maxBatch} {uiText(lang, "this season", "mùa này", "本季")}</span>
           </div>
 
           <label style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: "var(--ttd-text-xs)" }}>
@@ -218,9 +247,9 @@ export function RefiningAlchemyTab({
               <option value="">
                 {dualFurnaceUnlocked
                   ? uiText(lang, "None (Single Pill)", "Không (Đơn Lò)", "无（单炉）")
-                  : uiText(lang, "Locked (Upgrade Pill Furnace)", "Khóa (Nâng Lò Đan)", "未解锁（需升丹炉）")}
+                  : uiText(lang, "Locked (needs Dual-Furnace Đạo)", "Khóa (cần Đạo Song Lò)", "未解锁（需双炉大道）")}
               </option>
-              {dualFurnaceUnlocked && readyRecipes.map((r) => (
+              {dualFurnaceUnlocked && knownRecipes.map((r) => (
                 <option key={r.recipe_id} value={r.recipe_id}>{r.name}</option>
               ))}
             </select>
@@ -229,6 +258,9 @@ export function RefiningAlchemyTab({
       </div>
 
       <hr style={FILIGREE_RULE_STYLE} aria-hidden="true" />
+      {seasonWarning !== null && (
+        <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-delta-neg)" }} data-testid="alchemy-season-warning">{seasonWarning}</div>
+      )}
       {filteredRecipes.length === 0 ? (
         <div style={NOTICE_STYLE}>
           {uiText(lang, "No recipes match your filter.", "Không tìm thấy công thức phù hợp.", "没有符合筛选条件的丹方。")}
@@ -252,6 +284,10 @@ export function RefiningAlchemyTab({
                 const displayTier = Math.max(1, Math.min(5, rec.tier));
                 const ratePct = Math.max(0, Math.min(100, rec.success_rate * 100));
                 const meta = metaMap.get(rec.recipe_id);
+                const blockReason = alchemyBlockReason({ recipe: rec, qty: batchQty, alchemyLevel, balanceLt: playerBalance, lang })
+                  ?? (secondRecipe !== null
+                    ? alchemyBlockReason({ recipe: secondRecipe, qty: 1, alchemyLevel, balanceLt: playerBalance === null ? null : playerBalance - rec.kiln_fee_lt, lang })
+                    : null);
                 return (
                   <tr key={rec.recipe_id} data-testid={`refining-recipe-${rec.recipe_id}`}>
                     <td style={TABLE_CELL_STYLE}>
@@ -326,16 +362,17 @@ export function RefiningAlchemyTab({
                           inlineFallback: buildInlineTooltip(
                             `ui:refining:alchemy:craft:${rec.recipe_id}`,
                             uiText(lang, `Brew ${rec.name}`, `Luyện ${rec.name}`, `炼制${rec.name}`),
-                            !rec.known
-                              ? uiText(lang, "Learn this alchemy recipe before brewing.", "Cần học đan phương này trước khi khai lò.", "请先学习该丹方再开炉。")
-                              : uiText(lang, `Brew ×${batchQty}${secondRecipeId ? ` + Dual-Furnace ${humanizeSlug(secondRecipeId)}` : ""}.`, `Luyện ×${batchQty}${secondRecipeId ? ` + Song Lò ${humanizeSlug(secondRecipeId)}` : ""}.`, `炼制 ×${batchQty}${secondRecipeId ? ` + 双炉 ${humanizeSlug(secondRecipeId)}` : ""}。`),
+                            blockReason ?? uiText(lang, `Brew ×${batchQty}${secondRecipe !== null ? ` + Dual-Furnace ${secondRecipe.name}` : ""}.`, `Luyện ×${batchQty}${secondRecipe !== null ? ` + Song Lò ${secondRecipe.name}` : ""}.`, `炼制 ×${batchQty}${secondRecipe !== null ? ` + 双炉 ${secondRecipe.name}` : ""}。`),
                           ),
                         })}
                       >
-                        <button type="button" className="ttd-wood-btn" disabled={busyCmd || !rec.known} onClick={() => handleCraft(rec)}>
-                          {secondRecipeId ? uiText(lang, `Dual Brew ×${batchQty}`, `Song Luyện ×${batchQty}`, `双炼 ×${batchQty}`) : uiText(lang, `Craft ×${batchQty}`, `Luyện ×${batchQty}`, `炼制 ×${batchQty}`)}
+                        <button type="button" className="ttd-wood-btn" disabled={busyCmd || blockReason !== null} data-testid={`btn-alchemy-craft-${rec.recipe_id}`} onClick={() => handleCraft(rec)}>
+                          {secondRecipe !== null ? uiText(lang, `Dual Brew ×${batchQty}`, `Song Luyện ×${batchQty}`, `双炼 ×${batchQty}`) : uiText(lang, `Craft ×${batchQty}`, `Luyện ×${batchQty}`, `炼制 ×${batchQty}`)}
                         </button>
                       </span>
+                      {rec.known && blockReason !== null && (
+                        <div style={{ marginTop: 3, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-delta-neg)", maxWidth: 150 }} data-testid={`alchemy-block-${rec.recipe_id}`}>{blockReason}</div>
+                      )}
                     </td>
                   </tr>
                 );
@@ -345,5 +382,34 @@ export function RefiningAlchemyTab({
         </div>
       )}
     </section>
+  );
+}
+
+/** Self-contained cauldron for hosts without their own result card (Cave Abode). */
+export function RefiningAlchemyTab({ onRunAction, ...panel }: RefiningAlchemyTabProps) {
+  const { postCommand } = useSimSession();
+  const [results, setResults] = useState<readonly RefiningOutcomePayload[]>([]);
+  const { lang } = panel;
+
+  const runBrew: RunRefiningAction = async (request) => {
+    await onRunAction(async () => {
+      const { status, outcomes } = await runCraftCommands(postCommand, request.commands);
+      const payloads = outcomes.map(({ outcome, message }) =>
+        buildRefiningOutcomePayload({ outcome, message, lang, targetName: outcomes.length === 1 ? request.targetName : undefined }));
+      setResults(payloads);
+      return status.ok && payloads.length > 0
+        ? { ...status, message: payloads.map((p) => describeCraftOutcome(p, lang)).join(" ") }
+        : status;
+    });
+  };
+
+  const [first, ...rest] = results;
+  return (
+    <>
+      <AlchemyCauldronPanel {...panel} onRunAction={runBrew} />
+      {first !== undefined && (
+        <RefiningOutcomeModal payload={first} extraPayloads={rest} lang={lang} busy={panel.busyCmd} onClose={() => setResults([])} />
+      )}
+    </>
   );
 }

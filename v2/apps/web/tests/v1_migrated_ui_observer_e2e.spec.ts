@@ -20,7 +20,7 @@ async function bootY200World(page: Page, width: number, height: number): Promise
 }
 
 async function toggleObserverModeViaGameMenu(page: Page, targetOn: boolean): Promise<void> {
-  await page.keyboard.press("Control+l");
+  await page.keyboard.press("Escape");
   const menu = page.getByTestId("overlay-game_menu");
   await expect(menu).toBeVisible({ timeout: 10_000 });
 
@@ -91,6 +91,8 @@ async function measureObserverChromeRects(page: Page): Promise<{
         const a = boxes[i];
         const b = boxes[j];
         if (!a || !b) continue;
+        // The Observer clock docks inside the top bar.
+        if (a.id === "top-hud-bar" && b.id === "observer-clock-bar") continue;
         const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left);
         const oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
         if (ox > TOL && oy > TOL) {
@@ -271,6 +273,7 @@ test("U22 (3/3): God Mode drawer sandbox gate, tab input clearing (RC15-8A-P2-05
 
   // Enable Sandbox.
   await page.getByTestId("btn-god-sandbox-toggle").click();
+  await page.getByTestId("btn-god-sandbox-confirm").click();
   await expect(page.getByTestId("god-sandbox-required-notice")).toHaveCount(0, { timeout: 15_000 });
   await expect(page.getByTestId("btn-god-invoke-decree")).toBeEnabled({ timeout: 10_000 });
 

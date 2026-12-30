@@ -6,6 +6,13 @@
 import { useMemo, useState, type CSSProperties } from "react";
 import { PSEUDO_LOCALE, pseudoTransform } from "../../l10n/index.js";
 import { fold } from "../../l10n/text_norm.js";
+import {
+  formatMemorialCause,
+  formatMemorialFate,
+  toObserverLang,
+  type WatchedDramaUsage,
+} from "./observer_live_data.js";
+import { WatchStarButton } from "./observer_star_semantics.js";
 
 function obsText(locale: string, en: string, vi: string, zh: string): string {
   if (locale === PSEUDO_LOCALE) return pseudoTransform(en);
@@ -54,6 +61,7 @@ export interface WatchlistEntry {
   readonly participants?: readonly WatchlistArcParticipant[];
   // Rich Memorials metadata
   readonly deathYear?: number;
+  readonly ascended?: boolean;
   readonly peakRealm?: string;
   readonly deathCause?: string;
   readonly killerId?: string;
@@ -97,7 +105,7 @@ const CHIP_BTN: CSSProperties = {
 
 const CHIP_ACTIVE: CSSProperties = {
   ...CHIP_BTN,
-  borderColor: "var(--ttd-brass-bright)",
+  border: "1px solid var(--ttd-brass-bright)",
   backgroundColor: "var(--ttd-tab-active-bg)",
   color: "var(--ttd-tab-active-fg)",
 };
@@ -217,25 +225,29 @@ export function WatchlistOnesToWatchTab({
 /** Rich `Dramas` (`Arcs`) tab with scope/climax/family filters, pagination, 44px family art, stage pips & leads. */
 export function WatchlistDramasTab({
   arcs,
+  usage,
   searchFolded,
   busy,
   locale,
   onSelectEntity,
-  onWatchArc,
+  onCycleStar,
+  onToggleWatchArc,
   onWatchAllLeads,
   onLocatePlace,
-  onRemove,
 }: {
   readonly arcs: readonly WatchlistEntry[];
+  readonly usage: WatchedDramaUsage;
   readonly searchFolded: string;
   readonly busy: boolean;
   readonly locale: string;
   readonly onSelectEntity?: (kind: string, id: string) => void;
-  readonly onWatchArc?: (arcId: string, nextStar: 1 | 2) => void;
+  readonly onCycleStar?: (arcId: string, nextStar: 1 | 2) => void;
+  readonly onToggleWatchArc?: (arcId: string, watched: boolean) => void;
   readonly onWatchAllLeads?: (pids: readonly string[]) => void;
   readonly onLocatePlace?: (placeId: string) => void;
-  readonly onRemove?: (kind: string, id: string) => void;
 }) {
+  const lang = toObserverLang(locale);
+  const capReached = usage.count >= usage.cap;
   const [scope, setScope] = useState<"all" | "watching">("all");
   const [climaxOnly, setClimaxOnly] = useState(false);
   const [familyFilter, setFamilyFilter] = useState("all");
@@ -267,7 +279,7 @@ export function WatchlistDramasTab({
           {obsText(locale, `All Active (${arcs.length})`, `Đang diễn (${arcs.length})`, `全部进行中 (${arcs.length})`)}
         </button>
         <button type="button" style={scope === "watching" ? CHIP_ACTIVE : CHIP_BTN} data-testid="btn-dramas-scope-watching" onClick={() => { setScope("watching"); setPage(0); }}>
-          {obsText(locale, `Watching (${arcs.filter((a) => a.watchedArc !== false).length}/16)`, `Đang theo (${arcs.filter((a) => a.watchedArc !== false).length}/16)`, `关注中 (${arcs.filter((a) => a.watchedArc !== false).length}/16)`)}
+          {obsText(locale, `Watching (${usage.count}/${usage.cap})`, `Đang theo (${usage.count}/${usage.cap})`, `关注中 (${usage.count}/${usage.cap})`)}
         </button>
         <button type="button" style={climaxOnly ? CHIP_ACTIVE : CHIP_BTN} data-testid="btn-dramas-climax-only" onClick={() => { setClimaxOnly((v) => !v); setPage(0); }}>
           {obsText(locale, "Climax Imminent", "Sắp cao trào", "临近高潮")}
@@ -380,13 +392,21 @@ export function WatchlistDramasTab({
                     {obsText(locale, "Details", "Chi tiết", "详情")}
                   </button>
                 )}
-                {onWatchArc !== undefined && (
-                  <button type="button" className="ttd-wood-btn" disabled={busy} onClick={() => onWatchArc(arc.id, arc.starLevel === 2 ? 1 : 2)}>
-                    {arc.starLevel === 2 ? obsText(locale, "Pause", "Dừng", "暂停") : obsText(locale, "Notify", "Báo", "提醒")}
-                  </button>
-                )}
-                {onRemove !== undefined && (
-                  <button type="button" style={CHIP_BTN} disabled={busy} onClick={() => onRemove("arcs", arc.id)}>×</button>
+                {arc.watchedArc === false ? (
+                  onToggleWatchArc !== undefined && (
+                    <button type="button" className="ttd-wood-btn" disabled={busy || capReached} data-testid={`btn-drama-watch-${arc.id}`} onClick={() => onToggleWatchArc(arc.id, true)}>
+                      {capReached ? obsText(locale, `List full (${usage.count}/${usage.cap})`, `Đã đầy (${usage.count}/${usage.cap})`, `已满 (${usage.count}/${usage.cap})`) : obsText(locale, "Watch", "Theo dõi", "关注")}
+                    </button>
+                  )
+                ) : (
+                  <>
+                    {onCycleStar !== undefined && (
+                      <WatchStarButton id={arc.id} name={arc.name} star={arc.starLevel} busy={busy} lang={lang} onCycle={(next) => onCycleStar(arc.id, next)} />
+                    )}
+                    {onToggleWatchArc !== undefined && (
+                      <button type="button" style={CHIP_BTN} disabled={busy} data-testid={`btn-drama-unwatch-${arc.id}`} aria-label={obsText(locale, `Stop watching ${arc.name}`, `Bỏ theo dõi ${arc.name}`, `取消关注${arc.name}`)} onClick={() => onToggleWatchArc(arc.id, false)}>×</button>
+                    )}
+                  </>
                 )}
               </div>
             </div>
@@ -423,10 +443,11 @@ export function WatchlistMemorialsTab({
   readonly onSelectEntity?: (kind: string, id: string) => void;
   readonly onRemove?: (kind: string, id: string) => void;
 }) {
+  const lang = toObserverLang(locale);
   if (memorials.length === 0) {
     return (
       <div style={{ padding: 10, fontSize: "var(--ttd-text-compact)", color: "var(--ttd-ink-muted)" }}>
-        {obsText(locale, "No fallen watched cultivators recorded.", "Chưa có tu sĩ theo dõi nào vẫn lạc.", "暂无陨落关注修士记录。")}
+        {obsText(locale, "No watched cultivator has fallen or ascended yet.", "Chưa có tu sĩ theo dõi nào vẫn lạc hay phi thăng.", "暂无关注修士陨落或飞升。")}
       </div>
     );
   }
@@ -462,14 +483,12 @@ export function WatchlistMemorialsTab({
           <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 1 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap" }}>
               <strong style={{ fontSize: "var(--ttd-text-compact)" }}>{mem.name}</strong>
-              {mem.deathYear !== undefined && (
-                <span style={{ fontSize: "var(--ttd-text-xs)", fontWeight: 700, color: "var(--ttd-cinnabar)" }}>
-                  {obsText(locale, `Fallen · Y${mem.deathYear}`, `Vẫn lạc · N${mem.deathYear}`, `陨落 · 第${mem.deathYear}年`)}
-                </span>
-              )}
+              <span data-testid={`memorial-fate-${mem.id}`} style={{ fontSize: "var(--ttd-text-xs)", fontWeight: 700, color: mem.ascended === true ? "var(--ttd-ink-gilt)" : "var(--ttd-cinnabar)" }}>
+                {formatMemorialFate(mem, lang)}
+              </span>
             </div>
             <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
-              {[mem.peakRealm, mem.deathCause ?? mem.subtitle].filter((s) => s && s.trim().length > 0).join(" · ")}
+              {[mem.peakRealm, formatMemorialCause(mem, lang), mem.placeName].filter((s) => s && s.trim().length > 0).join(" · ")}
             </div>
             {mem.killerName && (
               <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-cinnabar)" }}>

@@ -9,7 +9,7 @@
  * - Rich milestone cards: 44x44 medallion + corner check/lock badge, `Recorded`/`Unrecorded`, full description, meta
  * - Footer progress summary
  *
- * Secondary collapsible `<details>` preserves v2 quick observer controls (`btn-observer-toggle`,
+ * The `Quick Controls` tab opens the v2 observer controls directly (`btn-observer-toggle`,
  * `btn-observer-add-watch`, `btn-observer-pin-replay`, `btn-observer-pick-watch`, `STORYTELLER_PRESETS.map`).
  */
 
@@ -21,11 +21,13 @@ import type { OverlayMeta, OverlayProps } from "../shell/overlay_registry.js";
 import { UncontrolledTextInput } from "../input/UncontrolledTextInput.js";
 import { RosewoodModalFrame } from "../components/RosewoodModalFrame.js";
 import { TextPanel } from "../components/TextPanel.js";
+import { watchStarMeta } from "../hud/observer_star_semantics.js";
 import { useModalFocusTrap } from "./modal_focus.js";
 import { classifyHeadline, isPersonWatchKind } from "./hud_overlays_helpers.js";
 import {
   JOURNAL_CATEGORY_TABS,
   JOURNAL_MILESTONES,
+  collectJournalUnlocks,
   filterJournalMilestones,
   type JournalCategoryId,
 } from "./observer_journal_data.js";
@@ -62,6 +64,8 @@ function ObserverJournalOverlay({ subject, onClose }: OverlayProps) {
   const dialogRef = useRef<HTMLDivElement | null>(null);
   useModalFocusTrap(dialogRef);
   const [catTab, setCatTab] = useState<JournalCategoryId>("all");
+  // A subject names a watched entity, which is listed under Quick Controls.
+  const [quickOpen, setQuickOpen] = useState(subject.trim().length > 0);
   const [watchFilter, setWatchFilter] = useState<WatchFilterId>("all");
   const [watchKind, setWatchKind] = useState<"person" | "sect" | "place" | "arc">("person");
   const [highlightedId, setHighlightedId] = useState<string>(subject.trim());
@@ -74,6 +78,7 @@ function ObserverJournalOverlay({ subject, onClose }: OverlayProps) {
   useEffect(() => {
     const clean = subject.trim();
     setHighlightedId(clean);
+    if (clean.length > 0) setQuickOpen(true);
     if (clean.length > 0 && dialogRef.current !== null) {
       dialogRef.current.querySelector<HTMLElement>(`[data-journal-id="${clean}"]`)?.scrollIntoView?.({ block: "nearest" });
     }
@@ -92,8 +97,7 @@ function ObserverJournalOverlay({ subject, onClose }: OverlayProps) {
   const runAction = async (fn: () => Promise<WindowCommandResult>): Promise<WindowCommandResult> => {
     setBusyCmd(true);
     setCmdStatus(null);
-    const res = await fn();
-    setBusyCmd(false);
+    const res = await fn().finally(() => setBusyCmd(false));
     setCmdStatus(res);
     if (res.ok) {
       playUiCue("button_click");
@@ -105,7 +109,7 @@ function ObserverJournalOverlay({ subject, onClose }: OverlayProps) {
 
   const data = query.data;
   const activeCanonicalPreset = normalizeStorytellerPresetId(data?.storyteller_preset);
-  const unlockedMilestones = new Set<string>(data?.milestones ?? []);
+  const unlockedMilestones = collectJournalUnlocks(data);
   const unlockedCount = JOURNAL_MILESTONES.filter((m) => unlockedMilestones.has(m.id)).length;
   const totalCount = JOURNAL_MILESTONES.length;
   const progressPct = totalCount > 0 ? Math.round((unlockedCount / totalCount) * 100) : 0;
@@ -114,7 +118,7 @@ function ObserverJournalOverlay({ subject, onClose }: OverlayProps) {
   const filteredWatched = (data?.watched ?? []).filter((e) =>
     watchFilter === "all" ? true : watchFilter === "person" ? isPersonWatchKind(e.target_kind) : e.target_kind === watchFilter,
   );
-  const filteredHeadlines = (data?.recent_headlines ?? []).filter((line) => matchesCatHeadline(line, catTab));
+  const filteredHeadlines = (data?.recent_headlines ?? []).filter((line) => quickOpen || matchesCatHeadline(line, catTab));
 
   const openWatchTargetPicker = (): void => {
     playUiCue("button_click");
@@ -206,10 +210,10 @@ function ObserverJournalOverlay({ subject, onClose }: OverlayProps) {
         closeDisabled={busyCmd}
         closeTestId="btn-close-observer_journal"
         testId="overlay-observer_journal"
-        zIndexVar="--ttd-z-observer-journal"
+        zIndexVar="--ttd-z-window-modal"
       >
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <JournalIsolationNotice lang={lang} />
+          {!quickOpen && <JournalIsolationNotice lang={lang} />}
 
           {/* 6 Category Tabs filtering the 10 Milestones */}
           <div className="ttd-tab-bar" role="tablist">
@@ -221,19 +225,31 @@ function ObserverJournalOverlay({ subject, onClose }: OverlayProps) {
                   key={t.id}
                   type="button"
                   role="tab"
-                  aria-selected={catTab === t.id}
+                  aria-selected={!quickOpen && catTab === t.id}
                   data-testid={`journal-cat-${t.id}`}
-                  className={`ttd-v1-tab ${catTab === t.id ? "ttd-v1-tab-active" : ""}`}
+                  className={`ttd-v1-tab ${!quickOpen && catTab === t.id ? "ttd-v1-tab-active" : ""}`}
                   style={{ minHeight: 24, padding: "2px 7px", fontSize: "var(--ttd-text-xs)" }}
                   onClick={() => {
                     playUiCue("tab_switch");
                     setCatTab(t.id);
+                    setQuickOpen(false);
                   }}
                 >
                   {uiText(lang, t.en, t.vi, t.zh)} ({catDone}/{catItems.length})
                 </button>
               );
             })}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={quickOpen}
+              data-testid="journal-tab-quick-controls"
+              className={`ttd-v1-tab ${quickOpen ? "ttd-v1-tab-active" : ""}`}
+              style={{ minHeight: 24, padding: "2px 7px", fontSize: "var(--ttd-text-xs)" }}
+              onClick={() => { playUiCue("tab_switch"); setQuickOpen(true); }}
+            >
+              {uiText(lang, "Quick Controls", "Điều Khiển Nhanh", "快捷控制")}
+            </button>
           </div>
 
           {query.loading && data === null && (
@@ -244,20 +260,20 @@ function ObserverJournalOverlay({ subject, onClose }: OverlayProps) {
           <QueryErrorNotice query={query} lang={lang} />
 
           {/* Primary 10-Card Milestone Journal Grid */}
-          <section style={{ display: "flex", flexDirection: "column", gap: 6 }} data-testid="observer-milestones-section">
+          {!quickOpen && <section style={{ display: "flex", flexDirection: "column", gap: 6 }} data-testid="observer-milestones-section">
             {visibleMilestones.map((ms) => (
               <JournalMilestoneCard
                 key={ms.id}
                 ms={ms}
                 unlocked={unlockedMilestones.has(ms.id)}
-                worldYear={data?.year ?? null}
+                stamp={unlockedMilestones.get(ms.id) ?? null}
                 lang={lang}
               />
             ))}
-          </section>
+          </section>}
 
           {/* Footer Progress Summary */}
-          <footer
+          {!quickOpen && <footer
             data-testid="journal-footer-summary"
             style={{
               display: "flex",
@@ -281,11 +297,12 @@ function ObserverJournalOverlay({ subject, onClose }: OverlayProps) {
               )}
             </span>
             <span style={{ fontVariantNumeric: "tabular-nums" }}>{progressPct}%</span>
-          </footer>
+          </footer>}
 
-          {/* Secondary Collapsible Quick Observer Controls (preserves v2 quick tools cleanly) */}
-          {data !== null && (
-            <details
+          {/* Quick Controls tab: observer toggles, storyteller, watchlist and pinned replays */}
+          {data !== null && quickOpen && (
+            <section
+              role="tabpanel"
               data-testid="journal-quick-controls"
               style={{
                 borderRadius: 2,
@@ -294,18 +311,6 @@ function ObserverJournalOverlay({ subject, onClose }: OverlayProps) {
                 overflow: "hidden",
               }}
             >
-              <summary
-                style={{
-                  padding: "6px 8px",
-                  cursor: "pointer",
-                  fontSize: "var(--ttd-text-xs)",
-                  fontWeight: 700,
-                  color: "var(--ttd-ink-gilt)",
-                  backgroundColor: "var(--ttd-parchment-tab)",
-                }}
-              >
-                {uiText(lang, "Quick Observer Controls & Watchlist", "Điều Khiển Nhanh & Theo Dõi", "观想快捷控制与关注")}
-              </summary>
               <div style={{ padding: 8, display: "flex", flexDirection: "column", gap: 8 }}>
                 {cmdStatus !== null && (
                   <div style={cmdStatus.ok ? NOTICE_STYLE : ERROR_NOTICE_STYLE} role={cmdStatus.ok ? "status" : "alert"} data-testid="observer-command-status">
@@ -442,6 +447,9 @@ function ObserverJournalOverlay({ subject, onClose }: OverlayProps) {
                     >
                       {entry.label}
                     </button>
+                    {entry.star_level != null && (
+                      <img src={watchStarMeta(entry.star_level >= 2 ? 2 : 1, lang).icon} alt={watchStarMeta(entry.star_level >= 2 ? 2 : 1, lang).label} width={14} height={14} style={{ flexShrink: 0 }} />
+                    )}
                     <span style={{ flex: 1, color: "var(--ttd-ink-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{entry.detail}</span>
                   </div>
                 ))}
@@ -494,7 +502,7 @@ function ObserverJournalOverlay({ subject, onClose }: OverlayProps) {
                   testId="observer-headlines-panel"
                 />
               </div>
-            </details>
+            </section>
           )}
         </div>
       </RosewoodModalFrame>

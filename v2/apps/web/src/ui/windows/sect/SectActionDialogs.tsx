@@ -6,7 +6,7 @@
  * Strictly zero raw `#hex` literals — uses CSS custom properties from `rosewood.css`.
  */
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { SectView, SectWarDto } from "@ttd/bridge-types";
 import { playGameSfx } from "../../../audio/ui_cues.js";
 import { RosewoodModalFrame } from "../../components/RosewoodModalFrame.js";
@@ -34,6 +34,8 @@ import {
   SectRivalStrengthPreview,
   ThienXuOutmatchedBanner,
 } from "./SectDiplomacyStatus.js";
+import { SectDiplomacySummary } from "./SectDiplomacySummary.js";
+import { isCopayActive } from "./sect_contracts.js";
 
 /** Dispatches the sect rank bell cue on successful sect promotion or succession (`RC16-8C-P2-03`). */
 export function playSectRankBellSfx(): boolean {
@@ -222,13 +224,16 @@ export function SectDiplomacyTab({
   canDiplomacy,
   canRallyBanner,
   canLeadSect,
-  treasuryCoPay = false,
+  treasuryCoPay: treasuryCoPayToggle = false,
   busy,
   locked,
   lang,
   onRunAction,
 }: SectDiplomacyTabProps) {
   const effectiveCanRally = canRallyBanner ?? canDiplomacy;
+  // Onlookers and Outer Disciples can press none of the per-relation buttons: they get a summary instead (`T-066`).
+  const canActOnRelations = data.player_is_member && (canDiplomacy || effectiveCanRally || canLeadSect);
+  const treasuryCoPay = isCopayActive(treasuryCoPayToggle, data);
   const activeWars = data.diplomacy.filter((r) => r.status.toLowerCase() === "war");
   const anyActiveWar = activeWars.length > 0;
   const isThienXu = data.key.toLowerCase() === "thien_xu" || (data.key.trim().length === 0 && data.sect_id === "s1");
@@ -290,22 +295,17 @@ export function SectDiplomacyTab({
   const [selectedAggressorId, setSelectedAggressorId] = useState<string>("");
   const [hoveredRelId, setHoveredRelId] = useState<string | null>(null);
   const [armedPolitic, setArmedPolitic] = useState<{ readonly kind: "challenge" | "claim" | "petition" | "rally"; readonly targetId?: string; readonly label?: string } | null>(null);
+  // An armed action confirms against the live `data.sect_id`, so it must not outlive a sect switch.
+  useEffect(() => {
+    setArmedPolitic(null);
+    setSelectedAggressorId("");
+  }, [data.sect_id]);
   const activeAggressor =
     aggressorCandidates.find((c) => c.sect_id === selectedAggressorId) ?? aggressorCandidates[0] ?? null;
   const activeAggressorId = activeAggressor?.sect_id ?? "";
-  const thienXuStrengthRatio =
-    typeof activeAggressor?.strength_ratio === "number"
-      ? activeAggressor.strength_ratio
-      : typeof data.strength_ratio === "number"
-        ? data.strength_ratio
-        : 1.25;
+  const thienXuStrengthRatio = activeAggressor?.strength_ratio ?? data.strength_ratio ?? null;
 
-  const leaderRow = data.leader_id !== null ? (data.members.find((m) => m.person_id === data.leader_id) ?? null) : null;
-  const leaderRealm = leaderRow?.realm_index ?? minSuccessionRealm;
-  const leaderPowerEst = Math.round(120 * Math.pow(3.2, leaderRealm) + (leaderRow?.level ?? 10) * 18);
-  const playerPowerEst = typeof playerCombatRating === "number" && playerCombatRating > 0
-    ? playerCombatRating
-    : Math.round(100 * Math.pow(3.0, playerRealmIndex ?? 0));
+  const leaderRealm = data.leader_realm_index ?? null;
 
   const tipProps = (key: string, title: string, body: string | undefined) =>
     createTooltipTriggerProps<HTMLSpanElement>({
@@ -338,13 +338,15 @@ export function SectDiplomacyTab({
         <div style={{ fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-small)", fontWeight: 700, borderBottom: "1px solid var(--ttd-sepia-line)", paddingBottom: 3 }}>
           {trSect(lang, "WARS & DIPLOMACY", "CHIẾN SỰ & NGOẠI GIAO", "战事与外交")} ({data.diplomacy.length})
         </div>
-        {!canDiplomacy && data.player_is_member && (
+        {!canDiplomacy && canActOnRelations && (
           <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", fontStyle: "italic" }}>{rankTip}</div>
         )}
         {data.diplomacy.length === 0 ? (
           <div style={{ fontSize: "var(--ttd-text-compact)", color: "var(--ttd-ink-muted)", fontStyle: "italic" }}>
             {trSect(lang, "No active treaties or conflicts recorded.", "Chưa có hiệp ước hay xung đột nào.", "暂无条约或冲突记录。")}
           </div>
+        ) : !canActOnRelations ? (
+          <SectDiplomacySummary key={data.sect_id} diplomacy={data.diplomacy} sectName={data.name} isMember={data.player_is_member} lang={lang} />
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 4, maxHeight: 300, overflowY: "auto" }}>
             {(data.diplomacy as readonly ExtendedSectWarDto[]).map((rel) => {
@@ -352,7 +354,7 @@ export function SectDiplomacyTab({
               const isAtWar = stLow === "war";
               const isAllied = stLow === "ally" || stLow === "allied" || stLow === "pact";
               const isVassal = rel.is_vassal || stLow === "vassal" || stLow === "tributary";
-              const loyaltyPct = Math.max(0, Math.min(100, typeof rel.loyalty === "number" ? rel.loyalty : Math.round((rel.relation_score + 100) * 0.5)));
+              const loyaltyPct = Math.max(0, Math.min(100, Math.round(typeof rel.loyalty === "number" ? rel.loyalty : (rel.relation_score + 100) * 0.5)));
               const isHovered = hoveredRelId === rel.sect_id;
               const allyTip = rankTip ?? (anyActiveWar ? trSect(lang, "Resolve active sect wars before seeking a new alliance.", "Cần kết thúc mọi chiến sự đang diễn ra trước khi kết minh.", "须先结束当前所有战事方可结盟。") : isAllied ? trSect(lang, "Already allied.", "Đã kết minh.", "已结盟。") : undefined);
               const truceTip = rankTip ?? (!isAtWar ? trSect(lang, "Not currently at war.", "Chưa giao chiến.", "未处于战事中。") : undefined);
@@ -428,6 +430,7 @@ export function SectDiplomacyTab({
         )}
       </section>
 
+      {(data.player_is_member || resolvedExpelled) && (
       <section style={{ ...PANEL_CARD_STYLE, gap: 6 }} data-testid="sect-authority-actions">
         <div style={{ fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-compact)", fontWeight: 700, borderBottom: "1px solid var(--ttd-sepia-line)", paddingBottom: 3 }}>
           {trSect(lang, "SUCCESSION, ATONEMENT & PETITIONS", "TRUYỀN VỊ, CHUỘC TỘI & THỈNH CẦU", "传承、赎罪与请愿")}
@@ -437,16 +440,18 @@ export function SectDiplomacyTab({
           <SectRivalStrengthPreview
             leaderName={data.leader_name?.trim() || data.leader_id || trSect(lang, "Sect Head", "Tông Chủ", "宗主")}
             leaderRealmIndex={leaderRealm}
-            leaderPower={leaderPowerEst}
+            leaderPower={data.leader_rating ?? null}
             playerRealmIndex={playerRealmIndex ?? 0}
-            playerPower={playerPowerEst}
+            playerPower={playerCombatRating}
             lang={lang}
           />
         )}
 
-        <ThienXuOutmatchedBanner strengthRatio={thienXuStrengthRatio} lang={lang} />
+        {data.player_is_member && thienXuStrengthRatio !== null && <ThienXuOutmatchedBanner strengthRatio={thienXuStrengthRatio} lang={lang} />}
 
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 5 }}>
+          {data.player_is_member && (
+          <>
           <span style={{ display: "inline-flex" }} {...tipProps("ui:sect:challenge", trSect(lang, "Challenge Head", "Khiêu chiến Tông Chủ", "挑战宗主"), formatClaimGateTip(challengeGate.reason, "challenge"))}>
             <button type="button" className="ttd-btn ttd-btn-compact" disabled={disabledAll || !challengeGate.allowed} data-testid="btn-sect-challenge-head" onClick={() => setArmedPolitic({ kind: "challenge" })}>
               {trSect(lang, "Challenge Head", "Khiêu chiến Tông Chủ", "挑战宗主")}
@@ -459,7 +464,7 @@ export function SectDiplomacyTab({
           </span>
           <select className="ttd-input" style={{ flex: "none", width: 150, fontSize: "var(--ttd-text-xs)", padding: "2px 4px" }} value={activeAggressorId} disabled={disabledAll || isThienXu || aggressorCandidates.length === 0} aria-label={trSect(lang, "Aggressor sect for Thiên Xu petition", "Tông môn bị thỉnh cầu", "被请愿弹劾宗门")} data-testid="sect-petition-aggressor-select" onChange={(ev) => setSelectedAggressorId(ev.currentTarget.value)}>
             {aggressorCandidates.length === 0 ? (
-              <option value="">{trSect(lang, "No rival sects", "Không có đối thủ", "无敌对宗门")}</option>
+              <option value="">{isThienXu ? trSect(lang, "Your sect presides", "Tông ta chủ trì", "本宗主持") : trSect(lang, "No rival sects", "Không có đối thủ", "无敌对宗门")}</option>
             ) : (
               aggressorCandidates.map((rel) => <option key={rel.sect_id} value={rel.sect_id}>{rel.sect_name}</option>)
             )}
@@ -469,6 +474,8 @@ export function SectDiplomacyTab({
               {trSect(lang, "Petition Thiên Xu", "Thỉnh cầu Thiên Xu", "请愿天枢")}
             </button>
           </span>
+          </>
+          )}
           {!data.player_is_member && (
             <span style={{ display: "inline-flex" }} {...tipProps("ui:sect:atone", trSect(lang, "Atone Expulsion", "Chuộc tội hồi tông", "赎罪归宗"), !resolvedExpelled ? trSect(lang, "You are not expelled from this sect.", "Bạn không bị trục xuất khỏi tông môn này.", "你未被此宗门逐出。") : !atSectSeat ? trSect(lang, "Travel to the sect seat or branch hall to atone for expulsion.", "Hãy tới sơn môn hoặc phân đường để chuộc tội.", "须前往宗门总坛或分堂方可赎罪。") : trSect(lang, "Atone for expulsion to seek reinstatement.", "Chuộc tội trục xuất để xin quay lại.", "赎罪以申请重返宗门。"))}>
               <button type="button" className="ttd-btn ttd-btn-compact" disabled={disabledAll || !resolvedExpelled || !atSectSeat} data-testid="btn-sect-atone-expulsion" onClick={() => void onRunAction(() => dispatchWindowCommand({ kind: "atone_sect_expulsion", sect_id: data.sect_id }))}>
@@ -513,6 +520,7 @@ export function SectDiplomacyTab({
           </div>
         )}
       </section>
+      )}
     </div>
   );
 }

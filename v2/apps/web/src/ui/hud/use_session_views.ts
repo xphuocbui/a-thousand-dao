@@ -1,9 +1,9 @@
 /** The five shell views of `useWorldSession`, each refetched only when a store it reads changes. */
 
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import type {
-  CharacterView, CommandEnvelope, Locale, MapSnapshotView, ProvinceListView, SettingsView, TravelerScope,
-  ViewReq, WireReply, WorldSummaryView,
+  CharacterView, CommandEnvelope, Locale, MapSnapshotView, PlayerHudSummaryView, ProvinceListView,
+  SettingsView, TravelerScope, ViewReq, WireReply, WorldSummaryView,
 } from "@ttd/bridge-types";
 import type { PortGameClient, SimErrorWithDomain } from "../../client/port_protocol.js";
 import { useView, type ViewSnapshot } from "../../client/use_view.js";
@@ -14,6 +14,12 @@ import { formatUserCommandError } from "../components/window_runtime_helpers.js"
 import { DEFAULT_SETTINGS, makeWireEnvelope, parseWireReply, toWireLocale } from "../shell/shared_session.js";
 import { SPEED_INTERVAL_MS, type ObserverSpeed } from "../shell/shell_host_helpers.js";
 import { PROVINCE_PAGE_SIZE } from "./ProvinceLedgerPanel.js";
+import {
+  decodePlayerHudReply,
+  isUnsupportedHudSummaryError,
+  withFormationIssuePreflight,
+  type DecodedPlayerHud,
+} from "./player_hud_adapter.js";
 import { selectActiveTravelerScope } from "./world_session_types.js";
 
 export interface SessionViewsOptions {
@@ -23,6 +29,8 @@ export interface SessionViewsOptions {
   readonly provinceOffset: number;
   /** The province ledger is the only reader of `province_list`, so it is fetched only while open. */
   readonly ledgerOpen: boolean;
+  /** Opt-in override for callers that genuinely need full `character_detail` instead of lightweight `player_hud_summary`. */
+  readonly includeFullCharacterDetail?: boolean;
 }
 
 export interface SessionViews {
@@ -37,6 +45,8 @@ export interface SessionViews {
   readonly mapSnapshot: MapSnapshotView | null;
   readonly provinces: ProvinceListView | null;
   readonly playerView: CharacterView | null;
+  /** Raw lightweight `PlayerHudSummaryView` when served by `player_hud_summary` (`T-147`). */
+  readonly playerHudSummary: PlayerHudSummaryView | null;
   /** False while `playerView` or the summary still lags the current season, so HUD deltas wait for both. */
   readonly playerViewSettled: boolean;
   /** First failed shell view with a Retry for all failed ones, or null while everything is healthy. */
@@ -69,9 +79,9 @@ const decodeMap = decodeKind("map_snapshot");
 const decodeProvinces = decodeKind("province_list");
 const decodeCharacter = decodeKind("character_detail");
 
-/** Loads settings, world summary, map, province ledger page and the player for the shell. */
+/** Loads settings, world summary, map, province ledger page and lightweight player HUD vitals for the shell. */
 export function useSessionViews(options: SessionViewsOptions): SessionViews {
-  const { client, busy, observerModeActive, provinceOffset, ledgerOpen } = options;
+  const { client, busy, observerModeActive, provinceOffset, ledgerOpen, includeFullCharacterDetail = false } = options;
 
   const settingsView = useView<SettingsView>({
     client, isBusy: busy, locale: "en", requestKey: "settings", dependsOn: viewRevisionDeps("settings"),
@@ -101,12 +111,51 @@ export function useSessionViews(options: SessionViewsOptions): SessionViews {
     ...shared, enabled: ledgerOpen, requestKey: `province_list:${provinceOffset}`, dependsOn: viewRevisionDeps("province_list"),
     request: useWireView({ kind: "province_list", offset: provinceOffset, limit: PROVINCE_PAGE_SIZE }, wireLocale), decode: decodeProvinces,
   });
-  const playerViewState = useView<CharacterView>({
-    ...shared, enabled: hasPlayer, requestKey: `hud_player:${playerId}`, dependsOn: viewRevisionDeps("character_detail"),
-    request: useWireView({ kind: "character_detail", person_id: playerId }, wireLocale), decode: decodeCharacter,
+  const unsupportedClientsRef = useRef(new WeakSet<PortGameClient>());
+  const latchedUnsupported = client !== null && unsupportedClientsRef.current.has(client);
+  const playerHudState = useView<DecodedPlayerHud>({
+    ...shared,
+    enabled: hasPlayer && !includeFullCharacterDetail && !latchedUnsupported,
+    requestKey: `hud_player_summary:${playerId}`,
+    dependsOn: viewRevisionDeps("player_hud_summary"),
+    request: useWireView({ kind: "player_hud_summary", person_id: playerId }, wireLocale),
+    decode: decodePlayerHudReply,
   });
+  const detectedUnsupported = isUnsupportedHudSummaryError(playerHudState.error);
+  useEffect(() => {
+    if (client !== null && detectedUnsupported) {
+      unsupportedClientsRef.current.add(client);
+    }
+  }, [client, detectedUnsupported]);
+  const useFullCharacterDetail =
+    includeFullCharacterDetail || latchedUnsupported || detectedUnsupported;
+  const fullPlayerState = useView<CharacterView>({
+    ...shared,
+    enabled: hasPlayer && useFullCharacterDetail,
+    requestKey: `hud_player:${playerId}`,
+    dependsOn: viewRevisionDeps("character_detail"),
+    request: useWireView({ kind: "character_detail", person_id: playerId }, wireLocale),
+    decode: decodeCharacter,
+  });
+  const activePlayerState: ViewSnapshot<unknown> = useFullCharacterDetail ? fullPlayerState : playerHudState;
+  const formationIssue = summary?.advisor?.formation_issue === true;
+  const rawProjectedPlayer = playerHudState.data?.character ?? null;
+  const projectedPlayerView = useMemo<CharacterView | null>(
+    () =>
+      rawProjectedPlayer === null
+        ? null
+        : withFormationIssuePreflight(rawProjectedPlayer, formationIssue),
+    [formationIssue, rawProjectedPlayer],
+  );
+  const playerView = !hasPlayer
+    ? null
+    : useFullCharacterDetail
+      ? fullPlayerState.data
+      : projectedPlayerView;
+  const playerHudSummary =
+    !hasPlayer || useFullCharacterDetail ? null : (playerHudState.data?.hudSummary ?? null);
 
-  const all: readonly ViewSnapshot<unknown>[] = [summaryView, mapView, playerViewState, provincesView, settingsView];
+  const all: readonly ViewSnapshot<unknown>[] = [summaryView, mapView, activePlayerState, provincesView, settingsView];
   const allRef = useRef(all);
   allRef.current = all;
   const retryFailed = useCallback(() => { for (const v of allRef.current) if (v.error !== null) v.refetch(); }, []);
@@ -124,7 +173,7 @@ export function useSessionViews(options: SessionViewsOptions): SessionViews {
   return {
     settings, activeLocale, wireLocale, summaryView, activeLens, activeSpeed, hasPlayer, viewError,
     travelerScope: selectActiveTravelerScope(summary, observerModeActive),
-    mapSnapshot: mapView.data, provinces: provincesView.data, playerView: hasPlayer ? playerViewState.data : null,
-    playerViewSettled: !summaryView.isStale && (!hasPlayer || (playerViewState.data !== null && !playerViewState.isStale)),
+    mapSnapshot: mapView.data, provinces: provincesView.data, playerView, playerHudSummary,
+    playerViewSettled: !summaryView.isStale && (!hasPlayer || (playerView !== null && !activePlayerState.isStale)),
   };
 }

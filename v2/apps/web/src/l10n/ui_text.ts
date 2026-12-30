@@ -8,21 +8,20 @@
  */
 
 import { PSEUDO_LOCALE, pseudoTransform, type L10nStore } from "./l10n.js";
+import { peekSharedL10nStore, setSharedL10nStore } from "./locale_dispatch.js";
 import { ZH_UI_DICT_A } from "./zh_ui_dict_a.js";
 import { ZH_UI_DICT_B } from "./zh_ui_dict_b.js";
 
 export type SupportedUiLocale = "en" | "vi" | "zh_CN" | typeof PSEUDO_LOCALE;
 
-let defaultUiL10nStore: L10nStore | null = null;
-
-/** Registers the shared `L10nStore` consulted by `trUiText` when callers omit `store`. */
+/** Registers the shared `L10nStore` consulted by `trUiText` and unified locale dispatch. */
 export function setDefaultUiL10nStore(store: L10nStore | null): void {
-  defaultUiL10nStore = store;
+  setSharedL10nStore(store);
 }
 
 /** Returns the shared `L10nStore` registered for `trUiText`, if any. */
 export function getDefaultUiL10nStore(): L10nStore | null {
-  return defaultUiL10nStore;
+  return peekSharedL10nStore();
 }
 
 const ZH_CORE_GLOSSARY: Readonly<Record<string, string>> = {
@@ -237,7 +236,7 @@ export function trUiText(
     if (zh !== undefined && zh.length > 0) {
       return zh;
     }
-    const resolvedStore = store ?? defaultUiL10nStore;
+    const resolvedStore = store ?? peekSharedL10nStore();
     const fromPo = resolvedStore?.translateByEnglish(en, "zh_CN") ?? null;
     if (fromPo !== null && fromPo.length > 0) {
       return fromPo;

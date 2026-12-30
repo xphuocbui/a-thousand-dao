@@ -9,7 +9,7 @@
  * - Auto-Pause: exact `"Story (Default)"` preset label, 3 `TRIGGER_GROUPS`, `CapsuleSwitch` toggles
  */
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { AutoPauseConfig } from "@ttd/bridge-types";
 import { PSEUDO_LOCALE, pseudoTransform } from "../../l10n/index.js";
 import { fold } from "../../l10n/text_norm.js";
@@ -27,6 +27,16 @@ import {
   registerHudPopoverEsc,
 } from "../input/input_guards.js";
 import { UncontrolledTextInput } from "../input/UncontrolledTextInput.js";
+import { dispatchWindowCommand, formatUserCommandError } from "../components/window_runtime.js";
+import { useWatchlistMaxHeight } from "./observer_dock_hooks.js";
+import {
+  mergeDramaEntries,
+  mergeMemorialEntries,
+  resolveWatchedDramaUsage,
+  toObserverLang,
+  useObserverDashboard,
+} from "./observer_live_data.js";
+import { WatchStarButton, WatchStarLegend, watchStarMeta } from "./observer_star_semantics.js";
 import { WatchlistAutoPauseTab } from "./observer_watchlist_autopause.js";
 import {
   WatchlistDramasTab,
@@ -96,8 +106,8 @@ export function ObserverWatchlistPopover({
   npcs,
   sects,
   places = [],
-  arcs,
-  memorials,
+  arcs: baseArcs,
+  memorials: baseMemorials,
   onesToWatch = [],
   autoPausePreset,
   autoPauseConfig = null,
@@ -119,6 +129,10 @@ export function ObserverWatchlistPopover({
 }: ObserverWatchlistPopoverProps) {
   const [tab, setTab] = useState<WatchlistTabId>("npcs");
   const [searchText, setSearchText] = useState("");
+  const lang = toObserverLang(locale);
+  const dashboard = useObserverDashboard(open);
+  const popoverRef = useRef<HTMLElement | null>(null);
+  const maxHeightPx = useWatchlistMaxHeight(open, popoverRef);
 
   useEffect(() => {
     if (!open || typeof window === "undefined") return undefined;
@@ -140,6 +154,14 @@ export function ObserverWatchlistPopover({
 
   if (!open) return null;
 
+  const arcs = mergeDramaEntries(baseArcs, dashboard);
+  const memorials = mergeMemorialEntries(baseMemorials, dashboard);
+  const dramaUsage = resolveWatchedDramaUsage(arcs, dashboard);
+  const handleToggleWatchArc = (arcId: string, watched: boolean): void => {
+    void dispatchWindowCommand({ kind: "observer_watch", watch_kind: "arc", target_id: arcId, watched }).then((res) => {
+      if (!res.ok) window.dispatchEvent(new CustomEvent("ttd:toast", { detail: { kind: "warning", title: formatUserCommandError(res, lang) } }));
+    });
+  };
   const listByTab = { npcs, sects, places, arcs, memorials } as const;
   const queryFolded = fold(searchText);
   const filterList = (list: readonly WatchlistEntry[]): readonly WatchlistEntry[] =>
@@ -157,7 +179,7 @@ export function ObserverWatchlistPopover({
     { id: "npcs", label: `${obsText(locale, "Cultivators", "Nhân vật", "修士")} (${npcs.length}/32)`, icon: "/assets/icons/ui/win_character.png" },
     { id: "sects", label: `${obsText(locale, "Sects", "Tông môn", "宗门")} (${sects.length}/8)`, icon: "/assets/icons/ui/win_sect.png" },
     { id: "places", label: `${obsText(locale, "Places", "Địa danh", "地点")} (${places.length})`, icon: "/assets/icons/ui/win_places.png" },
-    { id: "arcs", label: `${obsText(locale, "Dramas", "Biến cố", "事变")} (${arcs.length}/16)`, icon: "/assets/icons/ui/medallion_drama_climax.png" },
+    { id: "arcs", label: `${obsText(locale, "Dramas", "Biến cố", "事变")} (${dramaUsage.count}/${dramaUsage.cap})`, icon: "/assets/icons/ui/medallion_drama_climax.png" },
     { id: "memorials", label: `${obsText(locale, "Memorials", "Bia tưởng", "碑林")} (${memorials.length}/64)`, icon: "/assets/icons/ui/badge_memorial_tablet.png" },
     { id: "ones_to_watch", label: obsText(locale, "Ones to Watch", "Đáng chú ý", "值得关注"), icon: "/assets/icons/ui/badge_watch_star.png" },
     { id: "auto_pause", label: obsText(locale, "Auto-Pause", "Tự dừng", "自动暂停"), icon: "/assets/icons/ui/badge_auto_pause_gear.png" },
@@ -167,12 +189,15 @@ export function ObserverWatchlistPopover({
 
   return (
     <section
+      ref={popoverRef}
       data-testid="observer-watchlist-popover"
       role="dialog"
       aria-label={obsText(locale, "Observer Watchlist & Fate Threads", "Danh sách theo dõi & Duyên phận", "观想关注列表")}
       style={{
         width: "min(493px, calc(100vw - 24px))",
-        maxHeight: "calc(100vh - 110px)",
+        maxHeight: maxHeightPx ?? "calc(100vh - 220px)",
+        boxSizing: "border-box",
+        overflow: "hidden",
         display: "flex",
         flexDirection: "column",
         gap: 8,
@@ -266,10 +291,10 @@ export function ObserverWatchlistPopover({
 
       {/* Inner Matte Parchment Body */}
       <div
-        className="ttd-v1-inset"
+        className="ttd-v1-inset ttd-parchment-window"
         style={{
           flex: 1,
-          minHeight: 160,
+          minHeight: 0,
           overflowY: "auto",
           padding: 8,
           display: "flex",
@@ -290,6 +315,7 @@ export function ObserverWatchlistPopover({
                 label={spoilerSafeDuels ? obsText(locale, "on", "bật", "开") : obsText(locale, "off", "tắt", "关")}
               />
             </div>
+            <WatchStarLegend lang={lang} />
             <WatchlistAutoPauseTab
               autoPausePreset={autoPausePreset}
               autoPauseConfig={autoPauseConfig}
@@ -313,14 +339,15 @@ export function ObserverWatchlistPopover({
         ) : tab === "arcs" ? (
           <WatchlistDramasTab
             arcs={arcs}
+            usage={dramaUsage}
             searchFolded={queryFolded}
             busy={busy}
             locale={locale}
             {...(onSelectEntity !== undefined ? { onSelectEntity } : {})}
-            {...(onCycleStar !== undefined ? { onWatchArc: (arcId, nextStar) => onCycleStar("arcs", arcId, nextStar) } : {})}
+            {...(onCycleStar !== undefined ? { onCycleStar: (arcId, nextStar) => onCycleStar("arcs", arcId, nextStar) } : {})}
             {...(onWatchAllLeads !== undefined ? { onWatchAllLeads } : {})}
             {...(onLocatePlace !== undefined ? { onLocatePlace } : {})}
-            {...(onRemove !== undefined ? { onRemove } : {})}
+            onToggleWatchArc={handleToggleWatchArc}
           />
         ) : tab === "memorials" ? (
           <WatchlistMemorialsTab
@@ -403,23 +430,13 @@ export function ObserverWatchlistPopover({
                 )}
                 {onCycleStar === undefined ? (
                   <img
-                    src={entry.starLevel === 2 ? "/assets/icons/ui/badge_watch_star_double.png" : "/assets/icons/ui/badge_watch_star.png"}
-                    alt=""
+                    src={watchStarMeta(entry.starLevel, lang).icon}
+                    alt={watchStarMeta(entry.starLevel, lang).label}
                     width={18}
                     height={18}
                   />
                 ) : (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    title={busy ? busyHint : undefined}
-                    aria-label={obsText(locale, `Toggle star priority for ${entry.name}`, `Đổi mức ưu tiên cho ${entry.name}`, `切换 ${entry.name} 关注星级`)}
-                    onClick={() => onCycleStar(tab, entry.id, entry.starLevel === 2 ? 1 : 2)}
-                    style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: "2px 6px", border: "1px solid var(--ttd-sepia-line)", borderRadius: 2, backgroundColor: "var(--ttd-lacquer-header)", color: "var(--ttd-gold-text)", fontSize: "var(--ttd-text-xs)", fontWeight: 600, cursor: busy ? "not-allowed" : "pointer", opacity: busy ? 0.55 : 1 }}
-                  >
-                    <img src={entry.starLevel === 2 ? "/assets/icons/ui/badge_watch_star_double.png" : "/assets/icons/ui/badge_watch_star.png"} alt="" width={14} height={14} />
-                    <span>{entry.starLevel === 2 ? obsText(locale, "Pause", "Dừng", "暂停") : obsText(locale, "Notify", "Báo", "提醒")}</span>
-                  </button>
+                  <WatchStarButton id={entry.id} name={entry.name} star={entry.starLevel} busy={busy} lang={lang} onCycle={(next) => onCycleStar(tab, entry.id, next)} />
                 )}
                 {onRemove !== undefined && (
                   <button

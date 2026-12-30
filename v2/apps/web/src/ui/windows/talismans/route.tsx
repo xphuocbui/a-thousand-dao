@@ -13,7 +13,7 @@ import { useSimSession } from "../../hud/use_world_session.js";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
 import { useWindowDynamicTitle } from "../../shell/WindowHostFooterContext.js";
 import { NonCombatFxController } from "../../../render/fx/non_combat_fx.js";
-import { playGameSfx, playUiCue } from "../../../audio/ui_cues.js";
+import { playUiCue } from "../../../audio/ui_cues.js";
 import { FullScreenParchmentShell } from "../../components/FullScreenParchmentShell.js";
 import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
 import {
@@ -23,8 +23,6 @@ import {
   SECTION_STYLE,
   SECTION_TITLE_STYLE,
   SpiritStoneAmount,
-  dispatchWindowCommand,
-  fetchWindowView,
   formatUserCommandError,
   uiText,
   useResolvedSection,
@@ -32,15 +30,17 @@ import {
   useWindowQuery,
   useWindowRuntimeEpoch,
   warmImageUrls,
-  type WindowCommandResult,
 } from "../../components/index.js";
 import { FILIGREE_RULE_STYLE } from "../../components/panel_styles.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
 import { expandMaterialCounts, reconcileMaterialCounts } from "../beasts/beasts_logic.js";
 import { useEffectiveReducedMotion } from "../fight/reduced_motion.js";
 import { usePaginatedInventory } from "../inventory/use_paginated_inventory.js";
+import { craftAgainBlockReason } from "../refining/craft_outcome.js";
+import { RefiningOutcomeModal } from "../refining/RefiningOutcomeModal.js";
 import { filterSealableCombatTalismans } from "../refining/refining_logic.js";
-import { hasActiveSlottedPhuBao, sumQualifyingTalismanMaterialsLt, sumTalismanTotalCharges } from "./talisman_logic.js";
+import { useCraftRunner } from "../refining/use_craft_runner.js";
+import { hasActiveSlottedPhuBao, sumQualifyingTalismanMaterialsLt } from "./talisman_logic.js";
 import {
   TALISMAN_CATEGORY_CHIPS,
   TALISMAN_CHIP_STYLE,
@@ -48,6 +48,7 @@ import {
   TALISMAN_SCREEN_STYLE,
   TALISMAN_SCROLL_STYLE,
   TALISMAN_TABS,
+  getCachedTalismanConfig,
   loadTalismanMaterialRarities,
   resolveTalismanIcon,
   type TalismanCategoryChipId,
@@ -55,7 +56,14 @@ import {
 } from "./talisman_helpers.js";
 import { TalismanDrawCanvas } from "./TalismanDrawCanvas.js";
 import { TalismanArsenalTab, TalismanGuardsTab, TalismanSealControlBar } from "./TalismanArsenalTab.js";
-import { deriveTalismanCrafterStats } from "./talisman_preview_logic.js";
+import {
+  deriveTalismanCrafterStats,
+  drawAgainBlockReason,
+  formatTalismanFacility,
+  sumSealMaterialsLt,
+  type TalismanFxCue,
+  type TalismanSfxCue,
+} from "./talisman_preview_logic.js";
 import { QueryErrorNotice } from "../../components/QueryErrorNotice.js";
 
 export const route: WindowRouteMeta = {
@@ -71,12 +79,18 @@ function resolveTalismanTab(section: string | undefined): TalismanTabId {
 
 function TalismansScreen(props: WindowRouteProps) {
   const lang = useWindowLocale();
-  const { openOverlay } = useSimSession();
+  const { openOverlay, postCommand } = useSimSession();
   const { revision } = useWindowRuntimeEpoch();
   const resolvedSection = useResolvedSection("talismans", props.section);
   const fxStageRef = useRef<HTMLDivElement | null>(null);
   const fxRef = useRef<NonCombatFxController | null>(null);
   const [tab, setTab] = useState<TalismanTabId>(() => resolveTalismanTab(resolvedSection));
+  const { busy: busyCmd, status: cmdStatus, clearStatus, result: outcomeModal, closeResult, run: runAction } = useCraftRunner<TalismanFxCue, TalismanSfxCue>({
+    post: postCommand,
+    lang,
+    failSfx: "sfx_refine_crack_fail",
+    onSuccessFx: (cue) => fxRef.current?.trigger(cue, { intensity: 0.85, durationSec: 1.05 }),
+  });
 
   useWindowDynamicTitle(
     "talismans",
@@ -86,7 +100,7 @@ function TalismansScreen(props: WindowRouteProps) {
   useEffect(() => {
     if (resolvedSection.length > 0) {
       setTab(resolveTalismanTab(resolvedSection));
-      setCmdStatus(null);
+      clearStatus();
     }
   }, [resolvedSection]);
 
@@ -97,8 +111,6 @@ function TalismansScreen(props: WindowRouteProps) {
   const [selectedSealTier, setSelectedSealTier] = useState<number>(3);
   const [selectedSealArtId, setSelectedSealArtId] = useState<string>("");
   const [selectedSealMaterialCounts, setSelectedSealMaterialCounts] = useState<Readonly<Record<string, number>>>({});
-  const [cmdStatus, setCmdStatus] = useState<WindowCommandResult | null>(null);
-  const [busyCmd, setBusyCmd] = useState(false);
   const [materialRarities, setMaterialRarities] = useState<ReadonlyMap<string, number>>(() => new Map());
 
   useEffect(() => {
@@ -130,7 +142,7 @@ function TalismansScreen(props: WindowRouteProps) {
     revision,
   });
 
-  const crafter = useMemo(() => deriveTalismanCrafterStats(charQuery.data), [charQuery.data]);
+  const crafter = useMemo(() => deriveTalismanCrafterStats(charQuery.data, query.data?.venue_quote), [charQuery.data, query.data?.venue_quote]);
 
   useEffect(() => {
     if (invQuery.data === null) return;
@@ -164,45 +176,11 @@ function TalismansScreen(props: WindowRouteProps) {
     [selectedSealMaterials, itemById],
   );
 
-  const runAction = async (
-    fn: () => Promise<WindowCommandResult>,
-    fxCue?: "seal_glow" | "talisman",
-    sfxCue?: "craft_talisman" | "sfx_talisman_brush_seal",
-    opts?: { readonly verifyDrawCount?: boolean },
-  ): Promise<void> => {
-    const prevTotalQty = opts?.verifyDrawCount ? sumTalismanTotalCharges(query.data?.talismans ?? []) : 0;
-    const prevOwnedCount = opts?.verifyDrawCount ? (query.data?.talismans.length ?? 0) : 0;
-    setBusyCmd(true);
-    setCmdStatus(null);
-    const res = await fn();
-    if (res.ok && opts?.verifyDrawCount) {
-      let drawFailed = false;
-      const refreshed = await fetchWindowView<TalismanDetailView & { readonly kind: "talisman_detail" }>({ kind: "talisman_detail" }).catch(() => null);
-      if (refreshed !== null) {
-        const nextQty = sumTalismanTotalCharges(refreshed.talismans);
-        drawFailed = refreshed.talismans.length <= prevOwnedCount && nextQty <= prevTotalQty;
-      }
-      setBusyCmd(false);
-      setCmdStatus(drawFailed ? { ok: false, message: uiText(lang, "Inscription failed — ink was consumed.", "Họa phù thất bại — đã hao tốn chu sa.", "绘符失败——已消耗朱砂。"), errorCode: "draw_failed" } : res);
-      if (drawFailed) playUiCue("refusal");
-      else {
-        if (sfxCue !== undefined) playGameSfx(sfxCue); else playUiCue("button_click");
-        if (fxCue !== undefined && fxRef.current !== null) fxRef.current.trigger(fxCue, { intensity: 0.85, durationSec: 1.05 });
-      }
-      return;
-    }
-    setBusyCmd(false);
-    setCmdStatus(res);
-    if (res.ok) {
-      if (sfxCue !== undefined) playGameSfx(sfxCue); else playUiCue("button_click");
-      if (fxCue !== undefined && fxRef.current !== null) fxRef.current.trigger(fxCue, { intensity: 0.85, durationSec: 1.05 });
-    } else playUiCue("refusal");
-  };
-
   const busyOrLocked = busyCmd || props.locked;
   const data = query.data;
   const ownedTalismanTotalQty = useMemo(() => (data?.talismans ?? []).reduce((acc, t) => acc + Math.max(1, Math.round(t.qty || 1)), 0), [data?.talismans]);
   const ownedQualifyingMatLt = useMemo(() => sumQualifyingTalismanMaterialsLt(paginatedInv.items, 1, materialRarities), [paginatedInv.items, materialRarities]);
+  const ownedDrawMaterialLt = (minRarity: number): number => sumQualifyingTalismanMaterialsLt(paginatedInv.items, minRarity, materialRarities);
   const patternScrolls = paginatedInv.items.filter((it) => it.kind.toLowerCase().includes("pattern"));
   const sealableTalismans = useMemo(() => filterSealableCombatTalismans(data?.talismans ?? []), [data?.talismans]);
   const activeSealTalismanId = selectedSealTalismanId.length > 0 && sealableTalismans.some((t) => t.item_id === selectedSealTalismanId) ? selectedSealTalismanId : "";
@@ -210,7 +188,26 @@ function TalismansScreen(props: WindowRouteProps) {
   const sealableArts = data?.sealable_arts ?? [];
   const activeSealArtId = selectedSealArtId.length > 0 && sealableArts.some((a) => a.id === selectedSealArtId) ? selectedSealArtId : "";
   const activePatternId = selectedPatternId.length > 0 ? selectedPatternId : (data?.patterns[0]?.pattern_id ?? "");
-  const skillXpPct = Math.max(0, Math.min(100, Math.round((crafter.skillXp / Math.max(1, crafter.skillNextXp)) * 100)));
+  const skillXpPct = crafter.skillNextXp <= 0
+    ? (crafter.quoted ? 100 : 0)
+    : Math.max(0, Math.min(100, Math.round((crafter.skillXp / crafter.skillNextXp) * 100)));
+  const againBlockReason = outcomeModal === null ? null : drawAgainBlockReason({
+    command: outcomeModal.request.commands[0],
+    patterns: data?.patterns ?? [],
+    realmIndex: data?.player_realm_index ?? 0,
+    config: getCachedTalismanConfig(),
+    crafter,
+    ownedDrawMaterialLt,
+    lang,
+  }) ?? craftAgainBlockReason({
+    commands: outcomeModal.request.commands,
+    ownedQty: (id) => Math.floor(itemById.get(id)?.qty ?? 0),
+    balanceLt: crafter.stonesLt,
+    lastCostLt: outcomeModal.payloads.reduce((sum, p) => sum + p.fuelBurnedLt + p.commissionFeeLt, 0),
+    focusRemainingPct: null,
+    focusNeededPct: 0,
+    lang,
+  });
 
   const handlePickSealMaterial = (): void => {
     playUiCue("window_open");
@@ -230,7 +227,7 @@ function TalismansScreen(props: WindowRouteProps) {
         <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
           <span style={TALISMAN_CHIP_STYLE} data-testid="talismans-facility-chip">
             <img src={TALISMAN_HALL_ICON} alt="" aria-hidden="true" width={15} height={15} decoding="sync" />
-            <strong>{uiText(lang, crafter.facilityLabel, "Bút Phù Di Động", "便携符笔")}</strong>
+            <strong>{formatTalismanFacility(crafter, lang)}</strong>
           </span>
           <span style={TALISMAN_CHIP_STYLE} data-testid="talismans-skill-chip">
             <span>Phù Đạo Lv.{crafter.skillLevel}/{crafter.skillMaxLevel}</span>
@@ -258,12 +255,12 @@ function TalismansScreen(props: WindowRouteProps) {
         {data !== null && (
           <div style={FILTER_ROW_STYLE}>
             <span style={{ display: "inline-flex" }} {...createTooltipTriggerProps({ entityKey: "ui:talisman:auto-arm", inlineFallback: buildInlineTooltip("ui:talisman:auto-arm", uiText(lang, "Blind Auto-Arm", "Tự Kích Hoạt Mù", "盲态自动激发"), !hasSlottedPhuBao ? uiText(lang, "Requires a slotted Phù Bảo.", "Cần gắn Phù Bảo.", "需要先装备符宝。") : uiText(lang, "Auto-arms slotted Phù Bảo at combat start.", "Tự kích hoạt Phù Bảo khi giao chiến.", "开战自动激活符宝。")) })}>
-              <button type="button" className={`ttd-wood-btn ${hasSlottedPhuBao && data.phu_bao_blind_auto_arm ? "ttd-v1-tab-active" : ""}`} disabled={busyOrLocked || !hasSlottedPhuBao} data-testid="btn-phu-bao-auto-arm" onClick={() => void runAction(() => dispatchWindowCommand({ kind: "talisman_op", op: "set_phu_bao_blind_auto_arm", pattern_id: null, item_id: null, slot_index: null, flag: !data.phu_bao_blind_auto_arm }))}>
+              <button type="button" className={`ttd-wood-btn ${hasSlottedPhuBao && data.phu_bao_blind_auto_arm ? "ttd-v1-tab-active" : ""}`} disabled={busyOrLocked || !hasSlottedPhuBao} data-testid="btn-phu-bao-auto-arm" onClick={() => void runAction({ commands: [{ kind: "talisman_op", op: "set_phu_bao_blind_auto_arm", pattern_id: null, item_id: null, slot_index: null, flag: !data.phu_bao_blind_auto_arm }] })}>
                 {uiText(lang, "Blind Auto-Arm", "Tự Kích Hoạt Mù", "盲态自动激发")}: {data.phu_bao_blind_auto_arm ? "ON" : "OFF"}
               </button>
             </span>
             <span style={{ display: "inline-flex" }} {...createTooltipTriggerProps({ entityKey: "ui:talisman:safety-latch", inlineFallback: buildInlineTooltip("ui:talisman:safety-latch", uiText(lang, "Safety Latch", "Khóa An Toàn", "安全锁"), !hasSlottedPhuBao ? uiText(lang, "Requires a slotted Phù Bảo.", "Cần gắn Phù Bảo.", "需要先装备符宝。") : uiText(lang, "Prevents accidental last-charge burn.", "Ngăn dùng nhầm lần cuối.", "防止误耗最后一次威能。")) })}>
-              <button type="button" className={`ttd-wood-btn ${hasSlottedPhuBao && data.phu_bao_safety_latch ? "ttd-v1-tab-active" : ""}`} disabled={busyOrLocked || !hasSlottedPhuBao} data-testid="btn-phu-bao-safety-latch" onClick={() => void runAction(() => dispatchWindowCommand({ kind: "talisman_op", op: "set_phu_bao_safety_latch", pattern_id: null, item_id: null, slot_index: null, flag: !data.phu_bao_safety_latch }))}>
+              <button type="button" className={`ttd-wood-btn ${hasSlottedPhuBao && data.phu_bao_safety_latch ? "ttd-v1-tab-active" : ""}`} disabled={busyOrLocked || !hasSlottedPhuBao} data-testid="btn-phu-bao-safety-latch" onClick={() => void runAction({ commands: [{ kind: "talisman_op", op: "set_phu_bao_safety_latch", pattern_id: null, item_id: null, slot_index: null, flag: !data.phu_bao_safety_latch }] })}>
                 {uiText(lang, "Safety Latch", "Khóa An Toàn", "安全锁")}: {data.phu_bao_safety_latch ? "ON" : "OFF"}
               </button>
             </span>
@@ -274,7 +271,7 @@ function TalismansScreen(props: WindowRouteProps) {
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "5px 12px", backgroundColor: "var(--ttd-lacquer-bg)", borderBottom: "1px solid var(--ttd-brass-dim)" }} data-testid="talismans-t2-tab-bar">
         <div className="ttd-tab-bar">
           {TALISMAN_TABS.map((t, idx) => (
-            <button key={t.id} type="button" className={`ttd-v1-tab ${tab === t.id ? "ttd-v1-tab-active" : ""}`} data-testid={t.testId} onClick={() => { playUiCue("tab_switch"); setCmdStatus(null); setTab(t.id); }}>
+            <button key={t.id} type="button" className={`ttd-v1-tab ${tab === t.id ? "ttd-v1-tab-active" : ""}`} data-testid={t.testId} onClick={() => { playUiCue("tab_switch"); clearStatus(); setTab(t.id); }}>
               <img src={t.icon} alt="" aria-hidden="true" width={16} height={16} decoding="sync" style={{ objectFit: "contain" }} />
               <span>{idx + 1}. {uiText(lang, t.en, t.vi, t.zh)}</span>
             </button>
@@ -323,7 +320,7 @@ function TalismansScreen(props: WindowRouteProps) {
                   onRunAction={runAction}
                 />
               )}
-              {tab === "arsenal" && <TalismanArsenalTab data={data} patternScrolls={patternScrolls} busyCmd={busyOrLocked} lang={lang} onRunAction={runAction} />}
+              {tab === "arsenal" && <TalismanArsenalTab data={data} patternScrolls={patternScrolls} busyCmd={busyOrLocked} lang={lang} crafter={crafter} ownedDrawMaterialLt={ownedDrawMaterialLt} onRunAction={runAction} />}
               {(tab === "draw" || tab === "arsenal") && (
                 <section style={SECTION_STYLE} data-testid="talisman-seal-bench">
                   <h3 style={SECTION_TITLE_STYLE}><span>{uiText(lang, "Phù Bảo Sealing Bench", "Đài Phong Ấn Phù Bảo", "符宝封印台")}</span></h3>
@@ -345,6 +342,8 @@ function TalismansScreen(props: WindowRouteProps) {
                     selectedSealMaterialItems={selectedSealMaterialItems}
                     crafter={crafter}
                     onPickSealMaterial={handlePickSealMaterial}
+                    materialRarityById={materialRarities}
+                    ownedSealMaterialLt={(minRarity) => sumSealMaterialsLt(paginatedInv.items, minRarity, materialRarities)}
                     onClearSealMaterials={() => setSelectedSealMaterialCounts({})}
                     onRunAction={runAction}
                   />
@@ -355,6 +354,18 @@ function TalismansScreen(props: WindowRouteProps) {
           )}
         </div>
       </div>
+      {outcomeModal !== null && (
+        <RefiningOutcomeModal
+          payload={outcomeModal.payloads[0]}
+          extraPayloads={outcomeModal.payloads.slice(1)}
+          lang={lang}
+          busy={busyOrLocked}
+          onClose={closeResult}
+          {...(outcomeModal.request.repeatable === true ? { onForgeAgain: () => void runAction(outcomeModal.request) } : {})}
+          forgeAgainBlockReason={againBlockReason}
+          refusalMessage={cmdStatus !== null && !cmdStatus.ok ? formatUserCommandError(cmdStatus, lang) : null}
+        />
+      )}
     </FullScreenParchmentShell>
   );
 }

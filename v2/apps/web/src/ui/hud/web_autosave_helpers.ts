@@ -167,7 +167,7 @@ export interface AdvanceSeasonExecDeps {
   readonly isReconnecting: () => boolean;
   readonly formatBlocker: (code: string | undefined, locale: string) => string | null;
   readonly txPaused: () => string;
-  readonly onMeta: (year: number, season: number) => void;
+  readonly onMeta: (year: number, season: number, seasonsElapsed?: number | null) => void;
   readonly onDirtyTick: () => void;
   readonly onBumpRevision: () => void;
   readonly onError: (msg: string) => void;
@@ -221,7 +221,7 @@ export async function executeAdvanceSeasonRpc(
   }
   if (reply.kind === "sim_fault") throw new Error(reply.reason);
   if (reply.kind === "season_report") {
-    deps.onMeta(reply.year, reply.season);
+    deps.onMeta(reply.year, reply.season, reply.turn_receipt?.seasons_elapsed ?? null);
     dispatchReplyAudioCues(reply.audio_cues);
   } else if (reply.kind === "action_ack") {
     dispatchReplyAudioCues(reply.audio_cues);

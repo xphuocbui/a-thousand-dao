@@ -79,6 +79,11 @@ export interface SectWorksSectionProps {
   readonly treasuryCopayEligible?: boolean;
   readonly treasuryCopayUsed?: boolean;
   readonly treasuryCopayFloorLt?: number;
+  /** Server co-pay share (`0.5` = half) and the most the treasury may add this year (`T-066`). */
+  readonly treasuryCopayShare?: number;
+  readonly treasuryCopayMaxLt?: number;
+  readonly leverStoneCost?: number;
+  readonly leverContribCost?: number;
   readonly disabledAll: boolean;
   readonly lang: UiLang;
   readonly onRunAction: (fn: () => Promise<WindowCommandResult>) => Promise<void>;
@@ -102,6 +107,10 @@ export function SectWorksSection({
   treasuryCopayEligible,
   treasuryCopayUsed = false,
   treasuryCopayFloorLt,
+  treasuryCopayShare,
+  treasuryCopayMaxLt,
+  leverStoneCost,
+  leverContribCost,
   disabledAll,
   lang,
   onRunAction,
@@ -121,15 +130,25 @@ export function SectWorksSection({
 
   const allowLevers = canAdjustLevers ?? canLeadSect;
   const isCompactKeeper = sectKey.trim().toLowerCase() === "thien_xu";
-  const solvencyFloorLt = typeof treasuryCopayFloorLt === "number" && Number.isFinite(treasuryCopayFloorLt)
-    ? treasuryCopayFloorLt
-    : Math.max(250, Math.round(treasuryLt * 0.25));
-  const sampleSplitLt = Math.max(50, Math.min(500, Math.round(Math.max(0, treasuryLt - solvencyFloorLt) * 0.25)));
-  const copayEligible =
-    !treasuryCopayUsed &&
-    (typeof treasuryCopayEligible === "boolean"
-      ? treasuryCopayEligible
-      : isSectHead && treasuryLt > solvencyFloorLt + 50);
+  const solvencyFloorLt = treasuryCopayFloorLt ?? null;
+  const copaySharePct = Math.round((treasuryCopayShare ?? 0.5) * 100);
+  const copayEligible = !treasuryCopayUsed && treasuryCopayEligible === true;
+  const floorText = solvencyFloorLt !== null ? formatLt(solvencyFloorLt, lang) : "—";
+  const maxText = treasuryCopayMaxLt !== undefined ? formatLt(treasuryCopayMaxLt, lang) : "—";
+  const leverCostText =
+    leverStoneCost !== undefined && leverContribCost !== undefined
+      ? trSect(
+          lang,
+          `Cost: ${formatNum(leverContribCost, 0)} contrib / ${formatLt(leverStoneCost, lang)}`,
+          `Phí: ${formatNum(leverContribCost, 0)} cống hiến / ${formatLt(leverStoneCost, lang)}`,
+          `消耗：${formatNum(leverContribCost, 0)} 贡献 / ${formatLt(leverStoneCost, lang)}`,
+        )
+      : null;
+  const copayStateText = treasuryCopayUsed
+    ? trSect(lang, "Already used this year (resets next year)", "Đã dùng trong năm nay (đặt lại năm sau)", "本年度已使用（次年重置）")
+    : copayEligible
+      ? trSect(lang, `Let the treasury pay ${copaySharePct}% of your next decree or treaty`, `Để ngân khố trả ${copaySharePct}% chi phí lệnh hoặc hiệp ước kế tiếp`, `下一次政令或外交由国库承担 ${copaySharePct}%`)
+      : trSect(lang, "Needs Elder rank, good standing, and a treasury above its floor", "Cần chức Trưởng Lão, uy tín tốt và ngân khố trên mức sàn", "须长老以上职阶、声望良好，且国库高于底线");
 
   const knownOptionIds = new Set<string>([
     ...SOVEREIGN_PRIORITIES.map((p) => p.id),
@@ -146,9 +165,9 @@ export function SectWorksSection({
       trSect(lang, "Conserved Treasury Co-Pay", "Đồng Chi Ngân Khố", "国库共担"),
       trSect(
         lang,
-        `Splits your next strategic diplomacy or lever cost 50/50 with the sect treasury (≤ 1/yr) without breaching the 25% solvency floor (${formatLt(solvencyFloorLt, lang)}).`,
-        `Chia đôi 50/50 chi phí ngoại giao hoặc đòn bẩy kế tiếp với ngân khố tông môn (≤ 1 lần/năm), giữ sàn thanh khoản 25% (${formatLt(solvencyFloorLt, lang)}).`,
-        `下一次外交或政令开销与宗门国库 50/50 分摊（每年限 1 次），且不跌破 25% 偿付底线（${formatLt(solvencyFloorLt, lang)}）。`,
+        `Once a year the treasury can pay ${copaySharePct}% of a diplomacy or lever cost, as long as it keeps at least ${floorText}.`,
+        `Mỗi năm một lần, ngân khố có thể trả ${copaySharePct}% chi phí ngoại giao hoặc đòn bẩy, miễn là còn giữ ít nhất ${floorText}.`,
+        `每年一次，国库可承担外交或政令开销的 ${copaySharePct}%，但须至少留存 ${floorText}。`,
       ),
     ),
   });
@@ -197,7 +216,7 @@ export function SectWorksSection({
             const effMax = isCompactKeeper && lever.id.toLowerCase() === "expansion" ? Math.min(lever.max, 1) : lever.max;
             const copy = LEVER_EFFECT_COPY[lever.id.toLowerCase()];
             const effectLine = copy ? trSect(lang, copy[0], copy[1], copy[2]) : trSect(lang, "Adjusts sect administrative posture.", "Điều chỉnh chính sách tông môn.", "调整宗门政令姿态。");
-            const dialTipText = `${trSect(lang, `Bounds: ${lever.min}..${effMax}`, `Giới hạn: ${lever.min}..${effMax}`, `范围：${lever.min}..${effMax}`)}${isCompactKeeper && lever.id.toLowerCase() === "expansion" ? trSect(lang, " (Compact Keeper cap 1)", " (Thủ Ước tối đa 1)", "（守约上限 1）") : ""} · ${trSect(lang, "Cost: 150 contrib / 100 LT", "Phí: 150 cống hiến / 100 LT", "消耗：150 贡献 / 100 灵石")} · ${effectLine}`;
+            const dialTipText = `${trSect(lang, `Bounds: ${lever.min}..${effMax}`, `Giới hạn: ${lever.min}..${effMax}`, `范围：${lever.min}..${effMax}`)}${isCompactKeeper && lever.id.toLowerCase() === "expansion" ? trSect(lang, " (Compact Keeper cap 1)", " (Thủ Ước tối đa 1)", "（守约上限 1）") : ""} · ${leverCostText !== null ? `${leverCostText} · ` : ""}${effectLine}`;
             const dialTip = createTooltipTriggerProps<HTMLSpanElement>({
               entityKey: `ui:sect:lever:${lever.id}`,
               inlineFallback: buildInlineTooltip(`ui:sect:lever:${lever.id}`, lever.label, dialTipText, `${formatNum(lever.value, 0)} / ${effMax}`),
@@ -320,14 +339,14 @@ export function SectWorksSection({
             }}
           >
             <strong style={{ color: "var(--ttd-ink-gilt)" }}>
-              {trSect(lang, "Conserved Treasury Co-Pay (≤ 1/yr · ≥ 25% Solvency Floor)", "Đồng Chi Ngân Khố (≤ 1 lần/năm · Sàn Thanh Khoản ≥ 25%)", "国库共担（每年 ≤ 1 次 · 偿付底线 ≥ 25%）")}
+              {trSect(lang, "Conserved Treasury Co-Pay (once a year)", "Đồng Chi Ngân Khố (mỗi năm một lần)", "国库共担（每年一次）")}
             </strong>
             <div style={{ color: "var(--ttd-ink-muted)" }}>
               {trSect(
                 lang,
-                `Treasury ${formatLt(treasuryLt, lang)} (Floor ${formatLt(solvencyFloorLt, lang)}) · 50/50 Split: ${formatLt(sampleSplitLt, lang)} Treasury + ${formatLt(sampleSplitLt, lang)} Personal`,
-                `Ngân khố ${formatLt(treasuryLt, lang)} (Sàn ${formatLt(solvencyFloorLt, lang)}) · Chia 50/50: ${formatLt(sampleSplitLt, lang)} Ngân khố + ${formatLt(sampleSplitLt, lang)} Cá nhân`,
-                `国库 ${formatLt(treasuryLt, lang)}（底线 ${formatLt(solvencyFloorLt, lang)}）· 50/50 分摊：国库 ${formatLt(sampleSplitLt, lang)} + 个人 ${formatLt(sampleSplitLt, lang)}`,
+                `Treasury ${formatLt(treasuryLt, lang)}, keeps at least ${floorText}. Can add up to ${maxText}.`,
+                `Ngân khố ${formatLt(treasuryLt, lang)}, giữ lại ít nhất ${floorText}. Có thể góp tối đa ${maxText}.`,
+                `国库 ${formatLt(treasuryLt, lang)}，至少留存 ${floorText}，最多可出 ${maxText}。`,
               )}
             </div>
             <label {...copayTip} style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: copayEligible ? "pointer" : "not-allowed", opacity: copayEligible ? 1 : 0.65 }}>
@@ -339,9 +358,7 @@ export function SectWorksSection({
                 onChange={(ev) => setTreasuryCoPay(ev.currentTarget.checked)}
               />
               <span>
-                {treasuryCopayUsed
-                  ? trSect(lang, "Already used this year (resets next year)", "Đã dùng trong năm nay (đặt lại năm sau)", "本年度已使用（次年重置）")
-                  : trSect(lang, "Split 50% with Sect Treasury on next decree/diplomacy", "Chia 50% chi phí với Ngân Khố Tông Môn ở lệnh kế tiếp", "下一次政令/外交由宗门国库分摊 50%")}
+                {copayStateText}
               </span>
             </label>
           </div>

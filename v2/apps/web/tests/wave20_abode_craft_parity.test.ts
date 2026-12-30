@@ -69,6 +69,7 @@ const {
 const { ARTIFACT_ROLE_CHIPS } = await import("../src/ui/windows/refining/refining_helpers.js");
 const { TALISMAN_CATEGORY_CHIPS } = await import("../src/ui/windows/talismans/talisman_helpers.js");
 const { AbodeHeroSection } = await import("../src/ui/windows/abode/AbodeHeroSection.js");
+const { resolveForgeQuote } = await import("../src/ui/windows/refining/refining_preview_logic.js");
 const { RefiningForgePreviewPane } = await import(
   "../src/ui/windows/refining/RefiningForgePreviewPane.js"
 );
@@ -207,7 +208,11 @@ describe("Wave 20 VC-09 Refining & Talismans (`V10`) 1:1 Visual Clone Contracts"
           known: true,
         },
         selectedBase: "phi_kiem",
-        selectedTier: 1,
+        quote: resolveForgeQuote({
+          recipe: { recipe_id: "phi_kiem", name: "Phi Kiếm", category: "forge", tier: 1, kiln_fee_lt: 14, success_rate: 0.8, known: true },
+          selectedTier: 1,
+          tierQuotes: [],
+        }),
         baseMeta: { id: "phi_kiem", roles: ["weapon"], attack: 30, defense: 0, baseValue: 20, weight: 25 },
         playerBalance: 30,
         selectedMaterialsCount: 0,

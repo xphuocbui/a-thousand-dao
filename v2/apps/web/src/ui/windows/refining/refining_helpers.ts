@@ -6,10 +6,11 @@
  */
 
 import type { CSSProperties } from "react";
-import type { ItemCardDto, RefiningRecipeDto } from "@ttd/bridge-types";
+import type { RefiningRecipeDto } from "@ttd/bridge-types";
 import { resolveBuildingIcon, resolveItemIcon } from "../../components/index.js";
 import { humanizeSlug, uiText, type UiLang } from "../../components/panel_styles.js";
 import { formatAccentedSlug } from "../character/character_helpers.js";
+import { REFERENCE_BASE_ID } from "./refining_preview_logic.js";
 
 export type RefiningTabId = "recipes" | "alchemy" | "items" | "kiln";
 
@@ -39,6 +40,19 @@ export const ARTIFACT_ROLE_CHIPS: ReadonlyArray<{
 ];
 
 let artifactBaseMetaPromise: Promise<ReadonlyMap<string, ArtifactBaseMeta>> | null = null;
+let cachedArtifactBaseMeta: ReadonlyMap<string, ArtifactBaseMeta> = new Map();
+
+/** Returns the base metadata already loaded by `loadArtifactBaseMeta`, or an empty map before that. */
+export function getCachedArtifactBaseMeta(): ReadonlyMap<string, ArtifactBaseMeta> {
+  return cachedArtifactBaseMeta;
+}
+
+/** A base's value relative to the reference base of the tier quotes; `undefined` when either is unknown. */
+export function artifactBaseValueRatio(baseId: string | undefined, metaById: ReadonlyMap<string, ArtifactBaseMeta>): number | undefined {
+  const own = metaById.get(baseId ?? "")?.baseValue ?? 0;
+  const ref = metaById.get(REFERENCE_BASE_ID)?.baseValue ?? 0;
+  return own > 0 && ref > 0 ? own / ref : undefined;
+}
 
 /** Loads read-only artifact base metadata (roles, ATK, DEF, base value, weight) from `items_artifacts.json`. */
 export function loadArtifactBaseMeta(): Promise<ReadonlyMap<string, ArtifactBaseMeta>> {
@@ -79,6 +93,7 @@ export function loadArtifactBaseMeta(): Promise<ReadonlyMap<string, ArtifactBase
           });
         }
       }
+      cachedArtifactBaseMeta = map;
       return map;
     })
     .catch(() => {
@@ -337,29 +352,6 @@ export function formatRefiningElementLabel(element: string, lang: UiLang): strin
   const acc = formatAccentedSlug(key);
   const gloss = ELEMENT_EN_GLOSS[key];
   return lang === "en" && gloss !== undefined ? `${acc} (${gloss})` : acc;
-}
-
-/** Picks the lowest-tier qualifying owned material ID for `Auto-Fill` (`W21-09-01`). */
-export function findAutoFillMaterialIds(
-  invItems: readonly ItemCardDto[],
-): readonly string[] {
-  const candidates = invItems.filter((it) => {
-    if (it.equipped || it.reserved || it.consigned) return false;
-    if (it.qty <= 0) return false;
-    const k = it.kind.trim().toLowerCase();
-    return (
-      k.includes("material") ||
-      k.includes("ore") ||
-      k.includes("core") ||
-      k.includes("beast_material") ||
-      k === "herb" ||
-      k === "mat"
-    );
-  });
-  if (candidates.length === 0) return [];
-  candidates.sort((a, b) => (a.rarity ?? 0) - (b.rarity ?? 0) || (a.tier ?? 0) - (b.tier ?? 0) || (a.value_lt ?? 0) - (b.value_lt ?? 0));
-  const best = candidates[0];
-  return best !== undefined ? [best.id] : [];
 }
 
 /** Returns true only for exact Alchemy category recipes (avoids `"dan"`/`"pill"` collisions on 24 artifacts). */
