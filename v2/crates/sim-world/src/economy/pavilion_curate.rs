@@ -1,20 +1,23 @@
 //! Yearly Showcase curation, shared template-backed item generator (used by both Showcase and
 //! House Auction lots), and F16 manual leak arming/discovery.
 
+use std::collections::BTreeSet;
+
 use serde_json::{Map, Value, json};
-use sim_core::{GodotPcg32, ItemId, OrdMap, PersonId, PlaceId, fnv1a_64_str, gmath};
+use sim_core::{GodotPcg32, IdKey, ItemId, OrdMap, PersonId, PlaceId, fnv1a_64_str, gmath};
 use sim_state::{WorldDb, parse_prefixed_id};
 
 use crate::bilingual::{BilingualEvent, log_bilingual};
 
 use super::outbound::is_destroyed;
 use super::pavilion::{
-    SHOWCASE_PREFIX, VAULT_PREFIX, max_showcase_slots, showcase_owner, vault_owner,
+    SHOWCASE_PREFIX, VAULT_PREFIX, effective_showcase_kind, max_showcase_slots, showcase_owner,
+    vault_owner,
 };
 pub(crate) use super::pavilion_curate_gen::{
     CuratedItemReq, category_has_candidates, generate_curated_item, weighted_pick_key,
 };
-use super::{economy_config, sect_econ_extra};
+use super::{economy_config, sect_econ_extra, v_appraised};
 
 /// Parameters describing an F16 outside-territory forbidden manual leak event.
 #[derive(Debug, Clone, Copy)]
@@ -46,7 +49,7 @@ fn pick_slot_count(pkind: &str, max_slots: usize, rng: &mut GodotPcg32) -> usize
             }
         }
     }
-    if pkind == "great_seat" {
+    if pkind == "great_seat" || pkind == "market" {
         1 + (rng.next_u32() as usize % max_slots.max(1))
     } else {
         rng.next_u32() as usize % (max_slots + 1)
@@ -123,14 +126,19 @@ pub fn curate_showcase_yearly(db: &mut WorldDb, year: i32, game_seed: &str) -> u
     let venues: Vec<(PlaceId, String, String)> = db
         .places
         .iter()
-        .filter(|(_, p)| {
-            p.market == Some(true)
-                && matches!(p.kind.as_deref(), Some("city") | Some("great_seat"))
-                && p.showcase_year
-                    .or_else(|| p.extras.get("showcase_year").and_then(Value::as_i64))
-                    != Some(cur_y)
+        .filter_map(|(pl_id, p)| {
+            if p.market == Some(false) {
+                return None;
+            }
+            let eff_kind = effective_showcase_kind(p)?;
+            if p.kind.as_deref() != Some("market") && p.market != Some(true) {
+                return None;
+            }
+            let done_y = p
+                .showcase_year
+                .or_else(|| p.extras.get("showcase_year").and_then(Value::as_i64));
+            (done_y != Some(cur_y)).then(|| (pl_id, p.id.clone(), eff_kind.to_owned()))
         })
-        .map(|(pl_id, p)| (pl_id, p.id.clone(), p.kind.clone().unwrap_or_default()))
         .collect();
     for (pl_id, pid_s, pkind) in venues {
         let max_slots = max_showcase_slots(&pkind);
@@ -478,4 +486,177 @@ pub fn tick_manual_leaks(db: &mut WorldDb, abs_season: i64, game_seed: &str) -> 
         let _ = log_bilingual(db, ev);
     }
     discovered
+}
+
+/// Annual deterministic Hắc Thị `shadow_lots` rotation at appraised pricing (`T-041`).
+///
+/// Idempotent per `year` via `w_world_ledgers["shadow_lots_year"]`, prunes stale auto-rotated
+/// `owner_id == "black_market"` backing items, preserves any `"pinned": true` entries, and mints
+/// fresh curated lots per active black-market hub priced at `ceil(v_appraised * hub.markup_mult)`.
+pub fn rotate_black_market_shadow_lots(db: &mut WorldDb, year: i32, game_seed: &str) -> usize {
+    let cur_y = i64::from(year);
+    let already = db
+        .world
+        .w_world_ledgers
+        .as_ref()
+        .is_some_and(|l| l.get("shadow_lots_year").and_then(Value::as_i64) == Some(cur_y));
+    if already {
+        return 0;
+    }
+
+    let bm_cfg = &economy_config().black_markets;
+    let default_markup = bm_cfg.default_markup_mult.max(1.0);
+    let default_risk = bm_cfg.scandal_risk_base.clamp(0.0, 1.0);
+
+    let mut hubs: Vec<(String, f64, f64)> = db
+        .places
+        .iter()
+        .filter_map(|(_, pl)| {
+            let id_num = pl.id.strip_prefix('l').and_then(|s| s.parse::<i64>().ok());
+            let eff_pid = pl.continent_id.filter(|&c| c >= 0).or(id_num);
+            let matched = bm_cfg.hubs.iter().find(|h| eff_pid == Some(h.place_id));
+            let is_bm = matched.is_some()
+                || pl.kind.as_deref() == Some("black_market")
+                || pl.extras.get("black_market_hub").and_then(Value::as_bool) == Some(true);
+            if !is_bm {
+                return None;
+            }
+            let markup = matched
+                .map_or(default_markup, |h| h.markup_mult)
+                .clamp(1.0, 3.0);
+            let risk = matched
+                .map_or(default_risk, |h| h.scandal_risk)
+                .clamp(0.0, 1.0);
+            Some((pl.id.clone(), markup, risk))
+        })
+        .collect();
+    hubs.sort_by(|a, b| a.0.cmp(&b.0));
+    if hubs.is_empty() {
+        return 0;
+    }
+
+    let mut next_lots: Vec<Value> = db
+        .world
+        .w_world_ledgers
+        .as_ref()
+        .and_then(|l| l.get("shadow_lots"))
+        .and_then(Value::as_array)
+        .map(|arr| {
+            arr.iter()
+                .filter(|v| {
+                    v.get("pinned").and_then(Value::as_bool) == Some(true)
+                        && v.get("sold").and_then(Value::as_bool) != Some(true)
+                })
+                .cloned()
+                .collect()
+        })
+        .unwrap_or_default();
+    let pinned_item_ids: BTreeSet<u32> = next_lots
+        .iter()
+        .filter_map(|v| {
+            v.get("item_id")
+                .and_then(Value::as_str)
+                .and_then(|s| s.parse::<ItemId>().ok())
+                .map(IdKey::get)
+        })
+        .collect();
+
+    // Prune unpurchased, unpinned auto-rotated backing items from prior years (`owner_id == "black_market"`).
+    let stale_items: Vec<ItemId> = db
+        .items_by_owner("black_market")
+        .iter()
+        .copied()
+        .filter(|&iid| {
+            !pinned_item_ids.contains(&iid.get())
+                && db.items.get(iid).is_some_and(|it| {
+                    it.extras.get("shadow_rotation").and_then(Value::as_bool) == Some(true)
+                        && it.extras.get("shadow_year").and_then(Value::as_i64) != Some(cur_y)
+                })
+        })
+        .collect();
+    for iid in stale_items {
+        let _ = db.remove_item(iid);
+    }
+
+    let raw_weights: [(&str, u32); 6] = [
+        ("artifact", 34),
+        ("storage", 18),
+        ("diagram_manual", 16),
+        ("talisman_pattern", 12),
+        ("treasure", 12),
+        ("phu_bao", 8),
+    ];
+    let avail_weights: Vec<(&str, u32)> = raw_weights
+        .iter()
+        .copied()
+        .filter(|&(c, w)| w > 0 && category_has_candidates(c, true, false))
+        .collect();
+    let active_weights = if avail_weights.is_empty() {
+        &raw_weights[..]
+    } else {
+        &avail_weights[..]
+    };
+
+    let mut generated = 0_usize;
+    for (place_id, markup_mult, scandal_risk) in hubs {
+        let mut rng = GodotPcg32::from_seed(fnv1a_64_str(&format!(
+            "shadow_lots:{game_seed}:{place_id}:{year}"
+        )));
+        let want = 2 + (rng.next_u32() as usize % 2);
+        for seq in 0..want {
+            let category = weighted_pick_key(active_weights, &mut rng);
+            let tags = [
+                ("shadow_rotation", Value::Bool(true)),
+                ("shadow_year", json!(cur_y)),
+                ("shadow_place_id", Value::String(place_id.clone())),
+            ];
+            let Some(iid) = generate_curated_item(
+                db,
+                &CuratedItemReq {
+                    category,
+                    is_great_seat: true,
+                    owner_key: "black_market",
+                    extra_tags: &tags,
+                    seq,
+                    for_showcase: false,
+                },
+                &mut rng,
+            ) else {
+                continue;
+            };
+            let Some((name, kind, grade, tier, v_app)) = db.items.get(iid).map(|it| {
+                let va = v_appraised(it).max(1);
+                (
+                    it.name.clone().unwrap_or_else(|| iid.to_string()),
+                    it.kind.clone().unwrap_or_else(|| category.to_owned()),
+                    it.grade.or(it.tier).unwrap_or(1).max(0),
+                    it.tier.unwrap_or(1).max(0),
+                    va,
+                )
+            }) else {
+                continue;
+            };
+            let price_lt = gmath::ceili((v_app as f64) * markup_mult - 1e-6).max(v_app);
+            next_lots.push(json!({
+                "id": format!("slot_{year}_{place_id}_{}", seq + 1),
+                "item_id": iid.to_string(),
+                "place_id": place_id,
+                "name": name,
+                "kind": kind,
+                "grade": grade,
+                "tier": tier,
+                "v_appraised": v_app,
+                "price": price_lt,
+                "heat_risk": scandal_risk,
+                "year": cur_y,
+                "sold": false,
+            }));
+            generated += 1;
+        }
+    }
+
+    let ledgers = db.world.w_world_ledgers.get_or_insert_with(OrdMap::new);
+    ledgers.insert("shadow_lots".to_owned(), Value::Array(next_lots));
+    ledgers.insert("shadow_lots_year".to_owned(), json!(cur_y));
+    generated
 }

@@ -599,6 +599,25 @@ impl SimHost {
             observer_only,
             observer,
         });
+        if observer_only
+            && let Some(serde_json::Value::Object(wt)) = self
+                .db
+                .world
+                .w_observer_state
+                .as_ref()
+                .and_then(|o| o.get("watched_targets"))
+        {
+            let mut synced = OrdMap::new();
+            for (k, v) in wt {
+                if !k.is_empty()
+                    && let Some(kind) = v.as_str()
+                    && !kind.is_empty()
+                {
+                    synced.insert(k.clone(), kind.to_owned());
+                }
+            }
+            self.watched_targets = synced;
+        }
         self.recompute_sim_hash();
         out
     }

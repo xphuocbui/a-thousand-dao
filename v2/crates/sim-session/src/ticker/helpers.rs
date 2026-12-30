@@ -33,6 +33,8 @@ mod helpers_beasts;
 pub(crate) mod helpers_player;
 #[path = "herb_growth.rs"]
 pub(crate) mod herb_growth;
+#[path = "vendetta_escort.rs"]
+pub(crate) mod vendetta_escort;
 pub(crate) use super::helpers_state::{
     bump_state_revision, mark_person_visited_and_known, mark_person_visited_and_known_with_gd,
 };
@@ -380,32 +382,22 @@ pub(super) fn mortal_pre_tick(
     // Grow item-backed planted herbs with HerbFit, GP linh_dien, Spirit Garden & Cap #12 (`RC16-5B-02`).
     herb_growth::step_player_herb_growth(db, gd, player_id, final_sheet.as_ref(), growth_mult, spy);
     if let Some(dest) = arrived_dest {
+        let dest_s = format!("l{}", dest.get());
         let _ = db.set_person_location(player_id, Some(dest));
-        // R2-06 P0-B: advance any active "visit" quest stage matching the arrived place.
-        let _ = on_arrive_place(db, player_id, &format!("l{}", dest.get()));
-        mark_person_visited_and_known_with_gd(
+        let _ = on_arrive_place(db, player_id, &dest_s);
+        mark_person_visited_and_known_with_gd(db, session, gd, player_id, &dest_s);
+        let _ = vendetta_escort::handle_travel_arrival(
             db,
-            session,
             gd,
-            player_id,
-            &format!("l{}", dest.get()),
+            session,
+            vendetta_escort::ArrivalContext {
+                player_id,
+                dest,
+                year,
+                season,
+                abs_season: abs_season(year, season, spy),
+            },
         );
-        // Relocate living owned spirit beasts alongside the player.
-        let beasts: Vec<PersonId> = db
-            .people
-            .get(player_id)
-            .map(|p| {
-                p.beasts
-                    .iter()
-                    .filter_map(|v| v.as_str().and_then(|s| s.parse::<PersonId>().ok()))
-                    .collect()
-            })
-            .unwrap_or_default();
-        for bid in beasts {
-            if db.people.get(bid).is_some_and(|b| b.alive) {
-                let _ = db.set_person_location(bid, Some(dest));
-            }
-        }
     }
 
     // 4. Natal Treasure nourishment (`RC5B-P1-11`) & active disciple errands.

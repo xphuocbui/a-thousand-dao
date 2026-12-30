@@ -187,6 +187,7 @@ fn world_summary_defaults_trailing_flags_and_requires_core_fields() {
         retreat_wake_upkeep_shortfall: None,
         retreat_wake_open_secret_realm: None,
         retreat_wake_ripe_herb: None,
+        advisor: None,
     };
     assert!(kept.player_at_war && kept.in_calamity && kept.observer_mode);
     assert!(old.playthrough_status.is_empty());
@@ -194,6 +195,7 @@ fn world_summary_defaults_trailing_flags_and_requires_core_fields() {
     assert!(old.climate_band.is_none() && old.temp_c.is_none());
     assert!(old.retreat_wake_on_event && old.retreat_wake_on_season_cap);
     assert_eq!(old.retreat_max_seasons, 20);
+    assert!(old.advisor.is_none());
 }
 
 /// Minimal zero-dependency serde value used in `sim-api` unit tests to roundtrip tagged/struct DTOs.

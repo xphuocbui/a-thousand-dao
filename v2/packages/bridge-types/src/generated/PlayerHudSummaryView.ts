@@ -121,4 +121,12 @@ portrait_path?: string | null,
 /**
  * True when the character is at peak level of a non-final realm and ready to break through.
  */
-can_breakthrough: boolean, };
+can_breakthrough: boolean, 
+/**
+ * Unspent shared Dao Do points powering the HUD rail badge (`T-036`).
+ */
+unspent_dao_points?: number | null, 
+/**
+ * Free respec tokens earned from major breakthroughs (`T-036`).
+ */
+free_respec_tokens?: number | null, };

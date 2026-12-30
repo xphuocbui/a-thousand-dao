@@ -384,6 +384,7 @@ fn op_trigger_arc(
         }
         mark_person_divine_touched(host, lead);
     }
+    super::auto_pin_actor(host, "arc", &arc_id);
     divine_finish(
         host,
         "divine_trigger_arc",

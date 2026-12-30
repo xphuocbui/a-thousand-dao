@@ -10,7 +10,7 @@ use crate::actions::land_density::herb_fit_at_place_for;
 use crate::actions::{ActionCtx, ack, err, parse_place_id};
 
 /// Parses a non-negative integer plot index from either integer or whole-float JSON (`plot: 0.0`).
-fn parse_plot_index(val: &Value) -> Option<u32> {
+pub(super) fn parse_plot_index(val: &Value) -> Option<u32> {
     if let Some(u) = val.as_u64() {
         return u32::try_from(u).ok();
     }
@@ -97,70 +97,100 @@ pub(super) fn op_apply_plant_plan(
     plan_opt: Option<&str>,
     ctx: &mut ActionCtx<'_>,
 ) -> Reply {
-    let plan = plan_opt.map(str::trim).unwrap_or("");
+    let saved_plan = ctx
+        .db
+        .people
+        .get(pid)
+        .and_then(|p| p.extras.get("plant_plan"))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned);
+    let plan = plan_opt
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned)
+        .or(saved_plan)
+        .unwrap_or_default();
     let Some(gd) = ctx.game_data else {
         return err("no_data", "game data not loaded");
     };
-    let Some(recipe) = (!plan.is_empty() && !plan.starts_with("__"))
-        .then(|| sim_rules::crafting::alchemy::recipe_from_gd(gd, plan))
-        .flatten()
-    else {
-        return err("no_recipe", "no_recipe");
+    let recipe_opt = (!plan.is_empty() && !plan.starts_with("__"))
+        .then(|| sim_rules::crafting::alchemy::recipe_from_gd(gd, &plan))
+        .flatten();
+    let direct_herb_opt = if recipe_opt.is_none() && !plan.is_empty() && !plan.starts_with("__") {
+        gd.items_herbs.herbs.get_by_key(&plan).map(|h| h.id.clone())
+    } else {
+        None
     };
+    if recipe_opt.is_none() && direct_herb_opt.is_none() {
+        return err("no_recipe", "no_recipe");
+    }
+    if !can_tend_home_field(ctx, pid) {
+        return err(
+            "not_at_abode",
+            "Return to your abode (or hold Portable Cave Abode) to apply a plant plan.",
+        );
+    }
     if let Some(p) = ctx.db.people.get_mut(pid) {
         p.extras
-            .insert("plant_plan".to_owned(), Value::String(plan.to_owned()));
+            .insert("plant_plan".to_owned(), Value::String(plan.clone()));
     }
-    // Execute immediate harvest-and-plant for the recipe's main herb ingredients when at abode or Cap #14.
-    let can_tend = can_tend_home_field(ctx, pid);
+    // Execute immediate harvest-and-plant for the plan's herbs at abode or with Cap #14.
     let mut planted = 0_usize;
     let mut harvested = 0_usize;
-    if can_tend {
-        let mut main_herbs: Vec<String> = recipe
-            .ingredients
-            .iter()
-            .filter_map(|ing| match ing {
-                sim_rules::crafting::alchemy::RecipeIngredient::MainHerb { herb_id, .. } => {
-                    Some(herb_id.clone())
+    {
+        let seed_rarities = seed_rarity_caps_from_gd(gd);
+        let realm_idx = ctx.db.people.get(pid).map_or(0, |p| p.realm_index);
+        let home_pl = ctx
+            .db
+            .people
+            .get(pid)
+            .and_then(|p| p.home_id.as_deref())
+            .and_then(parse_place_id)
+            .and_then(|lid| ctx.db.places.get(lid));
+        let is_plantable_herb = |hid: &str| -> bool {
+            let Some(hd) = gd.items_herbs.herbs.get_by_key(hid) else {
+                return false;
+            };
+            herb_def_from_gd(gd, hid)
+                .is_some_and(|hr| is_seed_allowed_at_realm(&hr, realm_idx, &seed_rarities))
+                && home_pl.is_none_or(|pl| {
+                    herb_fit_at_place_for(gd, hd, pl, ctx.db, ctx.db.people.get(pid)).plantable
+                })
+        };
+        let mut main_herbs: Vec<String> = Vec::new();
+        if let Some(ref hid) = direct_herb_opt {
+            main_herbs.push(hid.clone());
+        } else if let Some(ref recipe) = recipe_opt {
+            for ing in &recipe.ingredients {
+                if let sim_rules::crafting::alchemy::RecipeIngredient::MainHerb { herb_id, .. } =
+                    ing
+                    && !main_herbs.contains(herb_id)
+                {
+                    main_herbs.push(herb_id.clone());
                 }
-                _ => None,
-            })
-            .collect();
-        // RC16-5A-03: when a recipe uses element-value herbs only, pick matching plantable
-        // realm-allowed herbs so `apply_plant_plan` populates plots cleanly.
-        if main_herbs.is_empty() {
-            let seed_rarities = seed_rarity_caps_from_gd(gd);
-            let realm_idx = ctx.db.people.get(pid).map_or(0, |p| p.realm_index);
-            let home_pl = ctx
-                .db
-                .people
-                .get(pid)
-                .and_then(|p| p.home_id.as_deref())
-                .and_then(parse_place_id)
-                .and_then(|lid| ctx.db.places.get(lid));
+            }
+            // RC16-5A-03 / T-047: include matching plantable realm-allowed herbs for ElementValue
+            // ingredients so Plant Plan covers full recipe ingredients (both pure ElementValue
+            // recipes and hybrid MainHerb + ElementValue recipes).
             for ing in &recipe.ingredients {
                 if let sim_rules::crafting::alchemy::RecipeIngredient::ElementValue {
                     element, ..
                 } = ing
+                    && !main_herbs.iter().any(|hid| {
+                        gd.items_herbs.herbs.get_by_key(hid).is_some_and(|hd| {
+                            (hd.element == *element || hd.elements.iter().any(|e| e == element))
+                                && is_plantable_herb(&hd.id)
+                        })
+                    })
                     && let Some(best_id) = gd
                         .items_herbs
                         .herbs
                         .iter()
                         .filter(|(_, _, hd)| {
                             (hd.element == *element || hd.elements.iter().any(|e| e == element))
-                                && herb_def_from_gd(gd, &hd.id).is_some_and(|hr| {
-                                    is_seed_allowed_at_realm(&hr, realm_idx, &seed_rarities)
-                                })
-                                && home_pl.is_none_or(|pl| {
-                                    herb_fit_at_place_for(
-                                        gd,
-                                        hd,
-                                        pl,
-                                        ctx.db,
-                                        ctx.db.people.get(pid),
-                                    )
-                                    .plantable
-                                })
+                                && is_plantable_herb(&hd.id)
                         })
                         .min_by(|(_, _, a), (_, _, b)| {
                             a.seed_price
@@ -175,7 +205,7 @@ pub(super) fn op_apply_plant_plan(
             }
         }
         let p_str = pid.to_string();
-        let ripe_plots: Vec<u32> = ctx
+        let mut ripe_plots: Vec<u32> = ctx
             .db
             .items_by_owner(&p_str)
             .iter()
@@ -195,11 +225,52 @@ pub(super) fn op_apply_plant_plan(
                 let tpl = it
                     .template_id
                     .as_deref()
-                    .or_else(|| it.template.as_ref().and_then(Value::as_str))?;
-                let mat_y = herb_def_from_gd(gd, tpl).map_or(1.0, |h| h.mature_years.max(0.25));
-                (it.age.unwrap_or(0.0) + 1e-9 >= mat_y).then_some(p_idx)
+                    .filter(|s| !s.is_empty())
+                    .or_else(|| {
+                        it.template
+                            .as_ref()
+                            .and_then(Value::as_str)
+                            .filter(|s| !s.is_empty())
+                    })?;
+                let eff_min_y =
+                    super::abode_herbs_batch::effective_harvest_min_years(gd, Some(&plan), tpl);
+                let age_y = it
+                    .age
+                    .or_else(|| it.extras.get("age").and_then(Value::as_f64))
+                    .unwrap_or(0.0);
+                (age_y + 1e-9 >= eff_min_y).then_some(p_idx)
             })
             .collect();
+        if let Some(arr) = ctx
+            .db
+            .people
+            .get(pid)
+            .and_then(|p| p.extras.get("herb_plots"))
+            .and_then(Value::as_array)
+        {
+            for (idx, slot) in arr.iter().enumerate() {
+                if slot.is_null() {
+                    continue;
+                }
+                let tpl = slot
+                    .get("herb_id")
+                    .and_then(Value::as_str)
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or("ngung_khi_thao");
+                let eff_min_y =
+                    super::abode_herbs_batch::effective_harvest_min_years(gd, Some(&plan), tpl);
+                let age = slot.get("age").and_then(Value::as_f64).unwrap_or(0.0);
+                let mat = slot
+                    .get("mature_age")
+                    .and_then(Value::as_f64)
+                    .unwrap_or(4.0)
+                    .max(eff_min_y * 4.0);
+                if age + 1e-9 >= mat && !ripe_plots.contains(&(idx as u32)) {
+                    ripe_plots.push(idx as u32);
+                }
+            }
+        }
+        ripe_plots.sort();
         for (i, p_idx) in ripe_plots.into_iter().enumerate() {
             let want = main_herbs
                 .get(i % main_herbs.len().max(1))
@@ -212,7 +283,7 @@ pub(super) fn op_apply_plant_plan(
                 planted += usize::from(replanted);
             }
         }
-        // Fill empty plots cycling through recipe main herbs until plots or seeds run out (`RC14-5A-53`).
+        // Fill every fallow plot cycling through plan herbs until plots or seeds run out (`T-047`).
         if !main_herbs.is_empty() {
             let max_attempts = 64_usize;
             let mut consecutive_fails = 0_usize;
@@ -331,17 +402,19 @@ fn has_home_market_access(ctx: &ActionCtx<'_>, pid: sim_core::PersonId) -> bool 
     true
 }
 
+/// Direct `Replant` command (`T-047`): always re-sows the harvested plot's own `herb_id`,
+/// ignoring any stale caller/dropdown default so plot species never silently drift.
 pub(super) fn op_harvest_and_replant(
     pid: sim_core::PersonId,
     plot_index: u32,
-    herb_opt: Option<&str>,
+    _herb_opt: Option<&str>,
     ctx: &mut ActionCtx<'_>,
 ) -> Reply {
-    harvest_and_replant(pid, plot_index, herb_opt, &mut false, ctx)
+    harvest_and_replant(pid, plot_index, None, &mut false, ctx)
 }
 
 /// Harvests a ripe plot, then replants it; `replanted` turns `true` only when a new herb is set.
-fn harvest_and_replant(
+pub(super) fn harvest_and_replant(
     pid: sim_core::PersonId,
     plot_index: u32,
     herb_opt: Option<&str>,
@@ -390,7 +463,13 @@ fn harvest_and_replant(
             let tpl = it
                 .template_id
                 .as_deref()
-                .or_else(|| it.template.as_ref().and_then(Value::as_str))
+                .filter(|s| !s.is_empty())
+                .or_else(|| {
+                    it.template
+                        .as_ref()
+                        .and_then(Value::as_str)
+                        .filter(|s| !s.is_empty())
+                })
                 .unwrap_or("ngung_khi_thao")
                 .to_owned();
             Some((iid, tpl, it.age.unwrap_or(0.0)))
@@ -462,6 +541,7 @@ fn harvest_and_replant(
         (
             slot.get("herb_id")
                 .and_then(Value::as_str)
+                .filter(|s| !s.is_empty())
                 .unwrap_or("ngung_khi_thao")
                 .to_owned(),
             slot.get("age").and_then(Value::as_f64).unwrap_or(0.0),
@@ -599,7 +679,7 @@ fn finish_replant(ctx: &mut ActionCtx<'_>, req: ReplantReq<'_>, replanted: &mut 
                 ),
             );
         }
-        let seed_cost = replant_hdef.seed_price.max(0.0);
+        let seed_cost = replant_hdef.seed_price.max(0.0).round();
         if seed_cost <= 0.0 || !has_home_market_access(ctx, pid) {
             return ack(
                 "harvest_and_replant",

@@ -1,10 +1,16 @@
 //! Live `CharacterDetail` and `Inventory` view builders backed by 8-phase `StatSheet`.
 //! `InventoryView` lives in [`character_inventory`] (`<= 780` LOC, `RC505-P3-07`).
 
+#[path = "character_bio.rs"]
+pub(crate) mod character_bio;
 #[path = "character_combat_extra.rs"]
 pub(crate) mod character_combat_extra;
 #[path = "character_extra.rs"]
 mod character_extra;
+#[path = "character_fate.rs"]
+mod character_fate;
+#[path = "character_interact.rs"]
+mod character_interact;
 #[path = "character_inventory.rs"]
 mod character_inventory;
 #[path = "character_sheet.rs"]
@@ -101,6 +107,30 @@ pub fn build_character_detail(
 pub fn build_character_detail_with_graphs(
     requested_person_id: Option<&str>,
     session: &SessionState,
+    db: &WorldDb,
+    game_data: Option<&GameData>,
+    graphs: CompileGraphs<'_>,
+) -> Option<CharacterView> {
+    let observer_mode = session.player_id.is_empty() || session.playthrough_mode == "observer";
+    build_character_detail_for_host(
+        requested_person_id,
+        session,
+        observer_mode,
+        "en",
+        db,
+        game_data,
+        graphs,
+    )
+}
+
+/// Host-aware [`CharacterView`] builder passing explicit `observer_mode` and `locale` for
+/// `T-031` Fate, `T-065` 37-verb Interact, and `T-081` Biography & FoW-gated Ambition.
+#[must_use]
+pub fn build_character_detail_for_host(
+    requested_person_id: Option<&str>,
+    session: &SessionState,
+    observer_mode: bool,
+    locale: &str,
     db: &WorldDb,
     game_data: Option<&GameData>,
     graphs: CompileGraphs<'_>,
@@ -239,9 +269,12 @@ pub fn build_character_detail_with_graphs(
     let ll_max_val = linh_luc(person, gd, &sheet).total.max(0.0);
     let prof_extras = resolve_character_profile_extras(pid, person, db, gd, &sheet);
     let combat_talisman_cap = character_combat_extra::compute_combat_talisman_cap(&sheet, gd);
-    let combat_sustain = game_data.and_then(|d| {
-        character_combat_extra::compute_combat_sustain(person, db, d, &sheet, graphs)
-    });
+    let (combat_sustain, compiled_has_escape_art) = match game_data.and_then(|d| {
+        character_combat_extra::compute_combat_sustain_and_escape(person, db, d, &sheet, graphs)
+    }) {
+        Some((s, esc)) => (Some(s), Some(esc)),
+        None => (None, None),
+    };
     let breakthrough_quote = game_data
         .and_then(|d| {
             character_combat_extra::compute_breakthrough_quote(person, db, d, &sheet, graphs)
@@ -318,6 +351,41 @@ pub fn build_character_detail_with_graphs(
             super::character_preflight::build_character_preflight(person, d, Some(db), Some(&sheet))
         })
         .map(Box::new);
+    let fate = Some(Box::new(character_fate::build_character_fate(
+        person,
+        session,
+        gd,
+        locale,
+        prof_extras.origin_label.clone(),
+        prof_extras.background_label.clone(),
+        compiled_has_escape_art,
+    )));
+    let interact = character_interact::build_character_interact(
+        person,
+        session,
+        observer_mode,
+        db,
+        gd,
+        locale,
+    )
+    .map(Box::new);
+    let (bio_events, bio_total) = character_bio::build_character_biography(
+        person,
+        session,
+        observer_mode,
+        db,
+        game_data,
+        locale,
+    );
+    let ambition = Some(Box::new(character_bio::build_character_ambition(
+        person,
+        session,
+        observer_mode,
+        db,
+        game_data,
+        locale,
+        abs_season,
+    )));
 
     Some(CharacterView {
         person_id: person.id.clone(),
@@ -384,6 +452,11 @@ pub fn build_character_detail_with_graphs(
         breakthrough_quote,
         combat_sustain: combat_sustain.map(Box::new),
         combat_talisman_cap: Some(combat_talisman_cap),
+        fate,
+        interact,
+        biography_events: Some(bio_events),
+        biography_total: Some(bio_total),
+        ambition,
     })
 }
 

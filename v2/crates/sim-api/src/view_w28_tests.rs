@@ -4,7 +4,7 @@ use super::tests::{MiniVal, export_ts_string, from_mini, to_mini};
 use super::*;
 use crate::command::Command;
 use crate::view_craft_abode::{BarterAppraisalView, BarterAppraisedItemDto, EconomyDetailView};
-use crate::view_fight::{BenchmarkBucketDto, CombatBenchmarkView};
+use crate::view_fight::{BenchmarkBucketDto, BenchmarkLadderStepDto, CombatBenchmarkView};
 use crate::view_observer_god::{
     DivineCheckpointMetaDto, GodModeStateView, LedgerAnnualSeriesDto, TopSectSampleDto,
 };
@@ -152,7 +152,18 @@ fn w28_character_finder_economy_annual_series_and_new_views_roundtrip() {
         ViewReq::CombatBenchmark {
             person_id: None,
             samples: None,
+            tier_mode: None,
         }
+    );
+
+    let bench_req_ladder = ViewReq::CombatBenchmark {
+        person_id: Some("p1".to_owned()),
+        samples: Some(8),
+        tier_mode: Some("ladder".to_owned()),
+    };
+    assert_eq!(
+        from_mini::<ViewReq>(to_mini(&bench_req_ladder)),
+        bench_req_ladder
     );
 
     let appraisal = BarterAppraisalView {
@@ -233,6 +244,9 @@ fn w28_character_finder_economy_annual_series_and_new_views_roundtrip() {
             death_refusal_triggers: Some(1),
         }),
         top_end: None,
+        tier_mode: Some("peer".to_owned()),
+        target_realm_index: Some(2),
+        ladder_steps: None,
     };
     let bench_reply = Reply::CombatBenchmark(Box::new(bench));
     let bench_wire = to_mini(&bench_reply);
@@ -299,6 +313,7 @@ fn w28_ts_exports_and_view_common_invariants() {
         export_ts_string::<BarterAppraisedItemDto>(),
         export_ts_string::<BarterAppraisalView>(),
         export_ts_string::<BenchmarkBucketDto>(),
+        export_ts_string::<BenchmarkLadderStepDto>(),
         export_ts_string::<CombatBenchmarkView>(),
         export_ts_string::<EconomyDetailView>(),
         export_ts_string::<Command>(),
@@ -420,10 +435,39 @@ fn rc_w4r8_01_dao_mastery_slot_unlocked_is_ts_optional_non_null_and_serde_defaul
         "way_respec_mult?: number | null,",
         "way_respec_cost_lt?: number | null,",
         "mastery_reallocate_cost_lt?: number | null,",
+        "free_respec_tokens?: number | null,",
+        "unspent_dao_points?: number | null,",
+        "way_insight_subsidy_remaining?: number | null,",
     ] {
         assert!(
             dao_ts.contains(field),
             "DaoDoView TS binding missing additive optional field `{field}`:\n{dao_ts}"
+        );
+    }
+    let hud_ts = export_ts_string::<crate::PlayerHudSummaryView>();
+    for field in [
+        "unspent_dao_points?: number | null,",
+        "free_respec_tokens?: number | null,",
+    ] {
+        assert!(
+            hud_ts.contains(field),
+            "PlayerHudSummaryView TS binding missing additive optional field `{field}`:\n{hud_ts}"
+        );
+    }
+    let st_ts = export_ts_string::<crate::DaoSideTreeDto>();
+    assert!(
+        st_ts.contains("is_natal?: boolean | null,"),
+        "DaoSideTreeDto TS binding missing `is_natal?: boolean | null,`:\n{st_ts}"
+    );
+    let way_ts = export_ts_string::<crate::DaoWaySummaryDto>();
+    for field in [
+        "free_available?: number | null,",
+        "free_spent?: number | null,",
+        "free_remaining?: number | null,",
+    ] {
+        assert!(
+            way_ts.contains(field),
+            "DaoWaySummaryDto TS binding missing additive optional field `{field}`:\n{way_ts}"
         );
     }
 }

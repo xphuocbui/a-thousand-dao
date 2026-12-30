@@ -3,11 +3,13 @@
 
 use serde_json::{Value, json};
 use sim_core::PersonId;
-use sim_data::DataVal;
+use sim_data::{DataVal, GameData};
 use sim_state::{MoneyCause, WorldDb};
 
 use crate::interaction::verb_manuals::holder_for;
-use crate::interaction::verb_prevalidate::{parse_positive_amount_param, strip_loan_prefix};
+use crate::interaction::verb_prevalidate::{
+    PrevalidateCtx, parse_positive_amount_param, strip_loan_prefix,
+};
 use crate::interaction::verbs::VerbExecReq;
 
 fn parse_loan_amount_param(param: Option<&str>) -> Result<Option<f64>, &'static str> {
@@ -195,16 +197,16 @@ fn set_lender_flag(db: &mut WorldDb, lender_id: PersonId, key: &str, val: Option
 }
 
 pub(super) fn check_loan_issue_precond(
-    req: &VerbExecReq<'_>,
+    ctx: &PrevalidateCtx<'_>,
     eff: &DataVal,
 ) -> Option<&'static str> {
-    let parsed_amt = match parse_loan_amount_param(req.param) {
+    let parsed_amt = match parse_loan_amount_param(ctx.param) {
         Ok(v) => v,
         Err(e) => return Some(e),
     };
-    let a_str = req.actor_id.to_string();
-    let n_str = req.npc_id.to_string();
-    let max_active = req
+    let a_str = ctx.actor_id.to_string();
+    let n_str = ctx.npc_id.to_string();
+    let max_active = ctx
         .interactions
         .knobs
         .get("max_active_loans")
@@ -213,7 +215,7 @@ pub(super) fn check_loan_issue_precond(
         .unwrap_or(2);
     let mut active_count = 0_usize;
     let mut owes_lender = false;
-    if let Some(items) = req
+    if let Some(items) = ctx
         .db
         .world
         .extras
@@ -243,17 +245,17 @@ pub(super) fn check_loan_issue_precond(
     if active_count >= max_active {
         return Some("max_loans_reached");
     }
-    let loan_share = req
+    let loan_share = ctx
         .interactions
         .knobs
         .get("loan_share")
         .and_then(DataVal::as_f64)
         .unwrap_or(0.50);
-    let npc_realm = req.db.people.get(req.npc_id).map_or(0, |p| p.realm_index);
+    let npc_realm = ctx.db.people.get(ctx.npc_id).map_or(0, |p| p.realm_index);
     let w_r =
-        crate::events::effects_items::lookup_budget(None, npc_realm, "linh_thach_max").max(80.0);
-    let from = holder_for(req.db, req.npc_id);
-    let avail = req.db.ledger.balance(&from).max(0.0);
+        crate::events::effects_items::lookup_budget(ctx.gd, npc_realm, "linh_thach_max").max(80.0);
+    let from = holder_for(ctx.db, ctx.npc_id);
+    let avail = ctx.db.ledger.balance(&from).max(0.0);
     let cap = (w_r * loan_share).floor().min(avail).max(0.0);
     let requested = parsed_amt
         .or_else(|| eff.get("amount").and_then(DataVal::as_f64))
@@ -287,12 +289,15 @@ const DEFAULT_STIPEND_BY_REALM: [f64; 5] = [3.0, 20.0, 50.0, 325.0, 2500.0];
 
 /// Computes sworn-sibling favour repayment cost `ceil(stipend[sibling_realm] * favour_cost_mult)`
 /// matching oracle `ties.gd:1276-1279` & `interaction_service.gd:1906-1928` (`RC4B-P1-12`).
-pub(super) fn favour_repay_cost(npc_realm: i64) -> f64 {
+pub(super) fn favour_repay_cost_with_gd(gd: Option<&GameData>, npc_realm: i64) -> f64 {
     let idx = npc_realm.max(0) as usize;
-    let cached = crate::data_cache::get_cached_story_data();
-    let stipend = cached
-        .as_deref()
-        .and_then(|c| c.facts.rules.economy.sections.get("money"))
+    let cached = gd
+        .is_none()
+        .then(crate::data_cache::get_cached_story_data)
+        .flatten();
+    let rules = gd.or_else(|| cached.as_deref().map(|c| &c.facts.rules));
+    let stipend = rules
+        .and_then(|r| r.economy.sections.get("money"))
         .and_then(|m| m.get("stipend"))
         .and_then(DataVal::as_list)
         .and_then(|list| {
@@ -301,15 +306,8 @@ pub(super) fn favour_repay_cost(npc_realm: i64) -> f64 {
                 .flatten()
         })
         .unwrap_or(DEFAULT_STIPEND_BY_REALM[idx.min(DEFAULT_STIPEND_BY_REALM.len() - 1)]);
-    let mult = cached
-        .as_deref()
-        .and_then(|c| {
-            c.facts
-                .rules
-                .npc_relationships
-                .config
-                .get("favour_cost_mult")
-        })
+    let mult = rules
+        .and_then(|r| r.npc_relationships.config.get("favour_cost_mult"))
         .and_then(DataVal::as_f64)
         .unwrap_or(1.0);
     (stipend * mult).ceil().max(1.0)
@@ -396,42 +394,42 @@ fn find_open_loan(
     None
 }
 
-fn check_favour_precond(req: &VerbExecReq<'_>) -> Option<&'static str> {
-    if !has_owed_favour_pin(req.db, req.actor_id, req.npc_id) {
+fn check_favour_precond(ctx: &PrevalidateCtx<'_>) -> Option<&'static str> {
+    if !has_owed_favour_pin(ctx.db, ctx.actor_id, ctx.npc_id) {
         return Some("no_open_obligation");
     }
-    let npc_realm = req.db.people.get(req.npc_id).map_or(0, |p| p.realm_index);
-    let fcost = favour_repay_cost(npc_realm);
-    let from = holder_for(req.db, req.actor_id);
-    if req.db.ledger.balance(&from) + 1e-9 < fcost {
+    let npc_realm = ctx.db.people.get(ctx.npc_id).map_or(0, |p| p.realm_index);
+    let fcost = favour_repay_cost_with_gd(ctx.gd, npc_realm);
+    let from = holder_for(ctx.db, ctx.actor_id);
+    if ctx.db.ledger.balance(&from) + 1e-9 < fcost {
         return Some("insufficient_stones");
     }
     None
 }
 
-pub(super) fn check_loan_repay_precond(req: &VerbExecReq<'_>) -> Option<&'static str> {
-    let a_str = req.actor_id.to_string();
-    let n_str = req.npc_id.to_string();
+pub(super) fn check_loan_repay_precond(ctx: &PrevalidateCtx<'_>) -> Option<&'static str> {
+    let a_str = ctx.actor_id.to_string();
+    let n_str = ctx.npc_id.to_string();
     let check_loan_amt = |amt: f64| {
-        let from = holder_for(req.db, req.actor_id);
-        if amt <= 0.0 || req.db.ledger.balance(&from) + 1e-9 < amt {
+        let from = holder_for(ctx.db, ctx.actor_id);
+        if amt <= 0.0 || ctx.db.ledger.balance(&from) + 1e-9 < amt {
             Some("insufficient_stones")
         } else {
             None
         }
     };
-    match parse_repay_target(req.param) {
+    match parse_repay_target(ctx.param) {
         RepayTarget::TieDebt => {
-            if has_active_tie_debt(req.db, req.actor_id, req.npc_id, req.abs_season) {
+            if has_active_tie_debt(ctx.db, ctx.actor_id, ctx.npc_id, ctx.abs_season) {
                 None
             } else {
                 Some("no_open_obligation")
             }
         }
-        RepayTarget::Favour => check_favour_precond(req),
+        RepayTarget::Favour => check_favour_precond(ctx),
         RepayTarget::LoanId(want_id) => {
             let Some((_, _, amt, _, _)) =
-                find_open_loan(req.db, &a_str, &n_str, want_id, req.abs_season)
+                find_open_loan(ctx.db, &a_str, &n_str, want_id, ctx.abs_season)
             else {
                 return Some("no_open_obligation");
             };
@@ -439,27 +437,29 @@ pub(super) fn check_loan_repay_precond(req: &VerbExecReq<'_>) -> Option<&'static
         }
         RepayTarget::Any => {
             if let Some((_, _, amt, _, _)) =
-                find_open_loan(req.db, &a_str, &n_str, "", req.abs_season)
+                find_open_loan(ctx.db, &a_str, &n_str, "", ctx.abs_season)
             {
                 return check_loan_amt(amt);
             }
-            if has_active_tie_debt(req.db, req.actor_id, req.npc_id, req.abs_season) {
+            if has_active_tie_debt(ctx.db, ctx.actor_id, ctx.npc_id, ctx.abs_season) {
                 return None;
             }
-            check_favour_precond(req)
+            check_favour_precond(ctx)
         }
     }
 }
 
 pub(super) fn apply_loan_issue(
     req: &mut VerbExecReq<'_>,
+    gd: Option<&GameData>,
     eff: &DataVal,
     _etype: &str,
     moved: &mut f64,
 ) -> Option<&'static str> {
     let a_str = req.actor_id.to_string();
     let n_str = req.npc_id.to_string();
-    if let Some(err) = check_loan_issue_precond(req, eff) {
+    let pctx = PrevalidateCtx::from_exec(req, gd);
+    if let Some(err) = check_loan_issue_precond(&pctx, eff) {
         return Some(err);
     }
     let parsed_amt = match parse_loan_amount_param(req.param) {
@@ -474,7 +474,7 @@ pub(super) fn apply_loan_issue(
         .unwrap_or(0.50);
     let npc_realm = req.db.people.get(req.npc_id).map_or(0, |p| p.realm_index);
     let w_r =
-        crate::events::effects_items::lookup_budget(None, npc_realm, "linh_thach_max").max(80.0);
+        crate::events::effects_items::lookup_budget(gd, npc_realm, "linh_thach_max").max(80.0);
     let from = holder_for(req.db, req.npc_id);
     let to = holder_for(req.db, req.actor_id);
     let avail = req.db.ledger.balance(&from).max(0.0);
@@ -541,6 +541,7 @@ pub(super) fn apply_loan_issue(
 
 pub(super) fn apply_loan_repay(
     req: &mut VerbExecReq<'_>,
+    gd: Option<&GameData>,
     delta_att: &mut i64,
     moved: &mut f64,
 ) -> Option<&'static str> {
@@ -583,7 +584,7 @@ pub(super) fn apply_loan_repay(
             && has_owed_favour_pin(req.db, req.actor_id, req.npc_id)
         {
             let npc_realm = req.db.people.get(req.npc_id).map_or(0, |p| p.realm_index);
-            let fcost = favour_repay_cost(npc_realm);
+            let fcost = favour_repay_cost_with_gd(gd, npc_realm);
             let from = holder_for(req.db, req.actor_id);
             if req.db.ledger.balance(&from) + 1e-9 < fcost {
                 return Some("insufficient_stones");

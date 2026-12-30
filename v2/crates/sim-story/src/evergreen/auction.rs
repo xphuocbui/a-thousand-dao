@@ -20,6 +20,20 @@ use super::select::{is_place_visible_and_open, set_world_flag};
 use super::state::EvergreenState;
 
 fn pick_grand_auction_place(db: &WorldDb, lrng: &mut GodotPcg32) -> Option<PlaceId> {
+    // T-041: Prefer open, visible continental Grand Venues (all 10 `kind: "market"` Grand Venues).
+    let mut grand_venues: Vec<PlaceId> = db
+        .places
+        .iter()
+        .filter(|(_, pl)| {
+            is_place_visible_and_open(pl) && sim_world::auctions::is_grand_venue_place(pl)
+        })
+        .map(|(id, _)| id)
+        .collect();
+    if !grand_venues.is_empty() {
+        grand_venues.sort_by(|a, b| a.cmp_numeric(*b));
+        let idx = lrng.rand_bounded(grand_venues.len() as u32) as usize;
+        return Some(grand_venues[idx]);
+    }
     let mut with_holder: Vec<PlaceId> = db
         .places
         .iter()
@@ -85,7 +99,7 @@ fn inject_grand_auction_lots(
         let Some(new_aid) = AuctionId::from_u32(raw_aid) else {
             return (String::new(), 0);
         };
-        let (pname, pkind, reg_id, holder_id) =
+        let (pname, pkind, reg_id, holder_id, is_great_seat, gv_meta) =
             place_id.and_then(|id| db.places.get(id)).map_or_else(
                 || {
                     (
@@ -93,21 +107,30 @@ fn inject_grand_auction_lots(
                         "market".to_owned(),
                         String::new(),
                         String::new(),
+                        false,
+                        None,
                     )
                 },
                 |pl| {
+                    let kind = pl.kind.clone().unwrap_or_else(|| "market".to_owned());
+                    let is_gs = kind == "great_seat"
+                        || sim_world::auctions::grand_venue_cfg_for_place(pl)
+                            .is_some_and(|v| v.flagship);
                     (
                         pl.name.clone(),
-                        pl.kind.clone().unwrap_or_else(|| "market".to_owned()),
+                        kind,
                         pl.region_id.clone().unwrap_or_default(),
                         pl.holder
                             .as_ref()
                             .and_then(Value::as_str)
                             .unwrap_or("")
                             .to_owned(),
+                        is_gs,
+                        sim_world::auctions::grand_venue_for_place(pl),
                     )
                 },
             );
+        let (grand_venue_id, spec_cats, sealed_screen) = gv_meta.unwrap_or((-1, Vec::new(), false));
         let mk_id = crate::quests::stage_items::resolve_active_market_fallback(
             db,
             (!place_key.is_empty()).then_some(place_key),
@@ -129,10 +152,10 @@ fn inject_grand_auction_lots(
                 region_id: reg_id,
                 market_sect_id: mk_id,
                 holder_sect_id: holder_id,
-                grand_venue_id: -1,
-                is_great_seat: false,
-                sealed_screen: false,
-                specialty_categories: Vec::new(),
+                grand_venue_id,
+                is_great_seat,
+                sealed_screen,
+                specialty_categories: spec_cats.into_iter().map(Value::String).collect(),
                 _next_lot_seq: 0,
                 eval_cache: None,
                 live_state: Some(json!({})),

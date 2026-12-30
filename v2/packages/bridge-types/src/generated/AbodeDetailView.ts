@@ -5,4 +5,44 @@ import type { AbodeWorkDto } from "./AbodeWorkDto.js";
 /**
  * Live Cave Abode detail view.
  */
-export type AbodeDetailView = { has_abode: boolean, abode_grade: number, abode_slot: string | null, place_id: string | null, place_name: string, qi_density: number, array_level: number, unpaid_seasons: number, player_balance: number, plots: Array<AbodePlotDto>, works: Array<AbodeWorkDto>, known_herbs: Array<string>, price_mult: number, is_rented: boolean, can_leave_abode: boolean, here?: boolean, own_monument_id?: string | null, own_monument_kind?: string | null, own_monument_stage?: number, own_monument_pool_lt?: number, own_monument_target_lt?: number, nearby_ruins?: Array<string>, dual_furnace_unlocked?: boolean, slot_cap?: number, upkeep_lt?: number, };
+export type AbodeDetailView = { has_abode: boolean, abode_grade: number, abode_slot: string | null, place_id: string | null, place_name: string, qi_density: number, array_level: number, unpaid_seasons: number, player_balance: number, plots: Array<AbodePlotDto>, works: Array<AbodeWorkDto>, known_herbs: Array<string>, price_mult: number, is_rented: boolean, can_leave_abode: boolean, here?: boolean, own_monument_id?: string | null, own_monument_kind?: string | null, own_monument_stage?: number, own_monument_pool_lt?: number, own_monument_target_lt?: number, nearby_ruins?: Array<string>, dual_furnace_unlocked?: boolean, 
+/**
+ * Authoritative active work/formation slot cap (`grade + 1`, `T-046`).
+ */
+slot_cap?: number, upkeep_lt?: number, 
+/**
+ * Authoritative count of active non-dormant work/formation slots currently occupied (`T-046`).
+ */
+slots_used?: number, 
+/**
+ * Authoritative free level (`grade + 2`) before the `2x` grade surcharge applies (`T-046`).
+ */
+free_work_level?: number, 
+/**
+ * Authoritative per-level surcharge multiplier (`2.0`) above `free_work_level` (`T-046`).
+ */
+grade_surcharge?: number, 
+/**
+ * True iff `own_monument_id.is_some()` (strict monument visibility gate, `RC24-001` / `T-046`).
+ */
+has_own_monument?: boolean, 
+/**
+ * True when the player is currently eligible to commission a new personal monument (`T-046`).
+ */
+can_commission_monument?: boolean, 
+/**
+ * Active saved Spirit Field plant plan recipe or herb ID (`T-047`).
+ */
+active_plant_plan?: string | null, 
+/**
+ * Opt-in Herb Auto-Harvest & Replant Batching toggle during `closed_door`/`retreat_until_ripe` (`T-047`).
+ */
+auto_harvest_replant?: boolean, 
+/**
+ * Herbs auto-harvested during the most recent retreat batch run (`T-047`).
+ */
+last_auto_harvested?: number, 
+/**
+ * Plots auto-replanted during the most recent retreat batch run (`T-047`).
+ */
+last_auto_replanted?: number, };

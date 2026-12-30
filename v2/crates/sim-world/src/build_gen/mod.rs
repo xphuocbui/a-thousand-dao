@@ -11,6 +11,7 @@ pub mod natal_pause;
 pub mod preflight;
 mod preflight_clocks;
 mod preflight_extract;
+mod preflight_extract_sources;
 
 use sim_core::GodotPcg32;
 use sim_data::GameData;

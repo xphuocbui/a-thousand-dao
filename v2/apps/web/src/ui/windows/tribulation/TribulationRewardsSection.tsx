@@ -19,7 +19,7 @@ import {
   type WindowCommandResult,
 } from "../../components/index.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
-import { TRIBULATION_PREP_CHECKLIST } from "./tribulation_helpers.js";
+import { TRIBULATION_PREP_CHECKLIST, type TribulationPrepItem } from "./tribulation_helpers.js";
 
 export interface TribulationPrepCounts {
   readonly breakthroughPills: number;
@@ -39,6 +39,15 @@ export interface TribulationLowerSectionsProps {
     fn: () => Promise<WindowCommandResult>,
     kind: "attempt" | "ascension" | "meditate" | "reward" | "retire",
   ) => Promise<void>;
+}
+
+function prepWindowName(kind: TribulationPrepItem["targetKind"], lang: UiLang): string {
+  switch (kind) {
+    case "inventory": return uiText(lang, "the Inventory", "Hành Trang", "行囊");
+    case "talismans": return uiText(lang, "the Talismans window", "cửa sổ Phù Lục", "符箓窗口");
+    case "abode": return uiText(lang, "the Cave Abode", "Động Phủ", "洞府");
+    case "dao_do": return uiText(lang, "the Đạo Đồ", "Đạo Đồ", "道图");
+  }
 }
 
 function resolvePrepCardBadge(
@@ -89,7 +98,7 @@ export function TribulationLowerSections({
         </h3>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 8 }}>
           {TRIBULATION_PREP_CHECKLIST.map((item) => {
-            const label = uiText(lang, item.en, item.vi, item.en);
+            const label = uiText(lang, item.en, item.vi, item.zh);
             const badge = resolvePrepCardBadge(item.id, prepCounts, lang);
             const cardTip = createTooltipTriggerProps<HTMLButtonElement>({
               entityKey: `ui:tribulation:prep:${item.id}`,
@@ -98,9 +107,9 @@ export function TribulationLowerSections({
                 label,
                 uiText(
                   lang,
-                  `Opens ${item.targetKind} to check or prepare supplies (${badge}).`,
-                  `Mở mục ${item.targetKind} để kiểm tra hoặc chuẩn bị (${badge}).`,
-                  `前往 ${item.targetKind} 检查或筹备渡劫物资（${badge}）。`,
+                  `Opens ${prepWindowName(item.targetKind, lang)} to check or prepare supplies (${badge}).`,
+                  `Mở ${prepWindowName(item.targetKind, lang)} để kiểm tra hoặc chuẩn bị (${badge}).`,
+                  `前往${prepWindowName(item.targetKind, lang)}检查或筹备渡劫物资（${badge}）。`,
                 ),
               ),
             });

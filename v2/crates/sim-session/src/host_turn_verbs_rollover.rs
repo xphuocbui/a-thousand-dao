@@ -5,6 +5,8 @@ use sim_api::{Command, Reply, TurnVerb};
 use sim_core::{PersonId, PlaceId};
 use sim_state::parse_prefixed_id;
 
+use super::host_turn_verbs_digest::SeclusionTracker;
+use super::host_turn_verbs_receipt::attach_report_receipt;
 use super::{current_year_mission_count, mission_max_per_year};
 use crate::actions::turn_cult::{
     FocusBudgetDecision, consume_focus_rollover_once, evaluate_focus_rollover,
@@ -13,6 +15,57 @@ use crate::actions::turn_cult::{
 use crate::actions::{ActionCtx, handle_wave3_command};
 use crate::host::SimHost;
 use crate::ticker::turn_verbs::{player_has_ripe_herb, preflight_draw_talisman_turn_verb};
+
+/// Executes the `T-050` focus-rollover step while tracking it inside `SeclusionTracker`
+/// (`RC-W5AR6-07`), returning `Err(early_reply)` on terminal/blocker/ripe exits.
+pub(super) fn step_focus_rollover_with_digest(
+    host: &mut SimHost,
+    verb: TurnVerb,
+    player_pid: PersonId,
+    target_id: Option<&str>,
+) -> Result<(SeclusionTracker, (i32, u32)), Box<Reply>> {
+    let mut tracker = SeclusionTracker::start(host, player_pid, verb);
+    let step_pre = tracker.step_pre(host);
+    let roll_out = host.step_with_observer(false, "cultivate", None);
+    let consumed = host
+        .db
+        .people
+        .get_mut(player_pid)
+        .is_some_and(consume_focus_rollover_once);
+    if consumed {
+        host.recompute_sim_hash();
+    }
+    let early_stop = if roll_out.died || host.session.life_over {
+        Some("life_over")
+    } else if roll_out.blocker.is_some() {
+        Some("modal_blocker")
+    } else if matches!(verb, TurnVerb::RetreatUntilRipe)
+        && !crate::actions::abode_beasts::auto_harvest_replant_enabled(
+            &host.session,
+            host.db.people.get(player_pid),
+        )
+        && player_has_ripe_herb(host, target_id)
+    {
+        Some("ripe_herb")
+    } else {
+        None
+    };
+    tracker.record_step(host, step_pre, &roll_out, early_stop);
+    if let Some(stop) = early_stop {
+        let blk_kind = roll_out.blocker.as_ref().map(|b| b.kind.as_str());
+        let digest_pair = tracker.finalize(host, 1, stop, blk_kind);
+        return Err(Box::new(attach_report_receipt(
+            host.outcome_to_season_report(roll_out),
+            verb,
+            1,
+            1,
+            stop,
+            None,
+            digest_pair,
+        )));
+    }
+    Ok((tracker, (host.year, host.season)))
+}
 
 /// Annotates a post-rollover `Reply::Error` message with the rolled calendar date while
 /// preserving its canonical error `code` (`T050-P2-01`).
@@ -203,7 +256,18 @@ impl SimHost {
                 if !valid {
                     return Err(("unknown_recipe", "unknown_recipe".to_owned()));
                 }
-                if player_has_ripe_herb(self, target_id) {
+                let auto_batch = crate::actions::abode_beasts::auto_harvest_replant_enabled(
+                    &self.session,
+                    self.db.people.get(player_pid),
+                );
+                let batch_already_ready = auto_batch
+                    && crate::actions::abode_beasts::player_has_recipe_herb_batch(
+                        &self.db,
+                        self.game_data.as_deref(),
+                        player_pid,
+                        target_id,
+                    );
+                if batch_already_ready || (!auto_batch && player_has_ripe_herb(self, target_id)) {
                     return Err((
                         "already_ripe",
                         "A matching herb is already ripe to harvest.".to_owned(),

@@ -1,9 +1,10 @@
 //! Pending blocking modal view builders split from `views/lifecycle.rs` (`<= 780` LOC, `IC-08`).
 
+#[path = "lifecycle_modals_event.rs"]
+mod lifecycle_modals_event;
+
 use serde_json::Value;
-use sim_api::{
-    PendingChoiceDto, PendingModalPayload, PendingModalView, PerkOfferDto, TribulationRewardDto,
-};
+use sim_api::{PendingModalPayload, PendingModalView, PerkOfferDto, TribulationRewardDto};
 use sim_combat::tribulation_rules::{TribulationRewardChoice, TribulationStepConfig, step_by_id};
 use sim_core::PersonId;
 use sim_data::{DataVal, GameData};
@@ -154,81 +155,7 @@ pub fn build_pending_modal_for(
         if let Some(data) = gd {
             sim_story::events::localize_pending_event_json(&mut localized, data, locale);
         }
-        let event_id = ["template_id", "id", "event_id"]
-            .iter()
-            .find_map(|key| {
-                localized
-                    .get(*key)
-                    .and_then(Value::as_str)
-                    .map(str::trim)
-                    .filter(|s| !s.is_empty())
-            })
-            .unwrap_or("pending")
-            .to_owned();
-        let title = localized
-            .get("title")
-            .and_then(Value::as_str)
-            .unwrap_or(lang.pick("Pending Event", "Sự kiện đang chờ", "待决事件"))
-            .to_owned();
-        let body_markup = localized
-            .get("text")
-            .and_then(Value::as_str)
-            .unwrap_or("")
-            .to_owned();
-        let choices = localized
-            .get("choices")
-            .and_then(Value::as_array)
-            .map(|arr| {
-                arr.iter()
-                    .enumerate()
-                    .map(|(i, c)| {
-                        let disabled = c.get("disabled").and_then(Value::as_bool).unwrap_or(false);
-                        let hint = json_str(Some(c), "hint").or_else(|| {
-                            disabled
-                                .then(|| {
-                                    let (primary, secondary) = if lang == Lang::Vi {
-                                        ("lock_hint_vi", "lock_hint_en")
-                                    } else {
-                                        ("lock_hint_en", "lock_hint_vi")
-                                    };
-                                    json_str(Some(c), primary)
-                                        .or_else(|| json_str(Some(c), secondary))
-                                })
-                                .flatten()
-                        });
-                        PendingChoiceDto {
-                            choice_id: json_str(Some(c), "id").unwrap_or_else(|| format!("c{i}")),
-                            label: json_str(Some(c), "label").unwrap_or_else(|| {
-                                format!("{} {}", lang.pick("Choice", "Lựa chọn", "选项"), i + 1)
-                            }),
-                            hint,
-                            disabled,
-                        }
-                    })
-                    .collect()
-            })
-            .unwrap_or_default();
-        let chain_id = ["chain_id", "story_id", "chain"]
-            .iter()
-            .find_map(|k| localized.get(*k).and_then(Value::as_str).map(str::trim))
-            .filter(|s| !s.is_empty())
-            .map(str::to_owned);
-        let speaker_id = ["speaker_id", "npc_id", "actor_id"]
-            .iter()
-            .find_map(|k| localized.get(*k).and_then(Value::as_str).map(str::trim))
-            .filter(|s| !s.is_empty())
-            .map(str::to_owned);
-        return PendingModalView {
-            has_pending: true,
-            payload: PendingModalPayload::Event {
-                event_id,
-                title,
-                body_markup,
-                choices,
-                chain_id,
-                speaker_id,
-            },
-        };
+        return lifecycle_modals_event::build_event_modal_view(&localized, session, db, gd, lang);
     }
 
     if let Some(mercy_obj) = session.pending_mercy.as_object()
@@ -257,6 +184,14 @@ pub fn build_pending_modal_for(
             db,
             lang,
         );
+        let mercy_speaker_id = (!opponent_id.is_empty()
+            && opponent_id != session.player_id
+            && opponent_id
+                .parse::<PersonId>()
+                .ok()
+                .and_then(|oid| db.people.get(oid))
+                .is_some())
+        .then(|| opponent_id.clone());
         return PendingModalView {
             has_pending: true,
             payload: PendingModalPayload::Mercy {
@@ -266,6 +201,7 @@ pub fn build_pending_modal_for(
                 options: vec!["spare".to_owned(), "rob".to_owned(), "execute".to_owned()],
                 effect_lines: (!effect_lines.is_empty()).then_some(effect_lines),
                 target_close_ties: Some(target_close_ties),
+                speaker_id: mercy_speaker_id,
             },
         };
     }

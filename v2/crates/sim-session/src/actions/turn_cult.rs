@@ -37,7 +37,7 @@ use sim_data::{DataVal, GameData, ItemRecord, PersonRecord};
 use sim_rules::items::EquipConfig;
 use sim_state::{Holder, MoneyCause, WorldDb};
 
-use self::turn_cult_equip::{EquipArrayArgs, equip_item_array_with_sheet, unequip_item_array};
+use self::turn_cult_equip::{EquipArrayArgs, equip_item_array_with_sheet, unequip_item_cmd};
 use self::turn_cult_items::apply_real_pill_effect;
 pub(crate) use self::turn_cult_items::apply_tu_vi_gain;
 use self::turn_cult_rewards::choose_tribulation_reward_inner;
@@ -361,19 +361,7 @@ pub fn equip_item(item_id: &str, slot: Option<&str>, ctx: &mut ActionCtx<'_>) ->
 }
 
 pub fn unequip_item(slot_or_item: &str, ctx: &mut ActionCtx<'_>) -> Reply {
-    let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
-        return err("no_player", "no active character");
-    };
-    let Some(person) = ctx.db.people.get_mut(pid) else {
-        return err("no_player", "character missing");
-    };
-    match unequip_item_array(person, slot_or_item) {
-        Some(removed) => ack(
-            "unequip_item",
-            format!("unequipped {removed} ({slot_or_item})"),
-        ),
-        None => err("not_equipped", format!("{slot_or_item} is not equipped.")),
-    }
+    unequip_item_cmd(slot_or_item, ctx)
 }
 
 pub fn use_item(item_id: &str, target_id: Option<&str>, ctx: &mut ActionCtx<'_>) -> Reply {

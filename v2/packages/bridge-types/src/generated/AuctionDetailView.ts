@@ -5,4 +5,8 @@ import type { AuctionSessionDto } from "./AuctionSessionDto.js";
 /**
  * Live Auction House detail view.
  */
-export type AuctionDetailView = { active_auction_id: string | null, auctions: Array<AuctionSessionDto>, lots: Array<AuctionLotDto>, claim_box_count: number, reserved_fee_lt: number, player_balance: number, player_entered: boolean, claim_box_here_count: number, claim_box_place_ids: Array<string>, session_watched: boolean, claim_box_place_names: Array<string>, sealed_screen?: boolean, specialty_categories?: Array<string>, live_log?: Array<string>, consign_count?: number, consign_max_lots?: number, };
+export type AuctionDetailView = { active_auction_id: string | null, auctions: Array<AuctionSessionDto>, lots: Array<AuctionLotDto>, claim_box_count: number, reserved_fee_lt: number, player_balance: number, player_entered: boolean, claim_box_here_count: number, claim_box_place_ids: Array<string>, session_watched: boolean, claim_box_place_names: Array<string>, sealed_screen?: boolean, specialty_categories?: Array<string>, live_log?: Array<string>, consign_count?: number, consign_max_lots?: number, 
+/**
+ * Authoritative route-graph travel ETA in seasons to the selected auction venue (`T-041`).
+ */
+route_eta_seasons?: number | null, };

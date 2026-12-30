@@ -5,8 +5,8 @@
  * Parses v1-faithful metadata straight from shipped JSON catalogs:
  * - `dao.json`: `gloss`, `dao_quote`, `req`, `theme_stats`, `facets`, `capstones` (via `nodes_pack`)
  * - `combat_effects.json`: `not_run` flags for capstone badges
- * - `dao_do_masteries.json`: `name`, `budget_by_realm`, `allow_reallocate`, `reallocate_cost_lt_by_realm`, `cluster_amp_pct`, `mods`
- * - `dao_do_side_trees.json`: `respec_cost_lt_by_realm`
+ * - `dao_do_masteries.json`: `name`, `budget_by_realm`, `allow_reallocate`, `cluster_amp_pct`, `mods`
+ * Respec prices are not read here: the host sends them for the live realm (`dao_respec_costs.ts`).
  *
  * Strictly zero raw color literals, zero unsafe casts, LF only.
  */
@@ -14,6 +14,15 @@
 import { trUiText, type SupportedUiLocale } from "../../../l10n/ui_text.js";
 import { humanizeSlug } from "../../components/panel_styles.js";
 import { formatElementName } from "./dao_card_format.js";
+
+/** `dao.json` `constants.dao_node_cost`, used until the catalog is loaded. */
+export const DEFAULT_WAY_NODE_COST = 2;
+
+/** Reads `constants.dao_node_cost` without parsing the multi-megabyte file a third time. */
+export function parseWayNodeCost(rawDaoJson: string): number {
+  const hit = /"dao_node_cost"\s*:\s*(\d+)/.exec(rawDaoJson);
+  return hit === null ? DEFAULT_WAY_NODE_COST : Number(hit[1]);
+}
 
 export interface WayFacetMeta {
   readonly id: string;
@@ -51,36 +60,27 @@ export interface WayExtraMeta {
 export interface MasteryExtraMeta {
   readonly budgetByRealm: readonly number[];
   readonly allowReallocate: boolean;
-  readonly reallocateCostLtByRealm: readonly number[];
   readonly groupNameById: ReadonlyMap<string, string>;
-}
-
-export interface SideTreeExtraMeta {
-  readonly respecCostLtByRealm: readonly number[];
 }
 
 export interface DaoCatalogExtras {
   readonly wayExtrasById: ReadonlyMap<string, WayExtraMeta>;
   readonly masteryMeta: MasteryExtraMeta;
-  readonly sideTreeMeta: SideTreeExtraMeta;
+  /** Shared points per Way node (`dao.json` `constants.dao_node_cost`). */
+  readonly wayNodeCost: number;
   readonly notRunEffects: ReadonlySet<string>;
 }
 
 const DEFAULT_MASTERY_BUDGET = [0, 1, 2, 4, 8] as const;
-const DEFAULT_MASTERY_COST_LT = [0, 500, 2000, 10000, 40000] as const;
-const DEFAULT_SIDE_RESPEC_LT = [20, 120, 800, 5000, 30000] as const;
 
 export const EMPTY_DAO_CATALOG_EXTRAS: DaoCatalogExtras = {
   wayExtrasById: new Map(),
   masteryMeta: {
     budgetByRealm: DEFAULT_MASTERY_BUDGET,
     allowReallocate: true,
-    reallocateCostLtByRealm: DEFAULT_MASTERY_COST_LT,
     groupNameById: new Map(),
   },
-  sideTreeMeta: {
-    respecCostLtByRealm: DEFAULT_SIDE_RESPEC_LT,
-  },
+  wayNodeCost: DEFAULT_WAY_NODE_COST,
   notRunEffects: new Set(),
 };
 
@@ -226,7 +226,7 @@ function readNumArray(raw: unknown, fallback: readonly number[]): readonly numbe
   return nums.length > 0 ? nums : fallback;
 }
 
-/** Parses mastery realm budget curve, reallocate rules/costs, and display names from `dao_do_masteries.json`. */
+/** Parses mastery realm budget curve, reallocate rule, and display names from `dao_do_masteries.json`. */
 export function parseMasteryExtras(rawText: string): MasteryExtraMeta {
   const groupNameById = new Map<string, string>();
   try {
@@ -247,25 +247,10 @@ export function parseMasteryExtras(rawText: string): MasteryExtraMeta {
     return {
       budgetByRealm: readNumArray(rec["budget_by_realm"], DEFAULT_MASTERY_BUDGET),
       allowReallocate: typeof rec["allow_reallocate"] === "boolean" ? rec["allow_reallocate"] : true,
-      reallocateCostLtByRealm: readNumArray(rec["reallocate_cost_lt_by_realm"], DEFAULT_MASTERY_COST_LT),
       groupNameById,
     };
   } catch {
     return EMPTY_DAO_CATALOG_EXTRAS.masteryMeta;
-  }
-}
-
-/** Parses `respec_cost_lt_by_realm` from `dao_do_side_trees.json`. */
-export function parseSideTreeRespecCosts(rawText: string): SideTreeExtraMeta {
-  try {
-    const parsed: unknown = JSON.parse(rawText);
-    if (typeof parsed !== "object" || parsed === null) return EMPTY_DAO_CATALOG_EXTRAS.sideTreeMeta;
-    const rec = parsed as Record<string, unknown>;
-    return {
-      respecCostLtByRealm: readNumArray(rec["respec_cost_lt_by_realm"], DEFAULT_SIDE_RESPEC_LT),
-    };
-  } catch {
-    return EMPTY_DAO_CATALOG_EXTRAS.sideTreeMeta;
   }
 }
 
@@ -317,35 +302,6 @@ export function formatWayReqMet(
 export function formatMasteryCurve(curve: readonly number[] | undefined): string {
   const arr = curve && curve.length > 0 ? curve : DEFAULT_MASTERY_BUDGET;
   return arr.map((n) => String(Math.round(n))).join(" / ");
-}
-
-/** Estimates a realm index (0..4) from earned Dao Do points for LT respec cost fallback. */
-export function estimateRealmIndexFromPoints(totalPoints: number): number {
-  if (totalPoints >= 80) return 4;
-  if (totalPoints >= 50) return 3;
-  if (totalPoints >= 28) return 2;
-  if (totalPoints >= 12) return 1;
-  return 0;
-}
-
-/** Returns estimated Spirit Stone cost to unallocate one Side-Tree rank. */
-export function resolveSideTreeRespecCostLt(
-  costsByRealm: readonly number[] | undefined,
-  totalPoints: number,
-): number {
-  const arr = costsByRealm && costsByRealm.length > 0 ? costsByRealm : DEFAULT_SIDE_RESPEC_LT;
-  const idx = Math.min(arr.length - 1, estimateRealmIndexFromPoints(totalPoints));
-  return Math.max(0, Math.round(arr[idx] ?? 20));
-}
-
-/** Returns estimated Spirit Stone cost to unallocate one Cluster Mastery. */
-export function resolveMasteryReallocateCostLt(
-  costsByRealm: readonly number[] | undefined,
-  totalPoints: number,
-): number {
-  const arr = costsByRealm && costsByRealm.length > 0 ? costsByRealm : DEFAULT_MASTERY_COST_LT;
-  const idx = Math.min(arr.length - 1, estimateRealmIndexFromPoints(totalPoints));
-  return Math.max(0, Math.round(arr[idx] ?? 500));
 }
 
 /** Resolves a v1-style slot source badge descriptor from `offer.source`. */

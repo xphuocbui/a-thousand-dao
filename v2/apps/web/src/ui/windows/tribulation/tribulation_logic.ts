@@ -9,8 +9,17 @@ import type {
   ItemCardDto,
   TalismanItemDto,
   TribulationDetailView,
-  TribulationWaveResultDto as WireTribulationWaveResultDto,
+  TribulationWaveResultDto,
 } from "@ttd/bridge-types";
+import { formatNum, uiText, type UiLang } from "../../components/panel_styles.js";
+import {
+  formatLastRadianceLine,
+  formatQuoteFailLine,
+  formatQuoteOddsLine,
+  multToCutPct,
+  readBreakthroughQuote,
+  type BreakthroughQuoteView,
+} from "../character/breakthrough_quote.js";
 
 /** Canonical breakthrough pill template IDs mapped to their target breakthrough realm index (`RC8B-P3-04`). */
 export const BREAKTHROUGH_PILL_TARGET_REALM: Readonly<Record<string, number>> = {
@@ -32,11 +41,7 @@ export interface SuppressedHealSource {
   readonly detail: string;
 }
 
-/** Wire wave result plus the locally synthesized `deciding_layer`. */
-export type TribulationWaveResultDto = Readonly<WireTribulationWaveResultDto> & {
-  readonly deciding_layer?: number;
-};
-
+/** One attempt as the result hall shows it. `waves` is empty when no tribulation was fought. */
 export interface TribulationResultPayload {
   readonly survived: boolean;
   readonly fatal: boolean;
@@ -44,45 +49,7 @@ export interface TribulationResultPayload {
   readonly wave_count: number;
   readonly waves_cleared: number;
   readonly waves: readonly TribulationWaveResultDto[];
-  readonly notes: readonly string[];
-  readonly summary: string;
 }
-
-/** Forward-compatible extended fields for `TribulationDetailView`. */
-export type ExtendedTribulationDetailView = Omit<
-  TribulationDetailView,
-  "suppressed_heal_sources" | "place_tags"
-> & {
-  readonly vitality?: number | null;
-  readonly hp_cur?: number | null;
-  readonly hp_max?: number | null;
-  readonly suppressed_heal_sources?: readonly {
-    readonly id?: string;
-    readonly label?: string;
-    readonly category?: string;
-    readonly detail?: string | null;
-  }[] | null;
-  readonly rest_pulses?: number | null;
-  readonly base_rest_pulses?: number | null;
-  readonly bonus_rest_pulses?: number | null;
-  readonly pavilion_label?: string | null;
-  readonly pavilion_fee_lt?: number | null;
-  readonly pavilion_affordable?: boolean | null;
-  readonly pavilion_backlash_mult?: number | null;
-  readonly protector_name?: string | null;
-  readonly protector_tu_vi_loss_mult?: number | null;
-  readonly protector_tam_ma_gain_mult?: number | null;
-  readonly backlash_after_fail?: number | null;
-  readonly projected_fail_tam_ma?: number | null;
-  readonly projected_fail_tam_ma_gain?: number | null;
-  readonly burn_life_combined_chance?: number | null;
-  readonly breakthrough_breakdown?: readonly { readonly label: string; readonly delta: string }[] | null;
-  readonly place_tags?: readonly string[] | null;
-  readonly sanctuary_prep_mult?: number | null;
-  readonly sanctuary_fee_lt?: number | null;
-  readonly sanctuary_affordable?: boolean | null;
-  readonly result_waves?: readonly TribulationWaveResultDto[] | null;
-};
 
 export type ExtendedCharacterHpView = CharacterView & {
   readonly hp_cur?: number | null;
@@ -186,7 +153,7 @@ function clampPct(v: number): number {
  * CRITICAL v1 parity fix: NEVER derives vitality from `100 - charData.dan_doc` (pill toxicity).
  */
 export function resolveStartingVitalityPct(
-  data: ExtendedTribulationDetailView | null,
+  data: TribulationDetailView | null,
   charData: ExtendedCharacterHpView | null,
 ): number {
   if (data !== null) {
@@ -253,10 +220,11 @@ function normalizeSuppressedCategory(raw: string | undefined): SuppressedHealSou
 
 /**
  * Collects every healing source suppressed under Heavenly Tribulation's `no_heal` rule.
- * Uses backend `suppressed_heal_sources` when present and audits local `charData` arts/stats/traits/gear.
+ * The server's localized `suppressed_heal_sources` is the whole answer when sent; the local audit of
+ * `charData` arts, stats, traits and gear only stands in for a payload without it.
  */
 export function collectSuppressedHealSources(
-  data: ExtendedTribulationDetailView | null,
+  data: TribulationDetailView | null,
   charData: CharacterView | null,
 ): readonly SuppressedHealSource[] {
   const out: SuppressedHealSource[] = [];
@@ -278,7 +246,7 @@ export function collectSuppressedHealSources(
     });
   }
 
-  if (charData !== null) {
+  if (charData !== null && !Array.isArray(data?.suppressed_heal_sources)) {
     for (const art of charData.plain_arts ?? []) {
       if (HEAL_HINT_RE.test(`${art.art_id} ${art.name}`)) {
         push({
@@ -324,198 +292,121 @@ export function collectSuppressedHealSources(
   return out;
 }
 
+export interface TribulationPavilionRow {
+  readonly label: string;
+  readonly feeLt: number;
+  readonly affordable: boolean;
+  readonly backlashCutPct: number;
+}
+
+export interface TribulationProtectorRow {
+  readonly name: string;
+  readonly tuViCutPct: number;
+  readonly tamMaCutPct: number;
+}
+
 export interface TribulationOddsDetails {
-  readonly baseChancePct: number;
-  readonly effectiveChancePct: number;
-  readonly burnLifeCombinedPct: number;
-  readonly pavilionAvailable: boolean;
-  readonly pavilionLabel: string;
-  readonly pavilionFeeLt: number;
-  readonly pavilionAffordable: boolean;
-  readonly pavilionBacklashReducePct: number;
-  readonly protectorName: string | null;
-  readonly protectorTuViSavePct: number;
-  readonly protectorTamMaSavePct: number;
-  readonly backlashAfterFailPct: number;
-  readonly projectedFailTamMaGain: number;
-  readonly projectedFailTamMa: number;
+  /** Server breakthrough quote for the current choices; null at the peak realm and once the step is cleared. */
+  readonly quote: BreakthroughQuoteView | null;
+  /** Chance shown on the gauge: the quoted breakthrough, or the server's survival estimate at the peak realm. */
+  readonly effectiveChancePct: number | null;
+  /** Chance over both tries with burn life armed; null when it is off or not quoted. */
+  readonly burnLifeCombinedPct: number | null;
+  /** Server forecast of living through the roll and every wave; null when no tribulation follows. */
+  readonly survivalPct: number | null;
+  readonly pavilion: TribulationPavilionRow | null;
+  readonly protector: TribulationProtectorRow | null;
   readonly breakdownLines: readonly string[];
 }
 
-/** Computes structured odds breakdown, Pavilion, Protector, and post-fail Heart Demon risk details. */
+/**
+ * Reads the odds rows out of the server payloads (`T-024`). The Phá Cảnh talisman is already inside
+ * `chance_with_talisman_pct` and `survival_estimate`, so nothing is added for it here.
+ */
 export function computeTribulationOddsDetails(
-  data: ExtendedTribulationDetailView,
+  data: TribulationDetailView,
   charData: CharacterView | null,
-  opts: {
-    readonly useTalisman: boolean;
-    readonly burnLife: boolean;
-    readonly abodeArrayLevel?: number;
-    readonly abodeGrade?: number;
-  },
+  opts: { readonly useTalisman: boolean; readonly burnLife: boolean; readonly lang: UiLang },
 ): TribulationOddsDetails {
-  const baseFrac = Math.max(0, Math.min(1, data.survival_estimate));
-  const baseChancePct = Number((baseFrac * 100).toFixed(1));
-  const talBonusPct = opts.useTalisman ? 5 : 0;
-  const effFrac = Math.max(0, Math.min(0.99, baseFrac + talBonusPct / 100));
-  const effectiveChancePct = Number((effFrac * 100).toFixed(1));
-  const rawCombined =
-    typeof data.burn_life_combined_chance === "number" && Number.isFinite(data.burn_life_combined_chance)
-      ? data.burn_life_combined_chance
-      : 1 - (1 - effFrac) * (1 - effFrac);
-  const burnLifeCombinedPct = Number((Math.max(effFrac, Math.min(0.995, rawCombined)) * 100).toFixed(1));
+  const { lang } = opts;
+  const wireQuote = data.pending || data.is_peak_realm === true ? null : (charData?.breakthrough_quote ?? null);
+  const quote = wireQuote === null ? null : readBreakthroughQuote(wireQuote, opts);
+  const estimatePct = Math.max(0, Math.min(100, data.survival_estimate * 100));
+  const survivalPct = !data.pending && data.strike_waves > 0 ? estimatePct : null;
+  const effectiveChancePct = data.pending ? null : (quote?.chancePct ?? estimatePct);
+  const burnLifeCombinedPct = quote !== null && quote.burnLifeArmed ? quote.combinedPct : null;
 
-  const abodeGrade = opts.abodeGrade ?? 0;
-  const pavilionAvailable = Boolean(data.pavilion_label) || abodeGrade >= 2 || (opts.abodeArrayLevel ?? 0) > 0;
-  const pavilionLabel = data.pavilion_label ?? "Tĩnh Thất";
-  const pavilionFeeLt = typeof data.pavilion_fee_lt === "number" ? Math.max(0, Math.round(data.pavilion_fee_lt)) : 0;
-  const pavilionAffordable =
-    typeof data.pavilion_affordable === "boolean"
-      ? data.pavilion_affordable
-      : (charData?.balance_lt ?? 0) >= pavilionFeeLt;
-  const pavilionBacklashReducePct =
-    typeof data.pavilion_backlash_mult === "number"
-      ? Math.max(0, Math.round((1 - data.pavilion_backlash_mult) * 100))
-      : pavilionAvailable
-        ? 25
-        : 0;
-
-  const coResidingTie = charData?.ties.find((t) =>
-    t.relation.toLowerCase().includes("dao_lu") ||
-    t.relation.toLowerCase().includes("master") ||
-    t.relation.toLowerCase().includes("sworn"),
-  );
-  const protectorName = data.protector_name ?? (charData?.co_residing && coResidingTie ? coResidingTie.target_name : null);
-  const protectorTuViSavePct =
-    typeof data.protector_tu_vi_loss_mult === "number"
-      ? Math.max(0, Math.round((1 - data.protector_tu_vi_loss_mult) * 100))
-      : protectorName !== null
-        ? 35
-        : 0;
-  const protectorTamMaSavePct =
-    typeof data.protector_tam_ma_gain_mult === "number"
-      ? Math.max(0, Math.round((1 - data.protector_tam_ma_gain_mult) * 100))
-      : protectorName !== null
-        ? 30
-        : 0;
-
-  const curTamMa = Math.max(0, Math.round(charData?.tam_ma ?? 0));
-  const rawGain =
-    typeof data.projected_fail_tam_ma_gain === "number"
-      ? Math.round(data.projected_fail_tam_ma_gain)
-      : Math.max(5, Math.round((12 + data.target_realm_index * 5) * (1 - pavilionBacklashReducePct / 100) * (1 - protectorTamMaSavePct / 100)));
-  const projectedFailTamMa =
-    typeof data.projected_fail_tam_ma === "number" ? Math.round(data.projected_fail_tam_ma) : curTamMa + rawGain;
-  const backlashAfterFailPct =
-    typeof data.backlash_after_fail === "number"
-      ? Math.round(data.backlash_after_fail)
-      : Math.min(95, Math.max(10, Math.round((1 - effFrac) * 100)));
+  const pavilion = typeof data.pavilion_label === "string"
+    ? {
+        label: data.pavilion_label,
+        feeLt: Math.max(0, data.pavilion_fee_lt ?? 0),
+        affordable: data.pavilion_affordable === true,
+        backlashCutPct: multToCutPct(data.pavilion_backlash_mult ?? 1),
+      }
+    : null;
+  const protector = typeof data.protector_name === "string"
+    ? {
+        name: data.protector_name,
+        tuViCutPct: multToCutPct(data.protector_tu_vi_loss_mult ?? 1),
+        tamMaCutPct: multToCutPct(data.protector_tam_ma_gain_mult ?? 1),
+      }
+    : null;
 
   const breakdownLines: string[] = [];
-  if (data.breakthrough_breakdown && data.breakthrough_breakdown.length > 0) {
-    for (const step of data.breakthrough_breakdown) {
-      breakdownLines.push(`${step.label}: ${step.delta}`);
+  if (wireQuote !== null && quote !== null) {
+    breakdownLines.push(formatQuoteOddsLine(quote, lang));
+    const extras = formatNum(wireQuote.effective_extras_pp, 1, lang);
+    breakdownLines.push(uiText(lang, `Bonuses counted: +${extras} pp`, `Trợ lực được tính: +${extras} điểm %`, `计入加成：+${extras} 个百分点`));
+    if (quote.talismanApplied) {
+      const pp = formatNum(quote.talismanPp, 1, lang);
+      breakdownLines.push(uiText(lang, `Phá Cảnh Phù: +${pp} pp (included)`, `Phá Cảnh Phù: +${pp} điểm % (đã tính)`, `破境符：+${pp} 个百分点（已计入）`));
     }
-  } else {
-    breakdownLines.push(`Base breakthrough forecast: ${baseChancePct.toFixed(1)}%`);
-    if (talBonusPct > 0) breakdownLines.push(`Phá Cảnh Phù active: +${talBonusPct}.0%`);
-    if (charData !== null && charData.tam_ma > 0) {
-      breakdownLines.push(`Heart Demon load (Tâm Ma): ${Math.round(charData.tam_ma)}`);
-    }
-    if (opts.burnLife && data.burn_life_available) {
-      breakdownLines.push(`Burn-Life Retry (Cap #23): ${effectiveChancePct.toFixed(1)}% → ${burnLifeCombinedPct.toFixed(1)}%`);
-    }
+    if (wireQuote.cap22_active) breakdownLines.push(formatLastRadianceLine(wireQuote, lang));
+    breakdownLines.push(formatQuoteFailLine(quote, lang));
   }
+  if (survivalPct !== null) {
+    const pct = formatNum(survivalPct, 1, lang);
+    breakdownLines.push(uiText(lang, `Survival forecast over ${data.strike_waves} waves: ~${pct}%`, `Dự báo sống sót qua ${data.strike_waves} đợt: ~${pct}%`, `${data.strike_waves} 波生还预估：约 ${pct}%`));
+  }
+  return { quote, effectiveChancePct, burnLifeCombinedPct, survivalPct, pavilion, protector, breakdownLines };
+}
 
+export type TribulationOutcome = "success" | "fatal" | "failed";
+
+/**
+ * Builds the result hall from the `tribulation_detail` read AFTER the attempt. Waves come only from
+ * the server's `result_waves`; when the attempt ended before the tribulation there are none.
+ */
+export function buildTribulationResultPayload(
+  data: TribulationDetailView | null,
+  outcome: TribulationOutcome,
+  isAscension: boolean,
+): TribulationResultPayload {
+  const fought = data !== null && (outcome === "success" ? data.last_survived === true : outcome === "fatal" && data.last_fatal === true);
+  const waves = fought ? (data.result_waves ?? []) : [];
   return {
-    baseChancePct,
-    effectiveChancePct,
-    burnLifeCombinedPct,
-    pavilionAvailable,
-    pavilionLabel,
-    pavilionFeeLt,
-    pavilionAffordable,
-    pavilionBacklashReducePct,
-    protectorName,
-    protectorTuViSavePct,
-    protectorTamMaSavePct,
-    backlashAfterFailPct,
-    projectedFailTamMaGain: rawGain,
-    projectedFailTamMa,
-    breakdownLines,
+    survived: outcome === "success",
+    fatal: outcome === "fatal",
+    is_ascension: isAscension,
+    wave_count: waves.length === 0 ? 0 : Math.max(data?.strike_waves ?? 0, waves.length),
+    waves_cleared: waves.filter((w) => w.cleared).length,
+    waves,
   };
 }
 
-/** Synthesizes wave-by-wave results from backend `result_waves` or command outcome. */
-export function buildTribulationResultPayload(
-  data: ExtendedTribulationDetailView,
-  outcome: "success" | "fatal" | "failed",
-  message: string,
-  isAscension: boolean,
-  hpMaxHint: number,
-  qiMaxHint: number,
-  phuBaoCharges: number,
-  phuBaoMax: number,
-): TribulationResultPayload {
-  const survived = outcome === "success";
-  const fatal = outcome === "fatal";
-  if (Array.isArray(data.result_waves) && data.result_waves.length > 0) {
-    const cleared = data.result_waves.filter((w) => w.cleared).length;
-    return {
-      survived,
-      fatal,
-      is_ascension: isAscension,
-      wave_count: Math.max(data.strike_waves, data.result_waves.length),
-      waves_cleared: cleared,
-      waves: data.result_waves,
-      notes: message.trim().length > 0 ? [message] : [],
-      summary: message,
-    };
-  }
-  const waveCount = Math.max(1, isAscension ? Math.max(4, data.strike_waves) : data.strike_waves);
-  const clearedCount = survived ? waveCount : Math.max(0, waveCount - 1);
-  const hpMax = Math.max(100, Math.round(hpMaxHint));
-  const qiMax = Math.max(50, Math.round(qiMaxHint));
-  const waves: TribulationWaveResultDto[] = [];
-  for (let i = 0; i < waveCount; i += 1) {
-    const k = i + 1;
-    const isLast = k === waveCount;
-    const cleared = survived || k <= clearedCount;
-    const hpShare = cleared ? Math.max(0.18, 0.88 - i * 0.16) : 0;
-    const qiShare = cleared ? Math.max(0.22, 0.82 - i * 0.14) : 0.08;
-    waves.push({
-      wave: k,
-      boss_id: data.boss_id ?? "",
-      boss_name: data.boss_name || `Tribulation Strike ${k}`,
-      phase: isLast && waveCount >= 2 ? 2 : 1,
-      cleared,
-      ending: cleared ? "victory" : fatal ? "ko" : "failed",
-      seconds: Number((9.5 + i * 3.2).toFixed(1)),
-      hp_end: Math.round(hpMax * hpShare),
-      hp_max: hpMax,
-      qi_end: Math.round(qiMax * qiShare),
-      qi_max: qiMax,
-      deciding_layer: cleared ? 1 : 3,
-      main_kind: isAscension && isLast ? "heavenly_gate" : "thunder",
-      m_eff: Number((1.0 + i * 0.15).toFixed(2)),
-      m_capped: false,
-      ...(phuBaoMax > 0
-        ? {
-            run_pb_charges: Math.max(0, phuBaoCharges - (isLast ? 1 : 0)),
-            max_pb_charges: phuBaoMax,
-          }
-        : {}),
-      is_climax: isAscension && isLast,
-      replay_fight_id: data.replay_fight_id,
-    });
-  }
-  return {
-    survived,
-    fatal,
-    is_ascension: isAscension,
-    wave_count: waveCount,
-    waves_cleared: clearedCount,
-    waves,
-    notes: message.trim().length > 0 ? [message] : [],
-    summary: message,
-  };
+/**
+ * Rebuilds the result hall from the last tribulation the server still holds, for a screen that opens
+ * after the attempt (`RC-W4BCL02-03`). Null when no fought tribulation belongs to the current step; the
+ * server drops the waves itself once the reward is claimed and the next realm begins.
+ */
+export function hydrateTribulationResultPayload(data: TribulationDetailView | null): TribulationResultPayload | null {
+  if (data === null || !Array.isArray(data.result_waves) || data.result_waves.length === 0) return null;
+  if (data.last_fatal !== true && data.last_survived !== true) return null;
+  const isAscension = data.is_peak_realm === true || data.result_waves.some((w) => w.is_climax === true);
+  return buildTribulationResultPayload(data, data.last_fatal === true ? "fatal" : "success", isAscension);
+}
+
+/** Death and ascension both end this life. */
+export function endsThisLife(result: TribulationResultPayload | null): boolean {
+  return result !== null && (result.fatal || (result.survived && result.is_ascension));
 }

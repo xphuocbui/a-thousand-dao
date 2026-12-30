@@ -9,8 +9,8 @@ use sim_data::{DataVal, GameData, GreatProjectRecord};
 use sim_state::{WorldDb, parse_prefixed_id};
 
 use super::great_projects::{
-    STANDING_DAMAGED, STANDING_INTACT, STANDING_UNPAID, cached_kind_spec, cached_kind_spec_ref,
-    effective_stage, great_project_config, h_red, project_kind_def,
+    STANDING_DAMAGED, STANDING_INTACT, STANDING_UNBUILT, STANDING_UNPAID, cached_kind_spec,
+    cached_kind_spec_ref, effective_stage, great_project_config, h_red, project_kind_def,
 };
 use super::great_projects_sim::sect_at_war;
 
@@ -24,19 +24,28 @@ pub struct ProjectAllocPlan {
 }
 
 /// Reads the personal own-ground owner ID of `rec`, preferring typed `owner_player_id`
-/// and falling back to legacy `extras["owner_player_id"]` / `extras["owner_id"]`.
+/// and falling back to legacy `extras["owner_player_id" | "owner_person_id" | "owner_id"]`.
 #[must_use]
-pub(crate) fn rec_owner_player_id(rec: &GreatProjectRecord) -> Option<&str> {
+pub fn rec_owner_player_id(rec: &GreatProjectRecord) -> Option<&str> {
     rec.owner_player_id
         .as_deref()
         .filter(|s| !s.is_empty())
         .or_else(|| {
             rec.extras
                 .get("owner_player_id")
+                .or_else(|| rec.extras.get("owner_person_id"))
                 .or_else(|| rec.extras.get("owner_id"))
                 .and_then(Value::as_str)
                 .filter(|s| !s.is_empty())
         })
+}
+
+/// Returns `true` when `rec` is a fully decayed unbuilt idle shell (`stage <= 0`,
+/// `standing_state == "unbuilt"`, `work_phase == "idle"`) that no longer occupies its site
+/// or blocks commissioning a fresh personal monument (`RC-W5AR5-07`).
+#[must_use]
+pub fn is_decayed_unbuilt_idle(rec: &GreatProjectRecord) -> bool {
+    rec.stage <= 0 && rec.standing_state == STANDING_UNBUILT && rec.work_phase == "idle"
 }
 
 /// Resolves the active paying sect for `rec` matching v1 `great_projects_catalog.gd:gp_holder`
@@ -261,7 +270,18 @@ fn is_gp_patron(rec: &GreatProjectRecord, actor_str: &str) -> bool {
         .unwrap_or(false)
 }
 
-/// SSOT Formula F5 access gate (`IC-W14-M2-06`, matching `great_projects_sim.gd:1350-1415`).
+fn explicit_public_access(rec: &GreatProjectRecord) -> Option<bool> {
+    rec.extras
+        .get("public_access")
+        .or_else(|| rec.extras.get("access_open"))
+        .and_then(Value::as_bool)
+}
+
+/// SSOT Formula F5 access gate (`IC-W14-M2-06`, `T-044`, matching `great_projects_sim.gd:1350-1415`).
+/// Honors `public_access` toggles on both own-ground and sect monuments:
+/// - Own-ground monuments default private (`not_owner`) unless `public_access == true` (toll-gated).
+/// - Sect monuments reject non-member/non-patron outsiders when `public_access == false` or
+///   when `openness <= 0` without an explicit `public_access == true` override.
 pub fn check_gp_access(
     db: &WorldDb,
     rec: &GreatProjectRecord,
@@ -273,6 +293,7 @@ pub fn check_gp_access(
     if !is_gp_complete_active(rec) {
         return Err("monument_incomplete");
     }
+    let pub_opt = explicit_public_access(rec);
     let place_sect_id = parse_prefixed_id::<PlaceId>("l", &rec.place_id)
         .and_then(|pl| db.places.get(pl))
         .and_then(|p| p.sect_id.as_deref())
@@ -280,14 +301,21 @@ pub fn check_gp_access(
     if let Some(owner_s) = rec_owner_player_id(rec)
         && place_sect_id.is_none()
     {
-        return if db.people.get(actor_id).is_some_and(|p| p.id == owner_s) {
+        if db.people.get(actor_id).is_some_and(|p| p.id == owner_s) {
+            return Ok(());
+        }
+        return if pub_opt == Some(true) {
             Ok(())
         } else {
             Err("not_owner")
         };
     }
     let Some(h_sid) = paying_sect(db, rec) else {
-        return Ok(());
+        return if pub_opt == Some(false) {
+            Err("sect_closed")
+        } else {
+            Ok(())
+        };
     };
     let Some(sect) = db.sects.get(h_sid) else {
         return Ok(());
@@ -319,16 +347,16 @@ pub fn check_gp_access(
     if is_member_or_lord || is_gp_patron(rec, &actor_str) {
         return Ok(());
     }
-    if o_dial <= 0 {
+    if pub_opt == Some(false) || (o_dial <= 0 && pub_opt != Some(true)) {
         return Err("sect_closed");
     }
     Ok(())
 }
 
-/// SSOT Formula F5 per-use perk fee (`IC-W14-M2-06`, matching `great_projects_sim.gd:1395-1430`
-/// and `great_projects_perks.gd:1597`): scales `fee_base` by realm `[1, 5, 30, 150, 750]`,
-/// sect openness, and standing discount (returning `0` for free tiers: unheld, own-ground,
-/// host/lord member, patron, honored standing >= 75, or passive `fee_base == 0`).
+/// SSOT Formula F5 per-use perk fee (`IC-W14-M2-06`, `T-044`, matching `great_projects_sim.gd:1395-1430`
+/// and `great_projects_perks.gd:1597`): scales `fee_base` (or explicit `public_toll_lt`) by realm
+/// `[1, 5, 30, 150, 750]`, sect openness, and standing discount (returning `0` for free tiers:
+/// owner, host/lord member, patron, honored standing >= 75, or passive `fee_base == 0`).
 #[must_use]
 pub fn compute_gp_use_fee(
     db: &WorldDb,
@@ -336,59 +364,10 @@ pub fn compute_gp_use_fee(
     rec: &GreatProjectRecord,
     actor_id: PersonId,
 ) -> i64 {
-    let place_sect_id = parse_prefixed_id::<PlaceId>("l", &rec.place_id)
-        .and_then(|pl| db.places.get(pl))
-        .and_then(|p| p.sect_id.as_deref())
-        .filter(|s| !s.is_empty());
-    if rec_owner_player_id(rec).is_some() && place_sect_id.is_none() {
-        return 0;
-    }
-    let Some(h_sid) = paying_sect(db, rec) else {
-        return 0;
-    };
-    let Some(sect) = db.sects.get(h_sid) else {
-        return 0;
-    };
-    let holder_s = h_sid.to_string();
+    let pub_opt = explicit_public_access(rec);
+    let c = &great_project_config().constants;
     let actor = db.people.get(actor_id);
     let actor_str = actor_id.to_string();
-    let lord_id = sect.lord_id.as_deref().unwrap_or("");
-    let is_member_or_lord = actor.and_then(|p| p.sect_id.as_deref()).is_some_and(|ps| {
-        !ps.is_empty() && (ps == holder_s || (!lord_id.is_empty() && ps == lord_id))
-    });
-    if is_member_or_lord || is_gp_patron(rec, &actor_str) {
-        return 0;
-    }
-    let c = &great_project_config().constants;
-    let standing = db
-        .standing
-        .get(&format!("{holder_s}:{actor_str}"))
-        .map_or(0.0, |s| s.standing.clamp(-100.0, 100.0));
-    let honored = gd
-        .and_then(|g| g.great_projects.constants.get("honored_standing"))
-        .and_then(DataVal::as_f64)
-        .unwrap_or(c.honored_standing);
-    if standing >= honored {
-        return 0;
-    }
-    let fee_base = gd
-        .and_then(|g| project_kind_def(g, &rec.kind))
-        .and_then(|d| d.fields.get("fee_base"))
-        .and_then(DataVal::as_f64)
-        .unwrap_or_else(|| {
-            let spec_fee = cached_kind_spec(&rec.kind).fee_base;
-            if spec_fee > 0.0 {
-                spec_fee
-            } else {
-                rec.extras
-                    .get("use_fee")
-                    .and_then(Value::as_f64)
-                    .unwrap_or(0.0)
-            }
-        });
-    if fee_base <= 0.0 {
-        return 0;
-    }
     let realm_idx = actor.map_or(0, |p| p.realm_index.max(0) as usize);
     let r_scale = gd
         .and_then(|g| g.great_projects.constants.get("realm_fee_scale"))
@@ -405,6 +384,75 @@ pub fn compute_gp_use_fee(
                 c.realm_fee_scale[realm_idx.min(c.realm_fee_scale.len() - 1)]
             }
         });
+    let explicit_toll = rec
+        .extras
+        .get("public_toll_lt")
+        .and_then(Value::as_f64)
+        .filter(|v| v.is_finite() && *v > 0.0);
+    let base_fee_from_spec = || {
+        explicit_toll.unwrap_or_else(|| {
+            gd.and_then(|g| project_kind_def(g, &rec.kind))
+                .and_then(|d| d.fields.get("fee_base"))
+                .and_then(DataVal::as_f64)
+                .unwrap_or_else(|| {
+                    let spec_fee = cached_kind_spec(&rec.kind).fee_base;
+                    if spec_fee > 0.0 {
+                        spec_fee
+                    } else {
+                        rec.extras
+                            .get("use_fee")
+                            .and_then(Value::as_f64)
+                            .unwrap_or(0.0)
+                    }
+                })
+        })
+    };
+    let place_sect_id = parse_prefixed_id::<PlaceId>("l", &rec.place_id)
+        .and_then(|pl| db.places.get(pl))
+        .and_then(|p| p.sect_id.as_deref())
+        .filter(|s| !s.is_empty());
+    if let Some(owner_s) = rec_owner_player_id(rec)
+        && place_sect_id.is_none()
+    {
+        if actor.is_some_and(|p| p.id == owner_s) || is_gp_patron(rec, &actor_str) {
+            return 0;
+        }
+        if pub_opt != Some(true) {
+            return 0;
+        }
+        let own_base = base_fee_from_spec();
+        let eff_base = if own_base > 0.0 { own_base } else { 10.0 };
+        return gmath::floori(eff_base * r_scale + 0.5).max(1);
+    }
+    let Some(h_sid) = paying_sect(db, rec) else {
+        return 0;
+    };
+    let Some(sect) = db.sects.get(h_sid) else {
+        return 0;
+    };
+    let holder_s = h_sid.to_string();
+    let lord_id = sect.lord_id.as_deref().unwrap_or("");
+    let is_member_or_lord = actor.and_then(|p| p.sect_id.as_deref()).is_some_and(|ps| {
+        !ps.is_empty() && (ps == holder_s || (!lord_id.is_empty() && ps == lord_id))
+    });
+    if is_member_or_lord || is_gp_patron(rec, &actor_str) {
+        return 0;
+    }
+    let standing = db
+        .standing
+        .get(&format!("{holder_s}:{actor_str}"))
+        .map_or(0.0, |s| s.standing.clamp(-100.0, 100.0));
+    let honored = gd
+        .and_then(|g| g.great_projects.constants.get("honored_standing"))
+        .and_then(DataVal::as_f64)
+        .unwrap_or(c.honored_standing);
+    if standing >= honored {
+        return 0;
+    }
+    let fee_base = base_fee_from_spec();
+    if fee_base <= 0.0 {
+        return 0;
+    }
     let o_dial = sect
         .dials
         .as_ref()

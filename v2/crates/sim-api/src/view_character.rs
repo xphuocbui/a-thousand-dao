@@ -2,9 +2,16 @@
 
 #[path = "view_character_combat.rs"]
 mod view_character_combat;
+#[path = "view_character_interact.rs"]
+mod view_character_interact;
 #[path = "view_inventory.rs"]
 mod view_inventory;
 pub use view_character_combat::{BreakthroughQuoteDto, CombatDamageLayerDto, CombatSustainDto};
+pub use view_character_interact::{
+    CharacterAmbitionDto, CharacterBiographyEventDto, CharacterFateDto, CharacterFateEdgeDto,
+    CharacterFatePerkDto, CharacterInteractDto, CharacterTribulationPreviewDto, InteractFlagDto,
+    InteractOpenLoanDto, InteractVerbDto,
+};
 pub use view_inventory::{InventoryView, ItemCardDto, SetBonusDto};
 
 use crate::breakdown_wire as bw;
@@ -72,6 +79,18 @@ pub struct CongPhapSlotDto {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub lore: Option<String>,
+    /// Cultivation speed multiplier contributed by this main technique (`T-031`).
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")]
+    #[ts(optional = nullable)]
+    pub manual_speed_factor: Option<f64>,
+    /// Elemental harmony multiplier against the slotted main technique (`T-031`).
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")]
+    #[ts(optional = nullable)]
+    pub harmony_mult: Option<f64>,
+    /// True when the character's current realm exceeds this manual's tier max realm (`T-031`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub beyond_realm: Option<bool>,
 }
 
 /// Equipped item slot entry on a character sheet.
@@ -257,6 +276,10 @@ pub struct PreflightScopedMatchDto {
     pub matched_art_count: u32,
     /// True when zero active combat arts match `scope`.
     pub inactive: bool,
+    /// Humanized display labels corresponding to `scope` (never raw internal slugs, `T-012`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub scope_labels: Option<Vec<String>>,
 }
 
 /// Stance coexistence or cap clash diagnostic (`E10`).
@@ -356,6 +379,18 @@ pub struct BuildPreflightDto {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub breakthrough_extras: Option<BreakthroughExtrasDto>,
+    /// Primary UI remediation target when `dead_healing` is true (`"dao_do"`, `"inventory"`, `"fight"`, `T-012`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub dead_healing_target: Option<String>,
+    /// Human-readable display labels matching `phantom_companion_sources` (`T-012`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub phantom_companion_labels: Option<Vec<String>>,
+    /// Detailed clock-conflict / sequence-breaker descriptions preserved for compact & full views (`T-012`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub clock_conflict_details: Option<Vec<String>>,
 }
 
 /// Full live character inspection view backed by `WorldDb` and 8-phase `StatSheet`.
@@ -567,4 +602,24 @@ pub struct CharacterView {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub combat_talisman_cap: Option<u32>,
+    /// Typed Fate perks, protagonist edge, and tribulation preview (`T-031`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub fate: Option<Box<CharacterFateDto>>,
+    /// Typed 37-verb social interaction state when inspecting a living NPC in Mortal mode (`T-065`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub interact: Option<Box<CharacterInteractDto>>,
+    /// Dedicated bounded reverse-chronological per-person biography events with `[[id|Name]]` links (`T-081`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub biography_events: Option<Vec<CharacterBiographyEventDto>>,
+    /// Total matching per-person biography events prior to capping (`T-081`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub biography_total: Option<u32>,
+    /// Fog-of-War gated NPC ambition and travel intent readout (`T-081`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub ambition: Option<Box<CharacterAmbitionDto>>,
 }

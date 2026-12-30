@@ -318,7 +318,7 @@ pub(super) fn apply_wager_stones(
     ec: &mut EffCtx<'_>,
 ) -> Option<&'static str> {
     let w_r =
-        crate::events::effects_items::lookup_budget(None, ec.npc.realm_index, "linh_thach_max")
+        crate::events::effects_items::lookup_budget(ec.gd, ec.npc.realm_index, "linh_thach_max")
             .max(80.0);
     let share = req
         .interactions

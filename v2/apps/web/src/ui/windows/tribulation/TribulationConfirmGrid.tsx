@@ -6,7 +6,7 @@
  *   2. `TRIBULATION OMEN CHECKLIST`
  *   3. `ATTEMPT & ODDS` — `PillRollChanceGauge` w/ breakdown tooltip, `Tĩnh Thất Pavilion`, `Hộ Pháp Protector`, post-fail Heart Demon/burn-life rows
  *   4. `YOUR SETUP (LOCKED ON CONFIRM)` — true `Starting Vitality` HP ratio (NEVER `100 - dan_doc`), Formation, Ground Tags, Slotted Arts, Prepared Talismans, Phù Bảo carry-over
- * - Optional `AscensionSanctuaryCard` for peak realm / sanctuary prep
+ * - `AscensionSanctuaryCard` at the peak realm only: Sanctuary eases nothing but the Ascension tribulation
  * - `TRIBULATION BOSS POOL` inset (strictly respects AC-TK-80 `bossRevealed` secrecy)
  */
 
@@ -23,6 +23,7 @@ import {
 import { FILIGREE_RULE_STYLE } from "../../components/panel_styles.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
 import { SYM_FORMATION_ICON, artIconUrl } from "../fight/fight_dashboard_data.js";
+import { formatQuoteFailLine, formatQuoteLethalLine } from "../character/breakthrough_quote.js";
 import { TribulationAscensionCard } from "./TribulationAscensionCard.js";
 import { TribulationBossPoolCard } from "./TribulationBossPoolCard.js";
 import { TRIBULATION_BADGE_ICON } from "./tribulation_helpers.js";
@@ -30,7 +31,6 @@ import {
   collectSuppressedHealSources,
   computeTribulationOddsDetails,
   resolveStartingVitalityPct,
-  type ExtendedTribulationDetailView,
   type SuppressedHealSource,
 } from "./tribulation_logic.js";
 
@@ -38,7 +38,6 @@ export interface TribulationConfirmGridProps {
   readonly data: TribulationDetailView;
   readonly charData: CharacterView | null;
   readonly talismanDetail?: TalismanDetailView | null;
-  readonly abodeGrade?: number;
   readonly abodeArrayLevel?: number;
   readonly useTalisman?: boolean;
   readonly burnLife?: boolean;
@@ -82,7 +81,6 @@ export function TribulationConfirmGrid({
   data,
   charData,
   talismanDetail = null,
-  abodeGrade = 0,
   abodeArrayLevel = 0,
   useTalisman = false,
   burnLife = false,
@@ -97,14 +95,9 @@ export function TribulationConfirmGrid({
   prepControlsSlot,
   lang,
 }: TribulationConfirmGridProps) {
-  const extData = data as ExtendedTribulationDetailView;
-  const odds = computeTribulationOddsDetails(extData, charData, {
-    useTalisman,
-    burnLife,
-    abodeGrade,
-    abodeArrayLevel,
-  });
-  const displayOddsPct = burnLife && data.burn_life_available ? odds.burnLifeCombinedPct : odds.effectiveChancePct;
+  const odds = computeTribulationOddsDetails(data, charData, { useTalisman, burnLife, lang });
+  const chancePct = odds.effectiveChancePct;
+  const displayOddsPct = odds.burnLifeCombinedPct ?? chancePct ?? 100;
   const oddsToneBg =
     displayOddsPct >= 70
       ? "var(--ttd-odds-high-bg)"
@@ -119,14 +112,14 @@ export function TribulationConfirmGrid({
         : "var(--ttd-odds-low-fg)";
 
   // CRITICAL FIX: Read actual pre-breakthrough HP vitality ratio (NEVER `100 - charData.dan_doc`).
-  const vitalityPct = resolveStartingVitalityPct(extData, charData);
-  const suppressedSources = collectSuppressedHealSources(extData, charData);
-  const baseRestPulses = typeof extData.base_rest_pulses === "number" ? extData.base_rest_pulses : isHeavenlyTribulation ? Math.max(1, data.strike_waves - 1) : 0;
-  const bonusRestPulses = typeof extData.bonus_rest_pulses === "number" ? extData.bonus_rest_pulses : (abodeGrade >= 3 || abodeArrayLevel >= 2 ? 1 : 0);
-  const totalRestPulses = typeof extData.rest_pulses === "number" ? extData.rest_pulses : baseRestPulses + bonusRestPulses;
+  const vitalityPct = resolveStartingVitalityPct(data, charData);
+  const suppressedSources = collectSuppressedHealSources(data, charData);
+  const baseRestPulses = data.base_rest_pulses ?? data.rest_pulses ?? 0;
+  const bonusRestPulses = isPeakRealm ? (data.bonus_rest_pulses ?? 0) : 0;
+  const totalRestPulses = isPeakRealm ? (data.rest_pulses ?? baseRestPulses + bonusRestPulses) : baseRestPulses;
 
   const formationName = charData?.formation?.diagram_name?.trim() || uiText(lang, "Plain Row", "Hàng Ngang", "平排阵");
-  const groundTags: string[] = [...(extData.place_tags ?? [])];
+  const groundTags: string[] = [...(data.place_tags ?? [])];
   if (isHeavenlyTribulation && !groundTags.some((t) => t.toLowerCase() === "tribulation")) {
     groundTags.unshift("tribulation");
   }
@@ -144,7 +137,6 @@ export function TribulationConfirmGrid({
       "ui:tribulation:odds-breakdown",
       uiText(lang, "Breakthrough Odds Breakdown", "Chi Tiết Tỷ Lệ Đột Phá", "破境机率明细"),
       odds.breakdownLines.join("\n"),
-      uiText(lang, `Effective: ${displayOddsPct.toFixed(1)}%`, `Hiệu lực: ${displayOddsPct.toFixed(1)}%`, `综合机率：${displayOddsPct.toFixed(1)}%`),
     ),
   });
   const phuBaoTip = createTooltipTriggerProps<HTMLDivElement>({
@@ -184,9 +176,9 @@ export function TribulationConfirmGrid({
             {isHeavenlyTribulation
               ? uiText(
                   lang,
-                  "Once confirmed, your loadout locks for the entire tribulation. HP carries across strike waves under the no-heal rule; failure inflicts severe Qi deviation or death.",
-                  "Khi xác nhận, trang bị sẽ khóa suốt toàn bộ thiên kiếp. Sinh lực giữ nguyên qua các đợt sét (không hồi máu); thất bại sẽ tẩu hỏa nhập ma hoặc tử vong.",
-                  "一旦确认，法宝与功法将于整个天劫期间锁定。各波雷劫间气血承继（禁疗规则），失败将导致严重走火入魔乃至陨落。",
+                  "Once confirmed, your loadout is locked until the tribulation ends. Wounds carry from wave to wave and nothing heals them. Losing any wave is death.",
+                  "Khi xác nhận, trang bị bị khóa đến khi thiên kiếp kết thúc. Thương tích mang theo qua từng đợt, không gì chữa được. Thua bất kỳ đợt nào là bỏ mạng.",
+                  "一旦确认，装备锁定直至天劫结束。伤势逐波累积，无法疗愈。任一波落败即陨落。",
                 )
               : uiText(
                   lang,
@@ -356,9 +348,11 @@ export function TribulationConfirmGrid({
               style={{ ...PILL_BADGE_STYLE, backgroundColor: oddsToneBg, color: oddsToneFg, fontWeight: 700, cursor: "help" }}
               {...oddsBreakdownTip}
             >
-              {burnLife && data.burn_life_available
-                ? `${formatNum(odds.effectiveChancePct, 1)}% → ${formatNum(odds.burnLifeCombinedPct, 1)}%`
-                : `${formatNum(displayOddsPct, 1)}%`}
+              {chancePct === null
+                ? uiText(lang, "Cleared", "Đã vượt qua", "已渡过")
+                : odds.burnLifeCombinedPct !== null
+                  ? `${formatNum(chancePct, 1, lang)}% → ${formatNum(odds.burnLifeCombinedPct, 1, lang)}%`
+                  : `${formatNum(chancePct, 1, lang)}%`}
             </span>
           </div>
           <hr style={FILIGREE_RULE_STYLE} />
@@ -374,30 +368,51 @@ export function TribulationConfirmGrid({
 
           {/* Tĩnh Thất Pavilion / Hộ Pháp Protector / Post-Fail Heart Demon rows */}
           <div style={{ display: "flex", flexDirection: "column", gap: 3, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-dark)" }}>
-            {odds.pavilionAvailable && (
+            {odds.survivalPct !== null && (
+              <div data-testid="tribulation-survival-row" style={{ display: "flex", justifyContent: "space-between", gap: 6 }}>
+                <span style={{ color: "var(--ttd-ink-muted)" }}>
+                  {uiText(lang, `Survival forecast (${data.strike_waves} waves)`, `Dự báo sống sót (${data.strike_waves} đợt)`, `生还预估（${data.strike_waves} 波）`)}
+                </span>
+                <strong style={{ color: odds.survivalPct >= 45 ? "var(--ttd-ink-dark)" : "var(--ttd-cinnabar)" }}>~{formatNum(odds.survivalPct, 1, lang)}%</strong>
+              </div>
+            )}
+            {odds.pavilion !== null && (
               <div data-testid="tribulation-pavilion-row" style={{ display: "flex", justifyContent: "space-between", gap: 6 }}>
-                <span style={{ color: "var(--ttd-ink-muted)" }}>{uiText(lang, "Tĩnh Thất Pavilion", "Tĩnh Thất", "静室庇护")}</span>
-                <strong style={{ color: odds.pavilionAffordable ? "var(--ttd-jade)" : "var(--ttd-cinnabar)" }}>
-                  {odds.pavilionLabel}
-                  {odds.pavilionFeeLt > 0 ? ` · ${formatLt(odds.pavilionFeeLt)}` : ""}
-                  {odds.pavilionBacklashReducePct > 0 ? ` · −${odds.pavilionBacklashReducePct}% Tâm Ma` : ""}
+                <span style={{ color: "var(--ttd-ink-muted)" }}>{uiText(lang, "Quiet Room (Tĩnh Thất)", "Tĩnh Thất", "静室")}</span>
+                <strong style={{ color: odds.pavilion.affordable ? "var(--ttd-jade)" : "var(--ttd-cinnabar)" }}>
+                  {odds.pavilion.label}
+                  {odds.pavilion.feeLt > 0 ? ` · ${formatLt(odds.pavilion.feeLt, lang)}` : ""}
+                  {!odds.pavilion.affordable
+                    ? ` (${uiText(lang, "cannot afford", "không đủ linh thạch", "灵石不足")})`
+                    : odds.pavilion.backlashCutPct > 0
+                      ? ` · −${odds.pavilion.backlashCutPct}% ${uiText(lang, "Heart Demon", "Tâm Ma", "心魔")}`
+                      : ""}
                 </strong>
               </div>
             )}
             <div data-testid="tribulation-protector-row" style={{ display: "flex", justifyContent: "space-between", gap: 6 }}>
-              <span style={{ color: "var(--ttd-ink-muted)" }}>{uiText(lang, "Hộ Pháp Protector", "Hộ Pháp", "护法守护")}</span>
-              <strong style={{ color: odds.protectorName !== null ? "var(--ttd-jade)" : "var(--ttd-ink-muted)" }}>
-                {odds.protectorName !== null
-                  ? `${odds.protectorName} (−${odds.protectorTuViSavePct}% Tu Vi · −${odds.protectorTamMaSavePct}% Tâm Ma · 0% odds Δ)`
-                  : uiText(lang, "None assigned", "Chưa có Hộ Pháp", "暂无护法")}
+              <span style={{ color: "var(--ttd-ink-muted)" }}>{uiText(lang, "Protector (Hộ Pháp)", "Hộ Pháp", "护法")}</span>
+              <strong style={{ color: odds.protector !== null ? "var(--ttd-jade)" : "var(--ttd-ink-muted)" }}>
+                {odds.protector !== null
+                  ? `${odds.protector.name} (−${odds.protector.tuViCutPct}% ${uiText(lang, "Tu Vi loss", "tổn thất tu vi", "修为损失")} · −${odds.protector.tamMaCutPct}% ${uiText(lang, "Heart Demon", "Tâm Ma", "心魔")})`
+                  : uiText(lang, "None nearby", "Chưa có Hộ Pháp", "暂无护法")}
               </strong>
             </div>
-            <div data-testid="tribulation-post-fail-row" style={{ display: "flex", justifyContent: "space-between", gap: 6 }}>
-              <span style={{ color: "var(--ttd-ink-muted)" }}>{uiText(lang, "Post-Fail Backlash", "Phản Phệ Khi Thất Bại", "失败反噬")}</span>
-              <strong style={{ color: "var(--ttd-cinnabar)" }}>
-                {odds.backlashAfterFailPct}% ({uiText(lang, "Heart Demon", "Tâm Ma", "心魔")} +{odds.projectedFailTamMaGain} → {odds.projectedFailTamMa})
-              </strong>
-            </div>
+            {odds.quote !== null && (
+              <div data-testid="tribulation-post-fail-row" style={{ display: "flex", justifyContent: "space-between", gap: 6 }}>
+                <span style={{ color: "var(--ttd-ink-muted)" }}>{uiText(lang, "If the breakthrough fails", "Nếu đột phá thất bại", "若突破失败")}</span>
+                <strong style={{ color: "var(--ttd-cinnabar)", textAlign: "right" }}>{formatQuoteFailLine(odds.quote, lang)}</strong>
+              </div>
+            )}
+            {odds.quote !== null && odds.quote.lethal && (
+              <div
+                role="alert"
+                data-testid="tribulation-lethal-warning"
+                style={{ padding: "5px 7px", borderRadius: 2, border: "1.5px solid var(--ttd-brass-bright)", backgroundColor: "var(--ttd-crimson-lacquer)", color: "var(--ttd-gold-tab)", fontWeight: 700 }}
+              >
+                {formatQuoteLethalLine(odds.quote, lang)}
+              </div>
+            )}
           </div>
 
           {prepControlsSlot}
@@ -500,16 +515,8 @@ export function TribulationConfirmGrid({
         </section>
       </div>
 
-      {/* Ascension Sanctuary Card (peak realm or sanctuary-eligible) */}
-      {(isPeakRealm || abodeGrade >= 2 || typeof extData.sanctuary_prep_mult === "number") && (
-        <TribulationAscensionCard
-          data={extData}
-          abodeGrade={abodeGrade}
-          abodeArrayLevel={abodeArrayLevel}
-          playerBalanceLt={charData?.balance_lt ?? 0}
-          lang={lang}
-        />
-      )}
+      {/* Ascension Sanctuary Card (strictly the peak realm) */}
+      {isPeakRealm && <TribulationAscensionCard data={data} lang={lang} />}
 
       {/* TRIBULATION BOSS POOL inset (TR-06 — respects AC-TK-80 boss secrecy) */}
       <TribulationBossPoolCard

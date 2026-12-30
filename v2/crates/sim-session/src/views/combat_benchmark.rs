@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, VecDeque};
 use std::sync::{Arc, Mutex, OnceLock};
 
 use serde_json::Value;
-use sim_api::{BenchmarkBucketDto, CombatBenchmarkView};
+use sim_api::{BenchmarkBucketDto, BenchmarkLadderStepDto, CombatBenchmarkView};
 use sim_combat::compiler::compile_sim_build_json;
 use sim_combat::engine::Fight;
 use sim_combat::ranking::fnv1a_32_update;
@@ -22,7 +22,7 @@ use crate::views::fight::fight_compile::{
     FightCompileContext, compile_person_profile_with_ctx, get_or_compile_combat_env_arc,
     person_to_sim_build_full_with_ctx,
 };
-use crate::views::{resolve_clock_abs_season, resolve_person_id};
+use crate::views::{realm_display_name, resolve_clock_abs_season, resolve_person_id};
 
 const FNV1A_32_OFFSET: u32 = 2_166_136_261;
 const MAX_CACHE_ENTRIES: usize = 64;
@@ -155,7 +155,7 @@ fn compile_reference_profile(
     realm: usize,
 ) -> Option<Profile> {
     let list = gd.combat_reference_fighters.fighters.get(bucket)?;
-    let entry = list.get(realm.min(list.len().saturating_sub(1)))?;
+    let entry = list.get(realm)?;
     compile_sim_build_json(k, &sim_world::economy::data_val_to_json(entry)).ok()
 }
 
@@ -299,43 +299,115 @@ fn run_bucket(
     }
 }
 
-fn failed_view(reason: &str, samples: u32) -> CombatBenchmarkView {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum BenchmarkTierMode {
+    Peer,
+    PlusOne,
+    Ladder,
+}
+
+impl BenchmarkTierMode {
+    fn parse(raw: Option<&str>) -> Result<Self, String> {
+        let Some(s) = raw.map(str::trim).filter(|s| !s.is_empty()) else {
+            return Ok(Self::Peer);
+        };
+        match s.to_ascii_lowercase().as_str() {
+            "peer" => Ok(Self::Peer),
+            "plus_one" | "plus1" | "+1" => Ok(Self::PlusOne),
+            "ladder" | "fixed_ladder" => Ok(Self::Ladder),
+            _ => Err(s.to_owned()),
+        }
+    }
+
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Peer => "peer",
+            Self::PlusOne => "plus_one",
+            Self::Ladder => "ladder",
+        }
+    }
+}
+
+fn failed_view(
+    reason: &str,
+    samples: u32,
+    realm_index: i32,
+    tier_mode: Option<&str>,
+) -> CombatBenchmarkView {
     CombatBenchmarkView {
         ok: false,
         cached: false,
         exclude_consumables: true,
-        realm_index: 0,
+        realm_index,
         season: 0,
         samples,
         build_hash: String::new(),
         reason: Some(reason.to_owned()),
         typical: None,
         top_end: None,
+        tier_mode: tier_mode.map(str::to_owned),
+        target_realm_index: None,
+        ladder_steps: None,
     }
 }
 
 /// Runs or retrieves from bounded cache a deterministic combat benchmark against realm-matched
-/// `"typical"` and `"top_end"` reference fighters (`exclude_consumables = true`).
+/// `"typical"` and `"top_end"` reference fighters (`exclude_consumables = true`, `"peer"` tier).
 #[must_use]
 pub fn run_combat_benchmark(
     host: &SimHost,
     person_id: Option<&str>,
     samples: Option<u32>,
 ) -> CombatBenchmarkView {
-    let eff_samples = samples.unwrap_or(24).clamp(1, 64);
+    run_combat_benchmark_with_mode(host, person_id, samples, None)
+}
+
+/// Runs or retrieves from bounded cache a deterministic combat benchmark supporting `"peer"`,
+/// `"plus_one"` (+1 Realm), and `"ladder"` (Fixed 5-Realm Ladder) tier modes (`T-039`).
+#[must_use]
+pub fn run_combat_benchmark_with_mode(
+    host: &SimHost,
+    person_id: Option<&str>,
+    samples: Option<u32>,
+    tier_mode: Option<&str>,
+) -> CombatBenchmarkView {
+    let mode = match BenchmarkTierMode::parse(tier_mode) {
+        Ok(m) => m,
+        Err(bad) => {
+            return failed_view(
+                "invalid_tier_mode",
+                samples.unwrap_or(24).clamp(1, 64),
+                0,
+                Some(&bad),
+            );
+        }
+    };
+    let default_samples = if mode == BenchmarkTierMode::Ladder {
+        12
+    } else {
+        24
+    };
+    let eff_samples = samples.unwrap_or(default_samples).clamp(1, 64);
     let Some(pid) = resolve_person_id(person_id, &host.session, &host.db) else {
-        return failed_view("no_player", eff_samples);
+        return failed_view("no_player", eff_samples, 0, Some(mode.as_str()));
     };
     let Some(person) = host.db.people.get(pid) else {
-        return failed_view("no_player", eff_samples);
+        return failed_view("no_player", eff_samples, 0, Some(mode.as_str()));
     };
     let Some(gd) = host.game_data.as_deref() else {
-        return failed_view("no_player", eff_samples);
+        return failed_view("no_player", eff_samples, 0, Some(mode.as_str()));
     };
 
-    let realm = person
-        .realm_index
-        .clamp(0, gd.realms.len().saturating_sub(1) as i64) as usize;
+    let max_realm = gd.realms.len().saturating_sub(1);
+    let realm = person.realm_index.clamp(0, max_realm as i64) as usize;
+    if mode == BenchmarkTierMode::PlusOne && realm >= max_realm {
+        return failed_view(
+            "max_realm_no_plus_one",
+            eff_samples,
+            realm as i32,
+            Some(mode.as_str()),
+        );
+    }
     let abs_season = resolve_clock_abs_season(host.year, host.season, &host.db);
     let graphs = host.cached_compile_graphs_for(person_id);
     let bench_ctx = FightCompileContext {
@@ -345,44 +417,133 @@ pub fn run_combat_benchmark(
     };
     let build_json = person_to_sim_build_full_with_ctx(person, &host.db, gd, graphs, bench_ctx);
     let build_hash = compute_build_hash(person, realm, &build_json);
-    let cache_key = format!("{}|{build_hash}|{abs_season}|{eff_samples}", person.id);
+    let cache_key = format!(
+        "{}|{build_hash}|{abs_season}|{eff_samples}|{}",
+        person.id,
+        mode.as_str()
+    );
     if let Some(hit) = cache_get(host.host_uid, &cache_key) {
         return hit;
     }
 
     let Ok((k, lib)) = get_or_compile_combat_env_arc(gd) else {
-        return failed_view("compile_failed", eff_samples);
+        return failed_view(
+            "compile_failed",
+            eff_samples,
+            realm as i32,
+            Some(mode.as_str()),
+        );
     };
     let Ok(prof_a_raw) =
         compile_person_profile_with_ctx(person, &host.db, gd, &k, &lib, graphs, bench_ctx)
     else {
-        return failed_view("compile_failed", eff_samples);
+        return failed_view(
+            "compile_failed",
+            eff_samples,
+            realm as i32,
+            Some(mode.as_str()),
+        );
     };
     let prof_a = Arc::new(prof_a_raw);
-    let run_ref = |bucket: &str| {
-        compile_reference_profile(gd, &k, bucket, realm).map_or_else(empty_failed_bucket, |rf| {
-            let pfx = format!(
-                "bench:{}:{bucket}:{realm}:{abs_season}:{build_hash}",
-                person.id
+    let run_ref_at = |bucket: &str, target_realm: usize, mode_tag: Option<&str>| {
+        compile_reference_profile(gd, &k, bucket, target_realm).map_or_else(
+            empty_failed_bucket,
+            |rf| {
+                let pfx = match mode_tag {
+                    Some(tag) => format!(
+                        "bench:{}:{tag}:{bucket}:{target_realm}:{abs_season}:{build_hash}",
+                        person.id
+                    ),
+                    None => format!(
+                        "bench:{}:{bucket}:{target_realm}:{abs_season}:{build_hash}",
+                        person.id
+                    ),
+                };
+                run_bucket(&k, &prof_a, &Arc::new(rf), &pfx, eff_samples)
+            },
+        )
+    };
+
+    let out = match mode {
+        BenchmarkTierMode::Peer => {
+            let (typ_bucket, top_bucket) = (
+                run_ref_at("typical", realm, None),
+                run_ref_at("top_end", realm, None),
             );
-            run_bucket(&k, &prof_a, &Arc::new(rf), &pfx, eff_samples)
-        })
+            let ok = typ_bucket.ok && top_bucket.ok;
+            CombatBenchmarkView {
+                ok,
+                cached: false,
+                exclude_consumables: true,
+                realm_index: realm as i32,
+                season: abs_season.clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32,
+                samples: eff_samples,
+                build_hash,
+                reason: (!ok).then(|| "missing_reference_fighters".to_owned()),
+                typical: Some(typ_bucket),
+                top_end: Some(top_bucket),
+                tier_mode: Some("peer".to_owned()),
+                target_realm_index: Some(realm as i32),
+                ladder_steps: None,
+            }
+        }
+        BenchmarkTierMode::PlusOne => {
+            let target_realm = realm + 1;
+            let (typ_bucket, top_bucket) = (
+                run_ref_at("typical", target_realm, Some("plus_one")),
+                run_ref_at("top_end", target_realm, Some("plus_one")),
+            );
+            let ok = typ_bucket.ok && top_bucket.ok;
+            CombatBenchmarkView {
+                ok,
+                cached: false,
+                exclude_consumables: true,
+                realm_index: realm as i32,
+                season: abs_season.clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32,
+                samples: eff_samples,
+                build_hash,
+                reason: (!ok).then(|| "missing_reference_fighters".to_owned()),
+                typical: Some(typ_bucket),
+                top_end: Some(top_bucket),
+                tier_mode: Some("plus_one".to_owned()),
+                target_realm_index: Some(target_realm as i32),
+                ladder_steps: None,
+            }
+        }
+        BenchmarkTierMode::Ladder => {
+            let mut steps = Vec::with_capacity(max_realm + 1);
+            for r_step in 0..=max_realm {
+                let typ_b = run_ref_at("typical", r_step, Some("ladder"));
+                let top_b = run_ref_at("top_end", r_step, Some("ladder"));
+                steps.push(BenchmarkLadderStepDto {
+                    realm_index: r_step as i32,
+                    realm_name: realm_display_name(Some(gd), r_step as i64),
+                    typical: typ_b,
+                    top_end: top_b,
+                });
+            }
+            let ok = !steps.is_empty() && steps.iter().all(|s| s.typical.ok && s.top_end.ok);
+            let own_step = steps.get(realm);
+            CombatBenchmarkView {
+                ok,
+                cached: false,
+                exclude_consumables: true,
+                realm_index: realm as i32,
+                season: abs_season.clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32,
+                samples: eff_samples,
+                build_hash,
+                reason: (!ok).then(|| "missing_reference_fighters".to_owned()),
+                typical: own_step.map(|s| s.typical.clone()),
+                top_end: own_step.map(|s| s.top_end.clone()),
+                tier_mode: Some("ladder".to_owned()),
+                target_realm_index: Some(max_realm as i32),
+                ladder_steps: Some(steps),
+            }
+        }
     };
-    let (typ_bucket, top_bucket) = (run_ref("typical"), run_ref("top_end"));
-    let ok = typ_bucket.ok && top_bucket.ok;
-    let out = CombatBenchmarkView {
-        ok,
-        cached: false,
-        exclude_consumables: true,
-        realm_index: realm as i32,
-        season: abs_season.clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32,
-        samples: eff_samples,
-        build_hash,
-        reason: (!ok).then(|| "missing_reference_fighters".to_owned()),
-        typical: Some(typ_bucket),
-        top_end: Some(top_bucket),
-    };
-    cache_put(host.host_uid, cache_key, out.clone());
+    if out.ok {
+        cache_put(host.host_uid, cache_key, out.clone());
+    }
     out
 }
 
@@ -495,5 +656,47 @@ mod tests {
         assert_eq!(clean_res.top_end, dirty_res.top_end);
         clear_benchmark_cache_for_host(clean_host.host_uid);
         clear_benchmark_cache_for_host(dirty_host.host_uid);
+    }
+
+    #[test]
+    fn partial_reference_pool_fails_closed_without_clamping_or_caching_failure() {
+        let mut gd = (*crate::views::world_map_w13_tests::shared_game_data()).clone();
+        if let Some(typ) = gd.combat_reference_fighters.fighters.get_mut("typical") {
+            typ.truncate(1);
+        }
+        let pid = PersonId::from_raw(1).expect("pid");
+        let mut host = SimHost::new(88);
+        host.session.player_id = pid.to_string();
+        host.db.upsert_person(
+            pid,
+            PersonRecord {
+                id: pid.to_string(),
+                name: "PartialPoolTester".to_owned(),
+                alive: true,
+                is_player: true,
+                realm_index: 0,
+                ..PersonRecord::default()
+            },
+        );
+        host.game_data = Some(Arc::new(gd));
+
+        for mode in ["plus_one", "ladder"] {
+            let r1 = run_combat_benchmark_with_mode(&host, None, Some(2), Some(mode));
+            assert!(!r1.ok, "mode={mode} must fail closed on missing realm");
+            assert_eq!(
+                r1.reason.as_deref(),
+                Some("missing_reference_fighters"),
+                "mode={mode}"
+            );
+            assert!(!r1.cached, "mode={mode} first call must not be cached");
+
+            let r2 = run_combat_benchmark_with_mode(&host, None, Some(2), Some(mode));
+            assert!(!r2.ok, "mode={mode} second call must still fail closed");
+            assert!(
+                !r2.cached,
+                "mode={mode} failed result must NOT be cached across calls"
+            );
+        }
+        clear_benchmark_cache_for_host(host.host_uid);
     }
 }

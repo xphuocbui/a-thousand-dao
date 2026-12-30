@@ -615,7 +615,7 @@ fn t087_rc_w4r6_03_quarantine_blocks_observer_status_and_tu_dinh_hoa_than_leak()
         pl.density = Some(10.0);
     }
     host.session_mut().tribulation_enabled = false;
-    for _ in 0..64 {
+    for _ in 0..512 {
         if host
             .db()
             .people
@@ -633,7 +633,7 @@ fn t087_rc_w4r6_03_quarantine_blocks_observer_status_and_tu_dinh_hoa_than_leak()
                     kind: Some("pill".to_owned()),
                     template_id: Some(tag.clone()),
                     owner_id: Some(p_str.clone()),
-                    quality: Some(json!(3)),
+                    quality: Some(json!(5)),
                     qty: Some(1.0),
                     ..ItemRecord::default()
                 },

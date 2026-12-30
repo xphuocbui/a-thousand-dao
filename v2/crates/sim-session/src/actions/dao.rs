@@ -5,29 +5,31 @@ use sim_api::Reply;
 use sim_core::OrdMap;
 use sim_rules::cultivation::ladder;
 use sim_rules::dao::mastery::{self, MasteryAllocState};
-use sim_rules::dao::side_tree::{
-    META_FREE_SPENT, plan_allocate as side_tree_plan_alloc,
-    preview_respec as side_tree_preview_respec,
-};
+use sim_rules::dao::side_tree::{META_FREE_SPENT, preview_respec as side_tree_preview_respec};
 use sim_rules::dao::tree::{AllocateRequest, RespecRequest};
 use sim_rules::dao::way::{
     GlimpseDrawParams, ManualAffinity, can_glimpse as way_can_glimpse, can_open as way_can_open,
     glimpse_offers_with_manuals, glimpse_slot_key, max_ways as way_max_ways,
-    meets_requirement_with_techs as way_meets_requirement_with_techs,
+    meets_requirement_with_techs as way_meets_requirement_with_techs, node_cost as way_node_cost,
 };
 use sim_rules::dao::way_tables::AVATAR_GLIMPSE_KEY;
-use sim_rules::dao::{VariantMeta, capability_def, person_capabilities};
-use sim_state::{Holder, MoneyCause};
+use sim_rules::dao::{
+    NatalSideTreeAlloc, VariantMeta, WAY_GLIMPSE_INSIGHT_SUBSIDY_NODES, capability_def,
+    grant_way_insight_subsidy, person_capabilities, plan_allocate_with_natal,
+    spend_way_insight_subsidy, way_insight_subsidy_balance,
+};
+use sim_state::Holder;
 
 #[path = "dao_helpers.rs"]
 mod dao_helpers;
-pub use dao_helpers::way_unallocate;
-use dao_helpers::{
-    consume_respec_pills, encode_way_nodes_open, mark_glimpse_slot_used, resolve_glimpse_slot_key,
-};
 pub(crate) use dao_helpers::{
     encode_side_tree_ranks, materialize_event_dao_glimpse, parse_side_tree_ranks,
 };
+use dao_helpers::{
+    encode_way_nodes_open, mark_glimpse_slot_used, pay_respec_fee_or_token,
+    resolve_glimpse_slot_key,
+};
+pub use dao_helpers::{unallocate_mastery, way_unallocate};
 
 use crate::actions::{ActionCtx, ack, err};
 use crate::views::dao::{
@@ -178,12 +180,16 @@ pub fn allocate_plan_with_masteries(
         && *fee_lt > 0
     {
         let holder = ctx.holder_of(pid);
-        if let Err(e) = ctx.db.ledger.burn(
+        if let Err((code, msg)) = pay_respec_fee_or_token(
+            ctx.db,
+            pid,
             &holder,
-            *fee_lt as f64,
-            &MoneyCause::Custom("mastery_reallocate".to_owned()),
+            *fee_lt,
+            false,
+            0,
+            "mastery_reallocate",
         ) {
-            return err("insufficient_stones", e.to_string());
+            return err(code, msg);
         }
     }
     let Some(person) = ctx.db.people.get_mut(pid) else {
@@ -244,21 +250,19 @@ pub fn respec_subtree(root_node_id: u32, pay_with_pill: bool, ctx: &mut ActionCt
     if !plan.ok {
         return err(&plan.reason_code, plan.reason);
     }
-    if pay_with_pill {
-        let need = plan.pill_cost.max(1);
-        if let Err(msg) = consume_respec_pills(ctx.db, pid, need) {
-            return err("no_respec_pill", msg);
-        }
-    } else if plan.cost_lt > 0 {
-        let holder: Holder = ctx.holder_of(pid);
-        if let Err(e) = ctx.db.ledger.burn(
-            &holder,
-            plan.cost_lt as f64,
-            &MoneyCause::Custom("dao_respec".to_owned()),
-        ) {
-            return err("insufficient_stones", e.to_string());
-        }
-    }
+    let holder: Holder = ctx.holder_of(pid);
+    let used_token = match pay_respec_fee_or_token(
+        ctx.db,
+        pid,
+        &holder,
+        plan.cost_lt,
+        pay_with_pill,
+        plan.pill_cost,
+        "dao_respec",
+    ) {
+        Ok(tok) => tok,
+        Err((code, msg)) => return err(code, msg),
+    };
     let Some(person) = ctx.db.people.get_mut(pid) else {
         return err("no_player", "character missing");
     };
@@ -301,7 +305,14 @@ pub fn respec_subtree(root_node_id: u32, pay_with_pill: bool, ctx: &mut ActionCt
     }
     ack(
         "dao_respec_subtree",
-        format!("refunded {} point(s)", plan.refunded_points),
+        if used_token {
+            format!(
+                "refunded {} point(s) [free respec token]",
+                plan.refunded_points
+            )
+        } else {
+            format!("refunded {} point(s)", plan.refunded_points)
+        },
     )
 }
 
@@ -360,12 +371,16 @@ pub fn apply_mastery(cluster_id: u32, mastery_id: &str, ctx: &mut ActionCtx<'_>)
     }
     if plan.reallocate_fee_lt > 0 {
         let holder = ctx.holder_of(pid);
-        if let Err(e) = ctx.db.ledger.burn(
+        if let Err((code, msg)) = pay_respec_fee_or_token(
+            ctx.db,
+            pid,
             &holder,
-            plan.reallocate_fee_lt as f64,
-            &MoneyCause::Custom("mastery_reallocate".to_owned()),
+            plan.reallocate_fee_lt,
+            false,
+            0,
+            "mastery_reallocate",
         ) {
-            return err("insufficient_stones", e.to_string());
+            return err(code, msg);
         }
     }
     let Some(person) = ctx.db.people.get_mut(pid) else {
@@ -379,57 +394,6 @@ pub fn apply_mastery(cluster_id: u32, mastery_id: &str, ctx: &mut ActionCtx<'_>)
     ack(
         "dao_apply_mastery",
         format!("cluster {cluster_id} -> {mastery_id}"),
-    )
-}
-
-pub fn unallocate_mastery(cluster_id: u32, pay_with_pill: bool, ctx: &mut ActionCtx<'_>) -> Reply {
-    let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
-        return err("no_player", "no active character");
-    };
-    let (Some(gd), Some(mi)) = (ctx.game_data, ctx.mastery_idx) else {
-        return err(
-            "game_data_not_loaded",
-            "Cluster Mastery unallocation requires loaded GameData and index",
-        );
-    };
-    let (active, realm) = {
-        let Some(person) = ctx.db.people.get(pid) else {
-            return err("no_player", "character missing");
-        };
-        (extract_masteries(person), person.realm_index.max(0) as u32)
-    };
-    let fee_lt = match mi.can_unallocate(&active, realm, gd, cluster_id) {
-        Ok(fee) => fee,
-        Err((code, msg)) => return err(code, msg),
-    };
-    if pay_with_pill {
-        if let Err(msg) = consume_respec_pills(ctx.db, pid, 1) {
-            return err("no_respec_pill", msg);
-        }
-    } else if fee_lt > 0 {
-        let holder = ctx.holder_of(pid);
-        if let Err(e) = ctx.db.ledger.burn(
-            &holder,
-            fee_lt as f64,
-            &MoneyCause::Custom("mastery_unallocate".to_owned()),
-        ) {
-            return err("insufficient_stones", e.to_string());
-        }
-    }
-    let Some(person) = ctx.db.people.get_mut(pid) else {
-        return err("no_player", "character missing");
-    };
-    let key = cluster_id.to_string();
-    if let Some(map) = person
-        .dao_do_masteries
-        .as_mut()
-        .and_then(Value::as_object_mut)
-    {
-        map.remove(&key);
-    }
-    ack(
-        "dao_unallocate_mastery",
-        format!("cleared cluster {cluster_id}"),
     )
 }
 
@@ -456,14 +420,17 @@ pub fn side_tree_apply(tree_id: &str, node_id: &str, ctx: &mut ActionCtx<'_>) ->
     let (techs, items) = build_side_tree_inputs_with_data(&person, ctx.db, Some(gd));
     let mut all_ranks = parse_side_tree_ranks(&person);
     let pts = person.tree_points.unwrap_or(0).max(0) as u32;
-    let plan = match side_tree_plan_alloc(
+    let plan = match plan_allocate_with_natal(
         gd,
-        &techs,
-        &items,
-        &all_ranks,
-        pts,
-        tree_id,
-        &[node_id.to_owned()],
+        &NatalSideTreeAlloc {
+            techs: &techs,
+            items: &items,
+            all_ranks: &all_ranks,
+            tree_points: pts,
+            tree_id,
+            allocations: &[node_id.to_owned()],
+            natal_item_id: person.natal_item_id.as_deref(),
+        },
     ) {
         Ok(pl) => pl,
         Err(msg) => return err("side_tree_invalid", msg),
@@ -505,21 +472,21 @@ pub fn side_tree_unallocate(
             Ok(pl) => pl,
             Err(msg) => return err("not_allocated", msg),
         };
+    let mut used_token = false;
     if plan.refunds_shared {
-        if pay_with_pill {
-            if let Err(msg) = consume_respec_pills(ctx.db, pid, 1) {
-                return err("no_respec_pill", msg);
-            }
-        } else if plan.cost_lt > 0 {
-            let holder = ctx.holder_of(pid);
-            if let Err(e) = ctx.db.ledger.burn(
-                &holder,
-                plan.cost_lt as f64,
-                &MoneyCause::Custom("side_tree_respec".to_owned()),
-            ) {
-                return err("insufficient_stones", e.to_string());
-            }
-        }
+        let holder = ctx.holder_of(pid);
+        used_token = match pay_respec_fee_or_token(
+            ctx.db,
+            pid,
+            &holder,
+            plan.cost_lt,
+            pay_with_pill,
+            1,
+            "side_tree_respec",
+        ) {
+            Ok(tok) => tok,
+            Err((code, msg)) => return err(code, msg),
+        };
     }
     if let Some(nodes) = all_ranks.get_mut(&plan.tree_id) {
         if plan.next_rank == 0 {
@@ -547,7 +514,14 @@ pub fn side_tree_unallocate(
             p.tree_points = Some(p.tree_points.unwrap_or(0) + 1);
         }
     }
-    ack("side_tree_unallocate", format!("{tree_id}:{node_id} -1"))
+    ack(
+        "side_tree_unallocate",
+        if used_token {
+            format!("{tree_id}:{node_id} -1 [free respec token]")
+        } else {
+            format!("{tree_id}:{node_id} -1")
+        },
+    )
 }
 
 pub fn way_glimpse(slot_index: u32, ctx: &mut ActionCtx<'_>) -> Reply {
@@ -694,10 +668,20 @@ pub fn way_apply(way_id: &str, node_id: u32, ctx: &mut ActionCtx<'_>) -> Reply {
         return err("glimpse_waiting", "Resolve your pending Way glimpse first.");
     }
     let start_id = cat.way(way_key).map_or(0, |w| w.start_id);
+    let subsidy_grant = way_node_cost(gd).saturating_mul(WAY_GLIMPSE_INSIGHT_SUBSIDY_NODES);
+    let subsidy_rem = if consumed_glimpse {
+        way_insight_subsidy_balance(&person, way_key)
+            .available
+            .max(subsidy_grant)
+            .saturating_sub(way_insight_subsidy_balance(&person, way_key).spent)
+    } else {
+        way_insight_subsidy_balance(&person, way_key).remaining()
+    };
     let (point_cost, capstones_len, open_node_opt) = if consumed_glimpse && node_id == start_id {
         (0_u32, 0_usize, Some(start_id))
     } else {
         let mut check_state = state.clone();
+        check_state.tree_points = state.tree_points.saturating_add(subsidy_rem);
         if consumed_glimpse {
             let k = way_key.to_owned();
             let mut open_list = check_state
@@ -740,13 +724,23 @@ pub fn way_apply(way_id: &str, node_id: u32, ctx: &mut ActionCtx<'_>) -> Reply {
             mark_glimpse_slot_used(p, &slot_k, AVATAR_GLIMPSE_KEY, Some(way_key));
         }
     }
+    let mut free_used = 0_u32;
+    let mut shared_cost = point_cost;
     if let Some(p) = ctx.db.people.get_mut(pid) {
+        if consumed_glimpse {
+            grant_way_insight_subsidy(p, way_key, subsidy_grant);
+        }
+        if point_cost > 0 {
+            (free_used, shared_cost) = spend_way_insight_subsidy(p, way_key, point_cost);
+        }
         p.ways_unlocked = Some(json!(state.ways_unlocked));
         p.way_nodes_open = Some(encoded_open);
-        p.tree_points = Some(i64::from(state.tree_points.saturating_sub(point_cost)));
+        p.tree_points = Some(i64::from(state.tree_points.saturating_sub(shared_cost)));
     }
     ack(
         "way_apply",
-        format!("opened {way_key}:{node_id} (cost={point_cost}, capstones={capstones_len})"),
+        format!(
+            "opened {way_key}:{node_id} (cost={shared_cost}, free={free_used}, capstones={capstones_len})"
+        ),
     )
 }

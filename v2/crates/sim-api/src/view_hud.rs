@@ -104,4 +104,12 @@ pub struct PlayerHudSummaryView {
     /// True when the character is at peak level of a non-final realm and ready to break through.
     #[serde(default)]
     pub can_breakthrough: bool,
+    /// Unspent shared Dao Do points powering the HUD rail badge (`T-036`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub unspent_dao_points: Option<u32>,
+    /// Free respec tokens earned from major breakthroughs (`T-036`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub free_respec_tokens: Option<u32>,
 }

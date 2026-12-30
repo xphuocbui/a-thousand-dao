@@ -312,6 +312,8 @@ pub fn enter_next_realm(person: &mut PersonRecord, gd: &GameData) -> i64 {
     person.sun_dao_tam_realm_gained = None;
     person.bt_fate = None;
     person.extras.shift_remove("bt_fate");
+    // T-036: grant 1 free respec token per major realm breakthrough.
+    let _ = crate::dao::grant_free_respec_tokens(person, 1);
     points
 }
 

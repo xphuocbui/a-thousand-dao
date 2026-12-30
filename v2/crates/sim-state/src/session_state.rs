@@ -104,6 +104,12 @@ pub struct FrontendState {
     pub first_steps_dismissed: bool,
     /// Legacy onboarding completed-step flags from Godot saves (does not affect `sim_hash`).
     pub first_steps_done: OrdMap<String, bool>,
+    /// Immutable Turn-1 worldgen news baseline ID (hash-pure, ADR-0007, `RC-W5AR6-03`).
+    #[serde(default)]
+    pub worldgen_news_floor_id: Option<String>,
+    /// Explicit UI read cursor for chronicle news (hash-pure, ADR-0007, `RC-W5AR6-03`).
+    #[serde(default)]
+    pub last_seen_news_id: Option<String>,
 }
 
 impl Default for FrontendState {
@@ -123,6 +129,8 @@ impl Default for FrontendState {
             observer_map_lens: "sect_realms".to_owned(),
             first_steps_dismissed: false,
             first_steps_done: OrdMap::new(),
+            worldgen_news_floor_id: None,
+            last_seen_news_id: None,
         }
     }
 }

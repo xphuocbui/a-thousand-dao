@@ -6,8 +6,8 @@ mod map_outliner;
 
 use map_outliner::collect_arc_role_ids;
 pub(crate) use map_outliner::{
-    OutlinerCtx, is_arc_closed, non_empty_str, non_empty_value_str, parse_tile_value,
-    resolve_outliner_entry, resolve_player_map_anchors,
+    OutlinerCtx, compute_route_distances, is_arc_closed, non_empty_str, non_empty_value_str,
+    parse_tile_value, resolve_outliner_entry, resolve_player_map_anchors,
 };
 
 use std::collections::BTreeMap;

@@ -11,7 +11,6 @@
 import type { DaoDoTopologyView, DaoDoView } from "@ttd/bridge-types";
 import { trUiText, type SupportedUiLocale } from "../../../l10n/ui_text.js";
 import { humanizeSlug } from "../../components/panel_styles.js";
-import { formatScaledModLine } from "./dao_card_format.js";
 import { formatMasteryCurve } from "./dao_catalog_extras.js";
 import type { DaoUiCatalogs } from "./dao_data_client.js";
 
@@ -30,25 +29,11 @@ export function computeBtSoftKnee(rawSum: number, k = BT_SOFT_KNEE_K): number {
   return k * (1 - Math.exp(-safe / Math.max(1e-4, k)));
 }
 
-/** Formats concise pending `build_deltas` preview string (`+12 Attack · +4% Crit`). */
-export function formatBuildDeltaSummary(
-  daoState: DaoDoView | null,
-  locale: SupportedUiLocale = "en",
-): string {
-  const deltas = daoState?.build_deltas ?? [];
-  if (deltas.length === 0) return "";
-  return deltas
-    .slice(0, 4)
-    .map((d) => formatScaledModLine({ stat: d.stat, value: d.delta }, locale))
-    .join(" · ");
-}
-
 /** Builds rich TooltipLayer-style content for the `dao-budget-pill` Points Counter. */
 export function buildPointsTooltipContent(
   daoState: DaoDoView | null,
   catalogs: DaoUiCatalogs | null,
-  activeTab: "dao_do" | "side_trees" | "the_way",
-  pendingCount: number,
+  /** Pending plans and their cost (`describePlanBudget`). */
   pendingLines: readonly string[],
   locale: SupportedUiLocale = "en",
 ): RichTipContent {
@@ -68,29 +53,7 @@ export function buildPointsTooltipContent(
     ),
   ];
 
-  if (pendingCount > 0) {
-    const tabLbl =
-      activeTab === "side_trees"
-        ? trUiText(locale, "Side-Tree plan", "Kế hoạch Nhánh Phụ", "支脉规划")
-        : activeTab === "the_way"
-          ? trUiText(locale, "Way plan", "Kế hoạch Đại Đạo", "大道规划")
-          : trUiText(locale, "Đạo Đồ plan", "Kế hoạch Đạo Đồ", "道图规划");
-    lines.push(
-      trUiText(
-        locale,
-        `Pending ${tabLbl}: ${pendingCount} pt(s)`,
-        `Đang chờ ${tabLbl}: ${pendingCount} điểm`,
-        `待提交${tabLbl}：${pendingCount} 点`,
-      ),
-    );
-    const deltaStr = formatBuildDeltaSummary(daoState, locale);
-    if (deltaStr.length > 0) {
-      lines.push(`  ${trUiText(locale, "Build delta:", "Biến động:", "构筑变化：")} ${deltaStr}`);
-    }
-    for (const pl of pendingLines.slice(0, 6)) {
-      lines.push(`  ${pl}`);
-    }
-  }
+  lines.push(...pendingLines);
 
   let btRaw = 0;
   if (daoState !== null && catalogs !== null) {
@@ -166,9 +129,11 @@ export function buildMasteryBadgeTooltipContent(
   activeCount: number,
   stagedCount: number,
   locale: SupportedUiLocale = "en",
+  /** Staged masteries that take a point; a swap of an active one does not. */
+  newStagedCount = stagedCount,
 ): RichTipContent {
   const remaining = Math.max(0, budget - activeCount);
-  const remAfter = Math.max(0, remaining - stagedCount);
+  const remAfter = Math.max(0, remaining - newStagedCount);
   const curve = formatMasteryCurve(catalogs?.extras?.masteryMeta.budgetByRealm);
   const lines: string[] = [
     trUiText(

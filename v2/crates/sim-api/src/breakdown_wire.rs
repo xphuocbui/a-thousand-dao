@@ -1,6 +1,8 @@
 //! Wire-boundary serde serializers ensuring [`sim_core::Breakdown`] and all numeric
 //! `f64`/`f32` DTO fields never emit non-finite JSON `null` values (`NaN`/`±Inf`) or `-0.0`.
 
+use std::collections::BTreeMap;
+
 use serde::{Serialize, Serializer};
 use sim_core::{Breakdown, gmath};
 
@@ -58,6 +60,18 @@ pub fn serialize_opt_finite_f64_vec<S: Serializer>(
     let clean: Option<Vec<f64>> = values
         .as_ref()
         .map(|vs| vs.iter().copied().map(sanitize_f64).collect());
+    clean.serialize(serializer)
+}
+
+/// Serializes a `BTreeMap<String, f64>` with every value guaranteed finite and non-negative-zero.
+pub fn serialize_btreemap_finite_f64<S: Serializer>(
+    map: &BTreeMap<String, f64>,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    let clean: BTreeMap<&str, f64> = map
+        .iter()
+        .map(|(k, &v)| (k.as_str(), sanitize_f64(v)))
+        .collect();
     clean.serialize(serializer)
 }
 

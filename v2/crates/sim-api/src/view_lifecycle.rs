@@ -3,8 +3,13 @@
 //! Zero `serde_json::Value` escape hatches; zero bare `u64`/`i64` fields; no top-level
 //! `kind` fields on `*View` structs wrapped inside internally tagged [`crate::Reply`].
 
+#[path = "view_lifecycle_modals.rs"]
+mod view_lifecycle_modals;
 #[path = "view_tribulation.rs"]
 mod view_tribulation;
+pub use view_lifecycle_modals::{
+    PendingChoiceDto, PendingModalPayload, PendingModalView, PerkOfferDto,
+};
 pub use view_tribulation::TribulationWaveResultDto;
 
 use std::collections::BTreeMap;
@@ -13,7 +18,6 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::U64Str;
-use crate::view_dao::DaoWayOfferDto;
 
 /// Playable origin summary displayed on the Title / New Game flow.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -642,126 +646,4 @@ pub struct CodexStateView {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub hoa_than_root_tiers: Option<Vec<i32>>,
-}
-
-/// Choice option attached to a pending narrative event modal.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct PendingChoiceDto {
-    /// Choice ID passed to `Command::ResolveEventChoice`.
-    pub choice_id: String,
-    /// Display button label.
-    pub label: String,
-    /// Optional risk/outcome hint.
-    pub hint: Option<String>,
-    /// True when the choice is disabled due to requirements.
-    pub disabled: bool,
-}
-
-/// Destiny perk offer shown in the Perk Picker overlay.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct PerkOfferDto {
-    /// Perk ID passed to `Command::CommitPerk`.
-    pub perk_id: String,
-    /// Display title.
-    pub title: String,
-    /// Rarity tier label.
-    pub rarity: String,
-    /// Effect summary.
-    pub summary: String,
-}
-
-/// Internally tagged payload for active blocking/Z7 modals.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[serde(tag = "kind", rename_all = "snake_case")]
-#[ts(export)]
-pub enum PendingModalPayload {
-    /// No blocking modal currently waiting.
-    None,
-    /// Pending narrative event with player choices.
-    Event {
-        /// Event instance ID.
-        event_id: String,
-        /// Headline title.
-        title: String,
-        /// Body markup text.
-        body_markup: String,
-        /// Available choices.
-        choices: Vec<PendingChoiceDto>,
-        /// Optional story/chain identifier when part of an event chain.
-        #[serde(default)]
-        #[ts(optional = nullable)]
-        chain_id: Option<String>,
-        /// Optional speaker person ID when an NPC speaks in this event.
-        #[serde(default)]
-        #[ts(optional = nullable)]
-        speaker_id: Option<String>,
-    },
-    /// Post-fight mercy / rob / execute prompt.
-    Mercy {
-        /// Fight record ID.
-        fight_id: String,
-        /// Defeated opponent ID.
-        opponent_id: String,
-        /// Defeated opponent display name.
-        opponent_name: String,
-        /// Available actions (`"spare"`, `"rob"`, `"execute"`).
-        options: Vec<String>,
-        /// Consequence/effect summary lines for the mercy prompt.
-        #[serde(default)]
-        #[ts(optional = nullable)]
-        effect_lines: Option<Vec<String>>,
-        /// Count of living close ties (pinned kin/master/spouse/sworn) who may avenge the target.
-        #[serde(default)]
-        #[ts(optional = nullable)]
-        target_close_ties: Option<u32>,
-    },
-    /// Pending destiny perk offers.
-    PerkPicker {
-        /// Reason or milestone label.
-        prompt: String,
-        /// Candidate perks.
-        offers: Vec<PerkOfferDto>,
-        /// True when this perk pick is resumed after a save reload or later milestone.
-        #[serde(default)]
-        #[ts(optional = nullable)]
-        resumed: Option<bool>,
-    },
-    /// Life-over prompt routing to Succession.
-    LifeOver {
-        /// Fallen character name.
-        person_name: String,
-        /// Cause of death.
-        death_cause: String,
-        /// True when sandbox resurrection/finalization applies.
-        sandbox_active: bool,
-    },
-    /// Pending Dao Way glimpse choice modal (`kind: "way_glimpse"`).
-    WayGlimpse {
-        /// Candidate Dao Way offers presented to the player.
-        offers: Vec<DaoWayOfferDto>,
-        /// Optional pinned Way ID (for example from a bound `dao_glimpse_slip`).
-        #[serde(default)]
-        #[ts(optional = nullable)]
-        way_id: Option<String>,
-    },
-    /// Pending post-tribulation reward picker modal (`kind: "tribulation_reward"`).
-    TribulationReward {
-        /// Breakthrough target realm index achieved.
-        #[serde(default)]
-        target_realm_index: i32,
-        /// Candidate post-tribulation reward offers.
-        rewards: Vec<TribulationRewardDto>,
-    },
-}
-
-/// Wrapper struct for `ViewReq::PendingModal` (avoids colliding on `Reply`'s `kind` tag).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct PendingModalView {
-    /// Whether any blocking modal requires player response.
-    pub has_pending: bool,
-    /// Structured modal payload.
-    pub payload: PendingModalPayload,
 }

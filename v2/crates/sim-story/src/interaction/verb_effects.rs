@@ -2,7 +2,7 @@
 
 use serde_json::{Value, json};
 use sim_core::ItemId;
-use sim_data::{DataVal, EventFlagRecord, InteractionVerbDef, PersonRecord};
+use sim_data::{DataVal, EventFlagRecord, GameData, InteractionVerbDef, PersonRecord};
 use sim_state::MoneyCause;
 use sim_world::memories::record_memory;
 
@@ -24,6 +24,7 @@ use crate::interaction::verbs::VerbExecReq;
 use crate::quests::stage_items::is_item_natal;
 
 pub(super) struct EffCtx<'a> {
+    pub(super) gd: Option<&'a GameData>,
     pub(super) vdef: &'a InteractionVerbDef,
     pub(super) actor: &'a PersonRecord,
     pub(super) npc: &'a PersonRecord,
@@ -617,6 +618,9 @@ pub(super) fn apply_interaction_effect(
         "ask_history_lore" => apply_ask_history_lore(req, eff, ec),
         "guide_place" => apply_guide_place(req, ec),
         "sect_intro" => {
+            if !crate::interaction::verb_prevalidate::has_valid_sect_intro(req.db, actor, npc) {
+                return Some("invalid_introduction");
+            }
             *delta_att += 4;
             if let Some(sid) = npc.parsed_sect_id() {
                 let _ =
@@ -661,8 +665,8 @@ pub(super) fn apply_interaction_effect(
             }
         }
         "trade_curio_debt" => return apply_trade_curio_debt(req, ec),
-        "loan_issue" => return apply_loan_issue(req, eff, etype, moved),
-        "loan_repay" => return apply_loan_repay(req, delta_att, moved),
+        "loan_issue" => return apply_loan_issue(req, ec.gd, eff, etype, moved),
+        "loan_repay" => return apply_loan_repay(req, ec.gd, delta_att, moved),
         "ask_work" => {
             // Delegate to shared `quests::service_offers::ask_work_with_templates` enforcing cap,
             // `offers_per_season`, hostility, and sect-aware `source` (`RC6-04-P1-37`).
@@ -692,6 +696,7 @@ pub(super) fn apply_interaction_effect(
             let haggled = req.db.people.get(req.npc_id).is_some_and(|n| {
                 crate::interaction::dialogue_voice::is_npc_haggled_this_season(n, req.abs_season)
             });
+            let band = crate::interaction::dialogue_voice::npc_attitude_band(ec.cur_att);
             req.db.event_store.set_flag(EventFlagRecord {
                 id: format!("flag:{}|open_trade_{}", req.actor_id, req.npc_id),
                 kind: "flag".to_owned(),
@@ -699,6 +704,9 @@ pub(super) fn apply_interaction_effect(
                 name: format!("open_trade_{}", req.npc_id),
                 value: serde_json::json!({
                     "haggled": haggled,
+                    "band": band,
+                    "barter_ready": true,
+                    "zero_slot_burn": true,
                     "npc_id": req.npc_id.to_string(),
                 }),
                 expires_season: Some(req.abs_season + 1),

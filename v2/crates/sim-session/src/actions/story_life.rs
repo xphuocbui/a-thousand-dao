@@ -63,9 +63,16 @@ pub fn call_sworn_sibling_help_cmd(
     let Some(sib_id) = parse_person_id(target_id) else {
         return err("not_ket_nghia", "not_ket_nghia");
     };
-    let out = call_sworn_sibling_help(ctx.db, pid, sib_id, ctx.abs_season(), 50.0);
+    let sib_realm = ctx.db.people.get(sib_id).map_or(0, |p| p.realm_index);
+    let realm_aid_cap = sim_story::interaction::sworn_help_realm_stipend(ctx.game_data, sib_realm);
+    let out = call_sworn_sibling_help(ctx.db, pid, sib_id, ctx.abs_season(), realm_aid_cap);
     if out.ok {
-        ack("call_sworn_sibling_help", format!("called {target_id}"))
+        let msg = if out.stones_moved > 0.0 {
+            format!("called {target_id} (+{:.0} LT)", out.stones_moved)
+        } else {
+            format!("called {target_id}")
+        };
+        ack("call_sworn_sibling_help", msg)
     } else {
         let code = if out.reason == "not_sworn_sibling" {
             "not_ket_nghia"

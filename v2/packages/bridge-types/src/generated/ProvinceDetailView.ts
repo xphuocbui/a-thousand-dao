@@ -82,4 +82,20 @@ slots_used: number,
 /**
  * Maximum provincial construction slots (`IC-W16-M1-04`).
  */
-slots_cap: number, dev?: number, pop_cap?: number, access_pct?: number, qi_density?: number, upkeep_lt?: number, states?: Array<string>, good_outputs?: Array<ProvinceGoodOutputDto>, incoming_travelers?: Array<ProvinceIncomingTravelerDto>, market_id?: string | null, };
+slots_cap: number, dev?: number, pop_cap?: number, access_pct?: number, qi_density?: number, upkeep_lt?: number, states?: Array<string>, good_outputs?: Array<ProvinceGoodOutputDto>, incoming_travelers?: Array<ProvinceIncomingTravelerDto>, market_id?: string | null, 
+/**
+ * Authoritative provincial infrastructure load (`prov.usage`, `T-044`).
+ */
+infra_usage?: number, 
+/**
+ * True when `infra_usage > infra` (overloaded infrastructure triggers `1.25x` surcharge, `T-044`).
+ */
+infra_overloaded?: boolean, 
+/**
+ * Authoritative infrastructure surcharge multiplier (`1.25` when overloaded, else `1.0`; `T-044`).
+ */
+infra_surcharge_mult?: number, 
+/**
+ * True when `prov.coast` (or coastal metadata) grants coastal water access (`T-044`).
+ */
+is_coastal?: boolean, };

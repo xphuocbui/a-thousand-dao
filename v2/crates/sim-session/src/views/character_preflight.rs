@@ -15,7 +15,9 @@ use sim_data::{GameData, PersonRecord};
 use sim_rules::character::{SheetContext, StatSheet, build_with_context};
 use sim_rules::cultivation::rules::breakthrough_extras_breakdown;
 use sim_state::WorldDb;
-use sim_world::build_gen::preflight::{PreflightReport, analyze_person};
+use sim_world::build_gen::preflight::{
+    PreflightClockConflict, PreflightReport, analyze_person, canon_tag,
+};
 
 use crate::views::{humanize_stat_or_art_label, len_u32};
 
@@ -37,7 +39,7 @@ pub(crate) fn build_character_preflight(
             &owned_sheet
         }
     };
-    let healing_pct = sh.total("healing_pct");
+    let healing_pct = report.healing_pct;
     let bt_ex = breakthrough_extras_breakdown(person, gd, sh, 0, 0.0);
     let breakthrough_extras = BreakthroughExtrasDto {
         is_pill: bt_ex.is_pill,
@@ -66,6 +68,137 @@ fn resolve_art_display_name(gd: &GameData, art_id: &str, fallback_name: &str) ->
         .filter(|s| !s.trim().is_empty())
         .map(str::to_owned)
         .unwrap_or_else(|| humanize_stat_or_art_label(art_id))
+}
+
+fn format_scope_label(raw: &str) -> String {
+    let canon = canon_tag(raw);
+    let src = if canon.is_empty() {
+        raw.trim()
+    } else {
+        canon.as_str()
+    };
+    let titled: Vec<String> = src
+        .split(['_', '-', ' '])
+        .filter(|part| !part.is_empty())
+        .map(|part| {
+            let mut chars = part.chars();
+            match chars.next() {
+                Some(first) => {
+                    let mut out = String::new();
+                    out.extend(first.to_uppercase());
+                    out.push_str(chars.as_str());
+                    out
+                }
+                None => String::new(),
+            }
+        })
+        .collect();
+    if titled.is_empty() {
+        humanize_stat_or_art_label(raw)
+    } else {
+        titled.join(" ")
+    }
+}
+
+fn format_phantom_source_label(report: &PreflightReport, src_id: &str) -> String {
+    if let Some(name) = report
+        .source_names
+        .get(src_id)
+        .map(String::as_str)
+        .filter(|s| !s.trim().is_empty())
+    {
+        return name.to_owned();
+    }
+    if let Some(stat_key) = src_id.strip_prefix("stat:") {
+        return humanize_stat_or_art_label(stat_key);
+    }
+    humanize_stat_or_art_label(src_id)
+}
+
+fn format_clock_conflict_summary(gd: &GameData, ck: &PreflightClockConflict) -> String {
+    match ck.detail_code.as_str() {
+        "pot_finished_window" => {
+            if ck.cd.is_finite() && ck.cd > ck.window + 1e-6 {
+                return format!("{} ({:.1}s > {:.1}s)", ck.source_name, ck.cd, ck.window);
+            }
+            return format!("{} (needs Fire and Water partner arts)", ck.source_name);
+        }
+        "read_aloud_window" => {
+            if ck.cd.is_finite() && ck.cd > ck.window + 1e-6 {
+                return format!("{} ({:.1}s > {:.1}s)", ck.source_name, ck.cd, ck.window);
+            }
+            return format!(
+                "{} (needs soul arts within {:.1}s window)",
+                ck.source_name, ck.window
+            );
+        }
+        _ => {}
+    }
+    if ck.window > 0.0 && ck.cd.is_finite() && ck.cd > ck.window + 1e-6 {
+        return format!("{} ({:.1}s > {:.1}s)", ck.source_name, ck.cd, ck.window);
+    }
+    let partner_names: Vec<String> = ck
+        .art_ids
+        .iter()
+        .skip(1)
+        .take(3)
+        .map(|aid| resolve_art_display_name(gd, aid, ""))
+        .collect();
+    let partners = if partner_names.is_empty() {
+        String::new()
+    } else if ck.art_ids.len() > 4 {
+        format!(
+            "{} (+{} more)",
+            partner_names.join(", "),
+            ck.art_ids.len() - 4
+        )
+    } else {
+        partner_names.join(", ")
+    };
+    match ck.detail_code.as_str() {
+        "rooted_thorn_rain" => {
+            if partners.is_empty() {
+                format!("{} suppresses Thorn Rain", ck.source_name)
+            } else {
+                format!("{} suppresses {partners}", ck.source_name)
+            }
+        }
+        "handle_points_east_non_metal" => {
+            if partners.is_empty() {
+                format!("{} reset by non-metal art", ck.source_name)
+            } else {
+                format!("{} reset by {partners}", ck.source_name)
+            }
+        }
+        "remnant_song_reset" => {
+            if partners.is_empty() {
+                format!("{} counter reset by competing song", ck.source_name)
+            } else {
+                format!("{} reset by {partners}", ck.source_name)
+            }
+        }
+        "counterweight_fast_break" => {
+            if partners.is_empty() {
+                format!("{} cadence broken by fast art", ck.source_name)
+            } else {
+                format!("{} broken by {partners}", ck.source_name)
+            }
+        }
+        "coin_shot_poacher" => format!("{} poaches empower charges", ck.source_name),
+        _ => {
+            if !partners.is_empty() {
+                format!("{} ({partners})", ck.source_name)
+            } else if !ck.kind.is_empty() {
+                format!(
+                    "{} ({})",
+                    ck.source_name,
+                    humanize_stat_or_art_label(&ck.kind)
+                )
+            } else {
+                ck.source_name.clone()
+            }
+        }
+    }
 }
 
 fn map_report_to_dto(
@@ -108,21 +241,38 @@ fn map_report_to_dto(
         .iter()
         .map(|m| {
             let source_name = report
-                .notable_matches
+                .source_names
                 .get(&m.source_id)
-                .or_else(|| report.item_matches.get(&m.source_id))
-                .map(|g| g.source_name.as_str())
+                .map(String::as_str)
                 .filter(|s| !s.trim().is_empty())
+                .or_else(|| {
+                    report
+                        .notable_matches
+                        .get(&m.source_id)
+                        .or_else(|| report.item_matches.get(&m.source_id))
+                        .map(|g| g.source_name.as_str())
+                        .filter(|s| !s.trim().is_empty())
+                })
                 .map(str::to_owned)
                 .unwrap_or_else(|| humanize_stat_or_art_label(&m.source_id));
+            let scope: Vec<String> = m
+                .scope
+                .iter()
+                .map(|s| {
+                    let c = canon_tag(s);
+                    if c.is_empty() { s.clone() } else { c }
+                })
+                .collect();
+            let scope_labels: Vec<String> = m.scope.iter().map(|s| format_scope_label(s)).collect();
             PreflightScopedMatchDto {
                 source_id: m.source_id.clone(),
                 source_name,
                 stat: m.stat.clone(),
-                scope: m.scope.clone(),
+                scope,
                 matched_art_ids: m.matched_art_ids.clone(),
                 matched_art_count: len_u32(m.matched_art_count),
                 inactive: m.inactive,
+                scope_labels: (!scope_labels.is_empty()).then_some(scope_labels),
             }
         })
         .collect();
@@ -150,16 +300,19 @@ fn map_report_to_dto(
         })
         .collect();
 
-    let clock_conflict_summaries = report
+    let clock_conflict_summaries: Vec<String> = report
         .clock_conflicts
         .iter()
-        .map(|ck| {
-            if ck.window > 0.0 && ck.cd.is_finite() {
-                format!("{} ({:.1}s > {:.1}s)", ck.source_name, ck.cd, ck.window)
-            } else {
-                ck.source_name.clone()
-            }
-        })
+        .map(|ck| format_clock_conflict_summary(gd, ck))
+        .collect();
+    // Intentional T-012 wire contract mirror (`R1-NIT-02` guardrail).
+    let clock_conflict_details =
+        (!clock_conflict_summaries.is_empty()).then(|| clock_conflict_summaries.clone());
+
+    let phantom_companion_labels: Vec<String> = report
+        .phantom_companion_sources
+        .iter()
+        .map(|src| format_phantom_source_label(report, src))
         .collect();
 
     let stat_override_summaries = report
@@ -196,5 +349,9 @@ fn map_report_to_dto(
         is_clean: report.is_clean,
         healing_pct: Some(healing_pct),
         breakthrough_extras: Some(breakthrough_extras),
+        dead_healing_target: report.dead_healing_target.clone(),
+        phantom_companion_labels: (!phantom_companion_labels.is_empty())
+            .then_some(phantom_companion_labels),
+        clock_conflict_details,
     }
 }

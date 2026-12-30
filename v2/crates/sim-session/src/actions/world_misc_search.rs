@@ -141,6 +141,7 @@ pub(in crate::actions::world_misc) fn op_search_impl(
         .map_or(400.0, |r| {
             ((r.places.len().max(1) as f64) * 30.0).max(100.0)
         });
+    let comp_guard = crate::ticker::helpers::vendetta_escort::companion_travel_guard(ctx.db, pid);
     let (mut revealed_places, mut found_slots, mut debunked_ids) =
         (Vec::new(), Vec::new(), Vec::new());
 
@@ -199,11 +200,16 @@ pub(in crate::actions::world_misc) fn op_search_impl(
             .unwrap_or(300.0)
             .max(0.0);
         let p_det = ds / (ds + h).max(0.0001);
-        let p_det_eff = if m_disc <= 1.0 {
+        let p_det_base = if m_disc <= 1.0 {
             p_det
         } else {
             (p_det * m_disc).min(p_det.max(disc_cap))
         };
+        let p_det_eff = crate::ticker::helpers::vendetta_escort::apply_scout_rumor_bonus(
+            p_det_base,
+            &comp_guard,
+            disc_cap,
+        );
         let c_kind = clue_obj
             .get("kind")
             .and_then(Value::as_str)

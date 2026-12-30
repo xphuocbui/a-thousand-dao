@@ -10,6 +10,12 @@ use sim_api::{
 use sim_core::{Breakdown, PlaceId, ProvinceId};
 use sim_data::{DataVal, GameData};
 use sim_state::{SessionState, WorldDb, parse_prefixed_id};
+use sim_world::provinces::buildings::province_payer_sect;
+use sim_world::provinces::great_projects::{compute_gp_use_fee, paying_sect, rec_owner_player_id};
+use sim_world::provinces::{
+    province_infra_surcharge_mult, province_infra_usage, province_is_coastal,
+    province_is_infra_overloaded,
+};
 
 use super::super::{is_place_visible, len_u32, parse_tile, sect_name};
 
@@ -74,6 +80,9 @@ pub(super) fn province_owner_sect_id(
     prov: &sim_data::ProvinceRecord,
     db: &WorldDb,
 ) -> Option<String> {
+    if let Some(sid) = province_payer_sect(db, prov) {
+        return Some(sid.to_string());
+    }
     let seat = prov
         .seat_place
         .as_deref()
@@ -173,21 +182,26 @@ pub fn build_province_detail_for_data(
         })
         .collect();
 
-    let buildings: Vec<ProvinceBuildingDto> = parse_province_buildings(prov)
-        .into_iter()
+    let parsed_buildings = parse_province_buildings(prov);
+    let buildings: Vec<ProvinceBuildingDto> = parsed_buildings
+        .iter()
         .map(|b| ProvinceBuildingDto {
             name: b.kind.replace('_', " "),
-            id: b.kind,
+            id: b.kind.clone(),
             level: b.level,
-            state: b.state,
+            state: b.state.clone(),
             saved_lt: b.saved_lt,
             due_lt: b.due_lt,
         })
         .collect();
 
-    let active_player = session
-        .and_then(|s| s.player_id.parse::<sim_core::PersonId>().ok())
-        .and_then(|pid| db.people.get(pid));
+    let active_player = (!is_observer)
+        .then(|| {
+            session
+                .and_then(|s| s.player_id.parse::<sim_core::PersonId>().ok())
+                .and_then(|pid| db.people.get(pid))
+        })
+        .flatten();
     let great_projects: Vec<GreatProjectSummaryDto> = db
         .great_projects
         .values()
@@ -209,6 +223,20 @@ pub fn build_province_detail_for_data(
                     .and_then(|m| m.get(&gp.place_id))
                     .is_some_and(|v| !matches!(v, Value::Null | Value::Bool(false)))
             });
+            let access_fee_lt = active_player
+                .and_then(|p| p.id.parse::<sim_core::PersonId>().ok())
+                .map(|pid| compute_gp_use_fee(db, gd, gp, pid) as f64);
+            let default_public = if rec_owner_player_id(gp).is_some() {
+                false
+            } else if let Some(h_sid) = paying_sect(db, gp) {
+                db.sects
+                    .get(h_sid)
+                    .and_then(|s| s.dials.as_ref()?.get("openness")?.as_i64())
+                    .unwrap_or(2)
+                    > 0
+            } else {
+                true
+            };
             GreatProjectSummaryDto {
                 id: gp.id.clone(),
                 kind: gp.kind.clone(),
@@ -224,8 +252,9 @@ pub fn build_province_detail_for_data(
                 public_access: gp
                     .extras
                     .get("public_access")
+                    .or_else(|| gp.extras.get("access_open"))
                     .and_then(Value::as_bool)
-                    .unwrap_or(true),
+                    .unwrap_or(default_public),
                 place_id: gp.place_id.clone(),
                 owner_player_id: gp.owner_player_id.clone().filter(|s| !s.is_empty()),
                 founder_sect_id: gp.founder_sect_id.clone().filter(|s| !s.is_empty()),
@@ -240,31 +269,41 @@ pub fn build_province_detail_for_data(
                 work_phase: (!gp.work_phase.is_empty()).then(|| gp.work_phase.clone()),
                 work_mode: (!gp.work_mode.is_empty()).then(|| gp.work_mode.clone()),
                 player_pass_active,
+                access_fee_lt,
             }
         })
         .collect();
 
     let slots_used = sim_world::provinces::buildings::building_slots_used(prov).max(0) as u32;
     let slots_cap = sim_world::provinces::buildings::building_slots_cap(prov).max(0) as u32;
-    let built_kinds: std::collections::BTreeSet<&str> = buildings
+    let active_built_kinds: std::collections::BTreeSet<&str> = parsed_buildings
         .iter()
-        .filter(|b| b.level > 0)
-        .map(|b| b.id.as_str())
+        .filter(|b| !b.ruined && b.state.as_deref() != Some("building") && b.level > 0)
+        .map(|b| b.kind.as_str())
         .collect();
-    let has_water = prov.river_tiles.unwrap_or(0) > 0
-        || prov.extras.get("coastal").and_then(Value::as_bool) == Some(true)
-        || prov
-            .extras
-            .get("coast_tiles")
-            .and_then(Value::as_i64)
-            .unwrap_or(0)
-            > 0;
+    let present_non_cancelled: std::collections::BTreeSet<&str> = parsed_buildings
+        .iter()
+        .filter(|b| b.state.as_deref() != Some("cancelled"))
+        .map(|b| b.kind.as_str())
+        .collect();
+    let is_coastal = province_is_coastal(prov);
+    let infra_val = prov.infra.unwrap_or(0.0);
+    let infra_usage = province_infra_usage(prov);
+    let infra_overloaded = province_is_infra_overloaded(prov);
+    let infra_surcharge_mult = province_infra_surcharge_mult(prov);
+    let has_water = prov.river_tiles.unwrap_or(0) > 0 || is_coastal;
+    let owner_sid = province_payer_sect(db, prov);
+    let sect_eco = sim_world::sects::economy::sect_economy_config_current();
     let buildable_kinds: Vec<ProvinceBuildableDto> = gd
         .map(|data| {
+            sim_world::provinces::buildings::init_building_config_from_gd(data);
             data.province_buildings
                 .kinds
                 .iter()
-                .filter(|(kind_id, _)| !built_kinds.contains(kind_id.as_str()))
+                .filter(|(kind_id, kval)| {
+                    kval.get("live").and_then(DataVal::as_bool) != Some(false)
+                        && !present_non_cancelled.contains(kind_id.as_str())
+                })
                 .map(|(kind_id, kval)| {
                     let name = kval
                         .get("name")
@@ -272,12 +311,21 @@ pub fn build_province_detail_for_data(
                         .filter(|s| !s.is_empty())
                         .map(str::to_owned)
                         .unwrap_or_else(|| kind_id.replace('_', " "));
-                    let cost_lt = kval
-                        .get("cost")
-                        .or_else(|| kval.get("base_cost"))
-                        .or_else(|| kval.get("cost_lt"))
-                        .and_then(DataVal::as_f64)
-                        .unwrap_or(200.0);
+                    let track = kval.get("track").and_then(DataVal::as_str).unwrap_or("");
+                    let base_cost_lt = if let Some(sid) = owner_sid {
+                        let free = i64::from(sim_world::sects::works::free_level(
+                            &sect_eco, db, sid, track,
+                        ));
+                        sim_world::provinces::buildings::building_cost_with_free(kind_id, 1, free)
+                            .max(50.0)
+                    } else {
+                        kval.get("cost")
+                            .or_else(|| kval.get("base_cost"))
+                            .or_else(|| kval.get("cost_lt"))
+                            .and_then(DataVal::as_f64)
+                            .unwrap_or(200.0)
+                    };
+                    let cost_lt = (base_cost_lt * infra_surcharge_mult).round();
                     let prereq = kval
                         .get("needs")
                         .or_else(|| kval.get("prereq"))
@@ -288,7 +336,7 @@ pub fn build_province_detail_for_data(
                     let prereq_met = match prereq.as_deref() {
                         None => true,
                         Some("water") => has_water,
-                        Some(req_kind) => built_kinds.contains(req_kind),
+                        Some(req_kind) => active_built_kinds.contains(req_kind),
                     };
                     ProvinceBuildableDto {
                         id: kind_id.clone(),
@@ -440,7 +488,11 @@ pub fn build_province_detail_for_data(
         seat_tile,
         population: prov.population.unwrap_or(0.0),
         tax_base: prov.production_total.unwrap_or(0.0),
-        infra: prov.infra.unwrap_or(0.0),
+        infra: infra_val,
+        infra_usage,
+        infra_overloaded,
+        infra_surcharge_mult,
+        is_coastal,
         places,
         buildings,
         great_projects,

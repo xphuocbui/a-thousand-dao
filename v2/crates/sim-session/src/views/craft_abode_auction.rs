@@ -2,10 +2,12 @@
 
 use serde_json::Value;
 use sim_api::{AuctionDetailView, AuctionLotDto, AuctionSessionDto};
-use sim_core::OrdMap;
-use sim_state::{Holder, SessionState, WorldDb};
+use sim_core::{OrdMap, PlaceId};
+use sim_data::GameData;
+use sim_state::{Holder, SessionState, WorldDb, parse_prefixed_id};
 
-use super::super::{json_f64, json_str, len_u32, place_name};
+use super::super::world::world_market::world_market_shadow::RouteEtaCtx;
+use super::super::{is_place_visible, json_f64, json_str, len_u32, place_name};
 
 /// Builds live [`AuctionDetailView`] selecting the default active/announced auction.
 #[must_use]
@@ -35,18 +37,54 @@ pub fn build_auction_detail_for_watched(
     session: &SessionState,
     db: &WorldDb,
 ) -> AuctionDetailView {
+    build_auction_detail_for_host(
+        requested_auction_id,
+        watched_targets,
+        session,
+        db,
+        None,
+        session.player_id.is_empty(),
+    )
+}
+
+/// Host entrypoint for [`AuctionDetailView`] enforcing Mortal FoW on auctions and reusing
+/// canonical flight-speed/talisman route ETAs (`RC-W5AR4-02`, `RC-W5AR4-03`).
+#[must_use]
+pub fn build_auction_detail_for_host(
+    requested_auction_id: Option<&str>,
+    watched_targets: &OrdMap<String, String>,
+    session: &SessionState,
+    db: &WorldDb,
+    gd: Option<&GameData>,
+    is_observer: bool,
+) -> AuctionDetailView {
     let player_id = session.player_id.as_str();
+    let auc_visible = |place_id: &str| -> bool {
+        parse_prefixed_id::<PlaceId>("l", place_id)
+            .and_then(|lid| db.places.get(lid))
+            .is_none_or(|p| is_place_visible(p, Some(session), db, is_observer))
+    };
     let req_id = requested_auction_id
         .map(str::trim)
         .filter(|s| !s.is_empty());
     let selected_id = req_id
-        .filter(|rid| db.auctions.iter().any(|(_, a)| a.id == *rid))
+        .filter(|rid| {
+            db.auctions
+                .iter()
+                .any(|(_, a)| a.id == *rid && auc_visible(&a.place_id))
+        })
         .or_else(|| {
             db.auctions
                 .iter()
+                .filter(|(_, a)| auc_visible(&a.place_id))
                 .find(|(_, a)| matches!(a.status.as_str(), "open" | "live"))
-                .or_else(|| db.auctions.iter().find(|(_, a)| a.status == "announced"))
-                .or_else(|| db.auctions.iter().next())
+                .or_else(|| {
+                    db.auctions
+                        .iter()
+                        .filter(|(_, a)| auc_visible(&a.place_id))
+                        .find(|(_, a)| a.status == "announced")
+                })
+                .or_else(|| db.auctions.iter().find(|(_, a)| auc_visible(&a.place_id)))
                 .map(|(_, a)| a.id.as_str())
         })
         .map(str::to_owned);
@@ -56,17 +94,26 @@ pub fn build_auction_detail_for_watched(
     let mut reserved_fee_lt = 0.0_f64;
     let mut selected_player_entered = false;
     let mut selected_sealed_screen = false;
+    let mut selected_route_eta: Option<f64> = None;
     let mut selected_specialties: Vec<String> = Vec::new();
     let mut selected_live_log: Vec<String> = Vec::new();
     let mut consign_count = 0_u32;
     let mut consign_max_lots = 3_u32;
-    let watched_lots_extra = player_id
+    let player_rec_opt = player_id
         .parse::<sim_core::PersonId>()
         .ok()
-        .and_then(|pid| db.people.get(pid))
-        .and_then(|p| p.extras.get("watched_auction_lots"));
+        .and_then(|pid| db.people.get(pid));
+    let watched_lots_extra = player_rec_opt.and_then(|p| p.extras.get("watched_auction_lots"));
+    let player_loc = player_rec_opt
+        .and_then(|p| p.location_id.clone())
+        .unwrap_or_default();
+    let player_loc_opt = (!player_loc.is_empty()).then_some(player_loc.as_str());
+    let mut eta_ctx = RouteEtaCtx::new(session, db, gd, is_observer);
 
     for (_, auc) in db.auctions.iter() {
+        if !auc_visible(&auc.place_id) {
+            continue;
+        }
         let is_selected = selected_id.as_deref() == Some(auc.id.as_str());
         let spec_cats: Vec<String> = auc
             .specialty_categories
@@ -108,11 +155,18 @@ pub fn build_auction_detail_for_watched(
                 .is_some_and(|arr| arr.iter().any(|e| e.as_str() == Some(player_id)));
         let extras_entered =
             auc.extras.get("player_entered").and_then(Value::as_bool) == Some(true);
+        let place_rec =
+            parse_prefixed_id::<PlaceId>("l", &auc.place_id).and_then(|lid| db.places.get(lid));
+        let gv_meta = place_rec.and_then(sim_world::auctions::grand_venue_for_place);
+        let eff_sealed_screen = auc.sealed_screen || gv_meta.as_ref().is_some_and(|(_, _, s)| *s);
+        let is_grand_venue = auc.grand_venue_id >= 0 || gv_meta.is_some();
+        let route_eta_seasons = eta_ctx.eta_seasons(player_loc_opt, Some(auc.place_id.as_str()));
         let player_entered =
             auc.status == "open" && (live_active_flag || in_entrants || extras_entered);
         if is_selected {
             selected_player_entered = player_entered;
-            selected_sealed_screen = auc.sealed_screen;
+            selected_sealed_screen = eff_sealed_screen;
+            selected_route_eta = route_eta_seasons;
             selected_specialties = spec_cats.clone();
             selected_live_log = auc_live_log.clone();
             if let Some(mx) = auc.extras.get("consign_max_lots").and_then(Value::as_u64) {
@@ -329,9 +383,11 @@ pub fn build_auction_detail_for_watched(
                     })
                     .count(),
             ),
-            sealed_screen: auc.sealed_screen,
+            sealed_screen: eff_sealed_screen,
             specialty_categories: spec_cats,
             watched: watched_targets.contains_key(&auc.id),
+            route_eta_seasons,
+            is_grand_venue: Some(is_grand_venue),
         });
     }
 
@@ -352,12 +408,6 @@ pub fn build_auction_detail_for_watched(
 
     // IC-W16-M3-INT-04 & RC16-5C-09: delegate claim-box eligibility to `actions::economy::is_item_claimable_at`,
     // excluding lost/destroyed items and filtering legacy `claim:<pid>` by `claim_place_id` / `place_id`.
-    let player_loc = player_id
-        .parse::<sim_core::PersonId>()
-        .ok()
-        .and_then(|pid| db.people.get(pid))
-        .and_then(|p| p.location_id.clone())
-        .unwrap_or_default();
     let (mut claim_box_count, mut claim_box_here_count) = (0_u32, 0_u32);
     let mut claim_places: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     if !player_id.is_empty() {
@@ -418,5 +468,6 @@ pub fn build_auction_detail_for_watched(
         live_log: selected_live_log,
         consign_count,
         consign_max_lots,
+        route_eta_seasons: selected_route_eta,
     }
 }

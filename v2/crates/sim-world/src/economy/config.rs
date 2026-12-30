@@ -8,6 +8,9 @@ use sim_core::{OrdMap, PersonId, SimError, SimResult};
 use sim_data::{DataVal, GameData, SectRecord};
 use sim_state::WorldDb;
 
+pub use super::config_defaults::{
+    BlackMarketHubCfg, BlackMarketsCfg, GrandAuctionsCfg, GrandVenueCfg,
+};
 use super::config_defaults::{
     crafted_alpha_p, crafted_c_lo, crafted_delta_p, crafted_half, crafted_twentieth,
     default_auction_resale_barter_cap, default_auction_resale_lock_seasons, default_barter_bid_cap,
@@ -18,9 +21,9 @@ use super::config_defaults::{
     default_fodder_mult_collector_bonus, default_goods_eta, default_goods_sigma,
     default_goods_wsh_min, default_grade2, default_lambda_road, default_lambda_war,
     default_linh_thach_khoang_buy, default_linh_thach_khoang_sell, default_macro_sub_eff,
-    default_max_uses_upgrade_cap, default_one_i64, default_phu_bao_collector_ratio,
-    default_provenance_resale_cap, default_rarity3, default_rarity4, default_road_danger,
-    default_sell_bonus_asym, default_sell_bonus_half, default_sell_penalty_floor, default_set_w,
+    default_max_uses_upgrade_cap, default_phu_bao_collector_ratio, default_provenance_resale_cap,
+    default_rarity3, default_rarity4, default_road_danger, default_sell_bonus_asym,
+    default_sell_bonus_half, default_sell_penalty_floor, default_set_w,
     default_shortage_cooldown_seasons, default_shortage_plan_step_min,
     default_shortage_streak_seasons, default_showcase_hold_years, default_specialty_bias,
     default_st_buy_step, default_st_sell_step, default_storage_names_by_rarity, default_sub_floor,
@@ -344,41 +347,6 @@ pub struct ShowcaseCfg {
     pub insect_brood_tier: i64,
     pub t2_junk_tier: i64,
     pub t2_junk_max_grade: i64,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct GrandVenueCfg {
-    pub place_id: i64,
-    #[serde(default)]
-    pub place_name: String,
-    #[serde(default)]
-    pub host_sect: String,
-    #[serde(default)]
-    pub co_host_sect: String,
-    #[serde(default)]
-    pub flagship: bool,
-    #[serde(default)]
-    pub specialty_categories: Vec<String>,
-}
-
-#[derive(Debug, Clone, Default, Deserialize)]
-pub struct GrandAuctionsCfg {
-    #[serde(default)]
-    pub venues: Vec<GrandVenueCfg>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct BlackMarketsCfg {
-    #[serde(default = "default_one_i64")]
-    pub thien_xu_heat_decay_per_year: i64,
-}
-
-impl Default for BlackMarketsCfg {
-    fn default() -> Self {
-        Self {
-            thien_xu_heat_decay_per_year: default_one_i64(),
-        }
-    }
 }
 
 #[derive(Debug, Clone, Deserialize)]

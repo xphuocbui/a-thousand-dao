@@ -17,6 +17,57 @@ fn default_retreat_max_seasons() -> u32 {
     20
 }
 
+/// Folded per-tick gameplay advisor summary replacing 6 separate HUD advisor RPCs (`T-109`).
+///
+/// Covers `abode_detail`, `dao_do_state`, `auction_detail`, `quests_state`, `beasts_detail`,
+/// and `place_detail` alert signals in a single `WorldSummaryView` response.
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct AdvisorSummaryDto {
+    /// Count of ripe planted spirit herbs ready to harvest.
+    #[serde(default)]
+    pub ripe_herb_count: u32,
+    /// True when the player's abode has an active alchemy furnace or dual-furnace unlocked.
+    #[serde(default)]
+    pub alchemy_ready: bool,
+    /// Unspent Đạo Đồ points available to allocate.
+    #[serde(default)]
+    pub unspent_dao_points: u32,
+    /// Unclaimed settled auction/market items waiting in claim boxes.
+    #[serde(default)]
+    pub claim_box_count: u32,
+    /// Count of open/live auctions with active lots.
+    #[serde(default)]
+    pub active_auction_count: u32,
+    /// True when the player belongs to a sect and sect duties are available on the board.
+    #[serde(default)]
+    pub sect_duty_available: bool,
+    /// Count of active quests within 4 seasons of their deadline.
+    #[serde(default)]
+    pub urgent_quest_count: u32,
+    /// True when the player's vitality ratio is below `0.7`.
+    #[serde(default)]
+    pub injured: bool,
+    /// Count of living spirit beasts/colonies needing hatching, care, or breeding action.
+    #[serde(default)]
+    pub beast_ready_count: u32,
+    /// True when the active formation/diagram preset has a conflict or warning.
+    #[serde(default)]
+    pub formation_issue: bool,
+    /// True when the player's abode has unpaid upkeep seasons.
+    #[serde(default)]
+    pub abode_upkeep_shortfall: bool,
+    /// True when the player has at least one empty equipment slot.
+    #[serde(default)]
+    pub unequipped_gear_slot: bool,
+    /// True when the player's current location hosts an active Great Project.
+    #[serde(default)]
+    pub great_project_pending: bool,
+    /// True when the player is at realm `>= 2` and ready for a Heavenly Tribulation.
+    #[serde(default)]
+    pub tribulation_ready: bool,
+}
+
 /// Real live world summary DTO backed by `SessionState`, `WorldDb`, and `MoneyLedger`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -123,6 +174,10 @@ pub struct WorldSummaryView {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub retreat_wake_ripe_herb: Option<bool>,
+    /// Folded per-tick gameplay advisor summary replacing 6 separate HUD advisor RPCs (`T-109`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional = nullable)]
+    pub advisor: Option<AdvisorSummaryDto>,
 }
 
 /// Paginated province summary row extracted from `WorldDb`.

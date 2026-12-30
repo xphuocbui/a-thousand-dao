@@ -31,7 +31,23 @@ chain_id?: string | null,
 /**
  * Optional speaker person ID when an NPC speaks in this event.
  */
-speaker_id?: string | null, } | { "kind": "mercy", 
+speaker_id?: string | null, 
+/**
+ * Resolved speaker display name when `speaker_id` maps to a person record (`T-109`).
+ */
+speaker_name?: string | null, 
+/**
+ * True when the player currently owns an eligible event check talisman (`T-109`).
+ */
+check_talisman_available?: boolean | null, 
+/**
+ * Display name of the owned event check talisman that will be spent if toggled (`T-109`).
+ */
+check_talisman_name?: string | null, 
+/**
+ * Difficulty bonus points granted by the eligible check talisman (`T-109`).
+ */
+check_talisman_bonus?: number | null, } | { "kind": "mercy", 
 /**
  * Fight record ID.
  */
@@ -55,7 +71,11 @@ effect_lines?: Array<string> | null,
 /**
  * Count of living close ties (pinned kin/master/spouse/sworn) who may avenge the target.
  */
-target_close_ties?: number | null, } | { "kind": "perk_picker", 
+target_close_ties?: number | null, 
+/**
+ * Dynamic speaker ID matching `opponent_id` for unified EventDialogue portrait routing (`T-109`).
+ */
+speaker_id?: string | null, } | { "kind": "perk_picker", 
 /**
  * Reason or milestone label.
  */

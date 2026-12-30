@@ -2,7 +2,7 @@
 //! for `auctions::bidding`.
 
 use serde_json::{Value, json};
-use sim_core::{GodotPcg32, OrdMap, PersonId, gmath};
+use sim_core::{GodotPcg32, ItemId, OrdMap, PersonId, gmath};
 use sim_state::WorldDb;
 
 use crate::economy::{economy_config, npc_cash_max};
@@ -463,6 +463,172 @@ fn append_feud_rivals(db: &WorldDb, region_id: &str, lot: &Value, finalists: &mu
         });
         added += 1;
     }
+}
+
+/// Outcome of multi-lot skipping to the next starred lot (`T-041`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SkipStarredOutcome {
+    pub ok: bool,
+    pub reason: String,
+    pub skipped_lots: usize,
+    pub landed_lot_id: String,
+}
+
+impl SkipStarredOutcome {
+    fn fail(reason: &str) -> Self {
+        Self {
+            ok: false,
+            reason: reason.to_owned(),
+            skipped_lots: 0,
+            landed_lot_id: String::new(),
+        }
+    }
+}
+
+fn lot_canonical_id(lot: &Value, idx: usize) -> String {
+    lot.get("lot_id")
+        .or_else(|| lot.get("id"))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned)
+        .unwrap_or_else(|| format!("lot_{}", idx + 1))
+}
+
+fn is_lot_sweepable(db: &WorldDb, lv: &Value) -> bool {
+    let iid_s = lv.get("item_id").and_then(Value::as_str).unwrap_or("");
+    let item_dead = iid_s.parse::<ItemId>().ok().is_none_or(|iid| {
+        db.items.get(iid).is_none_or(|it| {
+            it.extras
+                .get("destroyed_year")
+                .is_some_and(|v| !v.is_null())
+        })
+    });
+    if item_dead {
+        return true;
+    }
+    let cid_s = lv.get("consignor_id").and_then(Value::as_str).unwrap_or("");
+    if cid_s.is_empty() {
+        return false;
+    }
+    !cid_s
+        .parse::<PersonId>()
+        .ok()
+        .and_then(|pid| db.people.get(pid))
+        .is_some_and(|p| p.alive)
+}
+
+fn lot_matches_starred(auc_id: &str, lot: &Value, idx: usize, starred: &[String]) -> bool {
+    let lid = lot_canonical_id(lot, idx);
+    let iid = lot
+        .get("item_id")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .unwrap_or("");
+    let full = format!("{auc_id}:{lid}");
+    let comp = format!(
+        "{lid}:{}",
+        if iid.is_empty() {
+            idx.to_string()
+        } else {
+            iid.to_owned()
+        }
+    );
+    starred.iter().any(|raw| {
+        let s = raw.trim();
+        let stripped = s.strip_prefix(&format!("{auc_id}:")).unwrap_or(s);
+        s == lid || s == full || s == comp || stripped == lid || stripped == comp
+    })
+}
+
+/// Multi-lot skip helper: passes unstarred pending lots via [`super::bidding::auction_pass`]
+/// until the live lot lands on the next starred pending lot (`T-041`). Refuses without mutating
+/// when no upcoming live starred lot exists after the active live lot (`RC-W5AR4-06`).
+pub fn auction_skip_to_next_starred(
+    db: &mut WorldDb,
+    player_id: PersonId,
+    auction_id: &str,
+    starred_lot_ids: &[String],
+    s_abs: i64,
+) -> SkipStarredOutcome {
+    let Some(aid) = sim_state::parse_prefixed_id::<sim_core::AuctionId>("c", auction_id) else {
+        return SkipStarredOutcome::fail("unknown_auction");
+    };
+    let (cur_idx, target_idx) = match read_open_lot(db, aid, player_id, false) {
+        Ok((idx, ..)) => {
+            let Some(auc) = db.auctions.get(aid) else {
+                return SkipStarredOutcome::fail("unknown_auction");
+            };
+            let next_star = auc
+                .lots
+                .iter()
+                .enumerate()
+                .skip(idx + 1)
+                .find_map(|(i, lv)| {
+                    let pending = lv
+                        .get("status")
+                        .and_then(Value::as_str)
+                        .unwrap_or("pending")
+                        == "pending";
+                    (pending
+                        && !is_lot_sweepable(db, lv)
+                        && lot_matches_starred(&auc.id, lv, i, starred_lot_ids))
+                    .then_some(i)
+                });
+            match next_star {
+                Some(ti) => (idx, ti),
+                None => return SkipStarredOutcome::fail("no_starred_lot"),
+            }
+        }
+        Err(reason) => return SkipStarredOutcome::fail(reason),
+    };
+    let max_steps = target_idx.saturating_sub(cur_idx).max(1);
+    for skipped in 1..=max_steps {
+        let out = super::bidding::auction_pass(db, player_id, auction_id, s_abs);
+        if !out.ok {
+            return SkipStarredOutcome::fail(&out.reason);
+        }
+        let landed = db.auctions.get(aid).and_then(|auc| {
+            let ls = auc.live_state.as_ref()?.as_object()?;
+            if !ls.get("active").and_then(Value::as_bool).unwrap_or(false) {
+                return None;
+            }
+            let live_i = ls.get("lot_idx").and_then(Value::as_u64)? as usize;
+            let lv = auc.lots.get(live_i)?;
+            (!is_lot_sweepable(db, lv) && lot_matches_starred(&auc.id, lv, live_i, starred_lot_ids))
+                .then(|| lot_canonical_id(lv, live_i))
+        });
+        if let Some(landed_lot_id) = landed {
+            return SkipStarredOutcome {
+                ok: true,
+                reason: String::new(),
+                skipped_lots: skipped,
+                landed_lot_id,
+            };
+        }
+        let still_active = db.auctions.get(aid).is_some_and(|auc| {
+            auc.live_state
+                .as_ref()
+                .and_then(|ls| ls.get("active"))
+                .and_then(Value::as_bool)
+                .unwrap_or(false)
+        });
+        if !still_active {
+            return SkipStarredOutcome::fail("auction_closed");
+        }
+    }
+    let active = db.auctions.get(aid).is_some_and(|auc| {
+        auc.live_state
+            .as_ref()
+            .and_then(|ls| ls.get("active"))
+            .and_then(Value::as_bool)
+            .unwrap_or(false)
+    });
+    SkipStarredOutcome::fail(if active {
+        "no_starred_lot"
+    } else {
+        "auction_closed"
+    })
 }
 
 #[cfg(test)]

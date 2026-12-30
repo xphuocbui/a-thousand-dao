@@ -175,4 +175,36 @@ resistances?: { [key in string]: number } | null,
 /**
  * Display names of the fighter's slotted Cong Phap techniques.
  */
-techniques?: Array<string> | null, };
+techniques?: Array<string> | null, 
+/**
+ * Starting body-shield bar capacity (`prof.body_shield * hp_max`, `T-015`).
+ */
+body_shield_max?: number | null, 
+/**
+ * Total incoming damage absorbed by this side's body shield (`T-015`).
+ */
+body_shield_soaked?: number | null, 
+/**
+ * Total incoming damage absorbed by this side's ward/talisman/stance shields (`T-015`).
+ */
+ward_shield_soaked?: number | null, 
+/**
+ * Total overtime fatigue damage suffered by this side (`T-015`).
+ */
+fatigue_damage?: number | null, 
+/**
+ * First fight timestamp in milliseconds when this side suffered fatigue (`T-015`).
+ */
+first_fatigue_ms?: number | null, 
+/**
+ * Total number of fatigue damage ticks suffered by this side (`T-015`).
+ */
+fatigue_ticks?: number | null, 
+/**
+ * First fight timestamp in milliseconds when this side exhausted Qi (`T-015`).
+ */
+first_qi_dry_ms?: number | null, 
+/**
+ * Aggregated missed-cast counts by refusal reason scoped strictly to this side (`T-015`).
+ */
+missed_casts_by_reason?: { [key in string]: number } | null, };

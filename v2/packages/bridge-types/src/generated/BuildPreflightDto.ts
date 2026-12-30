@@ -92,4 +92,16 @@ healing_pct?: number | null,
 /**
  * Breakthrough `q_extras` C¹ soft-knee & overflow mitigation diagnostics from `sim-rules`.
  */
-breakthrough_extras?: BreakthroughExtrasDto | null, };
+breakthrough_extras?: BreakthroughExtrasDto | null, 
+/**
+ * Primary UI remediation target when `dead_healing` is true (`"dao_do"`, `"inventory"`, `"fight"`, `T-012`).
+ */
+dead_healing_target?: string | null, 
+/**
+ * Human-readable display labels matching `phantom_companion_sources` (`T-012`).
+ */
+phantom_companion_labels?: Array<string> | null, 
+/**
+ * Detailed clock-conflict / sequence-breaker descriptions preserved for compact & full views (`T-012`).
+ */
+clock_conflict_details?: Array<string> | null, };

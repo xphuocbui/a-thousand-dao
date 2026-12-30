@@ -2,7 +2,7 @@
 
 use serde_json::Value;
 use sim_combat::compiler::compile_sim_build_json;
-use sim_combat::ranking::{PanelJobIn, PanelKnobs, build_ladder_data};
+use sim_combat::ranking::build_ladder_data;
 use sim_combat::types::Profile;
 use sim_core::{EventId, PersonId};
 use sim_data::GameData;
@@ -10,10 +10,20 @@ use sim_state::WorldDb;
 use sim_story::cast_life::{CastArrivalDef, CourtshipArcDef, convert_cast_life};
 use sim_story::scripted::{ScriptedEventDef, convert_scripted_events};
 use sim_world::NewsEntry;
-use sim_world::rating_bg_compile::{PairJob, RatingBudgetConfig, SeasonBatchInput};
 
-use crate::views::fight::fight_compile::{
-    CompileGraphs, compile_person_profile_with_env_for_ranking, get_or_compile_combat_env_arc,
+use crate::views::fight::fight_compile::get_or_compile_combat_env_arc;
+
+#[path = "gd_bridge_ratings.rs"]
+mod gd_bridge_ratings;
+#[path = "gd_bridge_ratings_batch.rs"]
+mod gd_bridge_ratings_batch;
+
+pub use gd_bridge_ratings::{
+    select_live_ratings_batch_ids, select_live_ratings_batch_ids_with_dirty,
+};
+pub(crate) use gd_bridge_ratings_batch::{
+    Step7RatingsArgs, panel_knobs_from_gd, panel_mode, provisional_coarse_below_realm,
+    run_step7_ratings,
 };
 
 /// Converts loaded `gd.scripted_events` preserving FULL mutations, VI/EN text, and flags.
@@ -183,323 +193,6 @@ pub(super) struct CachedRatingsEnv<'a> {
     pub(super) trait_effects: Option<&'a sim_rules::character::traits::TraitEffects>,
     /// `true` when ticking in observer-only mode (provisional coarse panels apply, `RC15-5B-05`).
     pub(super) observer_mode: bool,
-}
-
-/// Resolves `(live_budget, panel_budget_share)` for live rating batches (`RC16-5B-07`,
-/// oracle `season_batch.gd:571-574` / `rating_service.gd:1588`).
-pub(crate) fn resolve_rating_budget_cfg(gd: &GameData, observer_mode: bool) -> (usize, f64) {
-    if observer_mode {
-        let r = &gd.observer_mode.ratings;
-        let b_min = r
-            .get("budget_min")
-            .and_then(sim_data::DataVal::as_i64)
-            .unwrap_or(2_000)
-            .max(1);
-        let b_max = r
-            .get("budget_max")
-            .and_then(sim_data::DataVal::as_i64)
-            .unwrap_or(20_000)
-            .max(b_min);
-        let raw = r
-            .get("observer_season_fight_budget")
-            .and_then(sim_data::DataVal::as_i64)
-            .unwrap_or(2_400);
-        let budget = raw.clamp(b_min, b_max) as usize;
-        let share = r
-            .get("observer_panel_budget_share")
-            .and_then(sim_data::DataVal::as_f64)
-            .filter(|v| v.is_finite())
-            .unwrap_or(0.65)
-            .clamp(0.0, 1.0);
-        return (budget, share);
-    }
-    let budget = gd
-        .combat_rankings
-        .config
-        .get("season_fight_budget")
-        .and_then(sim_data::DataVal::as_i64)
-        .map_or(2_400, |v| v.max(100) as usize);
-    let share = gd
-        .combat_rankings
-        .config
-        .get("panel_budget_share")
-        .and_then(sim_data::DataVal::as_f64)
-        .filter(|v| v.is_finite())
-        .unwrap_or(0.50)
-        .clamp(0.0, 1.0);
-    (budget, share)
-}
-
-/// Selects Winter ratings panel IDs: always prioritizes active player and dirty/breakthrough cast
-/// ahead of the rotating tail sized from live budget config (`RC14-5B-29`, `RC16-5B-07`).
-pub(super) fn select_live_ratings_batch_ids(
-    db: &WorldDb,
-    gd: &GameData,
-    panel_ids: &[PersonId],
-    abs_s: i64,
-    period: u32,
-    observer_mode: bool,
-) -> Vec<PersonId> {
-    if panel_ids.is_empty() {
-        return Vec::new();
-    }
-    let (cfg_budget, _) = resolve_rating_budget_cfg(gd, observer_mode);
-    let tail_cap = (((cfg_budget as i64) / 3_000).clamp(8, 24) as usize).min(panel_ids.len());
-    let mut selected: Vec<PersonId> = Vec::with_capacity(tail_cap + 9);
-    // 1. Always include active living non-beast player first (never rotated off).
-    for &pid in panel_ids {
-        if db
-            .people
-            .get(pid)
-            .is_some_and(|p| p.alive && !p.is_beast && p.is_player)
-            && !selected.contains(&pid)
-        {
-            selected.push(pid);
-        }
-    }
-    // 2. Always prioritize unrated or realm-changed cast members (up to 8 per Winter).
-    let mut dirty_cast = 0usize;
-    for &pid in panel_ids {
-        if dirty_cast >= 8 {
-            break;
-        }
-        let Some(p) = db.people.get(pid) else {
-            continue;
-        };
-        if !p.alive || p.is_beast || p.cast_key.is_none() || selected.contains(&pid) {
-            continue;
-        }
-        let rated_realm = db.ratings.get(&pid.to_string()).and_then(|r| r.realm);
-        if rated_realm != Some(p.realm_index) {
-            selected.push(pid);
-            dirty_cast += 1;
-        }
-    }
-    // 3. Rotating tail over remaining panel IDs, one step per batch (`period` = seasons between
-    //    batches, so mortal every-season batches never re-rate the same tail, `RC15-5B-19`).
-    let period = i64::from(period.max(1));
-    let offset = ((abs_s / period).max(0) as usize * tail_cap) % panel_ids.len();
-    let mut added_tail = 0usize;
-    for step in 0..panel_ids.len() {
-        if added_tail >= tail_cap {
-            break;
-        }
-        let pid = panel_ids[(offset + step) % panel_ids.len()];
-        if !selected.contains(&pid) {
-            selected.push(pid);
-            added_tail += 1;
-        }
-    }
-    selected
-}
-
-/// Reads the `PanelKnobs` from `combat_rankings.json` (`16/64/8/4/32`, `RC15-5B-05`).
-#[must_use]
-pub(crate) fn panel_knobs_from_gd(gd: &GameData) -> PanelKnobs {
-    let cfg = &gd.combat_rankings.config;
-    let int = |k: &str, d: i32| {
-        cfg.get(k)
-            .and_then(sim_data::DataVal::as_i64)
-            .map_or(d, |v| v.clamp(1, i64::from(i32::MAX)) as i32)
-    };
-    PanelKnobs {
-        warm_step: int("warm_step", 16),
-        cold_step: int("cold_step", 64),
-        probe_fights: int("probe_fights", 8),
-        coarse_probe_fights: int("coarse_probe_fights", 4),
-        coarse_bracket: int("coarse_bracket", 32),
-        prior_games: cfg
-            .get("prior_games")
-            .and_then(sim_data::DataVal::as_f64)
-            .unwrap_or(1.0),
-    }
-}
-
-/// `observer_mode.json:ratings.observer_provisional_coarse_below_realm` (default `2`).
-#[must_use]
-pub(crate) fn provisional_coarse_below_realm(gd: &GameData) -> i64 {
-    gd.observer_mode
-        .ratings
-        .get("observer_provisional_coarse_below_realm")
-        .and_then(sim_data::DataVal::as_i64)
-        .unwrap_or(2)
-}
-
-/// Nearest ladder rung `k` for `rating` on `realm` (`rating_batch` warm-start seed).
-#[must_use]
-pub(crate) fn nearest_rung(
-    ladder: &sim_combat::ranking::LadderData,
-    realm: usize,
-    rating: f64,
-) -> i32 {
-    let row = ladder.ladder_row(realm);
-    let best = row
-        .iter()
-        .enumerate()
-        .min_by(|a, b| (a.1 - rating).abs().total_cmp(&(b.1 - rating).abs()))
-        .map_or(0, |(i, _)| i);
-    ladder.k_min + best as i32
-}
-
-/// Per-fighter `(coarse, warm, start_k)` for one panel job (`RC15-5B-05`/`-06` shared logic).
-#[must_use]
-pub(crate) fn panel_mode(
-    ladder: &sim_combat::ranking::LadderData,
-    rec: Option<&sim_data::RatingRecord>,
-    realm: usize,
-    coarse: bool,
-) -> (bool, bool, i32) {
-    let warm = !coarse
-        && rec.is_some_and(|r| {
-            r.realm == Some(realm as i64) && (r.base.is_some() || r.prev.is_some())
-        });
-    let start_k = match rec {
-        Some(r) if warm => {
-            let cur = r
-                .base
-                .map_or_else(|| r.prev.unwrap_or(0.0), |b| b + r.offset.unwrap_or(0.0));
-            nearest_rung(ladder, realm, cur)
-        }
-        _ => 0,
-    };
-    (coarse, warm, start_k)
-}
-
-/// Builds matchmade per-realm pair jobs from `combat_rankings.json:match_fights/match_window`,
-/// capped at `cap` jobs so live ticks stay fast (`RC15-5B-05`).
-#[must_use]
-pub(crate) fn matchmade_pair_jobs(
-    gd: &GameData,
-    panel_jobs: &[PanelJobIn],
-    cap: usize,
-) -> Vec<PairJob> {
-    let cfg = &gd.combat_rankings.config;
-    let per_realm: Vec<i64> = cfg
-        .get("match_fights")
-        .and_then(sim_data::DataVal::as_list)
-        .map(|l| l.iter().filter_map(sim_data::DataVal::as_i64).collect())
-        .unwrap_or_else(|| vec![2, 4, 4, 0, 0]);
-    let window = cfg
-        .get("match_window")
-        .and_then(sim_data::DataVal::as_i64)
-        .map_or(5, |v| v.max(1) as usize);
-    let mut out: Vec<PairJob> = Vec::new();
-    let mut seen = std::collections::BTreeSet::new();
-    for (realm, &fights) in per_realm.iter().enumerate() {
-        let idxs: Vec<usize> = (0..panel_jobs.len())
-            .filter(|&i| panel_jobs[i].realm == realm)
-            .collect();
-        let n = idxs.len();
-        let m = usize::try_from(fights.max(0)).unwrap_or(0).min(window);
-        if n < 2 || m == 0 {
-            continue;
-        }
-        for (pos, &a) in idxs.iter().enumerate() {
-            for off in 1..=m.min(n - 1) {
-                let b = idxs[(pos + off) % n];
-                let (lo, hi) = (a.min(b), a.max(b));
-                if out.len() >= cap || !seen.insert((lo, hi)) {
-                    continue;
-                }
-                out.push(PairJob {
-                    lo_id: panel_jobs[lo].id.clone(),
-                    hi_id: panel_jobs[hi].id.clone(),
-                    a_idx: lo,
-                    b_idx: hi,
-                    duel_idx: 0,
-                    as_a: true,
-                });
-            }
-        }
-    }
-    out
-}
-
-/// Builds an amortized live `T-1` ratings batch by compiling REAL living `WorldDb` fighters
-/// through `compile_person_profile_with_env_for_ranking(..., true)` (`RC14-5B-06`, `RC14-5B-29`).
-/// Runs full non-coarse panels with the `combat_rankings.json` knobs; only observer-mode NPCs
-/// below `observer_provisional_coarse_below_realm` stay coarse (`RC15-5B-05`).
-pub(super) fn build_live_ratings_batch(
-    db: &WorldDb,
-    gd: &GameData,
-    panel_ids: &[PersonId],
-    cached: CachedRatingsEnv<'_>,
-    seed: u64,
-    abs_s: i64,
-    period: u32,
-) -> Option<SeasonBatchInput> {
-    if panel_ids.is_empty() {
-        return None;
-    }
-    let fallback_env;
-    let (k, lib) = match cached.combat_env {
-        Some(pair) => pair,
-        None => {
-            fallback_env = get_or_compile_combat_env_arc(gd).ok()?;
-            (fallback_env.0.as_ref(), fallback_env.1.as_ref())
-        }
-    };
-    let graphs = CompileGraphs {
-        dao_graph: cached.dao_graph,
-        mastery_idx: cached.mastery_idx,
-        way_catalog: cached.way_catalog,
-        equip_config: cached.equip_config,
-        cong_phap_config: cached.cong_phap_config,
-        trait_effects: cached.trait_effects,
-        ..CompileGraphs::default()
-    };
-    let ladder = match cached.ladder {
-        Some(l) => l.clone(),
-        None => build_static_ratings_ladder(gd)?,
-    };
-    let below = provisional_coarse_below_realm(gd);
-    let chosen =
-        select_live_ratings_batch_ids(db, gd, panel_ids, abs_s, period, cached.observer_mode);
-    let mut profiles = Vec::with_capacity(chosen.len());
-    let mut panel_jobs = Vec::with_capacity(chosen.len());
-    for pid in chosen {
-        let Some(p) = db.people.get(pid) else {
-            continue;
-        };
-        let Ok(prof) = compile_person_profile_with_env_for_ranking(p, db, gd, k, lib, graphs, true)
-        else {
-            continue;
-        };
-        let r = prof.realm.min(4);
-        let coarse = cached.observer_mode && !p.is_player && (r as i64) < below;
-        let (coarse, warm, start_k) =
-            panel_mode(&ladder, db.ratings.get(&pid.to_string()), r, coarse);
-        panel_jobs.push(PanelJobIn {
-            profile: prof.clone(),
-            id: pid.to_string(),
-            realm: r,
-            warm,
-            start_k,
-            coarse,
-            counts: Vec::new(),
-        });
-        profiles.push(prof);
-    }
-    if profiles.is_empty() {
-        return None;
-    }
-    let (live_budget, _) = resolve_rating_budget_cfg(gd, cached.observer_mode);
-    let pair_jobs = matchmade_pair_jobs(gd, &panel_jobs, (live_budget / 100).clamp(16, 256));
-    Some(SeasonBatchInput {
-        season: abs_s,
-        game_seed: seed as i64,
-        constants: k.clone(),
-        ladder,
-        profiles,
-        pair_jobs,
-        panel_jobs,
-        knobs: panel_knobs_from_gd(gd),
-        budget: RatingBudgetConfig {
-            live_budget,
-            stress_budget: live_budget.max(6_000),
-        },
-        stress_mode: false,
-    })
 }
 
 /// Symmetric conflict map: every id in an `opposed_v2` group conflicts with the rest of the group,

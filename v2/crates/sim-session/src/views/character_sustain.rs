@@ -273,19 +273,23 @@ fn ward_avg_payload_pts(w: &WardDef, ndt: usize) -> f64 {
 /// Computes authoritative compiled-profile combat sustain, cap, and `L1..L5` telemetry
 /// matching v1 `GameQuery.combat_sustain_telemetry` (`game_query.gd:10417-10681`, `T-011`).
 #[must_use]
-pub(crate) fn compute_combat_sustain(
+pub(crate) fn compute_combat_sustain_and_escape(
     person: &PersonRecord,
     db: &WorldDb,
     gd: &GameData,
     sheet: &StatSheet,
     graphs: CompileGraphs<'_>,
-) -> Option<CombatSustainDto> {
+) -> Option<(CombatSustainDto, bool)> {
     if gd.combat_arts.is_empty() && gd.combat_engine.u.is_empty() {
         return None;
     }
     let (k, lib) = get_or_compile_combat_env_arc(gd).ok()?;
     let prof = compile_person_profile_with_env(person, db, gd, &k, &lib, graphs).ok()?;
-    Some(compute_combat_sustain_from_profile(&prof, &k, gd, sheet))
+    let has_escape_art = prof.arts.iter().any(|a| a.base.escape > 0.0);
+    Some((
+        compute_combat_sustain_from_profile(&prof, &k, gd, sheet),
+        has_escape_art,
+    ))
 }
 
 #[must_use]

@@ -610,10 +610,16 @@ pub fn attempt_breakthrough_ex(
         };
         ack(
             "attempt_breakthrough",
-            if pts_delta > 0 {
+            if pts_delta > 0 && did_realm_advance {
+                format!(
+                    "succeeded: breakthrough complete (+{pts_delta} Đạo Đồ points, +1 free respec token).{awaken_note}"
+                )
+            } else if pts_delta > 0 {
                 format!(
                     "succeeded: breakthrough complete (+{pts_delta} Đạo Đồ points).{awaken_note}"
                 )
+            } else if did_realm_advance {
+                format!("succeeded: breakthrough complete (+1 free respec token).{awaken_note}")
             } else {
                 format!("succeeded: breakthrough complete.{awaken_note}")
             },

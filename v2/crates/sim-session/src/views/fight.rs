@@ -9,7 +9,7 @@ mod fight_prep_view;
 #[path = "fight_sample_spar.rs"]
 pub(crate) mod fight_sample_spar;
 
-pub(crate) use fight_look::{build_fighter_look_with_context, build_fighter_look_with_profile};
+pub(crate) use fight_look::{FighterLookBuildCtx, build_fighter_look_with_ctx};
 
 pub use fight_compile::{
     CompileGraphs, FightCompileContext, build_full_sheet, clear_combat_env_cache,

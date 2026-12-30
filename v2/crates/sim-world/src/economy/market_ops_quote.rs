@@ -6,7 +6,7 @@ use sim_core::{ItemId, OrdMap, PersonId, PlaceId, SectId, gmath};
 use sim_data::ItemRecord;
 use sim_state::{WorldDb, parse_prefixed_id};
 
-use super::{BuyTarget, CLASSES, CRAFTED, SellLot, class_entry, place_kind, shop_mult};
+use super::{BuyTarget, CLASSES, CRAFTED, SellLot, class_entry, place_kind};
 use crate::economy::economy_config;
 use crate::economy::goods::{SPIRIT_STONE_ORE, goods_catalogue, is_raw_class};
 use crate::economy::market_eval::items_stack_compatible;
@@ -16,7 +16,7 @@ use crate::economy::world_economy_flows::sects_at_war;
 use crate::provinces::great_projects::{STANDING_INTACT, cached_kind_spec, h_red, paying_sect};
 
 /// Openness tariff (`None` when `openness == 0` / embargoed; never clamps `0 -> 1`).
-pub(crate) fn import_tariff(db: &WorldDb, mkey: &str) -> Option<f64> {
+pub fn import_tariff(db: &WorldDb, mkey: &str) -> Option<f64> {
     let openness = db
         .markets
         .get(&mkey.to_owned())
@@ -98,6 +98,100 @@ fn actor_trade_mods(db: &WorldDb, actor_id: Option<PersonId>, mkey: &str) -> (f6
         .and_then(Value::as_f64)
         .unwrap_or(0.0);
     (mi_luc, standing, b_pct, s_pct)
+}
+
+/// Maximum effective raw-good sell multiplier under T-042 actor trade mods (`0.98` for
+/// `bm_raw = 1.10, sr_raw = 0.90`). Shared SSOT with `sects::economy_treasury::max_sell_total_for`.
+#[must_use]
+pub fn raw_sell_eff_ceil(bm_raw: f64, sr_raw: f64) -> f64 {
+    (bm_raw.min(1.0) - 0.02).max(sr_raw)
+}
+
+/// Request parameters for [`simulate_sell_batch_payouts`].
+pub struct SellBatchSimReq<'a> {
+    pub seller_id: Option<PersonId>,
+    pub place_id: &'a str,
+    pub good_id: &'a str,
+    pub origin_market: Option<&'a str>,
+    pub max_qty: u32,
+    pub tariff_override: Option<f64>,
+}
+
+/// Simulates exact cumulative integer sell payouts for selling `1..=max_qty` units of `good_id`
+/// at `place_id`, sharing the exact Formula G + VIP `dp_mult` + per-unit `floori` inner loop of
+/// [`quote_sell_lots`] and [`super::bulk_sell`] (`RC-W5AR4-04`).
+#[must_use]
+pub fn simulate_sell_batch_payouts(db: &WorldDb, req: &SellBatchSimReq<'_>) -> Option<Vec<i64>> {
+    let (mkey, _) = super::market_for_place(db, req.place_id)?;
+    let t = super::resolve_buy_target(db, &mkey, req.good_id, 0.0)?;
+    if req.max_qty == 0 {
+        return Some(Vec::new());
+    }
+    let cfg = economy_config();
+    let mut out = Vec::with_capacity(req.max_qty as usize);
+    if t.template_id == SPIRIT_STONE_ORE {
+        let fixed = cfg.shop.linh_thach_khoang_sell;
+        for q in 1..=req.max_qty {
+            out.push(gmath::floori(fixed * f64::from(q) + 1e-6));
+        }
+        return Some(out);
+    }
+    let tar = req
+        .tariff_override
+        .unwrap_or_else(|| import_tariff(db, &mkey).unwrap_or(0.0));
+    let dp_mult = vip_broker_terms(db, req.seller_id, req.place_id).map_or(1.0, |(_, dp)| dp);
+    let (bucket, p_idx) = lookup_market_price(db, &mkey, &t.class_id);
+    let tar_mult = if req
+        .origin_market
+        .is_some_and(|o| !o.is_empty() && o != mkey)
+    {
+        (1.0 - tar).max(0.0)
+    } else {
+        1.0
+    };
+    let unit = effective_shop_unit_price(
+        db,
+        &ShopUnitPriceReq {
+            actor_id: req.seller_id,
+            place_id: req.place_id,
+            mkey: &mkey,
+            class_id: &t.class_id,
+            bucket,
+            p_idx,
+            unit_value: t.unit_value,
+            template_id: &t.template_id,
+            buy: false,
+        },
+    ) * tar_mult;
+    let Some(base_demand) = place_demand(db, &mkey, req.place_id, &t.class_id) else {
+        for q in 1..=req.max_qty {
+            out.push(gmath::floori(unit * f64::from(q) + 1e-6));
+        }
+        return Some(out);
+    };
+    let demand = (base_demand * dp_mult).max(1.0);
+    let eps = cfg
+        .classes
+        .eps
+        .get(kind_of_class(&t.class_id))
+        .copied()
+        .unwrap_or(0.6);
+    let mut sold = sold_at(db, &mkey, req.place_id, &t.class_id);
+    let mut total = 0.0_f64;
+    for _ in 0..req.max_qty {
+        sold += t.unit_value;
+        let raw = unit * gmath::pow(1.0 + sold / demand, -eps);
+        if raw >= 1e-6 {
+            let unit_out = if raw >= 1.0 {
+                gmath::floori(raw + 1e-9) as f64
+            } else {
+                raw
+            };
+            total += unit_out;
+        }
+        out.push(gmath::floori(total + 1e-6));
+    }
+    Some(out)
 }
 
 /// Request parameters for [`effective_shop_unit_price`].
@@ -228,12 +322,25 @@ pub(super) fn effective_shop_unit_price(db: &WorldDb, req: &ShopUnitPriceReq<'_>
     } else {
         1.0
     };
-    if req.bucket != CRAFTED {
-        return req.unit_value * p_loc * sf * shop_mult(db, req.place_id, req.bucket, req.buy);
-    }
     let kind = place_kind(db, req.place_id);
     let (mi_luc, st, b_pct, s_pct) = actor_trade_mods(db, req.actor_id, req.mkey);
     let ch = charm_offset(mi_luc);
+    if req.bucket != CRAFTED {
+        // T-042: Apply `actor_trade_mods` consistently on raw goods while enforcing strict
+        // anti-roundtrip clamps (`raw_buy_eff >= 1.02 > 0.98 >= raw_sell_eff`).
+        if req.buy {
+            let mg = sh.mg_buy.get(&kind).copied().unwrap_or(1.05);
+            let stp = 1.0 - sh.st_buy_step * st;
+            let raw_floor = sh.sr_raw.max(1.0) + 0.02;
+            let eff = (sh.bm_raw * (1.0 - ch) * stp * m_buy_factor(b_pct)).max(raw_floor);
+            return req.unit_value * p_loc * sf * eff * mg;
+        }
+        let mg = sh.mg_sell.get(&kind).copied().unwrap_or(0.95);
+        let sts = 1.0 + sh.st_sell_step * st;
+        let raw_ceil = raw_sell_eff_ceil(sh.bm_raw, sh.sr_raw);
+        let eff = (sh.sr_raw * (1.0 + ch) * sts * m_sell_factor(s_pct)).min(raw_ceil);
+        return req.unit_value * p_loc * sf * eff * mg;
+    }
     if req.buy {
         let mg = sh.mg_buy.get(&kind).copied().unwrap_or(1.05);
         let stp = 1.0 - sh.st_buy_step * st;
@@ -332,12 +439,7 @@ pub(super) fn quote_sell_lots(
 }
 
 /// This place's share of its region's seasonal demand for `class_id` (`v1:market.gd:1744-1768`).
-pub(crate) fn place_demand(
-    db: &WorldDb,
-    mkey: &str,
-    place_id: &str,
-    class_id: &str,
-) -> Option<f64> {
+pub fn place_demand(db: &WorldDb, mkey: &str, place_id: &str, class_id: &str) -> Option<f64> {
     let (bucket, e) = class_entry(db, mkey, class_id)?;
     let region_id = parse_prefixed_id::<PlaceId>("l", place_id)
         .and_then(|pl| db.places.get(pl))?
@@ -392,7 +494,7 @@ pub(crate) fn place_demand(
     Some((base_d * w / total.max(w).max(1.0)).max(1.0))
 }
 
-pub(crate) fn sold_at(db: &WorldDb, mkey: &str, place_id: &str, class_id: &str) -> f64 {
+pub fn sold_at(db: &WorldDb, mkey: &str, place_id: &str, class_id: &str) -> f64 {
     db.markets
         .get(&mkey.to_owned())
         .and_then(|m| m.fields.get("player"))

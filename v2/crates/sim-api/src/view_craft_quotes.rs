@@ -266,6 +266,66 @@ pub struct PhuBaoTierQuoteDto {
     pub can_seal: bool,
 }
 
+/// One per-season factual summary item accumulated during a multi-season seclusion loop (`T-059`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct SeclusionSeasonReceiptDto {
+    /// Calendar year of this stepped season.
+    pub year: i32,
+    /// Season index (`0..=3`).
+    pub season: u32,
+    /// Cultivation XP gained during this season.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub tu_vi_delta: f64,
+    /// Levels gained during this season.
+    pub levels_gained: i32,
+    /// Authored deterministic summary line for per-season toast/timeline display.
+    pub line: String,
+    /// Optional notable single-season highlight (death, bottleneck, ripe herb, blocker, etc.).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional = nullable)]
+    pub highlight: Option<String>,
+}
+
+/// Factual 3–5 line seclusion digest summarizing changes across a multi-season cultivation or
+/// retreat loop using authored deterministic templates (zero LLM, `T-059`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct SeclusionDigestDto {
+    /// Canonical turn verb slug (`"cultivate"`, `"closed_door"`, `"retreat_until_ripe"`).
+    pub verb: String,
+    /// Actual seasons elapsed during this loop.
+    pub seasons_elapsed: u32,
+    /// Canonical wake/stop reason slug matching `TurnLoopReceiptDto::stop_reason`.
+    pub wake_reason: String,
+    /// Total cultivation XP gained across the loop.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub tu_vi_gained: f64,
+    /// Net level-ups gained across the loop.
+    pub levels_gained: i32,
+    /// True when the player's realm index changed during the loop.
+    pub realm_changed: bool,
+    /// Count of newly formed ties involving the player.
+    pub new_ties_count: i32,
+    /// Count of ties involving the player that ended or disappeared.
+    pub lost_ties_count: i32,
+    /// Count of known NPCs (ties / acquaintances) who died during the loop.
+    pub known_deaths_count: u32,
+    /// Net change in living rival tie count (`attitude < -10`).
+    #[serde(default)]
+    pub rivals_delta: i32,
+    /// True when the player's sect affiliation changed during the loop.
+    pub sect_changed: bool,
+    /// Net change in player sect standing during the loop.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub sect_standing_delta: f64,
+    /// Localized labels of newly unlocked options (e.g. breakthrough, ripe herb, tribulation).
+    #[serde(default)]
+    pub newly_unlocked: Vec<String>,
+    /// Authored 3–5 factual summary lines (Tu Vi/layer-ups, ties, sect/rivals, unlocks, wake).
+    pub lines: Vec<String>,
+}
+
 /// Structured stop reason & elapsed-season receipt emitted on `Reply::SeasonReport` for turn verbs
 /// including open multi-season Cultivate ("Cultivate Until Something Matters", `T-058`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -291,4 +351,12 @@ pub struct TurnLoopReceiptDto {
     pub random_events_enabled: bool,
     /// Concise human-readable stop summary for HUD / toast display.
     pub summary: String,
+    /// Authored 3–5 line factual digest for seclusion/cultivation loops (`T-059`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional = nullable)]
+    pub digest: Option<SeclusionDigestDto>,
+    /// Per-season receipt summary items accumulated across the loop (`T-059`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional = nullable)]
+    pub season_receipts: Option<Vec<SeclusionSeasonReceiptDto>>,
 }

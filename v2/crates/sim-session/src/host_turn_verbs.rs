@@ -12,10 +12,13 @@ use crate::ticker::turn_verbs::{
     exec_mission_turn_verb, player_has_active_travel, player_has_ripe_herb, start_travel_turn_verb,
 };
 
+#[path = "host_turn_verbs_digest.rs"]
+mod host_turn_verbs_digest;
 #[path = "host_turn_verbs_receipt.rs"]
 mod host_turn_verbs_receipt;
 #[path = "host_turn_verbs_rollover.rs"]
 mod host_turn_verbs_rollover;
+use host_turn_verbs_digest::SeclusionTracker;
 use host_turn_verbs_receipt::{current_year_mission_count, mission_max_per_year, verb_err};
 
 /// Pays a sectless wanderer (or visitor at a bounty board) from the local market pool (`RC5A-P1-01`).
@@ -167,51 +170,6 @@ fn exec_sectless_bounty_mission(host: &mut SimHost) -> bool {
 }
 
 impl SimHost {
-    pub(crate) fn apply_turn_verb_travel_opts(
-        &mut self,
-        route_posture: Option<&str>,
-        travel_talismans: Option<&[String]>,
-    ) {
-        let Ok(pid) = self.session.player_id.parse::<PersonId>() else {
-            return;
-        };
-        let mut mutated = false;
-        if let Some(p) = self.db.people.get_mut(pid) {
-            if let Some(posture) = route_posture.map(str::trim).filter(|s| !s.is_empty()) {
-                p.extras.insert(
-                    "travel_route_posture".to_owned(),
-                    Value::String(posture.to_owned()),
-                );
-                mutated = true;
-            }
-            if let Some(talis) = travel_talismans {
-                let vals: Vec<Value> = talis.iter().map(|s| Value::String(s.clone())).collect();
-                p.extras
-                    .insert("travel_talismans".to_owned(), Value::Array(vals));
-                let has_speed = talis.iter().any(|s| s == "suc_dia" || s == "than_hanh");
-                let has_conceal = talis.iter().any(|s| s == "an_than" || s == "an_khi");
-                if has_speed {
-                    p.extras
-                        .insert("utility_talisman:travel".to_owned(), Value::Bool(true));
-                } else {
-                    p.extras.shift_remove("utility_talisman:travel");
-                    p.extras.shift_remove("utility_talisman_item:travel");
-                }
-                if has_conceal {
-                    p.extras
-                        .insert("utility_talisman:conceal".to_owned(), Value::Bool(true));
-                } else {
-                    p.extras.shift_remove("utility_talisman:conceal");
-                    p.extras.shift_remove("utility_talisman_item:conceal");
-                }
-                mutated = true;
-            }
-        }
-        if mutated {
-            self.recompute_sim_hash();
-        }
-    }
-
     pub(crate) fn handle_run_turn_verb(
         &mut self,
         verb: TurnVerb,
@@ -243,6 +201,7 @@ impl SimHost {
         // RC5A-P1-01 / T-050: Reject full-season turn verbs when season time has already been
         // spent unless the player explicitly opted in to Roll into Next Season.
         let mut rolled_to: Option<(i32, u32)> = None;
+        let mut rollover_tracker: Option<SeclusionTracker> = None;
         if !matches!(verb, TurnVerb::Cultivate) {
             let spent = player_snap
                 .season_time_used
@@ -268,43 +227,15 @@ impl SimHost {
                     ) {
                         return verb_err(code, msg);
                     }
-                    let roll_out = self.step_with_observer(false, "cultivate", None);
-                    let consumed = self
-                        .db
-                        .people
-                        .get_mut(player_pid)
-                        .is_some_and(crate::actions::turn_cult::consume_focus_rollover_once);
-                    if consumed {
-                        self.recompute_sim_hash();
+                    match host_turn_verbs_rollover::step_focus_rollover_with_digest(
+                        self, verb, player_pid, target_id,
+                    ) {
+                        Ok((trk, stamp)) => {
+                            rollover_tracker = Some(trk);
+                            rolled_to = Some(stamp);
+                        }
+                        Err(early) => return *early,
                     }
-                    if roll_out.died || self.session.life_over || roll_out.blocker.is_some() {
-                        let stop = if roll_out.died || self.session.life_over {
-                            "life_over"
-                        } else {
-                            "modal_blocker"
-                        };
-                        return host_turn_verbs_receipt::attach_report_receipt(
-                            self.outcome_to_season_report(roll_out),
-                            verb,
-                            1,
-                            1,
-                            stop,
-                            None,
-                        );
-                    }
-                    if matches!(verb, TurnVerb::RetreatUntilRipe)
-                        && player_has_ripe_herb(self, target_id)
-                    {
-                        return host_turn_verbs_receipt::attach_report_receipt(
-                            self.outcome_to_season_report(roll_out),
-                            verb,
-                            1,
-                            1,
-                            "ripe_herb",
-                            None,
-                        );
-                    }
-                    rolled_to = Some((self.year, self.season));
                     let Some(refreshed) = self.db.people.get(player_pid).cloned() else {
                         return host_turn_verbs_rollover::annotate_rollover_err(
                             verb_err("no_player", "No active embodied player character."),
@@ -444,8 +375,20 @@ impl SimHost {
                 if !valid {
                     return r_err("unknown_recipe", "unknown_recipe".into());
                 }
-                // RC5A-P2-06: Do not burn a season if a matching herb is already ripe.
-                if player_has_ripe_herb(self, target_id) {
+                // RC5A-P2-06 / T-047: Do not burn a season if a matching herb is already ripe,
+                // unless opt-in herb batching is enabled and the full recipe batch is not yet ready.
+                let auto_batch = crate::actions::abode_beasts::auto_harvest_replant_enabled(
+                    &self.session,
+                    self.db.people.get(player_pid),
+                );
+                let batch_already_ready = auto_batch
+                    && crate::actions::abode_beasts::player_has_recipe_herb_batch(
+                        &self.db,
+                        self.game_data.as_deref(),
+                        player_pid,
+                        target_id,
+                    );
+                if batch_already_ready || (!auto_batch && player_has_ripe_herb(self, target_id)) {
                     return r_err(
                         "already_ripe",
                         "A matching herb is already ripe to harvest.".into(),
@@ -470,8 +413,12 @@ impl SimHost {
             }
         };
 
+        let mut seclusion =
+            rollover_tracker.unwrap_or_else(|| SeclusionTracker::start(self, player_pid, verb));
         let mut last = None;
         let mut seasons_elapsed: u32 = 0;
+        let mut auto_herb_harvested: u32 = 0;
+        let mut auto_herb_replanted: u32 = 0;
         let mut stop_reason: &'static str = "completed";
         for step_idx in 0..max_steps {
             match verb {
@@ -518,6 +465,7 @@ impl SimHost {
                 _ => {}
             }
             let wake_pre = host_turn_verbs_receipt::snapshot_wake_pre(self, player_pid);
+            let step_pre = seclusion.step_pre(self);
             let mut out = self.step_with_observer(false, mode, None);
             seasons_elapsed += 1;
             let wake_reason = if matches!(
@@ -537,23 +485,50 @@ impl SimHost {
             } else {
                 None
             };
-            let ripe_stop =
-                matches!(verb, TurnVerb::RetreatUntilRipe) && player_has_ripe_herb(self, target_id);
+            let auto_batch_on = matches!(verb, TurnVerb::ClosedDoor | TurnVerb::RetreatUntilRipe)
+                && crate::actions::abode_beasts::auto_harvest_replant_enabled(
+                    &self.session,
+                    self.db.people.get(player_pid),
+                );
+            let herb_batch_stop = if auto_batch_on && !out.died && out.blocker.is_none() {
+                crate::actions::abode_beasts::step_retreat_auto_herb_batch(
+                    self,
+                    player_pid,
+                    target_id,
+                    &mut auto_herb_harvested,
+                    &mut auto_herb_replanted,
+                )
+                .batch_ready
+            } else {
+                false
+            };
+            let ripe_stop = matches!(verb, TurnVerb::RetreatUntilRipe)
+                && !auto_batch_on
+                && player_has_ripe_herb(self, target_id);
             let arrived_stop = matches!(verb, TurnVerb::Travel) && !player_has_active_travel(self);
-            if out.died || self.session.life_over {
-                stop_reason = "life_over";
+            let step_stop = if out.died || self.session.life_over {
+                Some("life_over")
             } else if out.blocker.is_some() {
-                stop_reason = "modal_blocker";
+                Some("modal_blocker")
             } else if let Some(r) = wake_reason {
-                stop_reason = r;
+                Some(r)
+            } else if herb_batch_stop {
+                Some("herb_batch_ready")
             } else if ripe_stop {
-                stop_reason = "ripe_herb";
+                Some("ripe_herb")
             } else if arrived_stop {
-                stop_reason = "travel_arrived";
+                Some("travel_arrived")
+            } else {
+                None
+            };
+            if let Some(sr) = step_stop {
+                stop_reason = sr;
             }
+            seclusion.record_step(self, step_pre, &out, step_stop);
             let done = out.blocker.is_some()
                 || out.died
                 || wake_reason.is_some()
+                || herb_batch_stop
                 || ripe_stop
                 || arrived_stop;
             if matches!(verb, TurnVerb::Explore) && !out.died && out.blocker.is_none() {
@@ -651,14 +626,24 @@ impl SimHost {
         }
         let rolled_seasons = u32::from(rolled_to.is_some());
         match last {
-            Some(out) => host_turn_verbs_receipt::attach_report_receipt(
-                self.outcome_to_season_report(out),
-                verb,
-                seasons_elapsed + rolled_seasons,
-                max_steps + rolled_seasons,
-                stop_reason,
-                last_craft_outcome,
-            ),
+            Some(out) => {
+                let blk_kind = out.blocker.as_ref().map(|b| b.kind.as_str());
+                let digest_pair = seclusion.finalize(
+                    self,
+                    seasons_elapsed + rolled_seasons,
+                    stop_reason,
+                    blk_kind,
+                );
+                host_turn_verbs_receipt::attach_report_receipt(
+                    self.outcome_to_season_report(out),
+                    verb,
+                    seasons_elapsed + rolled_seasons,
+                    max_steps + rolled_seasons,
+                    stop_reason,
+                    last_craft_outcome,
+                    digest_pair,
+                )
+            }
             None => verb_err("no_step", "no season executed"),
         }
     }

@@ -253,16 +253,7 @@ pub(in crate::actions::refining) fn op_attune_natal(
         it.bound = Some(true);
     }
     let abs_s = ctx.abs_season();
-    if let Some(p) = ctx.db.people.get_mut(pid) {
-        p.natal_item_id = Some(iid.to_string());
-        p.natal_seasons = Some(0.0);
-        p.natal_base_seasons = Some(0);
-        p.natal_anchor_season = Some(abs_s);
-        p.natal_paused = Some(false);
-        // IC-W15-M3-INT-02: the season ticker skips the season an attunement was made in.
-        p.extras
-            .insert("natal_attuned_this_season".to_owned(), json!(abs_s));
-    }
+    super::super::refining_outcomes::commit_attune_natal(ctx.db, pid, iid, abs_s, ctx.game_data);
     crate::actions::commit_season_budget(ctx, pid, next_season);
     super::super::refining_outcomes::ack_natal(verb, &raw, ctx.db.items.get(iid))
 }

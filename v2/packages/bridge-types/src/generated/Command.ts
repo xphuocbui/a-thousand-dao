@@ -376,7 +376,11 @@ retire_peacefully: boolean, } | { "kind": "possess_npc",
 /**
  * Target NPC person ID.
  */
-person_id: string, } | { "kind": "enable_sandbox_mode" } | { "kind": "finalize_sandbox_death" } | { "kind": "refining_op", op: string, item_id: string | null, recipe_id: string | null, tier: number | null, material_ids: Array<string>, extra_key: string | null, variant_elem?: string | null, bound?: boolean | null, } | { "kind": "talisman_op", op: string, pattern_id: string | null, item_id: string | null, slot_index: number | null, flag: boolean | null, } | { "kind": "abode_op", op: string, place_id: string | null, work_id: string | null, herb_id: string | null, plot_index: number | null, seasons: number | null, } | { "kind": "beast_colony_op", op: string, entity_id: string, target_id: string | null, value_i32: number | null, value_bool: boolean | null, material_ids: Array<string>, } | { "kind": "auction_extra_op", op: string, auction_id: string, lot_id: string | null, bid_lt: number | null, watch?: boolean | null, } | { "kind": "world_misc_op", op: string, target_id: string | null, aux_id: string | null, flag: boolean | null, use_treasury_copay?: boolean | null, } | { "kind": "god_mode_op", op: string, target_id: string | null, secondary_id: string | null, amount: number | null, text: string | null, flag: boolean | null, params?: { [key in string]: string } | null, } | { "kind": "run_story_seed", 
+person_id: string, } | { "kind": "enable_sandbox_mode" } | { "kind": "finalize_sandbox_death" } | { "kind": "refining_op", op: string, item_id: string | null, recipe_id: string | null, tier: number | null, material_ids: Array<string>, extra_key: string | null, variant_elem?: string | null, bound?: boolean | null, } | { "kind": "talisman_op", op: string, pattern_id: string | null, item_id: string | null, slot_index: number | null, flag: boolean | null, } | { "kind": "abode_op", op: string, place_id: string | null, work_id: string | null, herb_id: string | null, plot_index: number | null, seasons: number | null, } | { "kind": "beast_colony_op", op: string, entity_id: string, target_id: string | null, value_i32: number | null, value_bool: boolean | null, material_ids: Array<string>, } | { "kind": "auction_extra_op", op: string, auction_id: string, lot_id: string | null, bid_lt: number | null, watch?: boolean | null, } | { "kind": "challenge_for_rank", 
+/**
+ * Target cultivator person ID (`"p123"`).
+ */
+target_id: string, } | { "kind": "world_misc_op", op: string, target_id: string | null, aux_id: string | null, flag: boolean | null, use_treasury_copay?: boolean | null, } | { "kind": "god_mode_op", op: string, target_id: string | null, secondary_id: string | null, amount: number | null, text: string | null, flag: boolean | null, params?: { [key in string]: string } | null, } | { "kind": "run_story_seed", 
 /**
  * Story seed ID (`"anoint_underdog"`, `"spark_great_war"`, ...).
  */
@@ -400,4 +404,36 @@ slot: number, } | { "kind": "replay_spectator_fight",
 /**
  * Replay identifier.
  */
-replay_id: string, };
+replay_id: string, } | { "kind": "birth_into_evolved_era", 
+/**
+ * Protagonist display name.
+ */
+name: string, 
+/**
+ * Selected origin ID (`"tan_tu"`, `"tong_mon"`, `"gia_toc"`, ...).
+ */
+origin_id: string, 
+/**
+ * Optional spiritual root preset ID (ignored for Fated `thien_dinh` random root rolls).
+ */
+root_id?: string | null, 
+/**
+ * Playthrough mode (`"one_life"` default or `"continue"`; `"sandbox"`/`"observer"` refused).
+ */
+playthrough_mode?: string | null, 
+/**
+ * Optional protagonist gender/sex token (`"m"` / `"f"`).
+ */
+gender?: string | null, 
+/**
+ * Optional D7 player combat appearance preset (`"tan_tu_m"`..`"gia_toc_f"`).
+ */
+fighter_preset?: string | null, 
+/**
+ * Optional verified youth type portrait key.
+ */
+portrait_key?: string | null, 
+/**
+ * Optional heavenly tribulation toggle (`true` default).
+ */
+tribulation_enabled?: boolean | null, };

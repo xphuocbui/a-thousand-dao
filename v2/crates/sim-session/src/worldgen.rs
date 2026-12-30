@@ -48,7 +48,8 @@ use worldgen_history::{
 };
 use worldgen_npc_builds::{OrdinaryBuildPools, root_state_of, strongest_element};
 use worldgen_player::{
-    PlayerSpawnArgs, finalize_ordinary_npc_build, seed_initial_map_knowledge, spawn_player,
+    PlayerSpawnArgs, finalize_ordinary_npc_build, realm_weight, seed_initial_map_knowledge,
+    spawn_player,
 };
 use worldgen_relics::{OrdinaryArtifactPools, seed_real_named_relics};
 use worldgen_topo::worldgen_links::{init_observer_state, init_world_clock, seed_world_ledgers};
@@ -281,7 +282,7 @@ pub(crate) fn generate_world_with_custom_birth(
             reason: format!("worldgen MoneyLedger gap out of bounds: {gap:.12e}"),
         });
     }
-    let mut session = build_session(seed, rng.state(), player_id, opts);
+    let mut session = build_session(seed, rng.state(), player_id, opts, &db);
     if let Some(pid) = player_id {
         seed_initial_map_knowledge(&mut db, &mut session, Some(gd), pid);
     }
@@ -295,6 +296,7 @@ fn build_session(
     rng_state: u64,
     player_id: Option<PersonId>,
     opts: &WorldGenOptions,
+    db: &WorldDb,
 ) -> SessionState {
     let is_sandbox =
         crate::ticker::helpers_cycles::normalize_storyteller_preset(&opts.storyteller_preset)
@@ -334,7 +336,10 @@ fn build_session(
         playthrough_id: format!("pt_{seed}"),
         playthrough_status: status.to_owned(),
         tribulation_enabled: opts.tribulation_enabled.unwrap_or(true),
-        frontend: FrontendState::default(),
+        frontend: FrontendState {
+            worldgen_news_floor_id: db.events.iter().next_back().map(|(_, ev)| ev.id.clone()),
+            ..FrontendState::default()
+        },
         ..SessionState::default()
     }
 }
@@ -400,17 +405,7 @@ fn generate_minimal_fallback(
         }
         crate::lifecycle_new_game::apply_player_preset_to_person(p, opts);
     }
-    Ok((build_session(seed, rng.state(), pid, opts), db))
-}
-
-fn realm_weight(gd: &GameData, slug: &str, fallback: f64) -> f64 {
-    gd.world_generation
-        .realm_distribution
-        .iter()
-        .find(|d| d.get("realm").and_then(DataVal::as_str) == Some(slug))
-        .and_then(|d| d.get("weight"))
-        .and_then(DataVal::as_f64)
-        .unwrap_or(fallback)
+    Ok((build_session(seed, rng.state(), pid, opts, &db), db))
 }
 
 struct PopFillCtx<'a> {

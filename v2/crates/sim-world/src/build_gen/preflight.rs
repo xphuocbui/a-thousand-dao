@@ -97,6 +97,7 @@ pub struct PreflightArt {
     pub soul_pct: f64,
     pub soul_part: f64,
     pub c_heal: f64,
+    pub buff: bool,
     pub debuff: bool,
     pub has_empower: bool,
     pub is_common_rolled: bool,
@@ -144,6 +145,10 @@ pub struct PreflightContext {
     pub stat_overrides: OrdMap<String, PreflightStatOverride>,
     pub beast_bonded: bool,
     pub companion_source_ids: Vec<String>,
+    /// Display names keyed by `source_id` across tree, way, mastery, side-tree, tech, and item sources.
+    pub source_names: OrdMap<String, String>,
+    /// Positive `healing_pct` attribution bucketed by UI target (`"dao_do"`, `"inventory"`, `"fight"`).
+    pub healing_by_target: OrdMap<String, f64>,
 }
 
 /// Strip reason for an art eliminated by `only_tag`.
@@ -198,7 +203,13 @@ pub struct PreflightReport {
     pub stat_overrides: OrdMap<String, PreflightStatOverride>,
     pub item_matches: OrdMap<String, PreflightGroupMatch>,
     pub notable_matches: OrdMap<String, PreflightGroupMatch>,
+    /// Resolved display names keyed by `source_id` across all preflight sources (`T-012`).
+    pub source_names: OrdMap<String, String>,
     pub dead_healing: bool,
+    /// Authoritative effective `healing_pct` evaluated for `dead_healing` (`RC-W5AR1-02`).
+    pub healing_pct: f64,
+    /// Primary remediation window target when `dead_healing` is true (`"dao_do"`, `"inventory"`, `"fight"`).
+    pub dead_healing_target: Option<String>,
     pub coexisting_stance_pairs: Vec<PreflightStancePair>,
     pub stance_clashes: Vec<PreflightStanceClash>,
     pub clock_conflicts: Vec<PreflightClockConflict>,
@@ -362,6 +373,7 @@ pub fn analyze_ex(input: &PreflightInput, ctx: &PreflightContext) -> PreflightRe
     let mut scoped_matches = Vec::new();
     let mut item_matches: OrdMap<String, PreflightGroupMatch> = OrdMap::new();
     let mut notable_matches: OrdMap<String, PreflightGroupMatch> = OrdMap::new();
+    let mut source_names: OrdMap<String, String> = ctx.source_names.clone();
     let mut phantom_companion_sources = Vec::new();
     let mut push_phantom = |src: &str| {
         if input.active_companion_count == 0
@@ -381,6 +393,9 @@ pub fn analyze_ex(input: &PreflightInput, ctx: &PreflightContext) -> PreflightRe
         }
     }
     for sm in &input.scoped_mods {
+        if !sm.source_id.is_empty() && !sm.source_name.trim().is_empty() {
+            source_names.insert(sm.source_id.clone(), sm.source_name.clone());
+        }
         let is_comp = sm.stat.starts_with("companion_")
             || sm.scope.iter().any(|s| canon_tag(s) == "companion");
         if is_comp {
@@ -401,7 +416,17 @@ pub fn analyze_ex(input: &PreflightInput, ctx: &PreflightContext) -> PreflightRe
                     | "soul_res_pct"
                     | "timer_resist_pct"
                     | "convert_pct"
+                    | "artifact_attack_pct"
+                    | "artifact_defense_pct"
+                    | "artifact_power_pct"
+                    | "element_affinity_pct"
+                    | "artifact_slots"
+                    | "free_slots"
             )
+            || sm
+                .scope
+                .iter()
+                .any(|s| matches!(canon_tag(s).as_str(), "basic" | "weapon" | "trigger"))
         {
             continue;
         }
@@ -450,6 +475,8 @@ pub fn analyze_ex(input: &PreflightInput, ctx: &PreflightContext) -> PreflightRe
         })
         .count();
     let dead_healing = healing_pct >= 10.0 - 1e-6 && heal_art_count == 0 && !ctx.has_heal_effect;
+    let dead_healing_target =
+        dead_healing.then(|| resolve_dead_healing_target(&ctx.healing_by_target));
 
     // E10: Dual-stance coexistence, stance_cap, & 9 clock-conflict rules.
     let (coexisting_stance_pairs, stance_clashes, clock_conflicts) =
@@ -500,7 +527,10 @@ pub fn analyze_ex(input: &PreflightInput, ctx: &PreflightContext) -> PreflightRe
         stat_overrides: ctx.stat_overrides.clone(),
         item_matches,
         notable_matches,
+        source_names,
         dead_healing,
+        healing_pct,
+        dead_healing_target,
         coexisting_stance_pairs,
         stance_clashes,
         clock_conflicts,
@@ -643,4 +673,15 @@ pub(super) fn expand_aliased_tags(bag: &mut Vec<String>, cooldown: f64) {
             bag.push("heavy".to_owned());
         }
     }
+}
+
+fn resolve_dead_healing_target(by_target: &OrdMap<String, f64>) -> String {
+    let mut best: Option<(&str, f64)> = None;
+    for target in ["dao_do", "inventory", "fight"] {
+        let val = by_target.get(target).copied().unwrap_or(0.0);
+        if val.is_finite() && val > 1e-9 && best.is_none_or(|(_, b)| val > b + 1e-9) {
+            best = Some((target, val));
+        }
+    }
+    best.map_or_else(|| "dao_do".to_owned(), |(t, _)| t.to_owned())
 }

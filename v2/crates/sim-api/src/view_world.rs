@@ -6,6 +6,10 @@ use serde::{Deserialize, Serialize};
 use sim_core::Breakdown;
 use ts_rs::TS;
 
+fn default_one_f64() -> f64 {
+    1.0
+}
+
 /// Pending player action/event blocking multi-season advance.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -213,6 +217,13 @@ pub struct GreatProjectSummaryDto {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub player_pass_active: bool,
+    /// Per-use outsider toll in Linh Thach when applicable (`T-044`).
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub access_fee_lt: Option<f64>,
 }
 
 /// Full live province detail view.
@@ -305,6 +316,28 @@ pub struct ProvinceDetailView {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub market_id: Option<String>,
+    /// Authoritative provincial infrastructure load (`prov.usage`, `T-044`).
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub infra_usage: f64,
+    /// True when `infra_usage > infra` (overloaded infrastructure triggers `1.25x` surcharge, `T-044`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub infra_overloaded: bool,
+    /// Authoritative infrastructure surcharge multiplier (`1.25` when overloaded, else `1.0`; `T-044`).
+    #[serde(
+        default = "default_one_f64",
+        serialize_with = "crate::breakdown_wire::serialize_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub infra_surcharge_mult: f64,
+    /// True when `prov.coast` (or coastal metadata) grants coastal water access (`T-044`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub is_coastal: bool,
 }
 
 /// One row on the `T-1` combat power rankings ladder.
@@ -374,6 +407,14 @@ pub struct RankingRowDto {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub location_id: Option<String>,
+    /// Whether the active Mortal player may currently issue a Challenge for Rank (`T-083`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub can_challenge_for_rank: Option<bool>,
+    /// Refusal reason code when `can_challenge_for_rank` is `Some(false)` (`T-083`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub challenge_reason: Option<String>,
 }
 
 /// Authoritative full-world continental Sect Hegemony standing row embedded on [`RankingsView`]
@@ -581,6 +622,21 @@ pub struct AuctionSummaryDto {
     pub lot_count: u32,
     /// True for great-seat auctions.
     pub is_great_seat: bool,
+    /// Live sealed-screen (Silk Screen) anonymity flag (`T-041`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub sealed_screen: Option<bool>,
+    /// Authoritative route-graph travel ETA in seasons from active player (`T-041`).
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub route_eta_seasons: Option<f64>,
+    /// True when hosted at one of the 10 continental Grand Venues (`T-041`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub is_grand_venue: Option<bool>,
 }
 
 /// Shadow-market lot available at a black-market desk.
@@ -676,4 +732,18 @@ pub struct MarketView {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub consign_max_lots: u32,
+    /// Merchant reserve floor in Linh Thach (guards Sells / Pawns only, never Buys; `T-042`).
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub pool_reserve_floor_lt: Option<f64>,
+    /// Spendable merchant liquidity above reserve floor (`max(0, pool_balance_lt - floor)`) for Sells / Pawns (`T-042`).
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub pool_spendable_lt: Option<f64>,
 }

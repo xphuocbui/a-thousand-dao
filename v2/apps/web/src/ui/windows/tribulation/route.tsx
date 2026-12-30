@@ -7,7 +7,7 @@
  * backdrop and scoping storm FX strictly inside `TribulationHeroBanner`.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type {
   AbodeDetailView,
   CharacterView,
@@ -25,7 +25,9 @@ import {
   ERROR_NOTICE_STYLE,
   NOTICE_STYLE,
   dispatchWindowCommand,
+  fetchWindowView,
   formatUserCommandError,
+  navigateToWindow,
   uiText,
   useWindowLocale,
   useWindowQuery,
@@ -37,8 +39,11 @@ import { usePaginatedInventory } from "../inventory/use_paginated_inventory.js";
 import {
   TRIBULATION_BADGE_ICON,
   loadTribulationTalismanUseMap,
+  recallTribulationStockNames,
+  rememberTribulationStockNames,
   resolveTribulationBossPortrait,
 } from "./tribulation_helpers.js";
+import { formatBreakthroughOutcome } from "../character/breakthrough_quote.js";
 import { TribulationConfirmGrid } from "./TribulationConfirmGrid.js";
 import { TribulationFooterBar } from "./TribulationFooterBar.js";
 import { TribulationHeroBanner } from "./TribulationHeroBanner.js";
@@ -47,8 +52,10 @@ import { TribulationResultView } from "./TribulationResultView.js";
 import { TribulationLowerSections } from "./TribulationRewardsSection.js";
 import {
   buildTribulationResultPayload,
+  endsThisLife,
+  hydrateTribulationResultPayload,
   resolvePhaCanhCount,
-  type ExtendedTribulationDetailView,
+  type TribulationOutcome,
   type TribulationResultPayload,
 } from "./tribulation_logic.js";
 import { QueryErrorNotice } from "../../components/QueryErrorNotice.js";
@@ -61,7 +68,9 @@ export const route: WindowRouteMeta = {
   titleKey: "ui.tribulation.title",
 };
 
-function classifyTribulationOutcome(message: string): "success" | "fatal" | "failed" {
+type TribulationReply = TribulationDetailView & { readonly kind: "tribulation_detail" };
+
+function classifyTribulationOutcome(message: string): TribulationOutcome {
   const lower = message.trim().toLowerCase();
   if (
     lower.includes("claimed your life") ||
@@ -80,7 +89,7 @@ function classifyTribulationOutcome(message: string): "success" | "fatal" | "fai
 
 function TribulationScreen({ locked }: WindowRouteProps) {
   const lang = useWindowLocale();
-  const { revision } = useWindowRuntimeEpoch();
+  const { revision, worldResetEpoch } = useWindowRuntimeEpoch();
   const fxStageRef = useRef<HTMLDivElement | null>(null);
   const fxControllerRef = useRef<NonCombatFxController | null>(null);
   const mountWaveSfxPlayedRef = useRef(false);
@@ -91,7 +100,11 @@ function TribulationScreen({ locked }: WindowRouteProps) {
   const [phase2Preview, setPhase2Preview] = useState(false);
   const [talismanUseMap, setTalismanUseMap] = useState<ReadonlyMap<string, string>>(() => new Map());
   const [cmdStatus, setCmdStatus] = useState<WindowCommandResult | null>(null);
-  const [resultPayload, setResultPayload] = useState<TribulationResultPayload | null>(null);
+  const [liveResultPayload, setLiveResultPayload] = useState<TribulationResultPayload | null>(null);
+  const [resultSeq, setResultSeq] = useState(0);
+  const [resultDismissed, setResultDismissed] = useState(false);
+  /** The refreshed view can arrive before this attempt's own result; it must not show the waves early. */
+  const [attemptRunning, setAttemptRunning] = useState(false);
   const [needsBareConfirm, setNeedsBareConfirm] = useState<string | null>(null);
   const [busyCmd, setBusyCmd] = useState(false);
   const [armTriggerSeq, setArmTriggerSeq] = useState(0);
@@ -106,7 +119,7 @@ function TribulationScreen({ locked }: WindowRouteProps) {
     };
   }, []);
 
-  const query = useWindowQuery<TribulationDetailView & { readonly kind: "tribulation_detail" }>(
+  const query = useWindowQuery<TribulationReply>(
     "tribulation_detail",
     { kind: "tribulation_detail" },
   );
@@ -182,6 +195,9 @@ function TribulationScreen({ locked }: WindowRouteProps) {
       kind === "ascension" ||
       ((query.data?.current_realm_index ?? 0) >= 2 && (query.data?.strike_waves ?? 0) > 0);
     if (kind === "attempt" || kind === "ascension") {
+      setLiveResultPayload(null);
+      setResultDismissed(false);
+      setAttemptRunning(true);
       if (isMajorTribulation) playGameSfx("tribulation_start");
       fxControllerRef.current?.trigger("breakthrough_aura", { intensity: 0.6, durationSec: 0.9 });
     }
@@ -202,22 +218,12 @@ function TribulationScreen({ locked }: WindowRouteProps) {
           playGameSfx(isMajorTribulation ? "tribulation_pass" : "breakthrough_success");
           fxControllerRef.current?.trigger("breakthrough", { intensity: 0.85, durationSec: 1.3 });
         }
-        if (query.data !== null && isMajorTribulation) {
-          const hpStat = charQuery.data?.stats.find((s) => s.key === "hp" || s.key === "hp_max")?.total ?? 600;
-          const qiStat = charQuery.data?.stats.find((s) => s.key === "qi" || s.key === "qi_max")?.total ?? 200;
-          const pb = (talQuery.data?.talismans ?? []).find((t) => t.is_phu_bao && !t.reserved && !t.consigned);
-          setResultPayload(
-            buildTribulationResultPayload(
-              query.data as ExtendedTribulationDetailView,
-              outcome,
-              res.message,
-              kind === "ascension",
-              hpStat,
-              qiStat,
-              pb?.charges ?? 0,
-              pb?.max_charges ?? 0,
-            ),
-          );
+        if (isMajorTribulation) {
+          // The view on screen was read before the attempt; only a fresh read carries this attempt's waves.
+          const after = await fetchWindowView<TribulationReply>({ kind: "tribulation_detail" }).catch(() => null);
+          rememberTribulationStockNames(worldResetEpoch, personId, stockNames);
+          setResultSeq((n) => n + 1);
+          setLiveResultPayload(buildTribulationResultPayload(after, outcome, kind === "ascension"));
         }
       } else {
         playUiCue("button_click");
@@ -229,12 +235,25 @@ function TribulationScreen({ locked }: WindowRouteProps) {
       }
       playUiCue("refusal");
     }
+    setAttemptRunning(false);
   };
 
   const data = query.data;
+  const personId = data?.person_id ?? "";
+  // A refetch with the same waves keeps the same object, so the result does not reset or scroll again.
+  const hydratedSig = JSON.stringify(hydrateTribulationResultPayload(data));
+  const hydratedResult = useMemo(() => hydrateTribulationResultPayload(data), [hydratedSig]);
+  const storedResult = attemptRunning ? null : hydratedResult;
+  const effectiveResult = liveResultPayload ?? (resultDismissed ? null : storedResult);
+  const lifeEnded = endsThisLife(effectiveResult);
   const breakthroughPills = filterBreakthroughPills(paginatedPills.items, data?.target_realm_index ?? null);
   const playerLevel = charQuery.data?.level ?? 0;
-  const isPeakRealm = (data?.current_realm_index ?? 0) >= 4;
+  const isPeakRealm = data?.is_peak_realm ?? (data?.current_realm_index ?? 0) >= 4;
+  // Carry-over stock is keyed by art id or talisman template; kept from before the attempt, as death empties the bag.
+  const stockNames = new Map([
+    ...(charQuery.data?.plain_arts ?? []).map((a) => [a.art_id, a.name] as const),
+    ...(talQuery.data?.talismans ?? []).map((t) => [t.template_id ?? t.item_id, t.name] as const),
+  ]);
   const isHeavenlyTribulation = data !== null && data.current_realm_index >= 2 && data.strike_waves > 0;
   const resolveTalUse = (t: TalismanItemDto): string => {
     if (typeof t.use_kind === "string" && t.use_kind.length > 0) return t.use_kind;
@@ -268,8 +287,9 @@ function TribulationScreen({ locked }: WindowRouteProps) {
       testId="window-tribulation"
       footer={
         <TribulationFooterBar
-          canAttempt={!busyCmd && !locked && data !== null && !data.pending && !isPeakRealm}
+          canAttempt={!busyCmd && !locked && data !== null && !data.pending && !isPeakRealm && !lifeEnded}
           isPeakRealm={isPeakRealm}
+          lifeEnded={lifeEnded}
           onArmAttempt={() => setArmTriggerSeq((n) => n + 1)}
           lang={lang}
         />
@@ -281,7 +301,7 @@ function TribulationScreen({ locked }: WindowRouteProps) {
           role={cmdStatus.ok ? "status" : "alert"}
           data-testid="tribulation-command-status"
         >
-          {cmdStatus.ok ? cmdStatus.message : formatUserCommandError(cmdStatus, lang)}
+          {cmdStatus.ok ? formatBreakthroughOutcome(cmdStatus.message, lang) : formatUserCommandError(cmdStatus, lang)}
         </div>
       )}
 
@@ -346,76 +366,103 @@ function TribulationScreen({ locked }: WindowRouteProps) {
           <TribulationHeroBanner
             data={data}
             isHeavenlyTribulation={isHeavenlyTribulation}
+            concluded={effectiveResult !== null}
             fxStageRef={fxStageRef}
             onPreviewAura={triggerPreviewAura}
             lang={lang}
           />
 
-          {resultPayload !== null && (
+          {effectiveResult !== null && (
             <TribulationResultView
-              result={resultPayload}
+              key={liveResultPayload !== null ? `live-${resultSeq}` : "stored"}
+              result={effectiveResult}
+              initialRevealAll={liveResultPayload === null}
               targetRealmIndex={data.target_realm_index}
-              fallbackReplayFightId={data.replay_fight_id}
+              stockNames={recallTribulationStockNames(worldResetEpoch, personId) ?? stockNames}
               lang={lang}
-              onContinue={() => setResultPayload(null)}
+              onContinue={() => {
+                setLiveResultPayload(null);
+                setResultDismissed(true);
+              }}
+              onProceedToSuccession={() => navigateToWindow("succession", "", "post_death")}
             />
           )}
 
-          <TribulationConfirmGrid
-            data={data}
-            charData={charQuery.data}
-            talismanDetail={talQuery.data}
-            abodeGrade={abodeQuery.data?.abode_grade ?? 0}
-            abodeArrayLevel={abodeQuery.data?.array_level ?? 0}
-            useTalisman={useTalisman}
-            burnLife={burnLife}
-            isPeakRealm={isPeakRealm}
-            isHeavenlyTribulation={isHeavenlyTribulation}
-            bossRevealed={bossRevealed}
-            bossPortraitUrl={bossPortraitUrl}
-            phase2Preview={phase2Preview}
-            onTogglePhase2={() => setPhase2Preview((p) => !p)}
-            ownedDefTalismans={ownedDefTalismans}
-            phaCanhCount={phaCanhCount}
-            lang={lang}
-            prepControlsSlot={
-              <TribulationPrepControls
-                data={data}
-                lang={lang}
-                breakthroughPills={breakthroughPills}
-                selectedPillId={selectedPillId}
-                onSelectPill={setSelectedPillId}
-                useTalisman={useTalisman}
-                onToggleTalisman={setUseTalisman}
-                burnLife={burnLife}
-                onToggleBurnLife={setBurnLife}
-                phaCanhCount={phaCanhCount}
-                isPeakRealm={isPeakRealm}
-                playerLevel={playerLevel}
-                busyCmd={busyCmd}
-                locked={locked}
-                armTriggerSeq={armTriggerSeq}
-                needsBareConfirm={needsBareConfirm}
-                onCancelBareConfirm={() => setNeedsBareConfirm(null)}
-                onRunCommand={runCommand}
-              />
-            }
-          />
+          {effectiveResult === null && storedResult !== null && (
+            <button
+              type="button"
+              className="ttd-wood-btn"
+              style={{ alignSelf: "flex-start" }}
+              data-testid="btn-tribulation-reopen-waves"
+              onClick={() => {
+                playUiCue("button_click");
+                setResultDismissed(false);
+              }}
+            >
+              {uiText(lang, "Show Wave Results", "Xem Lại Các Đợt Thiên Kiếp", "查看各波战果")}
+            </button>
+          )}
 
-          <TribulationLowerSections
-            data={data}
-            lang={lang}
-            activeReward={activeReward}
-            onSelectReward={setSelectedReward}
-            prepCounts={{
-              breakthroughPills: breakthroughPills.reduce((sum, p) => sum + Math.max(1, Math.round(p.qty)), 0),
-              phaCanhCount,
-              defenseTalismans: ownedDefTalismans.length,
-            }}
-            busyCmd={busyCmd}
-            locked={locked}
-            onRunCommand={runCommand}
-          />
+          {!lifeEnded && (
+            <TribulationConfirmGrid
+              data={data}
+              charData={charQuery.data}
+              talismanDetail={talQuery.data}
+              abodeArrayLevel={abodeQuery.data?.array_level ?? 0}
+              useTalisman={useTalisman}
+              burnLife={burnLife}
+              isPeakRealm={isPeakRealm}
+              isHeavenlyTribulation={isHeavenlyTribulation}
+              bossRevealed={bossRevealed}
+              bossPortraitUrl={bossPortraitUrl}
+              phase2Preview={phase2Preview}
+              onTogglePhase2={() => setPhase2Preview((p) => !p)}
+              ownedDefTalismans={ownedDefTalismans}
+              phaCanhCount={phaCanhCount}
+              lang={lang}
+              prepControlsSlot={
+                <TribulationPrepControls
+                  data={data}
+                  lang={lang}
+                  quote={data.pending ? null : (charQuery.data?.breakthrough_quote ?? null)}
+                  talismanUsed={!data.pending && charQuery.data?.bt_talisman_used === true}
+                  breakthroughPills={breakthroughPills}
+                  selectedPillId={selectedPillId}
+                  onSelectPill={setSelectedPillId}
+                  useTalisman={useTalisman}
+                  onToggleTalisman={setUseTalisman}
+                  burnLife={burnLife}
+                  onToggleBurnLife={setBurnLife}
+                  phaCanhCount={phaCanhCount}
+                  isPeakRealm={isPeakRealm}
+                  playerLevel={playerLevel}
+                  busyCmd={busyCmd}
+                  locked={locked}
+                  armTriggerSeq={armTriggerSeq}
+                  needsBareConfirm={needsBareConfirm}
+                  onCancelBareConfirm={() => setNeedsBareConfirm(null)}
+                  onRunCommand={runCommand}
+                />
+              }
+            />
+          )}
+
+          {!lifeEnded && (
+            <TribulationLowerSections
+              data={data}
+              lang={lang}
+              activeReward={activeReward}
+              onSelectReward={setSelectedReward}
+              prepCounts={{
+                breakthroughPills: breakthroughPills.reduce((sum, p) => sum + Math.max(1, Math.round(p.qty)), 0),
+                phaCanhCount,
+                defenseTalismans: ownedDefTalismans.length,
+              }}
+              busyCmd={busyCmd}
+              locked={locked}
+              onRunCommand={runCommand}
+            />
+          )}
         </>
       )}
     </FullScreenParchmentShell>

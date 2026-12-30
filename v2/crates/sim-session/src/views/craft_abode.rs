@@ -11,6 +11,8 @@ mod craft_char_w13_tests;
 mod extra;
 #[path = "craft_abode_upkeep.rs"]
 mod upkeep;
+#[path = "craft_abode_works.rs"]
+mod works_catalog;
 #[path = "craft_abode_workshop.rs"]
 mod workshop;
 
@@ -20,8 +22,9 @@ pub use craft_abode_beasts::{
     build_beasts_detail_with_locale,
 };
 pub use extra::{
-    build_barter_detail, build_barter_detail_for, build_economy_detail, build_place_detail,
-    build_place_detail_for, build_place_detail_with_data,
+    build_barter_detail, build_barter_detail_for, build_economy_detail, build_economy_detail_for,
+    build_economy_detail_for_host, build_place_detail, build_place_detail_for,
+    build_place_detail_with_data,
 };
 pub use workshop::{
     build_refining_detail, build_refining_detail_with_graphs, build_talisman_detail,
@@ -29,8 +32,8 @@ pub use workshop::{
 };
 
 use serde_json::Value;
-use sim_api::{AbodeDetailView, AbodePlotDto, AbodeWorkDto};
-use sim_core::{PlaceId, gmath};
+use sim_api::{AbodeDetailView, AbodePlotDto};
+use sim_core::PlaceId;
 use sim_data::{DataVal, GameData, ItemRecord};
 use sim_rules::character::{field_plots, linh_can::LinhCan};
 use sim_state::{Holder, SessionState, WorldDb, parse_prefixed_id};
@@ -48,24 +51,6 @@ fn parse_plot_index(raw: Option<&Value>) -> Option<usize> {
             .map(|f| f as i64)
     })?;
     usize::try_from(idx).ok()
-}
-
-fn dormant_val_contains(val: Option<&Value>, wid: &str) -> bool {
-    let base = sim_world::provinces::abode_land::work_base_id(wid);
-    let matches = |s: &str| {
-        let bare = s
-            .strip_prefix("w:")
-            .or_else(|| s.strip_prefix("f:"))
-            .unwrap_or(s);
-        s == wid || bare == wid || sim_world::provinces::abode_land::work_base_id(bare) == base
-    };
-    match val {
-        Some(Value::Array(arr)) => arr.iter().filter_map(Value::as_str).any(matches),
-        Some(Value::Object(m)) => m
-            .iter()
-            .any(|(k, v)| v.as_bool() == Some(true) && matches(k)),
-        _ => false,
-    }
 }
 
 /// Builds live [`AbodeDetailView`] from player abode state and hosting place.
@@ -95,13 +80,6 @@ pub fn build_abode_detail_with_graphs(
 ) -> AbodeDetailView {
     let pid = resolve_person_id(None, session, db);
     let person = pid.and_then(|id| db.people.get(id));
-    // Honor rented `extras["residence_grade"]` alongside owned `abode_grade` (`RC505-P1-38`).
-    let owned_grade = person.and_then(|p| p.abode_grade).unwrap_or(0);
-    let rented_grade = person
-        .and_then(|p| p.extras.get("residence_grade"))
-        .and_then(Value::as_i64)
-        .unwrap_or(0);
-    let grade = owned_grade.max(rented_grade);
     let slot_label = person.and_then(|p| match p.abode_slot.as_ref()? {
         Value::String(s) if !s.trim().is_empty() => Some(s.trim().to_owned()),
         Value::Number(n) => Some(n.to_string()),
@@ -129,25 +107,58 @@ pub fn build_abode_detail_with_graphs(
             .filter(|s| !s.is_empty())
             .map(str::to_owned)
     });
-    let place_id = person.and_then(|p| {
+    let real_home_id = person.and_then(|p| {
         p.home_id
             .as_deref()
             .map(str::trim)
             .filter(|s| !s.is_empty())
             .map(str::to_owned)
-            .or_else(|| slot_place_id.clone())
-            .or_else(|| {
+    });
+    let place_id = real_home_id
+        .clone()
+        .or_else(|| slot_place_id.clone())
+        .or_else(|| {
+            person.and_then(|p| {
                 p.location_id
                     .as_deref()
                     .map(str::trim)
                     .filter(|s| !s.is_empty())
                     .map(str::to_owned)
             })
-    });
+        });
     let place = place_id
         .as_deref()
         .and_then(|raw| parse_prefixed_id::<PlaceId>("l", raw))
         .and_then(|lid| db.places.get(lid));
+    let home_place = real_home_id
+        .as_deref()
+        .and_then(|raw| parse_prefixed_id::<PlaceId>("l", raw))
+        .and_then(|lid| db.places.get(lid));
+    // RC-W5AR5-08: unify grade resolution with `place.qi["abode"|"residences"]`, keeping
+    // `owned_grade` strictly separate from `rented_grade` so `is_rented` / monument gates stay exact.
+    let place_abode_grade = home_place
+        .and_then(|pl| pl.qi.as_ref())
+        .and_then(|q| q.get("abode"))
+        .and_then(|a| a.get("grade"))
+        .and_then(Value::as_i64);
+    let place_res_grade = person.and_then(|p| {
+        home_place
+            .and_then(|pl| pl.qi.as_ref())
+            .and_then(|q| q.get("residences"))
+            .and_then(|r| r.get(&p.id))
+            .and_then(|r| r.get("grade"))
+            .and_then(Value::as_i64)
+    });
+    let owned_grade = place_abode_grade
+        .unwrap_or(0)
+        .max(person.and_then(|p| p.abode_grade).unwrap_or(0));
+    let rented_grade = place_res_grade.unwrap_or(0).max(
+        person
+            .and_then(|p| p.extras.get("residence_grade"))
+            .and_then(Value::as_i64)
+            .unwrap_or(0),
+    );
+    let grade = owned_grade.max(rented_grade);
     let owned_items: Vec<ItemRecord> = person.map_or_else(Vec::new, |p| {
         db.items_by_owner(&p.id)
             .iter()
@@ -268,244 +279,11 @@ pub fn build_abode_detail_with_graphs(
         })
         .collect();
 
-    let built_works = person
-        .and_then(|p| p.extras.get("abode_works"))
-        .and_then(Value::as_array);
-    let work_levels = person
-        .and_then(|p| p.extras.get("abode_work_levels"))
-        .and_then(Value::as_object);
-    // Read v1 `place.qi["layer1"][person_id]` built work levels (`RC05-P2-20`).
-    let layer1_rec = person.and_then(|p| {
-        place
-            .and_then(|pl| pl.qi.as_ref())
-            .and_then(|q| q.get("layer1"))
-            .and_then(|l1| l1.get(&p.id))
-            .and_then(Value::as_object)
-    });
-    let layer1_level_of = |wid: &str| -> i64 {
-        let Some(rec) = layer1_rec else {
-            return 0;
-        };
-        rec.get("works")
-            .and_then(|w| w.get(wid))
-            .or_else(|| rec.get(wid))
-            .and_then(|v| {
-                v.as_i64()
-                    .or_else(|| v.get("level").and_then(Value::as_i64))
-                    .or_else(|| v.as_bool().map(i64::from))
-            })
-            .unwrap_or(0)
-    };
-    let has_work = |id: &str| {
-        layer1_level_of(id) > 0
-            || built_works.is_some_and(|arr| arr.iter().any(|v| v.as_str() == Some(id)))
-    };
-    let work_savings = person
-        .and_then(|p| {
-            p.extras
-                .get("abode_work_savings")
-                .or_else(|| p.extras.get("works_saving"))
-        })
-        .and_then(Value::as_object);
-    let saved_lt_of = |wid: &str| -> f64 {
-        let from_extra = work_savings
-            .and_then(|m| m.get(wid))
-            .and_then(Value::as_f64)
-            .unwrap_or(0.0);
-        let from_l1 = layer1_rec
-            .and_then(|rec| {
-                rec.get("works")
-                    .and_then(|w| w.get(wid))
-                    .or_else(|| rec.get(wid))
-            })
-            .and_then(|v| {
-                v.get("saved_lt")
-                    .or_else(|| v.get("saving"))
-                    .and_then(Value::as_f64)
-            })
-            .unwrap_or(0.0);
-        from_extra.max(from_l1).max(0.0)
-    };
-    let abode_dormant = place
-        .and_then(|pl| pl.qi.as_ref())
-        .and_then(|q| q.get("abode"))
-        .and_then(|a| a.get("dormant"));
-    let res_dormant = person.and_then(|p| {
-        place
-            .and_then(|pl| pl.qi.as_ref())
-            .and_then(|q| q.get("residences"))
-            .and_then(|r| r.get(&p.id))
-            .and_then(|r| r.get("dormant"))
-    });
-    let extra_dormant = person.and_then(|p| p.extras.get("dormant_works"));
-    let is_work_dormant = |wid: &str| -> bool {
-        dormant_val_contains(abode_dormant, wid)
-            || dormant_val_contains(res_dormant, wid)
-            || dormant_val_contains(extra_dormant, wid)
-            || layer1_rec
-                .and_then(|rec| {
-                    rec.get("works")
-                        .and_then(|w| w.get(wid))
-                        .or_else(|| rec.get(wid))
-                })
-                .and_then(|v| v.get("dormant"))
-                .and_then(Value::as_bool)
-                == Some(true)
-    };
     let eff_grade = grade.max(1);
-    let mut highest_next_lv = 1_i64;
-    let mut works: Vec<AbodeWorkDto> = if let Some(data) = gd
-        && !data.map_works.works.is_empty()
-    {
-        data.map_works
-            .works
-            .iter()
-            .filter(|(_, wval)| wval.get("layer").and_then(DataVal::as_i64) == Some(1))
-            .map(|(wid, wval)| {
-                let name = wval
-                    .get("name")
-                    .and_then(DataVal::as_str)
-                    .filter(|s| !s.is_empty())
-                    .unwrap_or(wid)
-                    .to_owned();
-                let category = wval
-                    .get("category")
-                    .or_else(|| wval.get("kind"))
-                    .and_then(DataVal::as_str)
-                    .unwrap_or("work")
-                    .to_owned();
-                let cur_lv = work_levels
-                    .and_then(|m| m.get(wid))
-                    .and_then(Value::as_i64)
-                    .unwrap_or(0)
-                    .max(layer1_level_of(wid));
-                let next_lv = cur_lv + 1;
-                highest_next_lv = highest_next_lv.max(next_lv);
-                let base_cost = sim_world::provinces::cave_abode::work_cost_lt(data, wid, next_lv)
-                    .unwrap_or(300.0 * (eff_grade as f64));
-                let mult = sim_world::provinces::cave_abode::price_mult(eff_grade, next_lv);
-                let cost_lt = gmath::round(base_cost * mult);
-                AbodeWorkDto {
-                    work_id: wid.clone(),
-                    name,
-                    category,
-                    built: cur_lv > 0 || has_work(wid),
-                    cost_lt,
-                    saved_lt: saved_lt_of(wid),
-                    level: cur_lv as i32,
-                    max_level: 0,
-                    dormant: is_work_dormant(wid),
-                }
-            })
-            .collect()
-    } else {
-        // Valid `map_works.json` layer-1 work IDs when `GameData` is unloaded (`RC5C-P1-04`).
-        let fallbacks: [(&str, &str, &str, f64); 6] = [
-            ("tended_abode", "Dưỡng động phủ", "permanent", 300.0),
-            ("private_spring", "Linh tuyền", "permanent", 300.0),
-            ("focus_array", "Tụ nguyên trận", "upkept", 200.0),
-            ("earth_fire_furnace", "Địa Hỏa Lò", "upkept", 200.0),
-            ("talisman_altar", "Phù Án", "upkept", 150.0),
-            ("beast_pen", "Linh Thú Viên", "upkept", 250.0),
-        ];
-        fallbacks
-            .into_iter()
-            .map(|(wid, name, category, base_cost)| {
-                let cur_lv = work_levels
-                    .and_then(|m| m.get(wid))
-                    .and_then(Value::as_i64)
-                    .unwrap_or(0)
-                    .max(layer1_level_of(wid));
-                let next_lv = cur_lv + 1;
-                highest_next_lv = highest_next_lv.max(next_lv);
-                let mult = sim_world::provinces::cave_abode::price_mult(eff_grade, next_lv);
-                AbodeWorkDto {
-                    work_id: wid.to_owned(),
-                    name: name.to_owned(),
-                    category: category.to_owned(),
-                    built: cur_lv > 0 || has_work(wid),
-                    cost_lt: gmath::round(base_cost * mult),
-                    saved_lt: saved_lt_of(wid),
-                    level: cur_lv as i32,
-                    max_level: 0,
-                    dormant: is_work_dormant(wid),
-                }
-            })
-            .collect()
-    };
-    if let Some(data) = gd {
-        let form_map = person
-            .and_then(|p| p.formations.as_ref())
-            .and_then(Value::as_object);
-        // IC-W15-M4-06: exact v1 cap `skill + 1 + cap15.extra_levels` (mirrors `abode_formations.rs`).
-        let form_skill_key = data
-            .crafting_formations
-            .config
-            .get("skill")
-            .and_then(DataVal::as_str)
-            .unwrap_or("tran_phap");
-        let form_skill_lv = person
-            .and_then(|p| p.skills.as_ref())
-            .and_then(|m| m.get(form_skill_key))
-            .map_or(0, |s| s.level);
-        let form_cap15 =
-            if person.is_some_and(|p| sim_rules::dao::person_capabilities(p).contains(&15)) {
-                (sim_rules::dao::capability_param_f64(data, 15, "extra_levels", 2.0).round() as i64)
-                    .max(1)
-            } else {
-                0
-            };
-        let formation_max_level =
-            sim_rules::crafting::formations::max_level(form_skill_lv, form_cap15);
-        for (_, fid, fdef) in data.crafting_formations.formations.iter() {
-            let cur_lv = form_map
-                .and_then(|m| m.get(fid))
-                .and_then(|v| {
-                    v.as_i64()
-                        .or_else(|| v.get("level").and_then(Value::as_i64))
-                })
-                .unwrap_or(0);
-            let next_lv = cur_lv + 1;
-            highest_next_lv = highest_next_lv.max(next_lv);
-            let base = fdef
-                .fields
-                .get("cost_lt")
-                .and_then(DataVal::as_f64)
-                .unwrap_or(100.0);
-            let growth = fdef
-                .fields
-                .get("cost_growth")
-                .and_then(DataVal::as_f64)
-                .unwrap_or(2.5);
-            let def_mult = fdef
-                .fields
-                .get("price_mult")
-                .and_then(DataVal::as_f64)
-                .unwrap_or(1.0)
-                .max(0.0);
-            let abode_mult = sim_world::provinces::cave_abode::price_mult(eff_grade, next_lv);
-            let cost_lt = gmath::round(
-                base * def_mult * abode_mult * gmath::pow(growth, cur_lv.max(0) as f64),
-            );
-            let form_dormant = is_work_dormant(fid)
-                || form_map
-                    .and_then(|m| m.get(fid))
-                    .and_then(|v| v.get("dormant"))
-                    .and_then(Value::as_bool)
-                    == Some(true);
-            works.push(AbodeWorkDto {
-                work_id: fid.to_owned(),
-                name: fdef.name.clone(),
-                category: "formation".to_owned(),
-                built: cur_lv > 0,
-                cost_lt,
-                saved_lt: saved_lt_of(fid),
-                level: cur_lv as i32,
-                max_level: formation_max_level as i32,
-                dormant: form_dormant,
-            });
-        }
-    }
+    let works_summary =
+        works_catalog::build_abode_works_and_formations(person, place, gd, eff_grade);
+    let highest_next_lv = works_summary.highest_next_lv;
+    let works = works_summary.works;
     let array_level = person
         .and_then(|p| p.formations.as_ref())
         .and_then(|v| v.get("tu_linh"))
@@ -585,32 +363,29 @@ pub fn build_abode_detail_with_graphs(
         |p| p.name.clone(),
     );
     let here = person.is_some_and(|p| place_id.is_some() && p.location_id == place_id);
+    let at_real_home =
+        person.is_some_and(|p| real_home_id.is_some() && p.location_id == real_home_id);
+    // RC-W5AR5-07: scope active personal monument ownership to `real_home_id` and exclude
+    // decayed unbuilt idle shells (`stage <= 0 && standing_state == "unbuilt" && work_phase == "idle"`).
     let own_monument = person.and_then(|p| {
-        place_id
-            .as_deref()
-            .and_then(|pl_id| db.great_projects.get(pl_id).map(|rec| (pl_id, rec)))
-            .filter(|(_, rec)| {
-                rec.owner_player_id.as_deref() == Some(p.id.as_str())
-                    || rec.extras.get("owner_person_id").and_then(Value::as_str)
-                        == Some(p.id.as_str())
+        let hid = real_home_id.as_deref()?;
+        db.great_projects
+            .get(hid)
+            .filter(|rec| {
+                sim_world::provinces::great_projects::rec_owner_player_id(rec)
+                    == Some(p.id.as_str())
+                    && !sim_world::provinces::great_projects::is_decayed_unbuilt_idle(rec)
             })
-            .or_else(|| {
-                db.great_projects.iter().find_map(|(k, rec)| {
-                    let owned = rec.owner_player_id.as_deref() == Some(p.id.as_str())
-                        || rec.extras.get("owner_person_id").and_then(Value::as_str)
-                            == Some(p.id.as_str());
-                    owned.then_some((k.as_str(), rec))
-                })
-            })
+            .map(|rec| (hid, rec))
     });
     let own_monument_id = own_monument.map(|(k, _)| k.to_owned());
     let own_monument_kind = own_monument.map(|(_, r)| r.kind.clone());
     let own_monument_stage = own_monument.map_or(0, |(_, r)| r.stage as i32);
     let own_monument_pool_lt = own_monument.map_or(0.0, |(_, r)| r.pool_lt);
     let own_monument_target_lt = own_monument.map_or(0.0, |(_, r)| {
-        r.extras
-            .get("target_lt")
-            .and_then(Value::as_f64)
+        (r.target_cost > 0.0)
+            .then_some(r.target_cost)
+            .or_else(|| r.extras.get("target_lt").and_then(Value::as_f64))
             .or_else(|| {
                 gd.map(|d| {
                     sim_world::provinces::great_projects::stage_upgrade_cost(
@@ -645,15 +420,77 @@ pub fn build_abode_detail_with_graphs(
     nearby_ruins.truncate(12);
     let dual_furnace_unlocked =
         person.is_some_and(|p| sim_rules::dao::person_capabilities(p).contains(&10));
-    let slot_cap = place
-        .and_then(|pl| {
-            pl.qi
-                .as_ref()
-                .and_then(|q| q.get("abode"))
-                .and_then(|a| a.get("slot_cap"))
-                .and_then(Value::as_u64)
-        })
-        .map_or((eff_grade + 2).max(1) as u32, |v| v as u32);
+    // T-046: align slot_cap strictly to `cave_abode::slots(eff_grade)` (`grade + 1`),
+    // matching mutation guards in `abode_works.rs` and `abode_formations.rs`.
+    let slot_cap = if has_abode {
+        sim_world::provinces::cave_abode::slots(eff_grade).max(1) as u32
+    } else {
+        0
+    };
+    let slots_used = pid.map_or(0, |id| {
+        crate::actions::abode_beasts::active_home_slot_count(db, id, None).max(0) as u32
+    });
+    let free_work_level = if has_abode {
+        sim_world::provinces::cave_abode::free_level(eff_grade) as i32
+    } else {
+        0
+    };
+    let grade_surcharge = sim_world::provinces::cave_abode::cave_abode_config().grade_surcharge;
+    let has_own_monument = own_monument_id.is_some();
+    let (min_gp_grade, min_gp_density) = gd.map_or((4_i64, 1.5_f64), |data| {
+        (
+            data.great_projects
+                .constants
+                .get("abode_min_grade")
+                .and_then(DataVal::as_i64)
+                .unwrap_or(4),
+            data.great_projects
+                .constants
+                .get("abode_min_density")
+                .and_then(DataVal::as_f64)
+                .unwrap_or(1.5),
+        )
+    });
+    let home_site_density = home_place.map_or(0.0, |pl| {
+        pl.qi
+            .as_ref()
+            .and_then(|q| q.get("land_density"))
+            .and_then(Value::as_f64)
+            .or(pl.density)
+            .unwrap_or(0.0)
+            + sim_world::provinces::cave_abode::home_array_density(pl)
+    });
+    let site_occupied = real_home_id.as_deref().is_some_and(|hid| {
+        db.great_projects
+            .get(hid)
+            .is_some_and(|r| !sim_world::provinces::great_projects::is_decayed_unbuilt_idle(r))
+    });
+    let can_commission_monument = has_abode
+        && !is_rented
+        && is_cave_place
+        && !has_own_monument
+        && real_home_id.is_some()
+        && at_real_home
+        && !site_occupied
+        && owned_grade >= min_gp_grade
+        && home_site_density + 1e-9 >= min_gp_density;
+    let active_plant_plan = person
+        .and_then(|p| p.extras.get("plant_plan"))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned);
+    let auto_harvest_replant =
+        crate::actions::abode_beasts::auto_harvest_replant_enabled(session, person);
+    let last_batch = person.and_then(|p| p.extras.get("last_retreat_herb_batch"));
+    let last_auto_harvested = last_batch
+        .and_then(|b| b.get("harvested"))
+        .and_then(Value::as_u64)
+        .unwrap_or(0) as u32;
+    let last_auto_replanted = last_batch
+        .and_then(|b| b.get("replanted"))
+        .and_then(Value::as_u64)
+        .unwrap_or(0) as u32;
     let upkeep_lt = person
         .and_then(|p| p.extras.get("abode_upkeep_lt").and_then(Value::as_f64))
         .or_else(|| {
@@ -694,5 +531,14 @@ pub fn build_abode_detail_with_graphs(
         dual_furnace_unlocked,
         slot_cap,
         upkeep_lt,
+        slots_used,
+        free_work_level,
+        grade_surcharge,
+        has_own_monument,
+        can_commission_monument,
+        active_plant_plan,
+        auto_harvest_replant,
+        last_auto_harvested,
+        last_auto_replanted,
     }
 }

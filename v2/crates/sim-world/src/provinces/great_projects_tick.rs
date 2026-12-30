@@ -6,7 +6,7 @@
 use serde_json::{Value, json};
 use sim_core::{GodotPcg32, OrdMap, ProvinceId, SectId, fnv1a_64_str, gmath};
 use sim_data::GreatProjectRecord;
-use sim_state::{Holder, MoneyCause, WorldDb, parse_prefixed_id};
+use sim_state::{WorldDb, parse_prefixed_id};
 
 use super::buildings::{has_unpaid_building, province_site_values, visit_buildings};
 use super::great_projects::{
@@ -16,8 +16,7 @@ use super::great_projects::{
 };
 use super::great_projects_sim::{
     GreatProjectSeasonReport, MODE_REFINEMENT, MODE_REPAIR, MODE_STAGE, build_seasons, close_order,
-    finish_stage, free_level_for, project_upkeep, repair_cost_for, sect_at_war, step_cost,
-    work_seasons,
+    finish_stage, free_level_for, repair_cost_for, sect_at_war, step_cost, work_seasons,
 };
 use super::provinces_events::effective_building_level;
 
@@ -416,61 +415,6 @@ pub fn apply_setback(db: &mut WorldDb, key: &str, cause: &str, year: i32, season
         Some(cause),
     );
     true
-}
-
-/// Pays Great Project upkeep for both sect-held and unheld/player-owned monuments (`RC03-P0-08`).
-///
-/// Unheld monuments without a paying owner mark `pending_upkeep = -1` so they decay over time.
-pub fn pay_project_upkeep(
-    db: &mut WorldDb,
-    goods_frac: f64,
-    mut settle: impl FnMut(&mut WorldDb, SectId, f64, f64),
-) -> f64 {
-    let mut bills: Vec<(bool, i64, String, Option<SectId>, f64)> = db
-        .great_projects
-        .iter()
-        .filter_map(|(k, rec)| {
-            let due = project_upkeep(rec);
-            (due > 0.0).then(|| {
-                (
-                    rec.continent_id < 0,
-                    rec.continent_id,
-                    k.clone(),
-                    paying_sect(db, rec),
-                    due,
-                )
-            })
-        })
-        .collect();
-    bills.sort_by(|a, b| {
-        a.0.cmp(&b.0)
-            .then_with(|| a.1.cmp(&b.1))
-            .then_with(|| a.2.cmp(&b.2))
-    });
-
-    let mut total = 0.0;
-    for (_, _, key, sid_opt, due) in bills {
-        if let Some(sid) = sid_opt {
-            let cash = gmath::floor(due * (1.0 - goods_frac) + 0.5);
-            let holder = Holder::Sect(sid);
-            let paid = db.ledger.balance(&holder) + 1e-9 >= cash
-                && (cash <= 0.0
-                    || db
-                        .ledger
-                        .burn(&holder, cash, &MoneyCause::BurnGreatProject)
-                        .is_ok());
-            if let Some(rec) = db.great_projects.get_mut(&key) {
-                rec.pending_upkeep = Some(json!(if paid { 1 } else { -1 }));
-            }
-            let burned = if paid { cash } else { 0.0 };
-            let goods_owed = if paid { (due - cash).max(0.0) } else { 0.0 };
-            settle(db, sid, burned, goods_owed);
-            total += burned;
-        } else {
-            total += super::great_projects::bill_single_non_sect_gp(db, &key);
-        }
-    }
-    total
 }
 
 /// One season of every great project: upkeep/decay (`free_level_for`), deadlock normalization,

@@ -2,10 +2,12 @@
 
 #[path = "tooltips_items.rs"]
 mod tooltips_items;
+#[path = "tooltips_traits.rs"]
+mod tooltips_traits;
 
 use sim_api::{SettingsView, TooltipView};
 use sim_core::{Breakdown, PersonId, PlaceId, ProvinceId, RegionId, SectId};
-use sim_data::{DataVal, GameData};
+use sim_data::GameData;
 use sim_rules::dao::tree::DaoDoGraph;
 use sim_state::{SessionState, WorldDb, parse_prefixed_id};
 
@@ -517,34 +519,7 @@ fn resolve_static_tooltip(
             )
         }
         Some("item:") => tooltips_items::resolve_item_parts(clean, lang, gd)?,
-        Some("trait:") => {
-            let tr = gd.traits.get_by_key(clean).or_else(|| {
-                gd.traits
-                    .iter()
-                    .find(|(_, _, t)| t.id == clean)
-                    .map(|(_, _, t)| t)
-            })?;
-            let title = match lang {
-                Lang::Vi if !tr.name_vi.is_empty() => tr.name_vi.clone(),
-                Lang::Zh => zh_name(&tr.fields).unwrap_or(&tr.name).to_owned(),
-                _ => tr.name.clone(),
-            };
-            (
-                title,
-                format!(
-                    "{} · {}",
-                    lang.pick("Trait", "Tính cách", "特质"),
-                    tr.category
-                ),
-                tr.fields
-                    .get("meaning")
-                    .or_else(|| tr.fields.get("desc"))
-                    .and_then(DataVal::as_str)
-                    .unwrap_or("")
-                    .to_owned(),
-                Some(format!("trait/{}", tr.id)),
-            )
-        }
+        Some("trait:") => tooltips_traits::resolve_trait_parts(clean, lang, gd)?,
         Some("formation:") => {
             if let Some(fm) = gd.crafting_formations.formations.get_by_key(clean) {
                 (

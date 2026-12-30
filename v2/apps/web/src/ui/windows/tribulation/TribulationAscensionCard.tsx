@@ -2,55 +2,40 @@
  * v1 `AscensionSanctuaryCard` (`src/ui/windows/tribulation_screen.gd:2082-2130`).
  *
  * Displays Ascension Crucible wave count, rest pulses (`total = base + sanctuary bonus`),
- * and Sanctuary prep multiplier & stone fee status when at Peak Realm or sanctuary-eligible.
+ * and Sanctuary prep multiplier & stone fee status at the peak realm, all read from the server.
  */
 
+import type { TribulationDetailView } from "@ttd/bridge-types";
 import {
   PILL_BADGE_STYLE,
   formatLt,
+  formatNum,
   uiText,
   type UiLang,
 } from "../../components/index.js";
 import { FILIGREE_RULE_STYLE } from "../../components/panel_styles.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
-import type { ExtendedTribulationDetailView } from "./tribulation_logic.js";
 
 export interface TribulationAscensionCardProps {
-  readonly data: ExtendedTribulationDetailView;
-  readonly abodeGrade: number;
-  readonly abodeArrayLevel: number;
-  readonly playerBalanceLt: number;
+  readonly data: TribulationDetailView;
   readonly lang: UiLang;
 }
 
 /** Ascension Sanctuary Crucible preview panel matching v1 `AscensionSanctuaryCard`. */
 export function TribulationAscensionCard({
   data,
-  abodeGrade,
-  abodeArrayLevel,
-  playerBalanceLt,
   lang,
 }: TribulationAscensionCardProps) {
-  const waveCount = Math.max(4, data.strike_waves || 4);
-  const baseRest = typeof data.base_rest_pulses === "number" ? data.base_rest_pulses : 2;
-  const bonusRest =
-    typeof data.bonus_rest_pulses === "number"
-      ? data.bonus_rest_pulses
-      : abodeGrade >= 3 || abodeArrayLevel >= 2
-        ? 1
-        : 0;
-  const totalRest = typeof data.rest_pulses === "number" ? data.rest_pulses : baseRest + bonusRest;
-
-  const sancMult =
-    typeof data.sanctuary_prep_mult === "number"
-      ? data.sanctuary_prep_mult
-      : abodeGrade >= 1
-        ? Number((1 + abodeGrade * 0.08 + abodeArrayLevel * 0.04).toFixed(2))
-        : 1.0;
-  const sancFee = typeof data.sanctuary_fee_lt === "number" ? Math.max(0, data.sanctuary_fee_lt) : 0;
-  const sancEligible = sancMult > 1.001;
-  const sancAffordable =
-    typeof data.sanctuary_affordable === "boolean" ? data.sanctuary_affordable : playerBalanceLt >= sancFee;
+  const waveCount = data.strike_waves;
+  const bonusRest = data.bonus_rest_pulses ?? 0;
+  const baseRest = data.base_rest_pulses ?? 0;
+  const totalRest = data.rest_pulses ?? baseRest + bonusRest;
+  const sancMult = data.sanctuary_prep_mult ?? 1;
+  const sancFee = Math.max(0, data.sanctuary_fee_lt ?? 0);
+  // A fee without a multiplier is a Sanctuary the player cannot pay for: the server drops its bonus but still sends the price.
+  const sancEligible = sancMult > 1.001 || sancFee > 0;
+  const sancMultText = `×${formatNum(sancMult, 2, lang)}`;
+  const sancAffordable = data.sanctuary_affordable === true;
 
   const sancTip = createTooltipTriggerProps<HTMLDivElement>({
     entityKey: "ui:tribulation:ascension-sanctuary",
@@ -96,7 +81,7 @@ export function TribulationAscensionCard({
         style={{
           display: "grid",
           gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-          gap: 8,
+          gap: "8px 28px",
           fontSize: "var(--ttd-text-compact)",
           color: "var(--ttd-ink-dark)",
         }}
@@ -124,8 +109,8 @@ export function TribulationAscensionCard({
           >
             {sancEligible
               ? sancFee > 0
-                ? `×${sancMult.toFixed(2)} · ${formatLt(sancFee)} (${sancAffordable ? uiText(lang, "Ready", "Đủ", "充足") : uiText(lang, "Short", "Thiếu", "不足")})`
-                : `×${sancMult.toFixed(2)} (${uiText(lang, "Free", "Miễn phí", "免费")})`
+                ? `${sancMultText} · ${formatLt(sancFee, lang)} (${sancAffordable ? uiText(lang, "Ready", "Đủ", "充足") : uiText(lang, "Short", "Thiếu", "不足")})`
+                : `${sancMultText} (${uiText(lang, "Free", "Miễn phí", "免费")})`
               : uiText(lang, "None (×1.00)", "Không (×1.00)", "无（×1.00）")}
           </strong>
         </div>

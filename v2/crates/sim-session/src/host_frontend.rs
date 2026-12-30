@@ -167,6 +167,10 @@ pub fn frontend_state_to_block(state: &FrontendState) -> FrontendBlock {
         } else {
             state.observer_map_lens.clone()
         },
+        last_seen_news_id: state
+            .last_seen_news_id
+            .clone()
+            .filter(|s| !s.trim().is_empty()),
     }
 }
 
@@ -298,6 +302,11 @@ pub fn frontend_block_to_state(block: &FrontendBlock) -> FrontendState {
         observer_map_lens,
         first_steps_dismissed: block.first_steps_dismissed,
         first_steps_done,
+        worldgen_news_floor_id: None,
+        last_seen_news_id: block
+            .last_seen_news_id
+            .clone()
+            .filter(|s| !s.trim().is_empty()),
     }
 }
 
@@ -375,5 +384,13 @@ pub fn merge_frontend_block(block: &FrontendBlock, existing: &FrontendState) -> 
             }
         }
     }
+    // RC-W5AR6-03: preserve immutable Turn-1 worldgen news floor and keep last-seen cursor
+    // when an unrelated frontend update omits it.
+    next.worldgen_news_floor_id = existing.worldgen_news_floor_id.clone();
+    next.last_seen_news_id = block
+        .last_seen_news_id
+        .clone()
+        .filter(|s| !s.trim().is_empty())
+        .or_else(|| existing.last_seen_news_id.clone());
     next
 }

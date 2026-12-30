@@ -559,6 +559,10 @@ fn rc16_1a_p2_02_and_ic_w16_m1_05_auto_pause_story_default_and_pause_events() {
         actor_dead: None,
         tile: None,
         run_until_reason: None,
+        followup_bypass: None,
+        vip_priority: None,
+        min_realtime_gap_ms: None,
+        arc_id: None,
     };
     let report = Reply::SeasonReport {
         year: 201,
@@ -860,6 +864,14 @@ fn ic_w16_m1_01_to_04_wire_contracts_and_non_finite_float_sanitization() {
             level: 0,
             max_level: 3,
             dormant: true,
+            base_cost_lt: f64::NAN,
+            free_level: 3,
+            surcharge_mult: f64::INFINITY,
+            materials_needed: 0,
+            material_min_rarity: 0,
+            upkeep_lt: f64::NEG_INFINITY,
+            seasons_needed: 1,
+            uncapped: true,
         }],
         known_herbs: Vec::new(),
         price_mult: f64::NAN,
@@ -875,6 +887,15 @@ fn ic_w16_m1_01_to_04_wire_contracts_and_non_finite_float_sanitization() {
         dual_furnace_unlocked: false,
         slot_cap: 0,
         upkeep_lt: 0.0,
+        slots_used: 0,
+        free_work_level: 3,
+        grade_surcharge: 2.0,
+        has_own_monument: false,
+        can_commission_monument: false,
+        active_plant_plan: None,
+        auto_harvest_replant: false,
+        last_auto_harvested: 0,
+        last_auto_replanted: 0,
     };
     let abode_wire = to_mini(&dirty_abode);
     assert_all_floats_finite(&abode_wire);
@@ -940,6 +961,14 @@ fn rc16_1a_p2_01_and_p3_03_to_05_static_schema_and_doc_invariants() {
             "sim-api/src/view_craft_abode.rs",
             include_str!("view_craft_abode.rs"),
         ),
+        (
+            "sim-api/src/view_craft_abode_home.rs",
+            include_str!("view_craft_abode_home.rs"),
+        ),
+        (
+            "sim-api/src/view_craft_market.rs",
+            include_str!("view_craft_market.rs"),
+        ),
         ("sim-api/src/view_dao.rs", include_str!("view_dao.rs")),
         ("sim-api/src/view_fight.rs", include_str!("view_fight.rs")),
         (
@@ -949,6 +978,10 @@ fn rc16_1a_p2_01_and_p3_03_to_05_static_schema_and_doc_invariants() {
         (
             "sim-api/src/view_observer_god.rs",
             include_str!("view_observer_god.rs"),
+        ),
+        (
+            "sim-api/src/view_observer_extra.rs",
+            include_str!("view_observer_extra.rs"),
         ),
         ("sim-api/src/view_story.rs", include_str!("view_story.rs")),
         ("sim-api/src/view_world.rs", include_str!("view_world.rs")),
@@ -1011,6 +1044,14 @@ fn rc16_1a_p2_01_and_p3_03_to_05_static_schema_and_doc_invariants() {
             "sim-api/src/view_craft_abode.rs",
             include_str!("view_craft_abode.rs"),
         ),
+        (
+            "sim-api/src/view_craft_abode_home.rs",
+            include_str!("view_craft_abode_home.rs"),
+        ),
+        (
+            "sim-api/src/view_craft_market.rs",
+            include_str!("view_craft_market.rs"),
+        ),
         ("sim-api/src/view_dao.rs", include_str!("view_dao.rs")),
         ("sim-api/src/view_fight.rs", include_str!("view_fight.rs")),
         (
@@ -1020,6 +1061,10 @@ fn rc16_1a_p2_01_and_p3_03_to_05_static_schema_and_doc_invariants() {
         (
             "sim-api/src/view_observer_god.rs",
             include_str!("view_observer_god.rs"),
+        ),
+        (
+            "sim-api/src/view_observer_extra.rs",
+            include_str!("view_observer_extra.rs"),
         ),
         ("sim-api/src/view_story.rs", include_str!("view_story.rs")),
         ("sim-api/src/view_world.rs", include_str!("view_world.rs")),
@@ -1039,7 +1084,8 @@ fn rc16_1a_p2_01_and_p3_03_to_05_static_schema_and_doc_invariants() {
                 || trimmed.ends_with(": f32,")
                 || trimmed.ends_with(": Option<f64>,")
                 || trimmed.ends_with(": Vec<f64>,")
-                || trimmed.ends_with(": Vec<f32>,");
+                || trimmed.ends_with(": Vec<f32>,")
+                || trimmed.ends_with(": BTreeMap<String, f64>,");
             if is_float_field {
                 let has_fin = |s: &str| {
                     (s.contains("breakdown_wire::serialize_") || s.contains("bw::serialize_"))
@@ -1217,4 +1263,80 @@ fn wave27r_new_game_aliases_and_wire_extensions_deserialize_cleanly() {
             ..
         }
     ));
+
+    // 5) Command::BirthIntoEvolvedEra + T-080 Observer pacing/run-until/refill DTO round-trip.
+    let birth: Command = from_mini(MiniVal::Map(vec![
+        (
+            "kind".to_owned(),
+            MiniVal::Str("birth_into_evolved_era".to_owned()),
+        ),
+        ("name".to_owned(), MiniVal::Str("Era Child".to_owned())),
+        ("origin_id".to_owned(), MiniVal::Str("tong_mon".to_owned())),
+        ("root_id".to_owned(), MiniVal::Null),
+        (
+            "playthrough_mode".to_owned(),
+            MiniVal::Str("one_life".to_owned()),
+        ),
+    ]));
+    assert!(matches!(
+        birth,
+        Command::BirthIntoEvolvedEra {
+            ref origin_id,
+            root_id: None,
+            ..
+        } if origin_id == "tong_mon"
+    ));
+
+    let pacing = crate::ObserverPausePacingMetaDto {
+        active_speed: "4x".to_owned(),
+        active_min_gap_ms: 8_000,
+        speed_spacing: vec![crate::ObserverSpeedPacingDto {
+            speed: "4x".to_owned(),
+            min_pause_gap_ms: 8_000,
+            base_interval_ms: 300,
+        }],
+        followup_bypass_window_seasons: 8,
+        vip_star_threshold: 2,
+        run_until_cap_options: vec![40, 120, 400],
+        active_run_until_cap: 120,
+        run_until_scope: "watched_and_top".to_owned(),
+    };
+    let pacing_rt: crate::ObserverPausePacingMetaDto = from_mini(to_mini(&pacing));
+    assert_eq!(pacing_rt.active_min_gap_ms, 8_000);
+    assert_eq!(pacing_rt.speed_spacing.len(), 1);
+    assert_eq!(pacing_rt.run_until_cap_options, vec![40, 120, 400]);
+
+    let ru = crate::ObserverRunUntilStateDto {
+        active: true,
+        predicate: Some("next_watched_event".to_owned()),
+        cap_seasons: 120,
+        scope: "watched_and_top".to_owned(),
+        start_abs_season: 4800,
+        elapsed_seasons: 4,
+        remaining_seasons: 116,
+    };
+    let ru_rt: crate::ObserverRunUntilStateDto = from_mini(to_mini(&ru));
+    assert_eq!(ru_rt.cap_seasons, 120);
+    assert_eq!(ru_rt.start_abs_season, 4800);
+
+    let refill = crate::ObserverWatchlistRefillDto {
+        fallen_person_id: "p10".to_owned(),
+        fallen_person_name: "Old Master".to_owned(),
+        death_year: Some(1210),
+        auto_applied: true,
+        replacement_id: Some("p11".to_owned()),
+        replacement_name: Some("Young Heir".to_owned()),
+        replacement_kind: Some("heir".to_owned()),
+        explanation: "Auto-refilled".to_owned(),
+        suggestions: vec![crate::ObserverRefillCandidateDto {
+            person_id: "p11".to_owned(),
+            name: "Young Heir".to_owned(),
+            relation_kind: "heir".to_owned(),
+            realm_index: 1,
+            reason: "Living heir of Old Master".to_owned(),
+        }],
+    };
+    let refill_rt: crate::ObserverWatchlistRefillDto = from_mini(to_mini(&refill));
+    assert_eq!(refill_rt.suggestions.len(), 1);
+    assert_eq!(refill_rt.replacement_kind.as_deref(), Some("heir"));
 }

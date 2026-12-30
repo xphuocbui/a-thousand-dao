@@ -2,16 +2,21 @@
 //! D7 player preset, weapon category, braided spirit-root elements, primary ward look hint,
 //! and E12/E14/E16 pre-fight combat telegraph hints).
 
+#[path = "fight_look_telemetry.rs"]
+mod telemetry;
+
 use std::collections::BTreeMap;
 
 use serde_json::Value;
 use sim_api::FighterLookDto;
-use sim_combat::types::{Constants, Profile, SideEnd};
+use sim_combat::types::{Constants, LogRow, Profile, SideEnd};
 use sim_core::{ItemId, OrdMap};
 use sim_data::{GameData, ItemRecord, PersonRecord};
 use sim_rules::character::than_thuc;
 use sim_rules::cultivation::ladder::rating_power_number;
 use sim_state::{WorldDb, parse_prefixed_id};
+
+use self::telemetry::{compute_side_telemetry, finite_nonneg};
 
 use crate::lifecycle_new_game::{auto_match_d7_player_preset, lookup_d7_player_preset};
 use crate::views::character_preflight::resolve_fighter_telegraphs;
@@ -23,31 +28,31 @@ use crate::views::{
     primary_element, sect_name,
 };
 
-/// Builds a [`FighterLookDto`] with optional explicit Heavenly Tribulation boss ID context.
-#[must_use]
-pub(crate) fn build_fighter_look_with_context(
-    side: &str,
-    p: &PersonRecord,
-    end: &SideEnd,
-    db: &WorldDb,
-    gd: Option<&GameData>,
-    tribulation_boss_id: Option<&str>,
-) -> FighterLookDto {
-    build_fighter_look_with_profile(side, p, end, db, gd, tribulation_boss_id, None)
+/// Bundled optional fight-log and profile inputs for [`build_fighter_look_with_ctx`].
+pub(crate) struct FighterLookBuildCtx<'a> {
+    pub db: &'a WorldDb,
+    pub gd: Option<&'a GameData>,
+    pub tribulation_boss_id: Option<&'a str>,
+    pub profile_ctx: Option<(&'a Profile, &'a Constants)>,
+    pub log: &'a [LogRow],
 }
 
-/// Builds a [`FighterLookDto`] with optional compiled combat [`Profile`] & [`Constants`] for exact
-/// live fighter dossier stats (`FighterCardView`).
+/// Builds a [`FighterLookDto`] with full per-side telemetry (`body_shield_max`, `body_shield_soaked`,
+/// `ward_shield_soaked`, per-side fatigue attribution, `first_qi_dry_ms`, and `missed_casts_by_reason`).
 #[must_use]
-pub(crate) fn build_fighter_look_with_profile(
+pub(crate) fn build_fighter_look_with_ctx(
     side: &str,
     p: &PersonRecord,
     end: &SideEnd,
-    db: &WorldDb,
-    gd: Option<&GameData>,
-    tribulation_boss_id: Option<&str>,
-    profile_ctx: Option<(&Profile, &Constants)>,
+    ctx: FighterLookBuildCtx<'_>,
 ) -> FighterLookDto {
+    let FighterLookBuildCtx {
+        db,
+        gd,
+        tribulation_boss_id,
+        profile_ctx,
+        log,
+    } = ctx;
     let portrait_path = resolve_portrait_path_with_data(p, db, gd);
     let cast_key = non_empty_trimmed(p.cast_key.as_deref());
     let gender = normalize_gender(p.gender.as_deref());
@@ -60,6 +65,13 @@ pub(crate) fn build_fighter_look_with_profile(
     let ward_style_hint = resolve_ward_style_hint(p, db, gd);
     let telegraphs = resolve_fighter_telegraphs(p, db, gd);
     let dossier = resolve_fighter_dossier(p, db, gd, profile_ctx);
+    let side_tel = compute_side_telemetry(
+        side,
+        end,
+        log,
+        profile_ctx.map(|(pr, _)| pr),
+        dossier.body_shield_share,
+    );
 
     FighterLookDto {
         side: side.to_owned(),
@@ -109,6 +121,14 @@ pub(crate) fn build_fighter_look_with_profile(
         soul_res: dossier.soul_res,
         resistances: (!dossier.resistances.is_empty()).then_some(dossier.resistances),
         techniques: (!dossier.techniques.is_empty()).then_some(dossier.techniques),
+        body_shield_max: side_tel.body_shield_max,
+        body_shield_soaked: Some(side_tel.body_shield_soaked),
+        ward_shield_soaked: Some(side_tel.ward_shield_soaked),
+        fatigue_damage: Some(side_tel.fatigue_damage),
+        first_fatigue_ms: side_tel.first_fatigue_ms,
+        fatigue_ticks: Some(side_tel.fatigue_ticks),
+        first_qi_dry_ms: side_tel.first_qi_dry_ms,
+        missed_casts_by_reason: side_tel.missed_casts_by_reason,
     }
 }
 
@@ -123,6 +143,7 @@ struct FighterDossier {
     atk_rating: Option<f64>,
     speed_rating: Option<f64>,
     soul_res: Option<f64>,
+    body_shield_share: Option<f64>,
     resistances: BTreeMap<String, f64>,
     techniques: Vec<String>,
 }
@@ -209,42 +230,58 @@ fn resolve_fighter_dossier(
             atk_rating: Some(prof.m),
             speed_rating: Some(prof.art_speed_pct),
             soul_res: Some(prof.soul_res),
+            body_shield_share: Some(finite_nonneg(prof.body_shield)),
             resistances,
             techniques,
         };
     }
 
     let mut resistances = BTreeMap::new();
-    let (block_val, evade_rate, crit_rate, divine_sense, atk_rating, speed_rating, soul_res) =
-        if let Some(data) = gd {
-            let sh = build_full_sheet(p, db, data, CompileGraphs::default());
-            for (stat_key, dt_key) in [
-                ("phys_res_pct", "phys"),
-                ("elem_res_pct", "elem"),
-                ("fire_res_pct", "fire"),
-                ("cold_res_pct", "cold"),
-                ("lightning_res_pct", "lightning"),
-                ("chaos_res_pct", "chaos"),
-                ("soul_res_pct", "soul"),
-            ] {
-                let v = sh.total(stat_key);
-                if v.abs() > 1e-6 {
-                    resistances.insert(dt_key.to_owned(), v);
-                }
+    let (
+        block_val,
+        evade_rate,
+        crit_rate,
+        divine_sense,
+        atk_rating,
+        speed_rating,
+        soul_res,
+        body_shield_share,
+    ) = if let Some(data) = gd {
+        let sh = build_full_sheet(p, db, data, CompileGraphs::default());
+        for (stat_key, dt_key) in [
+            ("phys_res_pct", "phys"),
+            ("elem_res_pct", "elem"),
+            ("fire_res_pct", "fire"),
+            ("cold_res_pct", "cold"),
+            ("lightning_res_pct", "lightning"),
+            ("chaos_res_pct", "chaos"),
+            ("soul_res_pct", "soul"),
+        ] {
+            let v = sh.total(stat_key);
+            if v.abs() > 1e-6 {
+                resistances.insert(dt_key.to_owned(), v);
             }
-            let tt = than_thuc(p, data, &sh).total;
-            (
-                Some(sh.total("block_flat") + sh.total("block")),
-                Some((sh.total("evade_pct") + sh.total("dodge_pct")) / 100.0),
-                Some((sh.total("crit_chance_pct") + sh.total("crit_pct")) / 100.0),
-                Some(tt),
-                Some(1.0 + sh.total("attack_pct") / 100.0),
-                Some(sh.total("art_speed_pct") + sh.total("speed_pct")),
-                Some(sh.total("soul_res_pct")),
-            )
+        }
+        let tt = than_thuc(p, data, &sh).total;
+        let blk_flat = sh.total("block_flat") + sh.total("block");
+        let blk_val = if blk_flat.abs() > 1e-9 {
+            blk_flat
         } else {
-            (None, None, None, None, None, None, None)
+            sh.total("block_rating")
         };
+        (
+            Some(blk_val),
+            Some((sh.total("evade_pct") + sh.total("dodge_pct")) / 100.0),
+            Some((sh.total("crit_chance_pct") + sh.total("crit_pct")) / 100.0),
+            Some(tt),
+            Some(1.0 + sh.total("attack_pct") / 100.0),
+            Some(sh.total("art_speed_pct") + sh.total("speed_pct")),
+            Some(sh.total("soul_res_pct")),
+            Some(finite_nonneg(sh.total("body_shield_pct") / 100.0)),
+        )
+    } else {
+        (None, None, None, None, None, None, None, None)
+    };
 
     FighterDossier {
         sect_name: sect,
@@ -257,6 +294,7 @@ fn resolve_fighter_dossier(
         atk_rating,
         speed_rating,
         soul_res,
+        body_shield_share,
         resistances,
         techniques,
     }

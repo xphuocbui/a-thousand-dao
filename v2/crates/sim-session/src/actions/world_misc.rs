@@ -4,7 +4,7 @@ use serde_json::Value;
 use sim_api::Reply;
 use sim_core::{AuctionId, PersonId};
 use sim_state::parse_prefixed_id;
-use sim_world::auctions::{auction_jump_bid, auction_proxy_bid};
+use sim_world::auctions::{auction_jump_bid, auction_proxy_bid, auction_skip_to_next_starred};
 
 use crate::actions::{ActionCtx, ack, combat_settle, err, strict_player_id};
 
@@ -14,6 +14,8 @@ mod world_misc_auction;
 mod world_misc_ops;
 #[path = "world_misc_prep.rs"]
 mod world_misc_prep;
+#[path = "world_misc_rank_challenge.rs"]
+pub(crate) mod world_misc_rank_challenge;
 #[path = "world_misc_sect.rs"]
 mod world_misc_sect;
 #[path = "world_misc_travel.rs"]
@@ -26,6 +28,7 @@ use world_misc_ops::{
     op_search, op_track_set_rumor,
 };
 use world_misc_prep::unlocked_prep_choice;
+pub(crate) use world_misc_rank_challenge::handle_challenge_for_rank;
 use world_misc_sect::{
     op_buy_sect_starter_companion, op_learn_sect_diagram, op_petition_thien_xu,
     op_pin_sovereign_priority, op_sect_lever_vassal,
@@ -73,6 +76,11 @@ pub fn handle_auction_extra_op(
                     "auction_proxy_bid",
                     format!("proxy bid {max_bid} LT on {auction_id}"),
                 )
+            } else if out.reason == "already_leader" {
+                err(
+                    "already_leader",
+                    "You are already the highest bidder on this lot.",
+                )
             } else {
                 let reason = out.reason.clone();
                 err(&reason, reason.clone())
@@ -94,6 +102,57 @@ pub fn handle_auction_extra_op(
                 ack(
                     "auction_jump_bid",
                     format!("jump bid +{jump_pct:.2} on {auction_id}"),
+                )
+            } else if out.reason == "already_leader" {
+                err(
+                    "already_leader",
+                    "You are already the highest bidder on this lot.",
+                )
+            } else {
+                let reason = out.reason.clone();
+                err(&reason, reason.clone())
+            }
+        }
+        "skip_to_next_starred" => {
+            let mut starred: Vec<String> = ctx
+                .db
+                .people
+                .get(pid)
+                .and_then(|p| p.extras.get("watched_auction_lots"))
+                .map(|v| match v {
+                    Value::Array(arr) => arr
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .map(str::to_owned)
+                        .collect(),
+                    Value::Object(map) => map
+                        .iter()
+                        .filter(|(_, flag)| flag.as_bool() == Some(true))
+                        .map(|(k, _)| k.clone())
+                        .collect(),
+                    _ => Vec::new(),
+                })
+                .unwrap_or_default();
+            if let Some(raw_lots) = lot_id.map(str::trim).filter(|s| !s.is_empty()) {
+                for tok in raw_lots
+                    .split([',', ';'])
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                {
+                    if !starred.iter().any(|s| s == tok) {
+                        starred.push(tok.to_owned());
+                    }
+                }
+            }
+            let out =
+                auction_skip_to_next_starred(ctx.db, pid, auction_id, &starred, ctx.abs_season());
+            if out.ok {
+                ack(
+                    "skip_to_next_starred",
+                    format!(
+                        "skipped {} lot(s) to {} on {auction_id}",
+                        out.skipped_lots, out.landed_lot_id
+                    ),
                 )
             } else {
                 let reason = out.reason.clone();
@@ -212,9 +271,17 @@ pub fn handle_world_misc_op(
     use_treasury_copay: bool,
     ctx: &mut ActionCtx<'_>,
 ) -> Reply {
-    // IC-W16-M1-10 (`RC16-5A-35`): Observer HUD watch priority star & debug flags work without an embodied player.
+    // IC-W16-M1-10 (`RC16-5A-35`) & `T-080`: Observer HUD watch priority, Run Until, refill dismiss & debug flags work without an embodied player.
     if op.trim() == "set_watch_star" {
         return op_set_watch_star(target_id, aux_id, ctx);
+    }
+    if matches!(
+        op.trim(),
+        "set_run_until" | "set_run_until_cap" | "clear_run_until" | "dismiss_watchlist_refill"
+    ) {
+        return crate::actions::observer::handle_observer_pacing_misc_op(
+            op, target_id, aux_id, flag, ctx,
+        );
     }
     if op.trim() == "debug_flag" {
         return op_debug_flag(target_id, aux_id, flag, ctx);
@@ -310,6 +377,7 @@ pub fn handle_world_misc_op(
         "search" => op_search(pid, ctx),
         "scavenge_ruin" => op_scavenge_ruin(pid, target_id, ctx),
         "enter_evergreen_tournament" => op_enter_tournament(pid, ctx),
+        "challenge_for_rank" => handle_challenge_for_rank(target_id.unwrap_or(""), ctx),
         "quest_ask_work" => op_quest_ask_work(pid, target_id, ctx),
         "set_focus_rollover_opt_in" => {
             let enabled = flag.unwrap_or(true);

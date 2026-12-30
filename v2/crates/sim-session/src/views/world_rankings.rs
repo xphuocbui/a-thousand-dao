@@ -490,11 +490,8 @@ pub fn build_rankings_query(
     let (sort_key, sort_slug, sort_asc) = parse_rankings_sort(params.sort_by, params.sort_dir);
     let mortal_sess = session.filter(|_| !is_observer);
     let abs_season = mortal_sess.map_or(0, |s| resolve_abs_season(s, db));
-    let known_ctx = if params.known_only {
-        mortal_sess.map(|s| build_known_person_context(s, db))
-    } else {
-        None
-    };
+    let known_ctx = mortal_sess.map(|s| build_known_person_context(s, db));
+    let ties_cfg_for_challenge = mortal_sess.map(|_| crate::views::story::ties_config_from_gd(gd));
     let effective_subject = params
         .subject_id
         .map(str::trim)
@@ -513,6 +510,20 @@ pub fn build_rankings_query(
 
     let (champions, rated_by_sect) = compute_global_champions_and_sect_counts(db);
     let sect_hegemony = build_sect_hegemony(db, session, &champions, &rated_by_sect);
+    let challenge_player_realm_ranks = if !is_observer {
+        session
+            .filter(|s| !s.player_id.trim().is_empty())
+            .and_then(|s| s.player_id.parse::<PersonId>().ok())
+            .and_then(|pid| db.people.get(pid))
+            .map(|p| {
+                crate::actions::world_misc::world_misc_rank_challenge::compute_realm_ranks(
+                    db,
+                    p.realm_index,
+                )
+            })
+    } else {
+        None
+    };
 
     struct Candidate<'a> {
         pid: PersonId,
@@ -559,7 +570,9 @@ pub fn build_rankings_query(
         {
             continue;
         }
-        if let Some(ref kctx) = known_ctx {
+        if params.known_only
+            && let Some(ref kctx) = known_ctx
+        {
             let can_see = mortal_sess.is_none_or(|sess| {
                 crate::views::map_snapshot::can_see_npc_agency(p, sess, db, gd, abs_season)
             });
@@ -644,6 +657,29 @@ pub fn build_rankings_query(
             .base
             .map(|b| to_power(b + c.rec.offset.unwrap_or(0.0)) - to_power(b));
         let provisional = c.matches < 5 || c.rec.state.as_deref() == Some("provisional");
+        let (can_challenge_for_rank, challenge_reason) = if !is_observer
+            && let Some(sess) = session
+            && !sess.player_id.trim().is_empty()
+        {
+            match crate::actions::world_misc::world_misc_rank_challenge::evaluate_rank_challenge_eligibility(
+                db,
+                sess,
+                false,
+                c.pid,
+                abs_season,
+                crate::actions::world_misc::world_misc_rank_challenge::RankEligibilityCtx {
+                    realm_ranks: challenge_player_realm_ranks.as_ref(),
+                    known_ctx: known_ctx.as_ref(),
+                    gd,
+                    ties_cfg: ties_cfg_for_challenge.as_ref(),
+                },
+            ) {
+                Ok(_) => (Some(true), None),
+                Err(code) => (Some(false), Some(code.to_owned())),
+            }
+        } else {
+            (None, None)
+        };
         RankingRowDto {
             rank: len_u32(idx + 1),
             person_id: p.id.clone(),
@@ -663,6 +699,8 @@ pub fn build_rankings_query(
             provisional: Some(provisional),
             champion_count: Some(champions.get(&c.pid.get()).copied().unwrap_or(0)),
             location_id: c.visible_loc.map(str::to_owned),
+            can_challenge_for_rank,
+            challenge_reason,
         }
     };
 

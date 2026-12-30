@@ -1,22 +1,102 @@
 //! Live `PersonRecord` preflight extraction and `combat_effects` override enrichment
 //! mirroring `build_preflight_analyzer.gd`.
 
+use std::collections::BTreeSet;
+
 use serde_json::Value;
-use sim_core::{ItemId, OrdMap, PersonId};
-use sim_data::{CombatEffectDef, DataVal, GameData, PersonRecord};
+use sim_core::{OrdMap, PersonId};
+use sim_data::{CombatEffectDef, DataVal, GameData, ItemRecord, PersonRecord};
 use sim_rules::character::linh_can::LinhCan;
 use sim_rules::character::stat_sheet::StatSheet;
 use sim_rules::cultivation::cong_phap::{CongPhapConfig, slotted_with_gd};
+use sim_rules::dao::{CHAOS_ELEMENT, RootState, VariantMeta};
 use sim_state::WorldDb;
 
 use super::preflight::{
-    ArtTagGrantRule, PreflightContext, PreflightInput, PreflightReport, PreflightScopedMod,
-    analyze_ex,
+    ArtTagGrantRule, PreflightContext, PreflightInput, PreflightReport, analyze_ex,
 };
-use super::preflight_clocks::{
-    PreflightStatOverride, dv_f64, dv_str, equipped_item_ids, named_item_sources,
-    resolve_art_from_lib, short_eff_name,
+use super::preflight_clocks::{PreflightStatOverride, dv_f64, equipped_item_ids, short_eff_name};
+use super::preflight_extract_sources::{
+    ExtractAcc, ingest_equipped_items, ingest_masteries, ingest_side_trees,
+    ingest_slotted_techniques, ingest_way_nodes,
 };
+
+/// Root & variant scaling context mirroring `sim_rules::dao::tree::area_scales`.
+pub(super) struct TreeScaleCtx<'a> {
+    pub root: &'a RootState,
+    pub meta: &'a VariantMeta,
+    pub chaos_gate: bool,
+}
+
+/// Computes the exact Dao Do node area scale factor for `area_key` (matches `DaoDoGraph::area_scales`).
+#[must_use]
+pub(super) fn area_scale_for_node(area_key: &str, sc: &TreeScaleCtx<'_>) -> f64 {
+    let rate = |owned: bool, purity: f64| {
+        let base = if owned {
+            sc.meta.tree_scale_base
+        } else {
+            sc.meta.absent_element_tree_scale
+        };
+        base + purity / 100.0
+    };
+    let el_scale = |el: &str| {
+        let key = el.to_owned();
+        let mut owned = sc.root.elements.contains_key(&key);
+        let mut best = sc.root.purity(el);
+        if let Some(children) = sc.meta.element_children.get(&key) {
+            for vid in children {
+                if sc.root.variants.contains_key(vid) {
+                    owned = true;
+                    best = best.max(sc.root.purity(vid));
+                }
+            }
+        }
+        rate(owned, best)
+    };
+    let mut parts = area_key.split(':');
+    match parts.next().unwrap_or("") {
+        "el" => el_scale(parts.next().unwrap_or("")),
+        "var" => {
+            let vid = parts.next().unwrap_or("");
+            rate(
+                sc.root.variants.contains_key(&vid.to_owned()),
+                sc.root.purity(vid),
+            )
+        }
+        "border" => {
+            let a = parts.next().unwrap_or("");
+            let b = parts.next().unwrap_or("");
+            (el_scale(a) + el_scale(b)) / 2.0
+        }
+        "chaos" => {
+            if sc.root.variants.contains_key(&CHAOS_ELEMENT.to_owned()) {
+                rate(true, sc.root.purity(CHAOS_ELEMENT))
+            } else if sc.chaos_gate {
+                rate(
+                    true,
+                    sc.root.purity(sc.root.weakest_element(&sc.meta.cycle)),
+                )
+            } else {
+                rate(false, sc.root.purity(CHAOS_ELEMENT))
+            }
+        }
+        _ => 1.0,
+    }
+}
+
+/// Returns `true` iff `rec` is owned by `person`, live, unreserved/unconsigned, and controlled.
+pub(super) fn is_item_active_for_preflight(
+    person: &PersonRecord,
+    rec: &ItemRecord,
+    controlled: Option<&[String]>,
+) -> bool {
+    rec.owner_id.as_deref() == Some(person.id.as_str())
+        && !rec.lost.unwrap_or(false)
+        && rec.extras.get("destroyed_year").is_none_or(Value::is_null)
+        && !rec.reserved.unwrap_or(false)
+        && !rec.consigned.unwrap_or(false)
+        && controlled.is_none_or(|used| used.iter().any(|u| u == &rec.id))
+}
 
 /// Runs pure preflight analysis on a [`PreflightInput`] + [`PreflightContext`],
 /// enriching `held_effects` from `gd.combat_effects`.
@@ -44,298 +124,100 @@ pub fn analyze_person(
     let mut input = PreflightInput::default();
     let mut ctx = PreflightContext::default();
     let mut seen_eff: Vec<String> = Vec::new();
-    let mut add_eff = |raw: &str| {
-        let sn = short_eff_name(raw);
-        if !sn.is_empty() && !seen_eff.contains(&sn) {
-            seen_eff.push(sn.clone());
-            ctx.held_effects.push(sn);
-        }
-    };
     let mut seen_arts: Vec<String> = Vec::new();
 
-    // 1. Open Dao Do nodes -> effects + scoped/unscoped mods.
-    for &nid in &person.tree_nodes {
-        let Some(nd) = gd.dao_do_map.nodes.iter().find(|n| n.id == nid) else {
-            continue;
-        };
-        if let Some(ef) = nd.effect.as_deref() {
-            add_eff(ef);
-        }
-        let nname = if nd.name.is_empty() {
-            format!("Node {nid}")
-        } else {
-            nd.name.clone()
-        };
-        let src_kind = if nd.kind == "notable" || nd.kind == "keystone" || !nd.name.is_empty() {
-            "notable"
-        } else {
-            "mod"
-        };
-        for m in &nd.mods {
-            if m.scope.is_empty() {
-                add_unscoped(&mut ctx.unscoped_stats, &m.stat, m.value);
-                if m.stat.starts_with("companion_") && m.value.abs() > 1e-9 {
-                    push_unique_str(&mut ctx.companion_source_ids, format!("tree:{nid}"));
-                }
-            } else {
-                input.scoped_mods.push(PreflightScopedMod {
-                    source_id: format!("tree:{nid}"),
-                    source_name: nname.clone(),
-                    source_kind: src_kind.to_owned(),
-                    stat: m.stat.clone(),
-                    scope: m.scope.clone(),
-                    value: m.value,
-                });
-            }
-        }
-    }
-
-    // 2. Open Dao Ways -> way effects + way arts.
-    if let Some(Value::Object(way_map)) = person.way_nodes_open.as_ref() {
-        for (way_id, nodes_v) in way_map {
-            let Some(way) = gd.dao_ways.get_by_key(way_id) else {
-                continue;
-            };
-            let Some(nodes_arr) = nodes_v.as_array() else {
-                continue;
-            };
-            for nv in nodes_arr {
-                let Some(lid) = nv.as_u64().map(|x| x as u32) else {
-                    continue;
-                };
-                let Some(nd) = way.nodes.iter().find(|n| n.local_id == lid) else {
-                    continue;
-                };
-                if let Some(ef) = nd.effect.as_deref() {
-                    add_eff(ef);
-                }
-                if let Some(waid) = nd.art_id.as_deref()
-                    && !waid.is_empty()
-                    && gd.combat_arts.get_by_key(waid).is_some()
-                    && !seen_arts.iter().any(|s| s == waid)
-                {
-                    seen_arts.push(waid.to_owned());
-                    input
-                        .candidate_arts
-                        .push(resolve_art_from_lib(waid, gd, false, false));
-                }
-            }
-        }
-    }
-
-    // 3. Dao Do cluster masteries -> held effects (values are option IDs; keys are numeric cluster IDs).
-    if let Some(Value::Object(mmap)) = person.dao_do_masteries.as_ref() {
-        for opt_v in mmap.values() {
-            let Some(opt_id) = opt_v.as_str() else {
-                continue;
-            };
-            if let Some(opt) = gd
-                .dao_do_masteries
-                .groups
-                .values()
-                .find_map(|grp| grp.options.iter().find(|o| o.id == opt_id))
-                && !opt.effect.is_empty()
-            {
-                add_eff(&opt.effect);
-            }
-        }
-    }
-
-    // 4. Slotted techniques -> passives, abilities (honoring adapted_copy & unlock_layer), tech effects.
     let lc = LinhCan::from_person(person);
+    let root = RootState {
+        elements: lc.elements.clone(),
+        variants: lc.variants.clone(),
+        road: lc.road.clone(),
+    };
+    let meta = VariantMeta::from_game_data(gd);
+    let chaos_gate = root.variants.contains_key(&CHAOS_ELEMENT.to_owned())
+        || meta.cycle.iter().all(|el| {
+            root.elements.contains_key(el)
+                && root.purity(el) > f64::from(gd.dao_do_tree.chaos_gate_purity)
+        });
+    let scale_ctx = TreeScaleCtx {
+        root: &root,
+        meta: &meta,
+        chaos_gate,
+    };
     let cp_cfg = CongPhapConfig::from_game_data(gd);
-    for key in slotted_with_gd(person, &lc, &cp_cfg, gd) {
-        let Some(tr) = person.techniques.get(&key) else {
-            continue;
-        };
-        let Some(def) = tr.def.as_deref() else {
-            continue;
-        };
-        let is_adapted = def.adapted_copy || tr.adapted_copy == Some(true);
-        let layer = tr.layer.unwrap_or(1);
-        let tid = if def.tech_id.is_empty() {
-            key.clone()
-        } else {
-            def.tech_id.clone()
-        };
-        let tname = if def.name.is_empty() {
-            tid.clone()
-        } else {
-            def.name.clone()
-        };
-        if let Some(passives) = def.passives.as_ref() {
-            for pv in passives {
-                if let Some(obj) = pv.as_object() {
-                    let sk = obj
-                        .get("key")
-                        .or_else(|| obj.get("stat"))
-                        .and_then(Value::as_str)
-                        .unwrap_or("");
-                    let sv = obj.get("value").and_then(Value::as_f64).unwrap_or(0.0);
-                    let sc: Vec<String> = obj
-                        .get("scope")
-                        .and_then(Value::as_array)
-                        .map(|a| {
-                            a.iter()
-                                .filter_map(Value::as_str)
-                                .map(ToOwned::to_owned)
-                                .collect()
-                        })
-                        .unwrap_or_default();
-                    if sc.is_empty() {
-                        add_unscoped(&mut ctx.unscoped_stats, sk, sv);
-                    } else {
-                        input.scoped_mods.push(PreflightScopedMod {
-                            source_id: tid.clone(),
-                            source_name: tname.clone(),
-                            source_kind: "tech".to_owned(),
-                            stat: sk.to_owned(),
-                            scope: sc,
-                            value: sv,
-                        });
-                    }
-                }
-            }
-        }
-        for ab in &def.abilities {
-            let aid = ab.ability_id.as_str();
-            if (layer as f64) >= ab.unlock_layer
-                && !aid.is_empty()
-                && !seen_arts.iter().any(|s| s == aid)
-            {
-                seen_arts.push(aid.to_owned());
-                input
-                    .candidate_arts
-                    .push(resolve_art_from_lib(aid, gd, is_adapted, false));
-            }
-        }
-        if !def.effects.is_empty() {
-            for ev in &def.effects {
-                match ev {
-                    Value::String(s) => add_eff(s),
-                    Value::Object(m) => {
-                        let ul = m.get("unlock_layer").and_then(Value::as_i64).unwrap_or(1);
-                        if layer >= ul
-                            && let Some(nm) = m
-                                .get("name")
-                                .or_else(|| m.get("id"))
-                                .and_then(Value::as_str)
-                        {
-                            add_eff(nm);
-                        }
-                    }
-                    _ => {}
-                }
-            }
-        } else if let Some(te_list) = gd.combat_library_meta.tech_effects.get(&tid) {
-            for te in te_list {
-                if layer >= i64::from(te.unlock_layer) {
-                    add_eff(&te.name);
-                }
-            }
-        }
-    }
+    let slotted_keys = slotted_with_gd(person, &lc, &cp_cfg, gd);
+    let equipped_ids = equipped_item_ids(person.equipped.as_ref());
+    let controlled = sheet
+        .and_then(StatSheet::cached_control)
+        .map(|c| c.used.as_slice());
+    let mut seen_nodes = BTreeSet::new();
+    let open_nodes: Vec<u32> = person
+        .tree_nodes
+        .iter()
+        .copied()
+        .filter(|nid| seen_nodes.insert(*nid))
+        .collect();
 
-    // 5. Equipped items (named + rolled) from WorldDb.
-    if let Some(world) = db {
-        for iid_s in equipped_item_ids(person.equipped.as_ref()) {
-            let Some(rec) = iid_s
-                .parse::<ItemId>()
-                .ok()
-                .and_then(|id| world.items.get(id))
-            else {
+    let fight_only_healing_pct = {
+        let mut acc = ExtractAcc {
+            input: &mut input,
+            ctx: &mut ctx,
+            seen_eff: &mut seen_eff,
+            seen_arts: &mut seen_arts,
+            fight_only_healing_pct: 0.0,
+        };
+
+        // 1. Open Dao Do nodes (deduped, area-scaled) -> effects + scoped/unscoped mods.
+        for &nid in &open_nodes {
+            let Some(nd) = gd.dao_do_map.nodes.iter().find(|n| n.id == nid) else {
                 continue;
             };
-            let iname = rec
-                .name
-                .as_deref()
-                .filter(|s| !s.is_empty())
-                .unwrap_or(iid_s)
-                .to_owned();
-            let named_id = rec.named.as_deref().unwrap_or("");
-            if !named_id.is_empty()
-                && let Some((arts, modifiers, effects)) = named_item_sources(gd, named_id)
-            {
-                for av in arts {
-                    let aids = av.as_str().unwrap_or("");
-                    if !aids.is_empty() && !seen_arts.iter().any(|s| s == aids) {
-                        seen_arts.push(aids.to_owned());
-                        input
-                            .candidate_arts
-                            .push(resolve_art_from_lib(aids, gd, false, false));
-                    }
-                }
-                for m in modifiers {
-                    if m.scope.is_empty() {
-                        add_unscoped(&mut ctx.unscoped_stats, &m.key, m.value);
-                    } else {
-                        input.scoped_mods.push(PreflightScopedMod {
-                            source_id: iid_s.to_owned(),
-                            source_name: iname.clone(),
-                            source_kind: "item".to_owned(),
-                            stat: m.key.clone(),
-                            scope: m.scope.clone(),
-                            value: m.value,
-                        });
-                    }
-                }
-                for ef in effects {
-                    if let Some(s) = ef.as_str() {
-                        add_eff(s);
-                    } else if let DataVal::Map(m) = ef {
-                        add_eff(&dv_str(m.get("name").or_else(|| m.get("id"))));
-                    }
-                }
+            if let Some(ef) = nd.effect.as_deref() {
+                acc.add_eff(ef);
+            }
+            let nname = if nd.name.is_empty() {
+                format!("Node {nid}")
             } else {
-                if let Some(Value::Array(affixes)) = rec.affixes.as_ref() {
-                    for af in affixes {
-                        if let Some(obj) = af.as_object() {
-                            let sk = obj
-                                .get("stat")
-                                .or_else(|| obj.get("key"))
-                                .and_then(Value::as_str)
-                                .unwrap_or("");
-                            let sv = obj.get("value").and_then(Value::as_f64).unwrap_or(0.0);
-                            let sc: Vec<String> = obj
-                                .get("scope")
-                                .and_then(Value::as_array)
-                                .map(|a| {
-                                    a.iter()
-                                        .filter_map(Value::as_str)
-                                        .map(ToOwned::to_owned)
-                                        .collect()
-                                })
-                                .unwrap_or_default();
-                            if sc.is_empty() {
-                                add_unscoped(&mut ctx.unscoped_stats, sk, sv);
-                            } else {
-                                input.scoped_mods.push(PreflightScopedMod {
-                                    source_id: iid_s.to_owned(),
-                                    source_name: iname.clone(),
-                                    source_kind: "item".to_owned(),
-                                    stat: sk.to_owned(),
-                                    scope: sc,
-                                    value: sv,
-                                });
-                            }
-                        }
-                    }
-                }
-                if let Some(base_s) = rec.base.as_deref()
-                    && let Some(bdef) = gd.combat_bases.get_by_key(base_s)
-                    && let Some(ca) = bdef.common_art.as_deref()
-                    && !ca.is_empty()
-                    && gd.combat_arts.get_by_key(ca).is_some()
-                    && !seen_arts.iter().any(|s| s == ca)
-                {
-                    seen_arts.push(ca.to_owned());
-                    input
-                        .candidate_arts
-                        .push(resolve_art_from_lib(ca, gd, false, true));
-                }
+                nd.name.clone()
+            };
+            let src_id = format!("tree:{nid}");
+            let src_kind = if nd.kind == "notable" || nd.kind == "keystone" || !nd.name.is_empty() {
+                "notable"
+            } else {
+                "mod"
+            };
+            let asc = area_scale_for_node(&nd.area, &scale_ctx);
+            for m in &nd.mods {
+                acc.ingest_scoped_mod_def(&src_id, &nname, src_kind, "dao_do", m, asc);
             }
         }
-    }
+
+        // 2. Open Dao Ways -> effects, Way arts, and `mods_pack` scoped/companion/unscoped mods.
+        ingest_way_nodes(&mut acc, person, gd);
+
+        // 3. Dao Do cluster masteries -> held effects, flat/scoped/companion mods, and `cluster_amp_pct`.
+        ingest_masteries(&mut acc, person, gd, &open_nodes, &scale_ctx);
+
+        // 3b. Active Technique & Item Side-Tree mods scaled by invested rank.
+        ingest_side_trees(
+            &mut acc,
+            person,
+            gd,
+            db,
+            &slotted_keys,
+            &equipped_ids,
+            controlled,
+        );
+
+        // 4. Slotted techniques (hydrated + unhydrated via `resolve_tech_template`).
+        ingest_slotted_techniques(&mut acc, person, gd, &slotted_keys);
+
+        // 5. Equipped items (named + rolled) from WorldDb.
+        if let Some(world) = db {
+            ingest_equipped_items(&mut acc, person, gd, world, &equipped_ids, controlled);
+        }
+
+        acc.fight_only_healing_pct
+    };
 
     // 6. Root purity from LinhCan (elements + variants + road).
     for (k, _) in lc.elements.iter() {
@@ -365,17 +247,9 @@ pub fn analyze_person(
             "art_speed_pct".to_owned(),
             sh.total("art_speed_pct").round(),
         );
-        if ctx
-            .unscoped_stats
-            .get("healing_pct")
-            .copied()
-            .unwrap_or(0.0)
-            .abs()
-            <= 1e-9
-        {
-            ctx.unscoped_stats
-                .insert("healing_pct".to_owned(), sh.total("healing_pct"));
-        }
+        let synced_heal = sh.total("healing_pct") + fight_only_healing_pct;
+        ctx.unscoped_stats
+            .insert("healing_pct".to_owned(), synced_heal);
     } else {
         let br = ctx
             .unscoped_stats
@@ -760,18 +634,4 @@ fn insert_ov(
             kind: kind.to_owned(),
         },
     );
-}
-
-fn add_unscoped(map: &mut OrdMap<String, f64>, key: &str, val: f64) {
-    if key.is_empty() {
-        return;
-    }
-    let prev = map.get(key).copied().unwrap_or(0.0);
-    map.insert(key.to_owned(), prev + val);
-}
-
-fn push_unique_str(vec: &mut Vec<String>, item: String) {
-    if !item.is_empty() && !vec.contains(&item) {
-        vec.push(item);
-    }
 }

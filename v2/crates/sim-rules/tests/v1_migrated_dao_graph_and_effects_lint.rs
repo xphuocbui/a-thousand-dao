@@ -421,7 +421,7 @@ fn m04_04_dao_do_mastery_863_clusters_budget_uniqueness_and_respec() {
     let b = shared().expect("b");
     let (gd, g) = (&b.gd, &b.g);
     let idx = MasteryIndex::build(g, &gd.dao_do_masteries);
-    assert!(gd.dao_do_masteries.budget_by_realm == [0, 1, 2, 4, 8]);
+    assert!(gd.dao_do_masteries.budget_by_realm == [1, 1, 2, 4, 8]);
     let (mut opts, lbl) = (BTreeSet::new(), &gd.character_stat_labels.labels);
     for gid in VALID_GROUPS {
         let grp = gd.dao_do_masteries.groups.get(gid).expect(gid);
@@ -458,7 +458,7 @@ fn m04_04_dao_do_mastery_863_clusters_budget_uniqueness_and_respec() {
         assert!(ca(&[36], 8, kc, "fire_cluster_amp") == "invalid_cluster");
     }
     let rl = |r| ladder::realm_of_level(gd, ladder::stage_first_level(gd, r, 0)) as u32;
-    for (r, w) in [0_u32, 1, 2, 4, 8].into_iter().enumerate() {
+    for (r, w) in [1_u32, 1, 2, 4, 8].into_iter().enumerate() {
         assert!(mastery::points_total(rl(r as i64), 0, gd) == w);
     }
     assert!(ladder::realm_of_level(gd, 1) == 0 && mastery::points_total(rl(4), 0, gd) == 8);

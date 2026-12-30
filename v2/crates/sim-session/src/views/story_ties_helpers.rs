@@ -364,28 +364,46 @@ pub(super) fn compute_tie_giang_ho(input: &TieGiangHoInput<'_>) -> TieGiangHoMet
         .is_some_and(|sp| sp.extras.get("protector_id").and_then(Value::as_str) == Some(other_id))
         || tie.extras.get("protector_active").and_then(Value::as_bool) == Some(true)
         || (can_protect && colocated && category == "master");
-    let travel_guard_active = subject.is_some_and(|sp| {
-        sp.extras.get("travel_guard_id").and_then(Value::as_str) == Some(other_id)
-    }) || tie
-        .extras
-        .get("travel_guard_active")
-        .and_then(Value::as_bool)
-        == Some(true)
-        || (category == "companion" && is_alive_human && colocated);
+    let active_comps = subject_id
+        .parse::<PersonId>()
+        .ok()
+        .map(|spid| crate::ticker::helpers::vendetta_escort::active_companions(db, spid))
+        .unwrap_or_default();
+    let other_is_active_comp = other_id
+        .parse::<PersonId>()
+        .ok()
+        .is_some_and(|opid| active_comps.contains(&opid));
+    let travel_guard_active = other_is_active_comp
+        || subject.is_some_and(|sp| {
+            sp.extras.get("travel_guard_id").and_then(Value::as_str) == Some(other_id)
+        })
+        || tie
+            .extras
+            .get("travel_guard_active")
+            .and_then(Value::as_bool)
+            == Some(true)
+        || (category == "companion" && is_alive_human && !has_any_feud && colocated);
 
     let vendetta_cd_key = format!("flag:{subject_id}|vendetta_cd_{other_id}");
-    let vendetta_cooldown_left = db
+    let subject_feud_cd = subject
+        .and_then(|sp| sp.interaction_flags.as_ref())
+        .and_then(|f| f.get("feud_ambush_cooldown_until"))
+        .and_then(Value::as_i64)
+        .map(|until| (until - abs_season).max(0) as i32);
+    let flag_feud_cd = db
         .event_store
         .get_flag(&vendetta_cd_key)
         .and_then(|rec| rec.expires_season)
-        .map(|exp| (exp - abs_season).max(0) as i32)
-        .or_else(|| has_any_feud.then_some(0));
+        .map(|exp| (exp - abs_season).max(0) as i32);
+    let vendetta_cooldown_left = has_any_feud
+        .then(|| subject_feud_cd.unwrap_or(0).max(flag_feud_cd.unwrap_or(0)))
+        .or(flag_feud_cd);
     let alarm_protected = has_any_feud.then(|| {
         tie.extras.get("alarm_protected").and_then(Value::as_bool) == Some(true)
             || subject.is_some_and(|sp| {
-                sp.home_id.is_some()
-                    && sp.home_id == sp.location_id
-                    && sp.abode_grade.unwrap_or(0) >= 2
+                sp.location_id.as_deref().is_some_and(|loc| {
+                    crate::ticker::helpers::vendetta_escort::has_alarm_array(db, loc, sp)
+                })
             })
     });
 

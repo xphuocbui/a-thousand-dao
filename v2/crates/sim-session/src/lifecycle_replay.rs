@@ -2,20 +2,19 @@
 //! (`RC17-5B-04`, `IC-W17-M3-INT-01`; mirrors `game_session.gd:17993-18148`).
 
 use serde_json::Value;
-use sim_api::{FightPlaybackView, LogRowDto, MissedCastDto, Reply, U64Str, WireError};
+use sim_api::{Reply, WireError};
 use sim_combat::compiler::{LibraryData, compile_build_json, compile_sim_build_json};
 use sim_combat::engine::run_fight;
-use sim_combat::types::{Constants, FightOptions, LogKind, Profile, Setup, SideEnd};
-use sim_core::{Breakdown, OrdMap, PersonId, fnv1a_64_str};
+use sim_combat::types::{Constants, FightOptions, Profile, Setup};
+use sim_core::{PersonId, fnv1a_64_str};
 use sim_data::{DataVal, GameData, PersonRecord, PersonTechRecord};
 use sim_state::WorldDb;
 
 use crate::SimHost;
-use crate::views::fight::build_fighter_look_with_context;
 use crate::views::fight::fight_compile::{
     CompileGraphs, compile_person_profile_with_env, get_or_compile_combat_env_arc,
 };
-use crate::views::fight::sfx_for_kind;
+use crate::views::fight::fight_sample_spar::{PlaybackBuildArgs, build_playback_from_result};
 
 fn find_descriptor(db: &WorldDb, clean_id: &str) -> Option<Value> {
     let obs = db.world.w_observer_state.as_ref()?;
@@ -171,61 +170,6 @@ fn compile_replay_fighter(
     compile_person_profile_with_env(rec, db, gd, k, lib, graphs)
 }
 
-fn log_kind_str(kind: LogKind) -> &'static str {
-    match kind {
-        LogKind::Pulse => "pulse",
-        LogKind::Art => "art",
-        LogKind::Hit => "hit",
-        LogKind::Tick => "tick",
-        LogKind::QiTick => "qi_tick",
-        LogKind::Stacks => "stacks",
-        LogKind::Status => "status",
-        LogKind::Soul => "soul",
-        LogKind::Cleanse => "cleanse",
-        LogKind::Effect => "effect",
-        LogKind::Bank => "bank",
-        LogKind::Cull => "cull",
-        LogKind::Down => "down",
-        LogKind::Escape => "escape",
-        LogKind::Step => "step",
-        LogKind::Movement => "movement",
-        LogKind::Meter => "meter",
-        LogKind::Empower => "empower",
-        LogKind::Reflect => "reflect",
-        LogKind::Return => "return",
-        LogKind::Feed => "feed",
-        LogKind::TalWard => "tal_ward",
-        LogKind::PbStart => "pb_start",
-        LogKind::PbInterrupt => "pb_interrupt",
-        LogKind::Fatigue => "fatigue",
-        LogKind::Evade => "evade",
-        LogKind::Rhythm => "rhythm",
-        LogKind::Miss => "miss",
-    }
-}
-
-fn collect_missed(side: &str, end: &SideEnd) -> Vec<MissedCastDto> {
-    end.art_misses
-        .iter()
-        .map(|(_, e)| {
-            let by_reason: std::collections::BTreeMap<String, u32> = e
-                .by_reason
-                .iter()
-                .filter(|(_, v)| **v > 0)
-                .map(|(k, v)| (k.clone(), *v as u32))
-                .collect();
-            MissedCastDto {
-                side: side.to_owned(),
-                art_id: e.art_id.clone(),
-                first_reason: e.first_reason.clone(),
-                first_t_ms: e.first_t_ms as i32,
-                count: e.by_reason.values().copied().sum::<i32>().max(0) as u32,
-                by_reason: (!by_reason.is_empty()).then_some(by_reason),
-            }
-        })
-        .collect()
-}
-
 fn err(code: &str, message: impl Into<String>) -> Reply {
     Reply::Error {
         error: WireError {
@@ -352,47 +296,6 @@ pub(super) fn reconstruct_spectator_replay(host: &SimHost, replay_id: &str) -> R
         setup: Setup::default(),
     };
     let res = run_fight(&pa, &pb, &k, chosen_seed, &opt);
-    let mut vfx_set: OrdMap<String, ()> = OrdMap::new();
-    let mut sfx_set: OrdMap<String, ()> = OrdMap::new();
-    let log_rows: Vec<LogRowDto> = res
-        .log
-        .iter()
-        .enumerate()
-        .map(|(idx, row)| {
-            let vfx_recipe_key =
-                if !row.name.is_empty() && gd.vfx_recipes.get_by_key(&row.name).is_some() {
-                    vfx_set.insert(row.name.clone(), ());
-                    Some(row.name.clone())
-                } else {
-                    None
-                };
-            let sfx_cue_key = sfx_for_kind(row.kind).map(|s| {
-                sfx_set.insert(s.to_owned(), ());
-                s.to_owned()
-            });
-            LogRowDto {
-                index: u32::try_from(idx).unwrap_or(u32::MAX),
-                t_ms: row.t as i32,
-                kind: log_kind_str(row.kind).to_owned(),
-                side: row.side.to_string(),
-                other: row.other.map(|c| c.to_string()),
-                hit_kind: row.hit_kind.clone(),
-                name: row.name.clone(),
-                values: row.v[..row.nv].to_vec(),
-                vfx_recipe_key,
-                sfx_cue_key,
-            }
-        })
-        .collect();
-    let missed_casts = collect_missed("A", &res.a_end)
-        .into_iter()
-        .chain(collect_missed("B", &res.b_end))
-        .collect();
-    let mut bd_a = Breakdown::new("fight.side_a.dealt");
-    bd_a.base("dealt", res.a_end.dealt);
-    let mut bd_b = Breakdown::new("fight.side_b.dealt");
-    bd_b.base("dealt", res.b_end.dealt);
-
     let trib_boss_id = desc
         .get("tribulation_boss_id")
         .or_else(|| desc.get("boss_id"))
@@ -401,32 +304,17 @@ pub(super) fn reconstruct_spectator_replay(host: &SimHost, replay_id: &str) -> R
         .filter(|s| s.starts_with("tk_"))
         .or_else(|| b_id.starts_with("tk_").then_some(b_id));
 
-    Reply::FightPlayback(FightPlaybackView {
+    Reply::FightPlayback(build_playback_from_result(PlaybackBuildArgs {
         fight_id: desc_rid,
-        seed: U64Str::from_u64(chosen_seed),
-        win_code: res.win_code().to_owned(),
-        ending: res.ending,
-        duration_ms: res.t_ms as i32,
-        side_a: Box::new(build_fighter_look_with_context(
-            "A",
-            &rec_a,
-            &res.a_end,
-            &host.db,
-            Some(gd),
-            None,
-        )),
-        side_b: Box::new(build_fighter_look_with_context(
-            "B",
-            &rec_b,
-            &res.b_end,
-            &host.db,
-            Some(gd),
-            trib_boss_id,
-        )),
-        log_rows,
-        autopsy: vec![bd_a, bd_b],
-        missed_casts,
-        vfx_recipe_keys: vfx_set.keys().cloned().collect(),
-        sfx_cue_keys: sfx_set.keys().cloned().collect(),
-    })
+        seed: chosen_seed,
+        res: &res,
+        a_rec: &rec_a,
+        b_rec: &rec_b,
+        pa: &pa,
+        pb: &pb,
+        k: &k,
+        db: &host.db,
+        gd,
+        tribulation_boss_id: trib_boss_id,
+    }))
 }

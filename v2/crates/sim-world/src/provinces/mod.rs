@@ -600,3 +600,70 @@ pub fn talent_mult(gd: &GameData, db: &WorldDb, person: &PersonRecord) -> f64 {
     let s_i = gmath::clamp_f64(gmath::pow(raw_i.max(1e-9) / mean_raw, 0.5), 0.5, 2.0);
     s_i / mean_s
 }
+
+/// Returns `true` when `prov` has coastal access from typed `prov.coast` (bool, positive number,
+/// or truthy string) or legacy `extras["coastal"]` / `extras["coast_tiles"]` (`T-044`).
+#[must_use]
+pub fn province_is_coastal(prov: &sim_data::ProvinceRecord) -> bool {
+    let from_typed = match prov.coast.as_ref() {
+        Some(Value::Bool(b)) => *b,
+        Some(Value::Number(n)) => n.as_f64().is_some_and(|v| v.is_finite() && v > 0.0),
+        Some(Value::String(s)) => {
+            let t = s.trim();
+            !t.is_empty() && t != "0" && !t.eq_ignore_ascii_case("false")
+        }
+        _ => false,
+    };
+    from_typed
+        || prov.extras.get("coastal").and_then(Value::as_bool) == Some(true)
+        || prov
+            .extras
+            .get("coast_tiles")
+            .and_then(Value::as_i64)
+            .unwrap_or(0)
+            > 0
+}
+
+/// Returns authoritative finite provincial infrastructure usage (`prov.usage` ->
+/// `extras["infra_usage"]` -> `production_total`, `>= 0.0`; `T-044`).
+#[must_use]
+pub fn province_infra_usage(prov: &sim_data::ProvinceRecord) -> f64 {
+    prov.usage
+        .as_ref()
+        .and_then(Value::as_f64)
+        .or_else(|| prov.extras.get("infra_usage").and_then(Value::as_f64))
+        .filter(|v| v.is_finite() && *v >= 0.0)
+        .unwrap_or_else(|| {
+            prov.production_total
+                .filter(|v| v.is_finite() && *v >= 0.0)
+                .unwrap_or(0.0)
+        })
+}
+
+/// Returns `true` when provincial infrastructure usage strictly exceeds available `infra` (`T-044`).
+#[must_use]
+pub fn province_is_infra_overloaded(prov: &sim_data::ProvinceRecord) -> bool {
+    let raw_usage = prov
+        .usage
+        .as_ref()
+        .and_then(Value::as_f64)
+        .or_else(|| prov.extras.get("infra_usage").and_then(Value::as_f64))
+        .filter(|v| v.is_finite() && *v >= 0.0);
+    let infra = prov
+        .infra
+        .filter(|v| v.is_finite() && *v >= 0.0)
+        .unwrap_or(0.0);
+    let usage = raw_usage.unwrap_or_else(|| province_infra_usage(prov));
+    raw_usage.is_some_and(|u| u > infra + 1e-9) || (prov.infra.is_some() && usage > infra + 1e-9)
+}
+
+/// Returns the `1.25x` construction surcharge multiplier when provincial infrastructure is
+/// overloaded (`infra_usage > infra`), else `1.0` (`T-044`).
+#[must_use]
+pub fn province_infra_surcharge_mult(prov: &sim_data::ProvinceRecord) -> f64 {
+    if province_is_infra_overloaded(prov) {
+        1.25
+    } else {
+        1.0
+    }
+}

@@ -34,13 +34,13 @@ pub use barter::{
     npc_barter_items,
 };
 pub use config::{
-    AccessCfg, AppraisalCfg, AuctionCfg, BlackMarketsCfg, ClassesConfig, CraftFuelRates,
-    CraftedCfg, DemandCfg, EconomyConfig, GoodsCfg, GrandAuctionsCfg, GrandVenueCfg, LinksCfg,
-    LocalCfg, ManualLeakCfg, MoneyConfig, PriceCfg, ProvisionCfg, SectEconExtraCfg, ShopCfg,
-    ShowcaseCfg, ShowcaseSlotCfg, SupplyCfg, WorkshopFuelCfg, craft_fuel_rates,
-    craft_fuel_rates_from_gd, data_val_to_json, economy_config, economy_config_from_gd,
-    init_economy_from_gd, leader_first_track, leader_pulls, ord_map_to_json, sect_econ_extra,
-    sect_econ_extra_from_gd, try_economy_config_from_gd,
+    AccessCfg, AppraisalCfg, AuctionCfg, BlackMarketHubCfg, BlackMarketsCfg, ClassesConfig,
+    CraftFuelRates, CraftedCfg, DemandCfg, EconomyConfig, GoodsCfg, GrandAuctionsCfg,
+    GrandVenueCfg, LinksCfg, LocalCfg, ManualLeakCfg, MoneyConfig, PriceCfg, ProvisionCfg,
+    SectEconExtraCfg, ShopCfg, ShowcaseCfg, ShowcaseSlotCfg, SupplyCfg, WorkshopFuelCfg,
+    craft_fuel_rates, craft_fuel_rates_from_gd, data_val_to_json, economy_config,
+    economy_config_from_gd, init_economy_from_gd, leader_first_track, leader_pulls,
+    ord_map_to_json, sect_econ_extra, sect_econ_extra_from_gd, try_economy_config_from_gd,
 };
 pub use market_eval::{
     NpcWtpResult, cargo_capacity, cargo_weight, compute_npc_wtp, evaluate_npc_item_fit,
@@ -50,14 +50,16 @@ pub use market_eval::{
     v_appraised,
 };
 pub use market_ops::{
-    MarketTradeOutcome, bulk_buy, bulk_sell, is_tradeable_good, market_access_check,
-    market_sell_quote, market_unit_price, record_player_trade, record_region_player_trade,
+    MarketTradeOutcome, SellBatchSimReq, bulk_buy, bulk_sell, import_tariff, is_tradeable_good,
+    market_access_check, market_sell_quote, market_unit_price, market_unit_price_for, place_demand,
+    raw_sell_eff_ceil, record_player_trade, record_region_player_trade,
+    simulate_sell_batch_payouts, sold_at,
 };
 pub use outbound::{refund_departed_item_tree, release_outbound_refs, validate_outbound_item};
 pub use pavilion::{
     ManualLeakSpec, SHOWCASE_PREFIX, VAULT_PREFIX, arm_manual_leak, buy_showcase,
-    curate_showcase_yearly, pawn_item_desk, pawn_item_desk_confirmed, showcase_owner,
-    tick_manual_leaks, vault_owner,
+    curate_showcase_yearly, pawn_item_desk, pawn_item_desk_confirmed,
+    rotate_black_market_shadow_lots, showcase_owner, tick_manual_leaks, vault_owner,
 };
 pub use world_economy::{
     EconomyReport, attach_region_to_market, invalidate_market_links_cache, local_price, market_id,

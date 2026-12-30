@@ -22,11 +22,10 @@ pub(crate) fn is_hidden_chronicle(ev: &EventRecord) -> bool {
     if ev.event_type.as_deref() == Some("hidden") || ev.kind.as_deref() == Some("hidden") {
         return true;
     }
-    ev.data
-        .as_ref()
-        .and_then(|d| d.get("secret"))
-        .and_then(Value::as_bool)
-        == Some(true)
+    ev.data.as_ref().is_some_and(|d| {
+        d.get("secret").and_then(Value::as_bool) == Some(true)
+            || d.get("hidden").and_then(Value::as_bool) == Some(true)
+    }) || ev.extras.get("hidden").and_then(Value::as_bool) == Some(true)
 }
 
 /// Returns `true` when `ev` is an off-screen NPC event (`validator.rs` / hydrated v1 NPC feed)

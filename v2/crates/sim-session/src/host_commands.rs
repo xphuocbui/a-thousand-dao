@@ -380,6 +380,10 @@ impl SimHost {
             {
                 lifecycle::handle_end_playthrough(self, op.trim() == "retire_peacefully")
             }
+            Command::ChallengeForRank { .. } => self.dispatch_rank_challenge_synced(command),
+            Command::WorldMiscOp { ref op, .. } if op.trim() == "challenge_for_rank" => {
+                self.dispatch_rank_challenge_synced(command)
+            }
             other => self.dispatch_with_focus_rollover(other),
         }
     }
@@ -586,7 +590,10 @@ impl SimHost {
                 | Command::ChooseMercy { .. }
                 | Command::CommitPerk { .. }
         );
-        let is_succeed_life = matches!(command, Command::SucceedLife { .. });
+        let is_succeed_life = matches!(
+            command,
+            Command::SucceedLife { .. } | Command::BirthIntoEvolvedEra { .. }
+        );
         let post_hook: Option<(&'static str, String)> = match &command {
             Command::JoinSect { .. } => Some(("on_join_sect", String::new())),
             Command::LeaveSect { .. } => Some(("on_leave_sect", String::new())),

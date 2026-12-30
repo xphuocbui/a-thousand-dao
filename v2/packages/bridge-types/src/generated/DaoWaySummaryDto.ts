@@ -27,4 +27,16 @@ open_nodes: Array<number>,
 /**
  * Total nodes in this Way graph.
  */
-node_count: number, };
+node_count: number, 
+/**
+ * Free Way Glimpse Insight subsidy points granted for this Way (`T-036`).
+ */
+free_available?: number | null, 
+/**
+ * Free Way Glimpse Insight subsidy points currently spent in this Way (`T-036`).
+ */
+free_spent?: number | null, 
+/**
+ * Remaining free Way Glimpse Insight subsidy points for this Way (`T-036`).
+ */
+free_remaining?: number | null, };

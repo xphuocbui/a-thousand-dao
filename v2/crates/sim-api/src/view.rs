@@ -329,7 +329,7 @@ pub enum ViewReq {
         /// Requested item IDs.
         take_item_ids: Vec<String>,
     },
-    /// Returns or computes a deterministic combat benchmark against realm peers.
+    /// Returns or computes a deterministic combat benchmark against realm peers, +1 realm, or fixed ladder (`T-039`).
     CombatBenchmark {
         /// Optional target person ID (defaults to active player).
         #[serde(default)]
@@ -339,6 +339,10 @@ pub enum ViewReq {
         #[serde(default)]
         #[ts(optional = nullable)]
         samples: Option<u32>,
+        /// Optional benchmark tier mode (`"peer"`, `"plus_one"`, or `"ladder"`; default `"peer"`, `T-039`).
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        tier_mode: Option<String>,
     },
     /// Returns great powers, dynamic eras timeline, and fallen legends.
     WorldLegends,

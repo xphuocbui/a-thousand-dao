@@ -186,6 +186,10 @@ pub struct FrontendBlock {
     /// First Steps entries already completed.
     #[serde(default)]
     pub first_steps_done: Vec<String>,
+    /// Explicit UI read cursor for chronicle news (hash-pure, ADR-0007, `RC-W5AR6-03`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub last_seen_news_id: Option<String>,
 }
 
 impl Default for FrontendBlock {
@@ -204,6 +208,7 @@ impl Default for FrontendBlock {
             focus_baselines_structured: BTreeMap::new(),
             first_steps_dismissed: false,
             first_steps_done: Vec::new(),
+            last_seen_news_id: None,
         }
     }
 }

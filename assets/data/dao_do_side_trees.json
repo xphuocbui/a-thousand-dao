@@ -88,7 +88,7 @@
     "max_per_tree": 2
   },
   "respec_cost_lt_by_realm": [
-    20,
+    0,
     120,
     800,
     5000,

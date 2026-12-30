@@ -84,9 +84,10 @@ pub(crate) fn is_at_black_market(ctx: &ActionCtx<'_>, pid: PersonId) -> bool {
     {
         return true;
     }
-    // RC5A-P0-13 (IC-03): Match `pl.continent_id` OR numeric suffix of `pl.id` (`"l35"` -> `35`)
-    // against `gd.economy.sections["black_markets"]["hubs"][].place_id`.
+    // RC-W5AR4-05: Authoritative non-negative `continent_id`, falling back to numeric `id` only
+    // when `continent_id` is absent or negative (matching `world_market_shadow.rs`).
     let id_num = pl.id.strip_prefix('l').and_then(|s| s.parse::<i64>().ok());
+    let eff_pid = pl.continent_id.filter(|&c| c >= 0).or(id_num);
     ctx.game_data
         .and_then(|gd| gd.economy.sections.get("black_markets"))
         .and_then(|bm| bm.get("hubs"))
@@ -95,9 +96,7 @@ pub(crate) fn is_at_black_market(ctx: &ActionCtx<'_>, pid: PersonId) -> bool {
             hubs.iter().any(|h| {
                 h.get("place_id")
                     .and_then(DataVal::as_i64)
-                    .is_some_and(|hub_pid| {
-                        pl.continent_id == Some(hub_pid) || id_num == Some(hub_pid)
-                    })
+                    .is_some_and(|hub_pid| eff_pid == Some(hub_pid))
             })
         })
 }
@@ -132,7 +131,9 @@ pub(super) fn black_market_hub_params(
     let loc_num = loc_s.strip_prefix('l').and_then(|s| s.parse::<i64>().ok());
     let cont_id = parse_place_id(loc_s)
         .and_then(|lid| ctx.db.places.get(lid))
-        .and_then(|pl| pl.continent_id);
+        .and_then(|pl| pl.continent_id)
+        .filter(|&c| c >= 0);
+    let eff_pid = cont_id.or(loc_num);
     let hub = bm
         .and_then(|s| s.get("hubs"))
         .and_then(DataVal::as_list)
@@ -140,7 +141,7 @@ pub(super) fn black_market_hub_params(
             list.iter().find(|h| {
                 h.get("place_id")
                     .and_then(DataVal::as_i64)
-                    .is_some_and(|hp| cont_id == Some(hp) || loc_num == Some(hp))
+                    .is_some_and(|hp| eff_pid == Some(hp))
             })
         });
     let ratio = hub

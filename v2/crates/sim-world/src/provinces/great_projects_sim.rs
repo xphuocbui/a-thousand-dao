@@ -15,7 +15,7 @@ use super::great_projects::{
 
 pub use super::great_projects::{pay_player_own_ground_upkeep, upkeep_player_ground};
 pub use super::great_projects_tick::{
-    apply_setback, enqueue_shock, pay_project_upkeep, roll_setback, season_step, setback_prob,
+    apply_setback, enqueue_shock, roll_setback, season_step, setback_prob,
 };
 
 /// Work order that raises the next stage.

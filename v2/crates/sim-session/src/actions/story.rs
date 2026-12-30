@@ -19,7 +19,7 @@ use crate::actions::{
 #[path = "story_life.rs"]
 mod story_life;
 #[path = "story_life_baselines.rs"]
-mod story_life_baselines;
+pub(crate) mod story_life_baselines;
 #[path = "story_ops.rs"]
 mod story_ops;
 #[path = "story_rebirth.rs"]
@@ -32,6 +32,7 @@ pub use story_life::{
 pub use story_ops::{commit_perk_cmd, interact_npc_cmd, quest_action_cmd};
 pub(crate) use story_ops::{render_loc_clone, resolve_duel_prep};
 pub use story_rebirth::SucceedLifeOpts;
+pub(crate) use story_rebirth::find_owned_event_check_talisman;
 
 /// Returns `true` when `val` represents an active pending event (a JSON object with a non-empty
 /// `event_id`, `id`, or `template_id`, or a non-empty `choices` array).

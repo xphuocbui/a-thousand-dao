@@ -712,9 +712,22 @@ fn wave27r_gp_owner_vs_visitor_pass_and_debug_stage_and_quest_decline() {
         },
     );
     assert!(matches!(rep_pub, Reply::Error { ref error } if error.code == "forbidden"));
-    // Visitor CAN toggle their own personal pass when GP is open (non-private sect/public).
+    // Visitor CAN toggle their own personal pass when GP is complete and open (`RC-W5AR5-05`),
+    // while incomplete monuments (`stage: 2 < max_stages: 3`) are refused with `monument_incomplete`.
     if let Some(gp) = host.db_mut().great_projects.get_mut("l1") {
         gp.owner_player_id = None;
+    }
+    let rep_inc = send_cmd(
+        &mut host,
+        Command::GreatProjectAction {
+            project_id: "l1".to_owned(),
+            action: "toggle_pass:true".to_owned(),
+            amount_lt: 0.0,
+        },
+    );
+    assert!(matches!(rep_inc, Reply::Error { ref error } if error.code == "monument_incomplete"));
+    if let Some(gp) = host.db_mut().great_projects.get_mut("l1") {
+        gp.stage = 3;
     }
     let rep_pass = send_cmd(
         &mut host,

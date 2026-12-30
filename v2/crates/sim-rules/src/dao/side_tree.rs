@@ -5,11 +5,10 @@
 //! activation on `slotted_cong_phap` and caller-supplied `controlled_items`, and
 //! provides idempotent `refund_item_tree` strictly for permanent ownership loss.
 
-use std::collections::VecDeque;
-
 use sim_core::OrdMap;
 use sim_data::{GameData, SideTreeTemplateDef};
 
+use crate::dao::side_tree_conn::check_side_tree_connectivity;
 use crate::dao::tree::respec_unit_cost_lt;
 use crate::dao::{RESPEC_PILL_ID, ScaledMod};
 
@@ -260,6 +259,16 @@ pub fn resolve_item_template_id<'a>(gd: &'a GameData, item: &ItemEntryView) -> O
         .map(|(k, _)| k.as_str())
 }
 
+/// Resolves the [`SideTreeTemplateDef`] for an artifact item, or `None` if ineligible.
+#[must_use]
+pub fn resolve_item_template<'a>(
+    gd: &'a GameData,
+    item: &ItemEntryView,
+) -> Option<&'a SideTreeTemplateDef> {
+    let tid = resolve_item_template_id(gd, item)?;
+    gd.dao_do_side_trees.templates.get(&tid.to_owned())
+}
+
 /// Sums invested node ranks inside one side-tree map, strictly ignoring `"__*"` metadata keys.
 #[must_use]
 pub fn points_spent_in(ranks: &OrdMap<String, u32>) -> u32 {
@@ -447,6 +456,18 @@ pub fn trees_for(gd: &GameData, loadout: &LoadoutView<'_>) -> Vec<SideTreeDescri
 
 /// Validates an ordered all-or-nothing batch of +1 rank allocations inside `tree_id`,
 /// consuming free Technique Mastery allowance first and recording `__free_spent__`.
+/// Bundles inputs for [`plan_allocate_with_free_rem`] (keeps argument count minimal).
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct SideTreeAllocInput<'a> {
+    pub techs: &'a [TechEntryView],
+    pub items: &'a [ItemEntryView],
+    pub all_ranks: &'a OrdMap<String, OrdMap<String, u32>>,
+    pub tree_points: u32,
+    pub tree_id: &'a str,
+    pub allocations: &'a [String],
+    pub free_rem: u32,
+}
+
 pub fn plan_allocate(
     gd: &GameData,
     techs: &[TechEntryView],
@@ -456,13 +477,40 @@ pub fn plan_allocate(
     tree_id: &str,
     allocations: &[String],
 ) -> Result<SideTreeAllocPlan, String> {
+    let free_rem = free_remaining_in(gd, techs, all_ranks, tree_id);
+    plan_allocate_with_free_rem(
+        gd,
+        &SideTreeAllocInput {
+            techs,
+            items,
+            all_ranks,
+            tree_points,
+            tree_id,
+            allocations,
+            free_rem,
+        },
+    )
+}
+
+pub(crate) fn plan_allocate_with_free_rem(
+    gd: &GameData,
+    input: &SideTreeAllocInput<'_>,
+) -> Result<SideTreeAllocPlan, String> {
+    let SideTreeAllocInput {
+        techs,
+        items,
+        all_ranks,
+        tree_points,
+        tree_id,
+        allocations,
+        free_rem,
+    } = *input;
     if allocations.is_empty() {
         return Err("No side-tree allocations specified.".to_owned());
     }
     let tmpl = resolve_template_for_tree(gd, techs, items, tree_id)
         .ok_or_else(|| format!("Side tree '{tree_id}' is not available."))?;
     let total_steps = allocations.len() as u32;
-    let free_rem = free_remaining_in(gd, techs, all_ranks, tree_id);
     let free_used = total_steps.min(free_rem);
     let shared_cost = total_steps - free_used;
     if shared_cost > tree_points {
@@ -710,59 +758,4 @@ fn resolve_template_for_tree<'a>(
         resolve_item_template_id(gd, item)?
     };
     gd.dao_do_side_trees.templates.get(&tid.to_owned())
-}
-
-fn check_side_tree_connectivity(
-    tmpl: &SideTreeTemplateDef,
-    ranks: &OrdMap<String, u32>,
-    removing_id: &str,
-) -> Result<(), String> {
-    let mut children: OrdMap<String, Vec<&str>> = OrdMap::new();
-    let mut roots: Vec<&str> = Vec::new();
-    for nd in &tmpl.nodes {
-        if nd.parents.is_empty() {
-            roots.push(&nd.id);
-        } else {
-            for p in &nd.parents {
-                if let Some(list) = children.get_mut(p) {
-                    list.push(&nd.id);
-                } else {
-                    children.insert(p.clone(), vec![&nd.id]);
-                }
-            }
-        }
-    }
-    let remain: Vec<&str> = ranks
-        .iter()
-        .filter(|(k, v)| !k.starts_with("__") && k.as_str() != removing_id && **v >= 1)
-        .map(|(k, _)| k.as_str())
-        .collect();
-    if remain.is_empty() {
-        return Ok(());
-    }
-    let mut visited: Vec<&str> = Vec::new();
-    let mut q = VecDeque::new();
-    for rid in roots {
-        if remain.contains(&rid) && !visited.contains(&rid) {
-            visited.push(rid);
-            q.push_back(rid);
-        }
-    }
-    while let Some(cur) = q.pop_front() {
-        if let Some(ch_list) = children.get(&cur.to_owned()) {
-            for &ch in ch_list {
-                if remain.contains(&ch) && !visited.contains(&ch) {
-                    visited.push(ch);
-                    q.push_back(ch);
-                }
-            }
-        }
-    }
-    if visited.len() < remain.len() {
-        return Err(format!(
-            "Unallocating '{removing_id}' would disconnect {} downstream side-tree node(s).",
-            remain.len() - visited.len()
-        ));
-    }
-    Ok(())
 }

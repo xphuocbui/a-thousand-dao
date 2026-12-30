@@ -72,4 +72,12 @@ shadow_lots: Array<MarketShadowLotDto>,
 /**
  * True when the player is at the exact place hosting this market (`IC-W16-M1-04`).
  */
-is_exact_place: boolean, claim_box_items?: Array<MarketClaimBoxItemDto>, chronic_shortage?: Array<string>, war_severed_links?: number, consign_count?: number, consign_max_lots?: number, };
+is_exact_place: boolean, claim_box_items?: Array<MarketClaimBoxItemDto>, chronic_shortage?: Array<string>, war_severed_links?: number, consign_count?: number, consign_max_lots?: number, 
+/**
+ * Merchant reserve floor in Linh Thach (guards Sells / Pawns only, never Buys; `T-042`).
+ */
+pool_reserve_floor_lt?: number | null, 
+/**
+ * Spendable merchant liquidity above reserve floor (`max(0, pool_balance_lt - floor)`) for Sells / Pawns (`T-042`).
+ */
+pool_spendable_lt?: number | null, };

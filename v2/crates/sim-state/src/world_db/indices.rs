@@ -31,6 +31,28 @@ pub(super) struct BuiltIndices {
 }
 
 impl WorldDb {
+    /// Returns all item IDs stored in claim boxes belonging to `player_id` (`claim:{pid}` or
+    /// `claim:*:{pid}`) sorted deterministically by numeric `ItemId` (`RC-W5AR6-04`).
+    #[must_use]
+    pub fn claim_box_items_for(&self, player_id: &str) -> Vec<ItemId> {
+        let pid = player_id.trim();
+        if pid.is_empty() {
+            return Vec::new();
+        }
+        let (exact, suffix) = (format!("claim:{pid}"), format!(":{pid}"));
+        let mut out: Vec<ItemId> = self
+            .items_by_owner
+            .iter()
+            .filter(|(owner, _)| {
+                *owner == &exact || (owner.starts_with("claim:") && owner.ends_with(&suffix))
+            })
+            .flat_map(|(_, ids)| ids.iter().copied())
+            .collect();
+        out.sort_by_key(|id| id.get());
+        out.dedup();
+        out
+    }
+
     /// Rebuilds all private secondary indices deterministically from authoritative tables.
     pub fn rebuild_indices(&mut self) {
         let built = self.compute_indices();

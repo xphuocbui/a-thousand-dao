@@ -13,9 +13,14 @@ use abode_formations::{op_formation_build, op_fund_building};
 #[path = "abode_herbs.rs"]
 mod abode_herbs;
 use abode_herbs::{op_apply_plant_plan, op_harvest_and_replant};
+#[path = "abode_herbs_batch.rs"]
+mod abode_herbs_batch;
+pub(crate) use abode_herbs_batch::{
+    auto_harvest_replant_enabled, player_has_recipe_herb_batch, step_retreat_auto_herb_batch,
+};
 #[path = "abode_ops.rs"]
 mod abode_ops;
-pub(crate) use abode_ops::op_raise_abode;
+pub(crate) use abode_ops::{active_home_slot_count, op_raise_abode};
 use abode_ops::{op_abode_sleep, op_leave_abode, op_take_residence};
 #[path = "abode_open.rs"]
 mod abode_open;
@@ -70,7 +75,12 @@ pub fn handle_abode_op(
         "fund_building" => op_fund_building(pid, place_id, work_id, ctx),
         "formation_build" => op_formation_build(pid, work_id, ctx),
         "apply_plant_plan" => op_apply_plant_plan(pid, herb_id.or(work_id), ctx),
-        "harvest_and_replant" => op_harvest_and_replant(pid, plot_index.unwrap_or(0), herb_id, ctx),
+        "harvest_and_replant" | "replant" => {
+            op_harvest_and_replant(pid, plot_index.unwrap_or(0), herb_id, ctx)
+        }
+        "set_auto_harvest_replant" => {
+            abode_herbs_batch::op_set_auto_harvest_replant(pid, work_id, herb_id, seasons, ctx)
+        }
         other => err("unknown_abode_op", format!("Unknown abode op '{other}'.")),
     }
 }

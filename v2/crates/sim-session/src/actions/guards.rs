@@ -186,9 +186,21 @@ fn command_guard_class(command: &Command) -> GuardClass {
         | Command::ObserverWatch { .. }
         | Command::ObserverPinReplay { .. }
         | Command::SetStorytellerRules { .. }
-        | Command::SetRetreatWakePrefs { .. } => GuardClass::Bypass,
-        // IC-W16-M1-10 (`RC16-5A-35`): Observer HUD watch priority star works in Observer mode.
-        Command::WorldMiscOp { op, .. } if op.trim() == "set_watch_star" => GuardClass::Bypass,
+        | Command::SetRetreatWakePrefs { .. }
+        | Command::BirthIntoEvolvedEra { .. } => GuardClass::Bypass,
+        // IC-W16-M1-10 (`RC16-5A-35`) & `T-080`: Observer HUD watch priority, Run Until, and refill dismiss work in Observer mode.
+        Command::WorldMiscOp { op, .. }
+            if matches!(
+                op.trim(),
+                "set_watch_star"
+                    | "set_run_until"
+                    | "set_run_until_cap"
+                    | "clear_run_until"
+                    | "dismiss_watchlist_refill"
+            ) =>
+        {
+            GuardClass::Bypass
+        }
         Command::CommitPerk { .. }
         | Command::WayApply { .. }
         | Command::WayGlimpse { .. }
@@ -200,9 +212,12 @@ fn command_guard_class(command: &Command) -> GuardClass {
         | Command::SetCongPhapSlot { .. }
         | Command::UseItem { .. }
         | Command::LearnManual { .. } => GuardClass::ZeroTimeLoadout,
-        // RC15-5A-03 / RC16-5A-05: live dispatcher op names only (v1 `_guard(false)`).
+        // RC15-5A-03 / RC16-5A-05 / T-047: live dispatcher op names only (v1 `_guard(false)`).
         Command::AbodeOp { op, .. }
-            if matches!(op.trim(), "abode_sleep" | "harvest_and_replant") =>
+            if matches!(
+                op.trim(),
+                "abode_sleep" | "harvest_and_replant" | "replant" | "set_auto_harvest_replant"
+            ) =>
         {
             GuardClass::ZeroTimeLoadout
         }

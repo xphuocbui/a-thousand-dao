@@ -21,7 +21,8 @@ use super::outbound::{
     validate_outbound_item,
 };
 pub use super::pavilion_curate::{
-    ManualLeakSpec, arm_manual_leak, curate_showcase_yearly, tick_manual_leaks,
+    ManualLeakSpec, arm_manual_leak, curate_showcase_yearly, rotate_black_market_shadow_lots,
+    tick_manual_leaks,
 };
 
 /// Owner prefix for a settlement's Showcase pedestals.
@@ -119,10 +120,9 @@ pub fn pawn_item_desk_confirmed(
     let Some((mkey, msid)) = market_for_place(db, place_id) else {
         return fail_outcome("no_market");
     };
-    let place_kind = parse_prefixed_id::<PlaceId>("l", place_id)
+    let place_snap = parse_prefixed_id::<PlaceId>("l", place_id)
         .and_then(|pl| db.places.get(pl))
-        .and_then(|p| p.kind.clone())
-        .unwrap_or_default();
+        .cloned();
 
     let cfg = economy_config();
     let offer = match db.items.get(item_id) {
@@ -280,7 +280,7 @@ pub fn pawn_item_desk_confirmed(
             );
         }
     } else {
-        let max_slots = max_showcase_slots(&place_kind);
+        let max_slots = place_snap.as_ref().map_or(0, max_showcase_slots_for_place);
         let sc_owner = showcase_owner(place_id);
         let sc_count = db
             .items_by_owner(&sc_owner)
@@ -338,8 +338,7 @@ fn resolve_vault_dest(db: &WorldDb, mkey: &str, place_id: &str) -> String {
                 && let Some(pl) =
                     parse_prefixed_id::<PlaceId>("l", cand).and_then(|id| db.places.get(id))
             {
-                let pkind = pl.kind.as_deref().unwrap_or("");
-                let has_slots = max_showcase_slots(pkind) > 0;
+                let has_slots = max_showcase_slots_for_place(pl) > 0;
                 if (field_key == "primary_market_place_id" && has_slots)
                     || (pl.market == Some(true) && has_slots)
                 {
@@ -374,9 +373,9 @@ fn resolve_vault_dest(db: &WorldDb, mkey: &str, place_id: &str) -> String {
             {
                 continue;
             }
-            let rk = match p.kind.as_deref() {
+            let rk = match effective_showcase_kind(p) {
                 Some("great_seat") => 2,
-                Some("city") => 1,
+                Some("city" | "market") => 1,
                 _ => 0,
             };
             if rk > 0
@@ -415,10 +414,34 @@ fn next_vault_seq(db: &WorldDb, place_id: &str) -> i64 {
         + 1
 }
 
+pub(super) fn effective_showcase_kind(place: &sim_data::PlaceRecord) -> Option<&'static str> {
+    match place.kind.as_deref() {
+        Some("great_seat") => Some("great_seat"),
+        Some("city") => Some("city"),
+        Some("market") => crate::auctions::pool::grand_venue_cfg_for_place(place)
+            .map(|gv| if gv.flagship { "great_seat" } else { "market" }),
+        _ => None,
+    }
+}
+
+pub(super) fn max_showcase_slots_for_place(place: &sim_data::PlaceRecord) -> usize {
+    match effective_showcase_kind(place) {
+        Some(kind) => max_showcase_slots(kind),
+        None => 0,
+    }
+}
+
 pub(super) fn max_showcase_slots(place_kind: &str) -> usize {
     let slots = &economy_config().showcase.slots;
     if let Some(sc) = slots.get(&place_kind.to_owned()) {
         return sc.counts.iter().copied().max().unwrap_or(0);
+    }
+    if place_kind == "market" {
+        return slots
+            .get("city")
+            .and_then(|sc| sc.counts.iter().copied().max())
+            .unwrap_or(2)
+            .max(1);
     }
     if !slots.is_empty() {
         return 0;

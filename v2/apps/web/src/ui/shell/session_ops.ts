@@ -12,6 +12,7 @@ import {
   type PortGameClient,
   type SimErrorWithDomain,
 } from "../../client/port_protocol.js";
+import { ADVANCE_SEASON_TIMEOUT_MS } from "../hud/web_autosave_helpers.js";
 import { PSEUDO_LOCALE, trUiText, type SupportedUiLocale } from "../../l10n/index.js";
 import {
   Y200_FIXTURE_URL,
@@ -166,6 +167,13 @@ export function setBoundedTooltip(
   }
 }
 
+/** Time allowed for a command; undefined keeps the transport default. A run of several seasons gets the heavy budget (`T-058`). */
+export function resolveSessionCommandTimeoutMs(command: Command): number | undefined {
+  if (EXTENDED_TIMEOUT_COMMANDS.has(command.kind)) return HEAVY_COMMAND_RPC_TIMEOUT_MS;
+  if (command.kind !== "run_turn_verb") return undefined;
+  return (command.count ?? 1) === 1 ? ADVANCE_SEASON_TIMEOUT_MS : HEAVY_COMMAND_RPC_TIMEOUT_MS;
+}
+
 /** Dispatches a single typed `Command` to the shared `SimHost` client (never throws on domain or transport errors). */
 export async function executeSessionCommand(
   command: Command,
@@ -200,10 +208,8 @@ export async function executeSessionCommand(
     const c = await waitForSharedClient();
     const wireLocale = toWireLocale(locale);
     const req: WireRequest = { kind: "command", command, locale: wireLocale };
-    const postOpts = EXTENDED_TIMEOUT_COMMANDS.has(command.kind)
-      ? { timeoutMs: HEAVY_COMMAND_RPC_TIMEOUT_MS }
-      : undefined;
-    const res = await c.post(makeWireEnvelope(req, wireLocale), postOpts);
+    const timeoutMs = resolveSessionCommandTimeoutMs(command);
+    const res = await c.post(makeWireEnvelope(req, wireLocale), timeoutMs === undefined ? undefined : { timeoutMs });
     if (!res.ok) {
       return {
         reply: transportErrorToWireReply(res.error as SimErrorWithDomain),

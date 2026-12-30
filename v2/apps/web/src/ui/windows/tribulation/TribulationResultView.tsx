@@ -3,14 +3,15 @@
  *
  * Renders outcome banner, step-by-step wave reveal (`NextWave`, `ShowResult`, `RevealAllWaves`),
  * per-wave `WaveCard` (boss portrait w/ phase 1/2, HP/Qi end gauges, carry-over Phù Bảo/talisman
- * stock, threat pool mult), and per-wave `WatchFight` replay button.
+ * stock, threat pool mult), and per-wave `WatchFight` replay button. Waves are the server's own
+ * `result_waves` (`T-024`); an attempt that never reached the storm shows its outcome alone.
  */
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   PILL_BADGE_STYLE,
   formatNum,
-  formatRealm,
+  humanizeSlug,
   navigateToWindow,
   uiText,
   type UiLang,
@@ -22,27 +23,46 @@ import {
   TRIBULATION_SEAL_VERMILION,
   resolveTribulationBossPortrait,
 } from "./tribulation_helpers.js";
-import type { TribulationResultPayload, TribulationWaveResultDto } from "./tribulation_logic.js";
+import type { TribulationWaveResultDto } from "@ttd/bridge-types";
+import type { TribulationResultPayload } from "./tribulation_logic.js";
+import { tribulationOutcomeText, waveEndingLabel, waveKindLabel } from "./tribulation_result_labels.js";
 
 const SEAL_JADE = "/assets/ui/ornaments/seal_jade.png";
 
 export interface TribulationResultViewProps {
   readonly result: TribulationResultPayload;
   readonly targetRealmIndex: number;
-  readonly fallbackReplayFightId: string | null;
+  /** Combat-art names by id, for the uses each art has left. */
+  readonly stockNames?: ReadonlyMap<string, string>;
   readonly lang: UiLang;
+  /** Shows every wave and the outcome at once, for a result the player has already stepped through. */
+  readonly initialRevealAll?: boolean;
   readonly onContinue: () => void;
+  /** Opens Succession once this life is over: death, or ascension out of the mortal world. */
+  readonly onProceedToSuccession: () => void;
+}
+
+export interface TribulationRevealState {
+  readonly revealedCount: number;
+  readonly finalShown: boolean;
+}
+
+/** Where the step-by-step reveal starts for a result with `waveCount` waves. */
+export function computeInitialRevealState(waveCount: number, revealAll = false): TribulationRevealState {
+  const n = Math.max(0, Math.trunc(waveCount));
+  if (revealAll) return { revealedCount: n, finalShown: true };
+  return { revealedCount: Math.min(1, n), finalShown: n <= 1 };
 }
 
 function WaveCard({
   wave,
   waveCount,
-  fallbackReplayFightId,
+  stockNames,
   lang,
 }: {
   readonly wave: TribulationWaveResultDto;
   readonly waveCount: number;
-  readonly fallbackReplayFightId: string | null;
+  readonly stockNames: ReadonlyMap<string, string> | undefined;
   readonly lang: UiLang;
 }) {
   const isClimax = wave.is_climax === true;
@@ -50,7 +70,7 @@ function WaveCard({
   const portraitUrl = resolveTribulationBossPortrait(wave.boss_id, wave.boss_name, phase2);
   const hpPct = wave.hp_max > 0 ? Math.max(0, Math.min(100, Math.round((wave.hp_end / wave.hp_max) * 100))) : 0;
   const qiPct = wave.qi_max > 0 ? Math.max(0, Math.min(100, Math.round((wave.qi_end / wave.qi_max) * 100))) : 0;
-  const replayId = wave.replay_fight_id ?? fallbackReplayFightId;
+  const replayId = wave.replay_fight_id ?? null;
 
   const watchTip = createTooltipTriggerProps<HTMLButtonElement>({
     entityKey: `ui:tribulation:watch-wave:${wave.wave}`,
@@ -70,11 +90,14 @@ function WaveCard({
 
   const carryParts: string[] = [];
   if (typeof wave.run_pb_charges === "number") {
-    carryParts.push(`Phù Bảo ${wave.run_pb_charges}/${Math.max(1, wave.max_pb_charges ?? 3)}`);
+    const cap = typeof wave.max_pb_charges === "number" ? `/${wave.max_pb_charges}` : "";
+    carryParts.push(`${uiText(lang, "Phù Bảo", "Phù Bảo", "符宝")} ${wave.run_pb_charges}${cap}`);
   }
   if (wave.run_remaining) {
     for (const [slotK, count] of Object.entries(wave.run_remaining)) {
-      carryParts.push(`${slotK} ×${count}`);
+      // Talisman stock is keyed `tal:<template>:t<tier>`.
+      const template = slotK.replace(/^tal:(.+):t\d+$/, "$1");
+      carryParts.push(`${stockNames?.get(template) ?? humanizeSlug(template)} ×${count}`);
     }
   }
 
@@ -154,7 +177,7 @@ function WaveCard({
               fontWeight: 700,
             }}
           >
-            {wave.cleared ? uiText(lang, "✓ Cleared", "✓ Vượt Qua", "✓ 渡过") : uiText(lang, "✗ Failed", "✗ Thất Bại", "✗ 败北")}
+            {waveEndingLabel(wave, lang)}
           </span>
         </div>
 
@@ -165,11 +188,11 @@ function WaveCard({
             fontVariantNumeric: "tabular-nums",
           }}
         >
-          {uiText(lang, "Time", "Thời gian", "耗时")}: {wave.seconds.toFixed(1)} s · HP: {formatNum(wave.hp_end, 0)}/{formatNum(wave.hp_max, 0)} ({hpPct}%) · Qi: {formatNum(wave.qi_end, 0)}/{formatNum(wave.qi_max, 0)} ({qiPct}%)
+          {uiText(lang, "Time", "Thời gian", "耗时")}: {formatNum(wave.seconds, 1, lang)} s · {uiText(lang, "HP", "Khí huyết", "气血")}: {formatNum(wave.hp_end, 0, lang)}/{formatNum(wave.hp_max, 0, lang)} ({hpPct}%) · {uiText(lang, "Qi", "Linh lực", "灵力")}: {formatNum(wave.qi_end, 0, lang)}/{formatNum(wave.qi_max, 0, lang)} ({qiPct}%)
         </div>
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-          <div className="ttd-kit-bar-trough" style={{ height: 8 }} aria-label={`HP ${hpPct}%`}>
+          <div className="ttd-kit-bar-trough" style={{ height: 8 }} aria-label={`${uiText(lang, "HP", "Khí huyết", "气血")} ${hpPct}%`}>
             <div
               style={{
                 height: "100%",
@@ -180,7 +203,7 @@ function WaveCard({
               }}
             />
           </div>
-          <div className="ttd-kit-bar-trough" style={{ height: 8 }} aria-label={`Qi ${qiPct}%`}>
+          <div className="ttd-kit-bar-trough" style={{ height: 8 }} aria-label={`${uiText(lang, "Qi", "Linh lực", "灵力")} ${qiPct}%`}>
             <div
               style={{
                 height: "100%",
@@ -200,7 +223,8 @@ function WaveCard({
 
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
           <span style={{ fontSize: "var(--ttd-text-xs)", color: isClimax ? "var(--ttd-gold-text)" : "var(--ttd-ink-muted)" }}>
-            {uiText(lang, "Threat pool", "Nguồn kiếp", "劫源")}: {wave.main_kind ?? "thunder"} · ×{(wave.m_eff ?? 1).toFixed(2)}
+            {uiText(lang, "Strikes at", "Công kích", "攻击")}: {waveKindLabel(wave.main_kind, lang)}
+            {typeof wave.m_eff === "number" ? ` · ×${formatNum(wave.m_eff, 2, lang)}` : ""}
             {wave.m_capped ? ` [${uiText(lang, "Capped", "Chạm trần", "达上限")}]` : ""}
           </span>
           <button
@@ -226,50 +250,53 @@ function WaveCard({
 export function TribulationResultView({
   result,
   targetRealmIndex,
-  fallbackReplayFightId,
+  stockNames,
   lang,
+  initialRevealAll = false,
   onContinue,
+  onProceedToSuccession,
 }: TribulationResultViewProps) {
-  const [revealedCount, setRevealedCount] = useState<number>(() => (result.waves.length > 0 ? 1 : 0));
-  const [finalShown, setFinalShown] = useState<boolean>(() => result.waves.length <= 1);
+  const [reveal, setReveal] = useState<TribulationRevealState>(() => computeInitialRevealState(result.waves.length, initialRevealAll));
+  const [revealedFor, setRevealedFor] = useState(result);
+  // Another attempt can replace the result in place; its waves must start hidden behind their own steps.
+  if (revealedFor !== result) {
+    setRevealedFor(result);
+    setReveal(computeInitialRevealState(result.waves.length, initialRevealAll));
+  }
+  const { revealedCount, finalShown } = reveal;
   const shownCount = Math.min(result.waves.length, Math.max(0, revealedCount));
+
+  // The attempt is confirmed from the footer or the odds card, both below where this view appears.
+  const rootRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    rootRef.current?.scrollIntoView({ block: "start" });
+  }, [result]);
 
   const revealNext = (): void => {
     if (shownCount < result.waves.length) {
-      setRevealedCount((n) => Math.min(result.waves.length, n + 1));
+      setReveal({ revealedCount: shownCount + 1, finalShown: false });
     } else {
-      setFinalShown(true);
+      setReveal({ revealedCount: shownCount, finalShown: true });
     }
   };
 
   const revealAll = (): void => {
-    setRevealedCount(result.waves.length);
-    setFinalShown(true);
+    setReveal(computeInitialRevealState(result.waves.length, true));
   };
 
-  const outcomeTitle = finalShown
-    ? result.survived
-      ? uiText(
-          lang,
-          `Heavenly Tribulation Survived (${result.waves_cleared}/${result.wave_count} waves cleared)`,
-          `Vượt Qua Thiên Kiếp (${result.waves_cleared}/${result.wave_count} đợt)`,
-          `渡劫成功（通过 ${result.waves_cleared}/${result.wave_count} 波）`,
-        )
-      : uiText(
-          lang,
-          `Heavenly Tribulation Failed (${result.waves_cleared}/${result.wave_count} waves cleared)`,
-          `Độ Kiếp Thất Bại (${result.waves_cleared}/${result.wave_count} đợt)`,
-          `渡劫失败（通过 ${result.waves_cleared}/${result.wave_count} 波）`,
-        )
+  const outcome = tribulationOutcomeText(result, targetRealmIndex, lang);
+  const title = finalShown
+    ? outcome.title
     : uiText(
         lang,
-        `Heavenly Tribulation — Wave ${shownCount} of ${result.wave_count}`,
-        `Thiên Kiếp — Đợt ${shownCount} / ${result.wave_count}`,
-        `天劫进行 — 第 ${shownCount} / ${result.wave_count} 波`,
+        `Heavenly Tribulation: wave ${shownCount} of ${result.wave_count}`,
+        `Thiên Kiếp: đợt ${shownCount} / ${result.wave_count}`,
+        `天劫：第 ${shownCount} / ${result.wave_count} 波`,
       );
 
   return (
     <section
+      ref={rootRef}
       className="ttd-v1-inset"
       data-testid="tribulation-result-view"
       style={{ padding: "10px 12px", display: "flex", flexDirection: "column", gap: 10 }}
@@ -277,6 +304,7 @@ export function TribulationResultView({
       {/* Outcome Hero Banner */}
       <header
         data-testid="tribulation-result-hero"
+        data-outcome={!finalShown ? "unfolding" : result.survived ? "survived" : result.fatal ? "fatal" : "failed"}
         style={{
           display: "flex",
           alignItems: "center",
@@ -305,34 +333,29 @@ export function TribulationResultView({
           />
           <div style={{ minWidth: 0 }}>
             <strong style={{ fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-large)" }}>
-              {outcomeTitle}
+              {title}
             </strong>
             <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-gold-text)" }}>
-              {finalShown && result.survived
-                ? uiText(
-                    lang,
-                    `Ascended into ${formatRealm(targetRealmIndex, lang)}.`,
-                    `Đã bước vào cảnh giới ${formatRealm(targetRealmIndex, lang)}.`,
-                    `已踏入 ${formatRealm(targetRealmIndex, lang)} 境界。`,
-                  )
-                : result.summary}
+              {finalShown
+                ? outcome.line
+                : uiText(lang, "Reveal each wave, or show them all at once.", "Xem từng đợt, hoặc hiện tất cả cùng lúc.", "可逐波查看，或一次展开全部。")}
             </div>
           </div>
         </div>
       </header>
 
       {/* Revealed Waves */}
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }} data-testid="tribulation-wave-list">
+      {result.waves.length > 0 && <div style={{ display: "flex", flexDirection: "column", gap: 8 }} data-testid="tribulation-wave-list">
         {result.waves.slice(0, shownCount).map((wave) => (
           <WaveCard
             key={`wave-${wave.wave}`}
             wave={wave}
             waveCount={result.wave_count}
-            fallbackReplayFightId={fallbackReplayFightId}
+            stockNames={stockNames}
             lang={lang}
           />
         ))}
-      </div>
+      </div>}
 
       {/* Step-by-Step Progression Controls */}
       {!finalShown ? (
@@ -385,30 +408,26 @@ export function TribulationResultView({
               color: "var(--ttd-ink-dark)",
             }}
           >
-            <div>
-              <strong>
-                {result.survived
-                  ? uiText(lang, "Tribulation Cleared — Claim Reward or Continue", "Độ Kiếp Thành Công — Nhận Thưởng hoặc Tiếp Tục", "渡劫成功 — 领取赐福或继续")
-                  : result.fatal
-                    ? uiText(lang, "Tribulation Claimed Your Life — Proceed to Succession", "Thiên Kiếp Đoạt Mệnh — Chuyển Sang Truyền Thừa", "天劫陨落 — 前往传承")
-                    : uiText(lang, "Breakthrough Repelled — Recover and Prepare Again", "Đột Phá Bất Thành — Điều Tức Chuẩn Bị Lại", "突破受阻 — 调息再战")}
-              </strong>
-              {result.notes.length > 0 && (
-                <ul style={{ margin: "4px 0 0", paddingLeft: 18, color: "var(--ttd-ink-muted)" }}>
-                  {result.notes.map((n, idx) => (
-                    <li key={`rn-${idx}`}>{n}</li>
-                  ))}
-                </ul>
-              )}
-            </div>
-            <button
-              type="button"
-              className="ttd-btn ttd-btn-compact ttd-btn-commit"
-              data-testid="btn-tribulation-result-continue"
-              onClick={onContinue}
-            >
-              {uiText(lang, "Continue", "Tiếp Tục", "继续")}
-            </button>
+            <strong>{outcome.closing}</strong>
+            {result.fatal || (result.survived && result.is_ascension) ? (
+              <button
+                type="button"
+                className="ttd-btn ttd-btn-compact ttd-btn-commit"
+                data-testid="btn-tribulation-proceed-succession"
+                onClick={onProceedToSuccession}
+              >
+                {uiText(lang, "Proceed to Succession", "Tiến tới Truyền Thừa", "前往传承")}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="ttd-btn ttd-btn-compact ttd-btn-commit"
+                data-testid="btn-tribulation-result-continue"
+                onClick={onContinue}
+              >
+                {uiText(lang, "Continue", "Tiếp Tục", "继续")}
+              </button>
+            )}
           </div>
         </>
       )}

@@ -1,7 +1,7 @@
 //! Synthetic `"call_favour"` interaction verb (`RC15-4B-P1-03`, `interaction_service.gd:1959-2075`).
 
 use serde_json::{Value, json};
-use sim_data::{DataVal, EventFlagRecord};
+use sim_data::{DataVal, EventFlagRecord, GameData};
 use sim_world::memories::record_memory;
 
 use crate::interaction::dialogue_voice::{
@@ -11,12 +11,16 @@ use crate::interaction::service::InteractionOutcome;
 use crate::interaction::verb_manuals::collect_pair_ties;
 use crate::interaction::verb_prevalidate::{
     apply_clan_ripple, apply_favour_boon, callable_favour_kinds, favour_call_cooldown_seasons,
-    settle_called_favour,
+    has_valid_sect_intro, settle_called_favour,
 };
+use crate::interaction::verb_scoring::max_interactions_per_season;
 use crate::interaction::verbs::VerbExecReq;
 
 /// Executes synthetic `"call_favour"`, redeeming NPC-owed favours, gratitude debts, or mercy (`RC15-4B-P1-03`).
-pub(super) fn exec_call_favour(req: &mut VerbExecReq<'_>) -> InteractionOutcome {
+pub(super) fn exec_call_favour(
+    req: &mut VerbExecReq<'_>,
+    gd: Option<&GameData>,
+) -> InteractionOutcome {
     let (Some(actor), Some(npc)) = (
         req.db.people.get(req.actor_id).cloned(),
         req.db.people.get(req.npc_id).cloned(),
@@ -47,7 +51,8 @@ pub(super) fn exec_call_favour(req: &mut VerbExecReq<'_>) -> InteractionOutcome 
         .get_flag(&talk_key)
         .and_then(|r| r.value.as_u64())
         .unwrap_or(0);
-    if cur_cnt >= 2 {
+    let max_int = max_interactions_per_season(req.interactions);
+    if cur_cnt >= max_int {
         return refuse("season_interaction_limit");
     }
     let cd_flag = format!("verb_cd_{}_call_favour", req.npc_id);
@@ -75,25 +80,15 @@ pub(super) fn exec_call_favour(req: &mut VerbExecReq<'_>) -> InteractionOutcome 
         .copied()
         .find(|&k| !want_kind.is_empty() && k == want_kind)
         .unwrap_or(favours[0]);
-    let call_cd = favour_call_cooldown_seasons();
-    let (npc_sect, actor_sect) = (
-        npc.sect_id.as_deref().unwrap_or(""),
-        actor.sect_id.as_deref().unwrap_or(""),
-    );
-    let npc_sect_active = npc.parsed_sect_id().is_some_and(|sid| {
-        req.db
-            .sects
-            .get(sid)
-            .is_some_and(|s| s.status.as_deref().unwrap_or("active") == "active")
-    });
+    let call_cd = favour_call_cooldown_seasons(gd);
     let boon = if !want_boon.is_empty() {
         want_boon
-    } else if !npc_sect.is_empty() && actor_sect != npc_sect && npc_sect_active {
+    } else if has_valid_sect_intro(req.db, &actor, &npc) {
         "sect_intro"
     } else {
         "insight"
     };
-    let moved = match apply_favour_boon(req, &actor, &npc, boon, call_cd) {
+    let moved = match apply_favour_boon(req, gd, &actor, &npc, boon, call_cd) {
         Ok(m) => m,
         Err(reason) => return refuse(reason),
     };

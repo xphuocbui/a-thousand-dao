@@ -66,4 +66,8 @@ first_steps_dismissed: boolean,
 /**
  * First Steps entries already completed.
  */
-first_steps_done: Array<string>, };
+first_steps_done: Array<string>, 
+/**
+ * Explicit UI read cursor for chronicle news (hash-pure, ADR-0007, `RC-W5AR6-03`).
+ */
+last_seen_news_id?: string | null, };

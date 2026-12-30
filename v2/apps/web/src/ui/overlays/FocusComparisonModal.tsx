@@ -6,13 +6,15 @@
  * season / lifespan / 5-tier risk chips, disabled reasons, Travel utility talisman
  * toggles (`suc_dia` / `an_than`), Closed-Door Retreat duration + `"To Bottleneck"`
  * preview + 6 granular wake prefs, and stages the selected focus/travel for End Turn.
+ * A multi-season Cultivate preset runs here instead of being staged, so the server's stop receipt can be
+ * shown when the run ends (`T-058`).
  * Opening it for another destination, or clearing the destination, drops the previous
  * journey's posture, talismans and ETA.
  */
 
 import { reportMutationFailure } from "../components/mutation_feedback.js";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import type { AbodeDetailView, CharacterView, InventoryView, PlaceDetailView, WorldSummaryView } from "@ttd/bridge-types";
+import type { AbodeDetailView, CharacterView, InventoryView, PlaceDetailView, TurnLoopReceiptDto, WorldSummaryView } from "@ttd/bridge-types";
 import { playUiCue } from "../../audio/index.js";
 import type { OverlayMeta, OverlayProps } from "../shell/overlay_registry.js";
 import { QueryErrorNotice } from "../components/QueryErrorNotice.js";
@@ -22,10 +24,22 @@ import {
   InlineSymbol,
   PILL_BADGE_STYLE,
   dispatchWindowCommand,
+  formatUserCommandError,
   uiText,
   useWindowLocale,
   useWindowQuery,
 } from "../components/index.js";
+import { useSimSession } from "../hud/use_world_session.js";
+import { CultivateLoopControls, CultivateReceiptPanel } from "../turn/CultivateLoopControls.js";
+import {
+  buildWakePrefsCommand,
+  cultivatePreset,
+  describeReceipt,
+  formatSeasonsElapsed,
+  runCultivateLoop,
+  withCultivatePreset,
+  type CultivatePresetId,
+} from "../turn/cultivate_until_wake.js";
 import { FocusRetreatControls, FocusTravelControls } from "./focus_comparison_controls.js";
 import {
   CLEARED_FOCUS_PLAN,
@@ -36,6 +50,7 @@ import {
   estimateSeasonsToBottleneck,
   estimateTravelSeasonsRaw,
   granularWakeFromSummary,
+  openCultivationRate,
   projectSeclusion,
   readGranularWakePrefs,
   saveGranularWakePrefs,
@@ -100,6 +115,16 @@ function FocusComparisonModal({ payload, onClose }: OverlayProps) {
   const [posture, setPosture] = useState<RoutePosture>(cfg.routePosture ?? "fastest");
   const [destinationCleared, setDestinationCleared] = useState(false);
   const [wakeDraft, setWakeDraft] = useState<RetreatWakePrefsMap | null>(null);
+  const { postCommand } = useSimSession();
+  const [presetId, setPresetId] = useState<CultivatePresetId>("one");
+  const [running, setRunning] = useState(false);
+  const [runResult, setRunResult] = useState<TurnLoopReceiptDto | null>(null);
+  const [runError, setRunError] = useState<string | null>(null);
+  const openRef = useRef(true);
+  /** Set at once on click: `running` only disables the button after the next render. */
+  const runningRef = useRef(false);
+  useEffect(() => { openRef.current = true; return () => { openRef.current = false; }; }, []);
+  const preset = cultivatePreset(presetId);
   const [storedWake] = useState<RetreatWakePrefsMap>(readGranularWakePrefs);
   const retreatSeasons = retreatDraft ?? bottleneckSeasons;
   const wakePrefs = wakeDraft ?? granularWakeFromSummary(summaryQuery.data, storedWake);
@@ -160,8 +185,8 @@ function FocusComparisonModal({ payload, onClose }: OverlayProps) {
         routePosture: posture,
         targetDanger: targetQuery.data?.danger ?? null,
         talismanValues,
-      }),
-    [anThan, atHome, hasAbode, lang, player, posture, retreatSeasons, sucDia, talismanValues, targetPlaceId, targetPlaceName, targetQuery.data?.danger, travelSeasonsRaw],
+      }).map((o) => withCultivatePreset(o, preset, openCultivationRate(player), lang)),
+    [anThan, atHome, hasAbode, lang, player, posture, preset, retreatSeasons, sucDia, talismanValues, targetPlaceId, targetPlaceName, targetQuery.data?.danger, travelSeasonsRaw],
   );
 
   const selectedOpt = options.find((o) => o.id === selectedId && o.enabled) ?? options.find((o) => o.enabled) ?? options[0];
@@ -210,9 +235,47 @@ function FocusComparisonModal({ payload, onClose }: OverlayProps) {
     }
   };
 
+  const isCultivateLoop = selectedOpt?.id === "cultivate" && preset.count !== 1;
+
+  const startCultivateLoop = async (): Promise<void> => {
+    if (runningRef.current) return;
+    runningRef.current = true;
+    setRunning(true);
+    setRunResult(null);
+    setRunError(null);
+    saveGranularWakePrefs(wakePrefs);
+    const out = await runCultivateLoop(postCommand, preset, buildWakePrefsCommand(wakePrefs, summaryQuery.data)).finally(() => {
+      runningRef.current = false;
+      if (openRef.current) setRunning(false);
+    });
+    if (!out.ok) {
+      playUiCue("refusal");
+      const text = formatUserCommandError(out, lang);
+      if (openRef.current) setRunError(text);
+      else window.dispatchEvent(new CustomEvent("ttd:toast", { detail: { kind: "warning", title: text } }));
+      return;
+    }
+    // Seasons have passed, so a journey or retreat staged before the run no longer fits.
+    if (out.receipt.seasons_elapsed > 0) window.dispatchEvent(new CustomEvent("ttd:stage-turn-focus", { detail: CLEARED_FOCUS_PLAN }));
+    // Death opens its own dialogue, and a closed modal has nowhere to show the receipt: use a toast.
+    if (out.receipt.stop_reason === "life_over" || !openRef.current) {
+      const title = `${uiText(lang, "Cultivated for", "Đã tu luyện", "已修炼")} ${formatSeasonsElapsed(out.receipt.seasons_elapsed, lang)}`;
+      window.dispatchEvent(new CustomEvent("ttd:toast", { detail: { kind: "notice", title, detail: describeReceipt(out.receipt, player?.realm_index ?? 0, lang).reason } }));
+      if (openRef.current) onClose();
+      return;
+    }
+    setRunResult(out.receipt);
+  };
+
   const handleConfirm = (): void => {
+    if (runningRef.current) return;
     if (selectedOpt === undefined || !selectedOpt.enabled) {
       playUiCue("refusal");
+      return;
+    }
+    if (isCultivateLoop) {
+      playUiCue("button_click");
+      void startCultivateLoop();
       return;
     }
     const isTravel = selectedOpt.id === "travel";
@@ -228,19 +291,7 @@ function FocusComparisonModal({ payload, onClose }: OverlayProps) {
     };
     if (selectedOpt.id === "closed_door") {
       saveGranularWakePrefs(wakePrefs);
-      void dispatchWindowCommand({
-        kind: "set_retreat_wake_prefs",
-        wake_on_event: Object.values(wakePrefs).some(Boolean),
-        // The season cap bounds herb-waiting retreats only; keep the player's saved value.
-        wake_on_season_cap: summaryQuery.data?.retreat_wake_on_season_cap ?? true,
-        max_seasons: summaryQuery.data?.retreat_max_seasons ?? 20,
-        wake_quest_deadline: wakePrefs.quest_deadline,
-        wake_watched_auction: wakePrefs.watched_auction,
-        wake_upkeep_shortfall: wakePrefs.upkeep_shortfall,
-        wake_heart_demon: wakePrefs.heart_demon,
-        wake_open_secret_realm: wakePrefs.open_secret_realm,
-        wake_ripe_herb: wakePrefs.ripe_herb,
-      }).then((res) => { if (!res.ok) reportMutationFailure("set_retreat_wake_prefs", Object.assign(new Error(res.message), { errorCode: res.errorCode }), lang); });
+      void dispatchWindowCommand(buildWakePrefsCommand(wakePrefs, summaryQuery.data)).then((res) => { if (!res.ok) reportMutationFailure("set_retreat_wake_prefs", Object.assign(new Error(res.message), { errorCode: res.errorCode }), lang); });
     }
     playUiCue("button_click");
     stagePlan(
@@ -253,17 +304,25 @@ function FocusComparisonModal({ payload, onClose }: OverlayProps) {
   const footerNode = (
     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, width: "100%" }}>
       <button type="button" className="ttd-v1-footer-btn" data-testid="btn-focus-cancel" onClick={onClose}>
-        {uiText(lang, "Cancel", "Hủy", "取消")}
+        {runResult !== null || running ? uiText(lang, "Close", "Đóng", "关闭") : uiText(lang, "Cancel", "Hủy", "取消")}
       </button>
       <button
         type="button"
         className="ttd-btn ttd-btn-compact ttd-btn-commit"
-        disabled={selectedOpt === undefined || !selectedOpt.enabled}
+        disabled={running || selectedOpt === undefined || !selectedOpt.enabled}
         data-testid="btn-focus-confirm"
         onClick={handleConfirm}
       >
         <InlineSymbol id="check_done" size={14} />
-        <span>{uiText(lang, "Set Focus for End Turn", "Đặt Trọng Tâm Mùa Này", "设为本季重心")}</span>
+        <span>
+          {running
+            ? uiText(lang, "Seasons are passing…", "Các mùa đang trôi…", "岁月流逝中…")
+            : !isCultivateLoop
+              ? uiText(lang, "Set Focus for End Turn", "Đặt Trọng Tâm Mùa Này", "设为本季重心")
+              : runResult !== null
+                ? uiText(lang, "Keep Cultivating", "Tiếp Tục Tu Luyện", "继续修炼")
+                : uiText(lang, "Begin Cultivating", "Bắt Đầu Tu Luyện", "开始修炼")}
+        </span>
       </button>
     </div>
   );
@@ -285,7 +344,15 @@ function FocusComparisonModal({ payload, onClose }: OverlayProps) {
       >
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <QueryErrorNotice query={playerQuery} lang={lang} />
-          {derivedCheckReason.length > 0 && (
+          {runResult !== null && (
+            <CultivateReceiptPanel receipt={runResult} realmIndex={player?.realm_index ?? 0} lang={lang} onLeave={onClose} />
+          )}
+          {runError !== null && (
+            <div role="alert" data-testid="cultivate-run-error" style={{ padding: "6px 10px", borderRadius: 3, border: "1.5px solid var(--ttd-cinnabar)", backgroundColor: "var(--ttd-parchment-recess)", color: "var(--ttd-delta-neg)", fontSize: "var(--ttd-text-compact)", fontWeight: 600 }}>
+              {runError}
+            </div>
+          )}
+          {runResult === null && derivedCheckReason.length > 0 && (
             <div
               data-testid="focus-check-banner"
               style={{
@@ -414,6 +481,17 @@ function FocusComparisonModal({ payload, onClose }: OverlayProps) {
                       onSucDia={setSucDia}
                       onAnThan={setAnThan}
                       onClear={handleClearDestination}
+                    />
+                  )}
+
+                  {opt.id === "cultivate" && isSelected && (
+                    <CultivateLoopControls
+                      lang={lang}
+                      presetId={presetId}
+                      wakePrefs={wakePrefs}
+                      disabled={running}
+                      onPreset={setPresetId}
+                      onToggleWake={toggleWakePref}
                     />
                   )}
 

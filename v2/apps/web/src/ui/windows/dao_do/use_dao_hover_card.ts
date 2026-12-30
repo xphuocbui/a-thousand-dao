@@ -5,7 +5,7 @@
  */
 
 import { warnBackgroundFailure } from "../../components/mutation_feedback.js";
-import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type MutableRefObject, type RefObject, type SetStateAction } from "react";
 import type {
   DaoDoClusterMasteryView,
   DaoDoNodeDetailView,
@@ -40,11 +40,13 @@ import {
   type DaoUiCatalogs,
 } from "./dao_data_client.js";
 import { localizeClusterMastery, localizeNodeDetail } from "./dao_locale_overlay.js";
+import { computeWayRoute } from "./dao_plan_logic.js";
 import { HoverDebouncer, LruCache, objectIdentityId } from "./dao_session_cache.js";
 
 /** Pointer rest time before a hover asks the host, so sweeping across marks sends one request. */
 export const DAO_HOVER_DEBOUNCE_MS = 50;
 export const DAO_NODE_DETAIL_CACHE_CAPACITY = 128;
+const NO_NODES: readonly number[] = [];
 
 /** Host replies as sent (base language), shared by every Dao Do open; bounded and keyed by revision. */
 const nodeDetailCache = new LruCache<DaoDoNodeDetailView>(DAO_NODE_DETAIL_CACHE_CAPACITY);
@@ -160,9 +162,14 @@ export interface UseDaoHoverCardArgs {
   readonly daoState: DaoDoView | null;
   readonly openSet: ReadonlySet<number>;
   readonly plannedRoute: readonly number[];
+  /** Planned nodes of the Way on screen; a Way route preview starts from them too. */
+  readonly plannedWayNodes?: readonly number[];
   readonly selectedWayNodeId: number | null;
   readonly subjectPersonId: string | null;
   readonly locale: SupportedUiLocale;
+  readonly readOnly?: boolean;
+  /** True while a command runs; the planned route cannot be edited then. */
+  readonly busyRef?: RefObject<boolean>;
   readonly bundleRef: MutableRefObject<DaoBootstrapBundle | null>;
   readonly mainPayloadRef: MutableRefObject<GraphScenePayload | null>;
   readonly wayPayloadRef: MutableRefObject<GraphScenePayload | null>;
@@ -195,10 +202,15 @@ export interface DaoHoverCardController {
 /** Manages live Dao Do / Cluster Mastery / 301-Way hover card data, pinning, and hover route preview. */
 export function useDaoHoverCard(args: UseDaoHoverCardArgs): DaoHoverCardController {
   const {
-    activeTab, activeWay, daoState, openSet, plannedRoute, selectedWayNodeId,
-    subjectPersonId, locale, bundleRef, mainPayloadRef, wayPayloadRef,
+    activeTab, activeWay, daoState, openSet, plannedRoute, plannedWayNodes = NO_NODES, selectedWayNodeId,
+    subjectPersonId, locale, readOnly = false, busyRef, bundleRef, mainPayloadRef, wayPayloadRef,
     setSelectedNodeId, setSelectedWayNodeId, setPlannedRoute, setStatusMsg,
   } = args;
+
+  const previewWayRoute = useCallback((rawId: number): number[] => {
+    if (activeWay === null || daoState === null) return [];
+    return [...computeWayRoute(activeWay, plannedWayNodes, rawId, daoState).route];
+  }, [activeWay, daoState, plannedWayNodes]);
 
   const nodeDetailReqSeqRef = useRef(0);
   const masteryReqSeqRef = useRef(0);
@@ -333,7 +345,11 @@ export function useDaoHoverCard(args: UseDaoHoverCardArgs): DaoHoverCardControll
       }
       let nextPlan: number[] = [...plannedRoute];
       const mp = mainPayloadRef.current;
-      if (mp !== null) {
+      if (readOnly || busyRef?.current === true) {
+        // The plan store refuses edits now, so the card and the status line must not announce one.
+        setHoverRoute([]);
+        setStatusMsg(trUiText(locale, `Selected node #${rawId}`, `Đã chọn nút #${rawId}`, `已选中节点 #${rawId}`, l10n));
+      } else if (mp !== null) {
         const planIdx = plannedRoute.indexOf(rawId);
         if (planIdx >= 0) {
           nextPlan = plannedRoute.slice(0, planIdx + 1);
@@ -360,7 +376,7 @@ export function useDaoHoverCard(args: UseDaoHoverCardArgs): DaoHoverCardControll
       lastFetchedNodeIdRef.current = rawId;
       requestMainNodeDetail(rawId, nextPlan, false);
     },
-    [activeTab, daoState?.chaos_gate_open, hoverDebounce, locale, mainPayloadRef, openSet, plannedRoute, requestMainNodeDetail, setPlannedRoute, setSelectedNodeId, setSelectedWayNodeId, setStatusMsg],
+    [activeTab, busyRef, daoState?.chaos_gate_open, hoverDebounce, locale, mainPayloadRef, openSet, plannedRoute, readOnly, requestMainNodeDetail, setPlannedRoute, setSelectedNodeId, setSelectedWayNodeId, setStatusMsg],
   );
 
   const handleHoverNode = useCallback(
@@ -376,10 +392,10 @@ export function useDaoHoverCard(args: UseDaoHoverCardArgs): DaoHoverCardControll
         lastFetchedNodeIdRef.current = rawId;
         requestMainNodeDetail(rawId, plannedRoute, true);
       } else if (activeTab === "the_way" && wayPayloadRef.current !== null) {
-        setHoverRoute(openSet.has(rawId) ? [] : computeShortestPath(wayPayloadRef.current, openSet, rawId, false));
+        setHoverRoute(previewWayRoute(rawId));
       }
     },
-    [activeTab, openSet, plannedRoute, requestMainNodeDetail, wayPayloadRef],
+    [activeTab, plannedRoute, previewWayRoute, requestMainNodeDetail, wayPayloadRef],
   );
 
   const handleStepNode = useCallback(
@@ -409,8 +425,7 @@ export function useDaoHoverCard(args: UseDaoHoverCardArgs): DaoHoverCardControll
       if (activeTab === "the_way") {
         if (pick.nodeRawId !== null) {
           setCardAnchor({ x: sx, y: sy });
-          const wp = wayPayloadRef.current;
-          setHoverRoute(wp !== null && !openSet.has(pick.nodeRawId) ? computeShortestPath(wp, openSet, pick.nodeRawId, false) : []);
+          setHoverRoute(previewWayRoute(pick.nodeRawId));
         } else {
           setHoverRoute([]);
         }
@@ -446,7 +461,7 @@ export function useDaoHoverCard(args: UseDaoHoverCardArgs): DaoHoverCardControll
         setHoverRoute([]);
       }
     },
-    [activeTab, hoverDebounce, openSet, plannedRoute, requestClusterMasteryCard, requestMainNodeDetail, wayPayloadRef],
+    [activeTab, hoverDebounce, plannedRoute, previewWayRoute, requestClusterMasteryCard, requestMainNodeDetail],
   );
 
   const hoverWayNode = useMemo(() => {

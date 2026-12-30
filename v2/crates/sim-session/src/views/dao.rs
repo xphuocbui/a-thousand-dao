@@ -271,14 +271,20 @@ pub fn build_dao_do_state_for_host_seed(q: &DaoStateQuery<'_>) -> Option<DaoDoVi
     let (side_spent, side_trees) = dao_helpers::build_all_side_trees(person, db, game_data, graphs);
 
     let mut way_spent = 0_u32;
+    let mut way_sub_rem = 0_u32;
     let mut unlocked_ways = Vec::new();
     let w_cost = game_data.map_or(2, way_node_cost);
     for wid in &way_ids {
         let opened = way_open.get(wid).cloned().unwrap_or_default();
         let def = game_data.and_then(|gd| gd.dao_ways.get_by_key(wid));
         let start_node = def.map_or(0, |d| d.start_id);
-        let non_start = opened.iter().filter(|&&id| id != start_node).count() as u32;
-        way_spent = way_spent.saturating_add(non_start.saturating_mul(w_cost));
+        let non_start = sim_rules::dao::count_unique_non_start(&opened, start_node);
+        let raw_way_cost = non_start.saturating_mul(w_cost);
+        let sub_bal = sim_rules::dao::way_insight_subsidy_balance(person, wid);
+        let sub_spent = sim_rules::dao::way_insight_subsidy_spent(person, wid, raw_way_cost);
+        let sub_rem = sub_bal.available.saturating_sub(sub_spent);
+        way_spent = way_spent.saturating_add(raw_way_cost.saturating_sub(sub_spent));
+        way_sub_rem = way_sub_rem.saturating_add(sub_rem);
         unlocked_ways.push(DaoWaySummaryDto {
             way_id: wid.clone(),
             name: def.map_or_else(|| wid.clone(), |d| d.name.clone()),
@@ -286,6 +292,9 @@ pub fn build_dao_do_state_for_host_seed(q: &DaoStateQuery<'_>) -> Option<DaoDoVi
             accent: def.map_or_else(|| "#c9a25a".to_owned(), |d| d.accent.clone()),
             open_nodes: opened,
             node_count: def.map_or(0, |d| len_u32(d.nodes.len())),
+            free_available: Some(sub_bal.available),
+            free_spent: Some(sub_spent),
+            free_remaining: Some(sub_rem),
         });
     }
 
@@ -420,6 +429,9 @@ pub fn build_dao_do_state_for_host_seed(q: &DaoStateQuery<'_>) -> Option<DaoDoVi
         way_respec_mult: Some(extras.way_respec_mult),
         way_respec_cost_lt: Some(extras.way_respec_cost_lt),
         mastery_reallocate_cost_lt: Some(extras.mastery_reallocate_cost_lt),
+        free_respec_tokens: Some(extras.free_respec_tokens),
+        unspent_dao_points: Some(budget.unspent),
+        way_insight_subsidy_remaining: Some(way_sub_rem),
     })
 }
 

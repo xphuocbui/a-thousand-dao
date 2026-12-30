@@ -188,8 +188,45 @@ pub(crate) fn equip_item_array_with_sheet(
     Ok(target_slot)
 }
 
+/// Unequips a slot name or item ID for the active player, peeling Natal free ranks DAG-safely.
+pub(crate) fn unequip_item_cmd(
+    slot_or_item: &str,
+    ctx: &mut crate::actions::ActionCtx<'_>,
+) -> sim_api::Reply {
+    let Some(pid) = crate::views::resolve_person_id(None, ctx.session, ctx.db) else {
+        return crate::actions::err("no_player", "no active character");
+    };
+    let nit = ctx
+        .db
+        .people
+        .get(pid)
+        .and_then(|p| p.natal_item_id.as_deref())
+        .and_then(crate::actions::parse_item_id)
+        .and_then(|id| ctx.db.items.get(id).cloned());
+    let Some(person) = ctx.db.people.get_mut(pid) else {
+        return crate::actions::err("no_player", "character missing");
+    };
+    match unequip_item_array_with_context(person, slot_or_item, nit.as_ref(), ctx.game_data) {
+        Some(removed) => crate::actions::ack(
+            "unequip_item",
+            format!("unequipped {removed} ({slot_or_item})"),
+        ),
+        None => crate::actions::err("not_equipped", format!("{slot_or_item} is not equipped.")),
+    }
+}
+
 /// Unequips a slot name or item ID from v1's array or legacy map, resetting natal tenure if matching.
 pub(crate) fn unequip_item_array(person: &mut PersonRecord, slot_or_item: &str) -> Option<String> {
+    unequip_item_array_with_context(person, slot_or_item, None, None)
+}
+
+/// Unequips a slot name or item ID with full item/data context so Natal free ranks peel DAG-safely.
+pub(crate) fn unequip_item_array_with_context(
+    person: &mut PersonRecord,
+    slot_or_item: &str,
+    natal_item: Option<&ItemRecord>,
+    gd: Option<&GameData>,
+) -> Option<String> {
     let mut temp_slots = person.equip_slots.clone().unwrap_or_default();
     let mut list: Vec<String> = Vec::new();
     match person.equipped.as_ref() {
@@ -221,6 +258,7 @@ pub(crate) fn unequip_item_array(person: &mut PersonRecord, slot_or_item: &str) 
     let removed = list.remove(pos);
     temp_slots.shift_remove(&removed);
     if person.natal_item_id.as_deref() == Some(removed.as_str()) {
+        sim_rules::dao::revoke_natal_side_tree_subsidy_on_person(person, &removed, natal_item, gd);
         person.natal_item_id = None;
         person.natal_seasons = Some(0.0);
         person.natal_base_seasons = Some(0);

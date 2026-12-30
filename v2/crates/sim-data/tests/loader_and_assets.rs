@@ -106,7 +106,7 @@ fn loads_all_88_active_jsons_with_exact_counts_and_w_meta() {
     assert_eq!(data.dao_do_tree.chaos_gate_purity, 30);
     assert_eq!(data.dao_do_masteries.groups.len(), 19);
     assert!(data.dao_do_masteries.npc_use);
-    assert_eq!(data.dao_do_masteries.budget_by_realm, vec![0, 1, 2, 4, 8]);
+    assert_eq!(data.dao_do_masteries.budget_by_realm, vec![1, 1, 2, 4, 8]);
     assert_eq!(
         data.dao_do_masteries.npc_budget_by_realm,
         vec![0, 0, 1, 2, 3]

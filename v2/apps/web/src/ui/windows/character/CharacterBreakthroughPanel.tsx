@@ -3,7 +3,8 @@
  * v1 `character_window.gd:3309-3840`:
  * - Condition checklist with painted verdict icons (`badge_verdict_yes.png`/`badge_verdict_no.png`).
  * - Breakthrough pill selector, Breakthrough Talisman (`Phá Cảnh Phù`) toggle w/ held/used count.
- * - Live odds readout + `BreakthroughSoftKneeBadge` (C¹ soft-knee & uncapped `>10 pp` backlash cut).
+ * - Odds, soft-knee extras, failure penalties, death risk, burn-life cost, pavilion and protector, all
+ *   read from the server `breakthrough_quote` (`T-024`): this panel computes no breakthrough figure.
  * - `Tĩnh Thất Pavilion` bonus/fee row, `Hộ Pháp Protector` shield row, post-fail Heart Demon risk.
  * - `LETHAL THRESHOLD` warning, `Thiêu Thọ Phá Cảnh` burn-life retry toggle, `bare_attempts / bare_cap`,
  *   and Heavenly Tribulation bottleneck warning (`realm_index >= 2`).
@@ -14,7 +15,6 @@
 import { useEffect, useState } from "react";
 import type {
   CharacterView,
-  DaoDoView,
   InventoryView,
   TalismanDetailView,
   TribulationDetailView,
@@ -24,6 +24,7 @@ import {
   ERROR_NOTICE_STYLE,
   NOTICE_STYLE,
   dispatchWindowCommand,
+  formatLt,
   formatNum,
   formatUserCommandError,
   navigateToWindow,
@@ -33,9 +34,20 @@ import {
 } from "../../components/index.js";
 import { BreakthroughSoftKneeBadge } from "../../components/BuildPreflightStrip.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
-import { computeBreakthroughSoftKnee } from "./build_preflight_mapper.js";
-import { findStatTotal, trChar } from "./character_helpers.js";
-import { computeBacklashPreviewPct } from "./character_logic.js";
+import { filterBreakthroughPills } from "../tribulation/tribulation_logic.js";
+import {
+  formatBreakthroughCondition,
+  formatBreakthroughOutcome,
+  formatBurnLifeLine,
+  formatQuoteFailLine,
+  formatLastRadianceLine,
+  formatQuoteLethalLine,
+  formatQuoteOddsLine,
+  multToCutPct,
+  quoteSoftKnee,
+  readBreakthroughQuote,
+} from "./breakthrough_quote.js";
+import { trChar } from "./character_helpers.js";
 import { CHAR_TILE_STYLE } from "./character_styles.js";
 
 export interface CharacterBreakthroughPanelProps {
@@ -44,25 +56,6 @@ export interface CharacterBreakthroughPanelProps {
   readonly isFull: boolean;
   readonly lang: UiLang;
   readonly locked?: boolean;
-}
-
-interface BreakthroughQuoteExt {
-  readonly chance_pct?: number;
-  readonly retry_chance_pct?: number;
-  readonly combined_chance_pct?: number;
-  readonly fail_tam_ma_gain?: number;
-  readonly lethal_threshold?: number;
-  readonly extras_pp?: number;
-}
-
-interface BreakthroughOptionalExt {
-  readonly bare_attempts?: number;
-  readonly bare_cap?: number;
-  readonly bt_talisman_used?: boolean;
-  readonly bt_pavilion_label?: string | null;
-  readonly bt_pavilion_fee?: number | null;
-  readonly bt_pavilion_backlash_mult?: number | null;
-  readonly breakthrough_quote?: BreakthroughQuoteExt | null;
 }
 
 /** Renders the inline v1 Breakthrough & Bottleneck panel inside Overview -> Cultivation. */
@@ -99,26 +92,21 @@ export function CharacterBreakthroughPanel({
     { kind: "talisman_detail" },
     queryEnabled,
   );
-  const daoQuery = useWindowQuery<DaoDoView & { readonly kind: "dao_do_state" }>(
-    `bt_daodo:${data.person_id}`,
-    { kind: "dao_do_state", person_id: data.person_id },
-    queryEnabled,
-  );
   const tribQuery = useWindowQuery<TribulationDetailView & { readonly kind: "tribulation_detail" }>(
     `bt_trib:${data.person_id}`,
     { kind: "tribulation_detail" },
     queryEnabled && data.realm_index >= 2,
   );
 
-  const btPills = (pillQuery.data?.items ?? []).filter(
-    (it) => it.is_bt && it.qty > 0 && !it.reserved && !it.consigned && !it.lost && !it.planted,
+  const quote = data.breakthrough_quote ?? null;
+  const btPills = filterBreakthroughPills(
+    (pillQuery.data?.items ?? []).filter((it) => it.is_bt && !it.planted),
+    data.realm_index + 1,
   );
-  const effectivePillId =
-    selectedPillId.length > 0 && btPills.some((p) => p.id === selectedPillId)
-      ? selectedPillId
-      : (btPills[0]?.id ?? "");
-  const chosenPill = btPills.find((p) => p.id === effectivePillId) ?? null;
-  const hasPill = chosenPill !== null;
+  const chosenPill = btPills.find((p) => p.id === selectedPillId) ?? null;
+  // Left on automatic, the simulation burns the pill it quoted. With the realm condition unmet it burns none.
+  const usesPill = quote?.is_pill === true;
+  const burnedPill = !usesPill ? null : (chosenPill ?? btPills.find((p) => p.id === quote.pill_id) ?? null);
 
   const heldPhaCanh = (() => {
     const fromTal = (talismanQuery.data?.talismans ?? [])
@@ -127,89 +115,48 @@ export function CharacterBreakthroughPanel({
     return Math.max(fromTal, tribQuery.data?.pha_canh_count ?? 0);
   })();
 
-  const ext = data as CharacterView & BreakthroughOptionalExt;
-  const talismanUsed = ext.bt_talisman_used === true;
-  const effectiveUseTalisman = hasPill && heldPhaCanh > 0 && !talismanUsed && useTalisman;
-
-  const daoTam = findStatTotal(data, "dao_tam") ?? 0;
-  const qiDevPct = findStatTotal(data, "qi_deviation_pct") ?? 0;
-  const btBonusPp = findStatTotal(data, "breakthrough_chance") ?? findStatTotal(data, "breakthrough_pct") ?? 0;
-  const quote = ext.breakthrough_quote ?? null;
-  const hasServerQuote = quote !== null && typeof quote.chance_pct === "number" && Number.isFinite(quote.chance_pct);
-
-  // Authoritative C¹ soft-knee extras from server quote or reported breakthrough bonus stat (zero invented pill/talisman pp).
-  const rawExtrasPp =
-    quote !== null && typeof quote.extras_pp === "number" && Number.isFinite(quote.extras_pp)
-      ? quote.extras_pp
-      : Math.max(0, btBonusPp);
-  const softKnee = computeBreakthroughSoftKnee(rawExtrasPp);
-  const chancePct = hasServerQuote ? Math.max(0, Math.min(100, quote.chance_pct!)) : null;
-
-  const burnLifeAvailable =
-    tribQuery.data?.burn_life_available === true ||
-    (daoQuery.data?.capabilities ?? []).includes(23) ||
-    (findStatTotal(data, "burn_life_available") ?? 0) > 0;
-  const burnAgeCost = Math.max(5, Math.round(data.lifespan_max * 0.08));
-  const lifeLeftBefore = Math.max(0, Math.round(data.lifespan_max - data.age));
-  const lifeLeftAfter = Math.max(0, lifeLeftBefore - burnAgeCost);
-  const retryChancePct =
-    quote !== null && typeof quote.retry_chance_pct === "number" && Number.isFinite(quote.retry_chance_pct)
-      ? quote.retry_chance_pct
-      : null;
-  const combinedChancePct =
-    quote !== null && typeof quote.combined_chance_pct === "number" && Number.isFinite(quote.combined_chance_pct)
-      ? quote.combined_chance_pct
-      : null;
-
-  // Hộ Pháp protector detection from co-located Master / Dao Companion ties.
-  const protectorTie = data.ties.find((t) => {
-    const rel = t.relation.toLowerCase();
-    return (t.alive ?? true) && (rel.includes("master") || rel.includes("dao_lu") || rel.includes("spouse"));
-  });
-
-  // Tĩnh Thất Pavilion check (from optional DTO or stat).
-  const pavilionBonus = findStatTotal(data, "pavilion_bt_bonus") ?? 0;
-  const hasPavilion = Boolean(ext.bt_pavilion_label) || pavilionBonus > 0;
-  const pavilionFee = ext.bt_pavilion_fee ?? (hasPavilion ? 120 : 0);
-  const pavilionAffordable = data.balance_lt >= pavilionFee;
-  const pavilionBacklashCutPct =
-    typeof ext.bt_pavilion_backlash_mult === "number"
-      ? Math.round((1 - ext.bt_pavilion_backlash_mult) * 100)
-      : 0;
-  const failGainBase =
-    quote !== null && typeof quote.fail_tam_ma_gain === "number" && Number.isFinite(quote.fail_tam_ma_gain)
-      ? Math.round(quote.fail_tam_ma_gain)
-      : null;
-  const projectedFailTamMa = failGainBase !== null ? Math.round(data.tam_ma + failGainBase) : null;
-  const postFailBacklashPct =
-    projectedFailTamMa !== null ? computeBacklashPreviewPct(projectedFailTamMa, daoTam, qiDevPct) : null;
-  const lethalThreshold =
-    quote !== null && typeof quote.lethal_threshold === "number" && Number.isFinite(quote.lethal_threshold)
-      ? quote.lethal_threshold
-      : 90;
-  const failureIsLethal = projectedFailTamMa !== null && projectedFailTamMa >= lethalThreshold;
-  const bareAttempts = ext.bare_attempts ?? Math.max(0, Math.round(findStatTotal(data, "bare_bt_attempts") ?? 0));
-  const bareCap = ext.bare_cap ?? 3;
+  const talismanUsed = data.bt_talisman_used === true;
+  const effectiveUseTalisman = usesPill && heldPhaCanh > 0 && !talismanUsed && useTalisman;
+  const view = quote === null ? null : readBreakthroughQuote(quote, { useTalisman: effectiveUseTalisman, burnLife });
+  const yearsLeft = data.lifespan_max - data.age;
+  const talismanGain = formatNum(quote?.talisman_effective_pp ?? 0, 1, lang);
+  const ready = quote?.at_bottleneck ?? isFull;
+  const bareAttempts = data.bare_attempts ?? 0;
+  const bareCap = data.bare_cap ?? null;
+  const bareTally = bareCap === null ? `${bareAttempts}` : `${bareAttempts} / ${bareCap}`;
   const isTribulationStep = data.realm_index >= 2;
-  const conditions = [
+  const tribWaves = tribQuery.data?.strike_waves ?? 0;
+  const tribFacts = tribWaves > 0
+    ? ` (${[trChar(lang, `${tribWaves} waves`, `${tribWaves} đợt`, `${tribWaves} 波`), tribQuery.data?.boss_name ?? ""].filter((t) => t.length > 0).join(" · ")})`
+    : "";
+  // `layerReq` is the ordinary level cost; the bottleneck bar can be smaller, so a full bar never shows it as unmet.
+  const reqText = layerReq === null ? "—" : formatNum(layerReq, 1, lang);
+  const tuViTally = ready && layerReq !== null && data.tu_vi < layerReq ? formatNum(data.tu_vi, 1, lang) : `${formatNum(data.tu_vi, 1, lang)} / ${reqText}`;
+  const conditions: { readonly id: string; readonly met: boolean; readonly label: string }[] = [
     {
       id: "bar-full",
-      met: isFull,
-      label: trChar(lang, `Cultivation bar full (${formatNum(data.tu_vi, 1)} / ${layerReq !== null ? formatNum(layerReq, 1) : "—"})`, `Tu vi đầy bình (${formatNum(data.tu_vi, 1)} / ${layerReq !== null ? formatNum(layerReq, 1) : "—"})`, `修为圆满（${formatNum(data.tu_vi, 1)} / ${layerReq !== null ? formatNum(layerReq, 1) : "—"}）`),
+      met: ready,
+      label: trChar(lang, `Cultivation bar full (${tuViTally})`, `Tu vi đầy bình (${tuViTally})`, `修为圆满（${tuViTally}）`),
     },
-    {
+  ];
+  if (quote !== null) {
+    if (quote.condition_kind.length > 0) {
+      conditions.push({ id: "realm", met: quote.condition_met, label: formatBreakthroughCondition(quote, lang) });
+    }
+    const demonTally = `${formatNum(data.tam_ma, 0, lang)} / ${formatNum(quote.lethal_threshold, 0, lang)}`;
+    conditions.push({
       id: "heart-demon",
-      met: data.tam_ma < lethalThreshold,
-      label: trChar(lang, `Heart Demon below lethal cap (${formatNum(data.tam_ma, 0)} / ${lethalThreshold})`, `Tâm ma dưới ngưỡng tử vong (${formatNum(data.tam_ma, 0)} / ${lethalThreshold})`, `心魔低于致命线（${formatNum(data.tam_ma, 0)} / ${lethalThreshold}）`),
-    },
-    {
+      met: data.tam_ma < quote.lethal_threshold,
+      label: trChar(lang, `Heart Demon below lethal limit (${demonTally})`, `Tâm ma dưới ngưỡng tử vong (${demonTally})`, `心魔低于致命线（${demonTally}）`),
+    });
+    conditions.push({
       id: "pill-or-bare",
-      met: hasPill || bareAttempts < bareCap,
-      label: hasPill
-        ? trChar(lang, `Breakthrough pill ready (${chosenPill.name})`, `Đan đột phá sẵn sàng (${chosenPill.name})`, `破境丹就绪（${chosenPill.name}）`)
-        : trChar(lang, `Bare attempt quota (${bareAttempts} / ${bareCap})`, `Lượt đột phá chay (${bareAttempts} / ${bareCap})`, `无丹强冲次数（${bareAttempts} / ${bareCap}）`),
-    },
-  ] as const;
+      met: usesPill || bareCap === null || bareAttempts < bareCap,
+      label: usesPill
+        ? trChar(lang, `Breakthrough pill ready${burnedPill === null ? "" : ` (${burnedPill.name})`}`, `Đan đột phá sẵn sàng${burnedPill === null ? "" : ` (${burnedPill.name})`}`, `破境丹就绪${burnedPill === null ? "" : `（${burnedPill.name}）`}`)
+        : trChar(lang, `Bare attempts used (${bareTally}); no pill is burned`, `Đã đột phá chay (${bareTally}); không tốn đan`, `无丹强冲次数（${bareTally}），不耗丹药`),
+    });
+  }
 
   const handleConfirm = async (): Promise<void> => {
     if (busy || locked || !data.is_player) return;
@@ -222,10 +169,10 @@ export function CharacterBreakthroughPanel({
     setStatus(null);
     const res = await dispatchWindowCommand({
       kind: "attempt_breakthrough",
-      pill_item_id: hasPill ? chosenPill.id : null,
+      pill_item_id: usesPill ? (chosenPill?.id ?? null) : null,
       use_talisman: effectiveUseTalisman,
-      burn_life: burnLifeAvailable ? burnLife : null,
-      confirm_bare: !hasPill,
+      burn_life: quote?.burn_life_available === true ? burnLife : null,
+      confirm_bare: !usesPill,
     });
     setBusy(false);
     setStatus(res);
@@ -250,7 +197,7 @@ export function CharacterBreakthroughPanel({
           {trChar(lang, "Bottleneck · Great Perfection", "Bình Cảnh · Viên Mãn", "大圆满瓶颈")}
         </span>
         <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", fontVariantNumeric: "tabular-nums" }} data-testid="bt-bare-attempts">
-          {trChar(lang, "Bare attempts", "Đột phá chay", "无丹尝试")}: <strong>{bareAttempts} / {bareCap}</strong>
+          {trChar(lang, "Bare attempts", "Đột phá chay", "无丹尝试")}: <strong>{bareTally}</strong>
         </span>
       </div>
 
@@ -265,7 +212,7 @@ export function CharacterBreakthroughPanel({
           >
             <img
               src={cond.met ? "/assets/icons/ui/badge_verdict_yes.png" : "/assets/icons/ui/badge_verdict_no.png"}
-              alt={cond.met ? "Met" : "Unmet"}
+              alt={cond.met ? trChar(lang, "Met", "Đạt", "已满足") : trChar(lang, "Unmet", "Chưa đạt", "未满足")}
               width={13}
               height={13}
               style={{ objectFit: "contain", flexShrink: 0 }}
@@ -286,13 +233,19 @@ export function CharacterBreakthroughPanel({
           </span>
           <select
             className="ttd-input"
-            value={effectivePillId}
-            disabled={locked || busy}
+            value={chosenPill?.id ?? ""}
+            disabled={locked || busy || btPills.length === 0 || (quote !== null && !usesPill)}
             data-testid="select-bt-pill"
             onChange={(ev) => setSelectedPillId(ev.currentTarget.value)}
             style={{ fontSize: "var(--ttd-text-xs)", padding: "3px 5px" }}
           >
-            <option value="">{trChar(lang, "None held (bare attempt)", "Không dùng (đột phá chay)", "不使用（无丹强冲）")}</option>
+            <option value="">
+              {btPills.length > 0 && quote !== null && !usesPill
+                ? trChar(lang, "Condition unmet (bare attempt, no pill burned)", "Chưa đạt điều kiện (đột phá chay, không tốn đan)", "条件未满足（无丹强冲，不耗丹药）")
+                : btPills.length > 0
+                ? trChar(lang, "Best pill (automatic)", "Đan tốt nhất (tự chọn)", "最佳丹药（自动）")
+                : trChar(lang, "None held (bare attempt)", "Không có (đột phá chay)", "暂无（无丹强冲）")}
+            </option>
             {btPills.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name} (G{p.grade} · ×{Math.max(1, Math.round(p.qty))})
@@ -315,16 +268,16 @@ export function CharacterBreakthroughPanel({
                 trChar(lang, "Breakthrough Talisman (Phá Cảnh Phù)", "Phá Cảnh Phù", "破境符"),
                 talismanUsed
                   ? trChar(lang, "Already consumed on this realm step.", "Đã tiêu hao ở bước cảnh giới này.", "本境界步骤已消耗过破境符。")
-                  : !hasPill
-                    ? trChar(lang, "Requires a breakthrough pill — bare attempts cannot burn a talisman.", "Cần đan đột phá — đột phá chay không dùng được phù.", "需配合破境丹使用，无丹强冲不可焚符。")
-                    : trChar(lang, "Burns on a pill breakthrough attempt to add +6.0 pp extras.", "Tiêu hao cùng đan đột phá để cộng thêm +6.0 pp phụ trợ.", "配合破境丹焚毁，增加 +6.0 pp 额外加成。"),
+                  : !usesPill
+                    ? trChar(lang, "Works only alongside a breakthrough pill; a bare attempt burns no talisman.", "Chỉ dùng kèm đan đột phá; đột phá chay không đốt phù.", "须配合破境丹使用，无丹强冲不可焚符。")
+                    : trChar(lang, `Burned with the pill: +${talismanGain} points of success chance.`, `Đốt kèm đan: tỷ lệ thành công +${talismanGain} điểm.`, `与丹药同焚：成功率 +${talismanGain} 个百分点。`),
               ),
             })}
           >
             <button
               type="button"
               className={`ttd-btn ttd-btn-compact ${effectiveUseTalisman ? "ttd-btn-active" : ""}`}
-              disabled={locked || busy || talismanUsed || !hasPill || heldPhaCanh <= 0}
+              disabled={locked || busy || talismanUsed || !usesPill || heldPhaCanh <= 0}
               data-testid="bt-talisman-toggle"
               onClick={() => setUseTalisman((prev) => !prev)}
               style={{ width: "100%", fontSize: "var(--ttd-text-xs)" }}
@@ -341,110 +294,97 @@ export function CharacterBreakthroughPanel({
 
       {/* Live odds + Post-fail Heart Demon risk */}
       <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 12px", width: "100%", fontSize: "var(--ttd-text-compact)", fontVariantNumeric: "tabular-nums" }}>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: chancePct !== null ? "var(--ttd-delta-pos)" : "var(--ttd-ink-muted)", fontWeight: 700 }} data-testid="bt-live-odds">
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: view !== null ? "var(--ttd-delta-pos)" : "var(--ttd-ink-muted)", fontWeight: 700 }} data-testid="bt-live-odds">
           <img src="/assets/icons/symbols/sym_breakthrough.png" alt="" width={14} height={14} style={{ objectFit: "contain" }} />
-          {chancePct !== null ? (
-            <>
-              {trChar(lang, "This attempt:", "Lần đột phá này:", "本次突破：")}{" "}
-              {formatNum(chancePct, 1)}% {trChar(lang, "success", "thành công", "成功")}
-              {burnLifeAvailable && burnLife && combinedChancePct !== null && (
-                <span> ({`→ ${formatNum(combinedChancePct, 1)}%`} {trChar(lang, "w/ burn-life retry", "kèm Thiêu Thọ", "含燃寿重试")})</span>
-              )}
-            </>
-          ) : (
-            trChar(
-              lang,
-              "Odds computed by server on attempt (quote wire unavailable).",
-              "Tỷ lệ do máy chủ tính khi đột phá (chưa có dữ liệu báo giá).",
-              "突破几率由服务端结算（暂未下发实时报价）。",
-            )
-          )}
+          {view !== null
+            ? formatQuoteOddsLine(view, lang)
+            : trChar(lang, "No mortal realm lies above this one.", "Trên cảnh giới này không còn phàm cảnh nào.", "此境之上，再无凡境。")}
         </span>
-        <span
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 4,
-            color: (postFailBacklashPct ?? 0) > 0 ? "var(--ttd-delta-neg)" : "var(--ttd-ink-muted)",
-            fontWeight: 600,
-          }}
-          data-testid="bt-post-fail-risk"
-        >
-          <img src="/assets/icons/symbols/sym_heart_demon.png" alt="" width={14} height={14} style={{ objectFit: "contain" }} />
-          {postFailBacklashPct !== null && failGainBase !== null && projectedFailTamMa !== null
-            ? trChar(
-                lang,
-                `Qi deviation: ${postFailBacklashPct}% after failure (Heart Demon +${failGainBase} → ${projectedFailTamMa})`,
-                `Tẩu hỏa: ${postFailBacklashPct}% nếu thất bại (Tâm ma +${failGainBase} → ${projectedFailTamMa})`,
-                `走火入魔：失败后 ${postFailBacklashPct}%（心魔 +${failGainBase} → ${projectedFailTamMa}）`,
-              )
-            : trChar(
-                lang,
-                `Current Heart Demon: ${formatNum(data.tam_ma, 0)} (failure penalty computed on attempt).`,
-                `Tâm ma hiện tại: ${formatNum(data.tam_ma, 0)} (tổn thất thất bại tính khi đột phá).`,
-                `当前心魔：${formatNum(data.tam_ma, 0)}（失败反噬由服务端结算）。`,
-              )}
-        </span>
+        {view !== null && !effectiveUseTalisman && usesPill && heldPhaCanh > 0 && !talismanUsed && (
+          <span style={{ color: "var(--ttd-ink-gilt)", fontWeight: 600 }} data-testid="bt-talisman-preview">
+            {trChar(lang, `With talisman: +${talismanGain} pp`, `Dùng phù: +${talismanGain} điểm %`, `用符：+${talismanGain} 个百分点`)}
+          </span>
+        )}
+        {view !== null && (
+          <span
+            style={{ display: "inline-flex", alignItems: "center", gap: 4, color: view.backlashPct > 0 ? "var(--ttd-delta-neg)" : "var(--ttd-ink-muted)", fontWeight: 600 }}
+            data-testid="bt-post-fail-risk"
+          >
+            <img src="/assets/icons/symbols/sym_heart_demon.png" alt="" width={14} height={14} style={{ objectFit: "contain" }} />
+            {formatQuoteFailLine(view, lang)}
+          </span>
+        )}
       </div>
+      {quote !== null && quote.cap22_active && (
+        <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-gilt)", fontWeight: 600 }} data-testid="bt-last-radiance">
+          {formatLastRadianceLine(quote, lang)}
+        </div>
+      )}
+      {burnedPill !== null && burnedPill.id !== quote?.pill_id && (
+        <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }} data-testid="bt-quote-other-pill">
+          {trChar(lang, "These odds are for your best pill; the chosen one may differ.", "Tỷ lệ này tính cho đan tốt nhất; đan đã chọn có thể khác.", "此几率按最佳丹药计算，所选丹药或有出入。")}
+        </div>
+      )}
 
       {/* Breakthrough Extras C¹ Soft-Knee badge */}
-      <BreakthroughSoftKneeBadge extras={softKnee} lang={lang} compact />
+      {quote !== null && usesPill && <BreakthroughSoftKneeBadge extras={quoteSoftKnee(quote)} lang={lang} compact />}
 
       {/* Tĩnh Thất Pavilion & Hộ Pháp Protector rows */}
-      {hasPavilion && (
+      {quote !== null && typeof quote.pavilion_fee_lt === "number" && (
         <div
           data-testid="bt-pavilion-row"
-          style={{ display: "flex", alignItems: "center", gap: 5, fontSize: "var(--ttd-text-xs)", color: pavilionAffordable ? "var(--ttd-delta-pos)" : "var(--ttd-delta-neg)" }}
+          style={{ display: "flex", alignItems: "center", gap: 5, fontSize: "var(--ttd-text-xs)", color: quote.pavilion_affordable ? "var(--ttd-delta-pos)" : "var(--ttd-delta-neg)" }}
         >
           <img src="/assets/icons/ui/win_abode.png" alt="" width={13} height={13} style={{ objectFit: "contain" }} />
-          <strong>{trChar(lang, "Tĩnh Thất Pavilion:", "Tĩnh Thất:", "静室亭阁：")}</strong>
+          <strong>{trChar(lang, "Quiet Room (Tĩnh Thất):", "Tĩnh Thất:", "静室：")}</strong>
           <span>
-            {ext.bt_pavilion_label ?? "Tĩnh Thất"} · {formatNum(pavilionFee, 0)} LT
-            {pavilionAffordable
-              ? ` · −${pavilionBacklashCutPct}% ${trChar(lang, "Heart Demon", "Tâm ma", "心魔")}`
-              : ` (${trChar(lang, "unaffordable", "không đủ linh thạch", "灵石不足")})`}
+            {quote.pavilion_label ?? "Tĩnh Thất"} · {formatLt(quote.pavilion_fee_lt, lang)}
+            {quote.pavilion_affordable
+              ? ` · −${multToCutPct(quote.pavilion_backlash_mult)}% ${trChar(lang, "Heart Demon on failure", "Tâm ma khi thất bại", "失败心魔")}`
+              : ` (${trChar(lang, "cannot afford: no bonus", "không đủ linh thạch: không có trợ lực", "灵石不足，无加成")})`}
           </span>
         </div>
       )}
 
-      {protectorTie !== undefined && (
+      {quote !== null && typeof quote.protector_name === "string" && (
         <div
           data-testid="bt-protector-row"
           style={{ display: "flex", alignItems: "center", gap: 5, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-delta-pos)" }}
         >
           <img src="/assets/icons/ui/win_relationships.png" alt="" width={13} height={13} style={{ objectFit: "contain" }} />
-          <strong>{trChar(lang, "Hộ Pháp Protector:", "Hộ Pháp:", "护法庇护：")}</strong>
+          <strong>{trChar(lang, "Protector (Hộ Pháp):", "Hộ Pháp:", "护法：")}</strong>
           <span>
-            {protectorTie.target_name} ({trChar(lang, "−25% Tu Vi loss · −25% Heart Demon · 0% odds Δ", "−25% tổn thất Tu vi · −25% Tâm ma · 0% đổi tỷ lệ", "−25% 修为损 · −25% 心魔 · 0% 几率变化")})
+            {quote.protector_name} ({trChar(
+              lang,
+              `on failure −${multToCutPct(quote.protector_tu_vi_loss_mult)}% Tu Vi loss, −${multToCutPct(quote.protector_tam_ma_gain_mult)}% Heart Demon`,
+              `khi thất bại −${multToCutPct(quote.protector_tu_vi_loss_mult)}% tổn thất tu vi, −${multToCutPct(quote.protector_tam_ma_gain_mult)}% tâm ma`,
+              `失败时修为损失 −${multToCutPct(quote.protector_tu_vi_loss_mult)}%，心魔 −${multToCutPct(quote.protector_tam_ma_gain_mult)}%`,
+            )})
           </span>
         </div>
       )}
 
-      {failureIsLethal && (
+      {view !== null && view.lethal && (
         <div
           data-testid="bt-lethal-warning"
           role="alert"
           style={{ display: "flex", alignItems: "center", gap: 6, width: "100%", padding: "5px 7px", borderRadius: 3, border: "1.5px solid var(--ttd-delta-neg)", backgroundColor: "var(--ttd-crimson-lacquer)", color: "var(--ttd-gold-tab)", fontSize: "var(--ttd-text-xs)", fontWeight: 700 }}
         >
           <img src="/assets/icons/ui/badge_warn_brass.png" alt="" width={15} height={15} style={{ objectFit: "contain", flexShrink: 0 }} />
-          <span>{trChar(lang, `LETHAL THRESHOLD: Projected failure reaches ${projectedFailTamMa} Heart Demon (>= ${lethalThreshold}) — fatal Qi deviation risk!`, `NGƯỠNG TỬ VONG: Thất bại sẽ đẩy Tâm ma lên ${projectedFailTamMa} (>= ${lethalThreshold}) — nguy cơ tẩu hỏa bỏ mạng!`, `致命阈值：突破失败将使心魔达 ${projectedFailTamMa}（>= ${lethalThreshold}），有走火陨落之危！`)}</span>
+          <span>{formatQuoteLethalLine(view, lang)}</span>
         </div>
       )}
 
-      {burnLifeAvailable && (
+      {quote !== null && view !== null && quote.burn_life_available && (
         <div
           data-testid="bt-burn-life-box"
           style={{ display: "flex", flexDirection: "column", gap: 2, width: "100%", padding: "5px 7px", borderRadius: 3, border: `1px solid ${burnLife ? "var(--ttd-brass-bright)" : "var(--ttd-sepia-line)"}`, backgroundColor: "var(--ttd-lacquer-bg)", color: "var(--ttd-gold-text)", fontSize: "var(--ttd-text-xs)" }}
         >
           <label style={{ display: "flex", alignItems: "center", gap: 6, cursor: locked ? "not-allowed" : "pointer", fontWeight: 700 }}>
             <input type="checkbox" checked={burnLife} disabled={locked || busy} data-testid="checkbox-bt-burn-life" onChange={(ev) => setBurnLife(ev.currentTarget.checked)} />
-            <span>{trChar(lang, `Thiêu Thọ Phá Cảnh (Burn ${burnAgeCost}y lifespan on failure for immediate retry)`, `Thiêu Thọ Phá Cảnh (Thiêu đốt ${burnAgeCost} năm thọ nguyên khi thất bại để thử lại ngay)`, `燃寿破境（失败时燃烧 ${burnAgeCost} 年寿元立即重试）`)}</span>
+            <span>{trChar(lang, "Thiêu Thọ Phá Cảnh: on failure, burn lifespan and try again at once", "Thiêu Thọ Phá Cảnh: khi thất bại, thiêu đốt thọ nguyên để thử lại ngay", "燃寿破境：失败时燃烧寿元，立即重试")}</span>
           </label>
-          <span style={{ opacity: 0.88, paddingLeft: 20 }}>
-            {retryChancePct !== null && combinedChancePct !== null
-              ? trChar(lang, `Age cost: −${burnAgeCost}y · Lifespan left: ${lifeLeftBefore}y → ${lifeLeftAfter}y · Retry: ${formatNum(retryChancePct, 1)}% · Combined: ${formatNum(combinedChancePct, 1)}%`, `Tổn thọ: −${burnAgeCost} năm · Thọ còn: ${lifeLeftBefore} → ${lifeLeftAfter} năm · Thử lại: ${formatNum(retryChancePct, 1)}% · Tổng: ${formatNum(combinedChancePct, 1)}%`, `耗寿：−${burnAgeCost}年 · 余寿：${lifeLeftBefore}→${lifeLeftAfter}年 · 重试：${formatNum(retryChancePct, 1)}% · 综合：${formatNum(combinedChancePct, 1)}%`)
-              : trChar(lang, `Age cost: −${burnAgeCost}y · Lifespan left: ${lifeLeftBefore}y → ${lifeLeftAfter}y`, `Tổn thọ: −${burnAgeCost} năm · Thọ còn: ${lifeLeftBefore} → ${lifeLeftAfter} năm`, `耗寿：−${burnAgeCost}年 · 余寿：${lifeLeftBefore}→${lifeLeftAfter}年`)}
-          </span>
+          <span style={{ opacity: 0.88, paddingLeft: 20 }}>{formatBurnLifeLine(quote, view, yearsLeft, lang)}</span>
         </div>
       )}
 
@@ -454,13 +394,13 @@ export function CharacterBreakthroughPanel({
           style={{ display: "flex", alignItems: "center", gap: 6, width: "100%", padding: "5px 7px", borderRadius: 3, border: "1px solid var(--ttd-delta-neg)", backgroundColor: "var(--ttd-danger-high-bg)", color: "var(--ttd-delta-neg)", fontSize: "var(--ttd-text-xs)", fontWeight: 600 }}
         >
           <img src="/assets/icons/symbols/sym_tribulation.png" alt="" width={15} height={15} style={{ objectFit: "contain", flexShrink: 0 }} />
-          <span>{trChar(lang, `Heavenly Tribulation (${tribQuery.data?.strike_waves ?? 3} waves${tribQuery.data?.boss_name ? ` · ${tribQuery.data.boss_name}` : ""}): Escape arts cannot flee a Heavenly Tribulation.`, `Thiên Kiếp (${tribQuery.data?.strike_waves ?? 3} đợt${tribQuery.data?.boss_name ? ` · ${tribQuery.data.boss_name}` : ""}): Thuật độn đào không thể chạy khỏi Thiên Kiếp.`, `天劫预警（${tribQuery.data?.strike_waves ?? 3} 波${tribQuery.data?.boss_name ? ` · ${tribQuery.data.boss_name}` : ""}）：遁术无法逃离天劫。`)}</span>
+          <span>{trChar(lang, `Heavenly Tribulation${tribFacts}: escape arts cannot flee it, and losing any wave is death.`, `Thiên Kiếp${tribFacts}: thuật độn không thoát được, thua bất kỳ đợt nào là bỏ mạng.`, `天劫${tribFacts}：遁术无从逃脱，任一波落败即陨落。`)}</span>
         </div>
       )}
 
       {/* Action row */}
       <div style={{ display: "flex", alignItems: "center", gap: 6, width: "100%", paddingTop: 2 }}>
-        {!isFull ? (
+        {!ready ? (
           <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", fontStyle: "italic" }}>
             {trChar(lang, "Fill the cultivation bar to attempt breakthrough.", "Hãy tu luyện đầy thanh tu vi để đột phá.", "请蓄满修为后再行突破。")}
           </span>
@@ -508,7 +448,7 @@ export function CharacterBreakthroughPanel({
 
       {status !== null && (
         <div style={status.ok ? NOTICE_STYLE : ERROR_NOTICE_STYLE} role={status.ok ? "status" : "alert"} data-testid="overview-breakthrough-status">
-          {status.ok ? status.message : formatUserCommandError(status, lang)}
+          {status.ok ? formatBreakthroughOutcome(status.message, lang) : formatUserCommandError(status, lang)}
         </div>
       )}
     </div>

@@ -34,7 +34,7 @@ pub const VALID_GROUPS: [&str; 19] = [
 ];
 
 /// Default player Mastery Point budget by realm index (`0..=4`).
-pub const DEFAULT_BUDGET_BY_REALM: [u32; 5] = [0, 1, 2, 4, 8];
+pub const DEFAULT_BUDGET_BY_REALM: [u32; 5] = [1, 1, 2, 4, 8];
 /// Default NPC Mastery Point budget by realm index (`0..=4`).
 pub const DEFAULT_NPC_BUDGET_BY_REALM: [u32; 5] = [0, 0, 1, 2, 3];
 

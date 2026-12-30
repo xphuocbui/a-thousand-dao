@@ -6,7 +6,6 @@
 
 import type {
   DaoDoView,
-  DaoMasterySlotDto,
   DaoWayGraphNodeDto,
   DaoWayGraphView,
 } from "@ttd/bridge-types";
@@ -30,6 +29,9 @@ import { WayGlimpseModal } from "./WayGlimpseModal.js";
 import { WayPanel } from "./WayPanel.js";
 import type { DaoBootstrapBundle, DaoCommandPayload } from "./dao_data_client.js";
 import { resolvePendingGlimpseOffers } from "./dao_logic.js";
+import { masteryPointsRemaining } from "./dao_plan_summary.js";
+import { resolveDaoRespecCosts } from "./dao_respec_costs.js";
+import type { DaoPlans } from "./use_dao_plans.js";
 import type { GraphScenePayload } from "../../../render/dao_do/types.js";
 
 export interface DaoDoCanvasHudProps {
@@ -135,7 +137,7 @@ export interface DaoDoStageOverlaysProps {
   readonly bundle: DaoBootstrapBundle | null;
   readonly daoState: DaoDoView | null;
   readonly masteryPopoverCluster: number | null;
-  readonly selectedMasterySlot: DaoMasterySlotDto | null;
+  readonly plans: DaoPlans;
   readonly busy: boolean;
   readonly readOnly: boolean;
   readonly locale: SupportedUiLocale;
@@ -146,8 +148,6 @@ export interface DaoDoStageOverlaysProps {
   readonly benchProgress: number;
   readonly benchResult: DaoBenchmarkResult | null;
   readonly onRunCommand: (cmd: DaoCommandPayload, refreshWay?: boolean) => Promise<boolean>;
-  readonly onStageMastery?: (clusterId: number, masteryId: string | null) => void;
-  readonly stagedMasteryId?: string | null;
   readonly respecPills?: number;
   readonly onCloseMastery: () => void;
   readonly onPickSeedElement: (elem: string) => void;
@@ -163,7 +163,7 @@ export function DaoDoStageOverlays({
   bundle,
   daoState,
   masteryPopoverCluster,
-  selectedMasterySlot,
+  plans,
   busy,
   readOnly,
   locale,
@@ -174,8 +174,6 @@ export function DaoDoStageOverlays({
   benchProgress,
   benchResult,
   onRunCommand,
-  onStageMastery,
-  stagedMasteryId = null,
   respecPills = 0,
   onCloseMastery,
   onPickSeedElement,
@@ -184,23 +182,30 @@ export function DaoDoStageOverlays({
   onCancelBenchmark,
   onCloseBenchmark,
 }: DaoDoStageOverlaysProps) {
+  const { stagedMasteries } = plans.plan;
+  const mastery = masteryPopoverCluster !== null ? plans.masterySlot(masteryPopoverCluster) : null;
   return (
     <>
-      {masteryPopoverCluster !== null && bundle !== null && activeTab === "dao_do" && (
+      {masteryPopoverCluster !== null && mastery !== null && bundle !== null && activeTab === "dao_do" && (
         <MasteryPopover
           key={masteryPopoverCluster}
           clusterId={masteryPopoverCluster}
           catalogs={bundle.catalogs}
-          slot={selectedMasterySlot}
+          slot={mastery.slot}
+          unlockedByPlan={mastery.unlockedByPlan}
           allMasteries={daoState?.masteries ?? []}
-          totalPoints={daoState?.budget.total ?? 0}
-          stagedMasteryId={stagedMasteryId}
+          stagedMasteries={stagedMasteries}
+          stagedMasteryId={stagedMasteries[masteryPopoverCluster] ?? null}
+          masteryPointsLeft={daoState !== null ? masteryPointsRemaining(daoState) : null}
+          reallocateCostLt={resolveDaoRespecCosts(daoState).mastery}
           respecPills={respecPills}
           busy={busy}
           readOnly={readOnly}
-          {...(onStageMastery ? { onStageMastery } : {})}
+          onStageMastery={plans.stageMastery}
           onApply={(cid, mid) =>
-            void onRunCommand({ kind: "dao_apply_mastery", cluster_id: cid, mastery_id: mid })
+            void onRunCommand({ kind: "dao_apply_mastery", cluster_id: cid, mastery_id: mid }).then((ok) => {
+              if (ok) plans.stageMastery(cid, null);
+            })
           }
           onUnallocate={(cid, payWithPill) =>
             void onRunCommand({
@@ -258,7 +263,10 @@ export interface DaoDoTabPanelsProps {
   readonly onCloseGlimpseModal: () => void;
   readonly onRunCommand: (cmd: DaoCommandPayload, refreshWay?: boolean) => Promise<boolean>;
   readonly onTogglePill: (val: boolean) => void;
-  readonly onSubTabPlanChange?: (count: number, lines: readonly string[]) => void;
+  readonly plans: DaoPlans;
+  readonly onToggleWayPlanNode: (nodeId: number) => void;
+  /** Opens the toolbar's Apply confirm for the active tab. */
+  readonly onRequestApplyPlan: () => void;
 }
 
 /** Way sidebar, Way Glimpse modal, and Side-Trees full overlay panel. */
@@ -281,7 +289,9 @@ export function DaoDoTabPanels({
   onCloseGlimpseModal,
   onRunCommand,
   onTogglePill,
-  onSubTabPlanChange,
+  plans,
+  onToggleWayPlanNode,
+  onRequestApplyPlan,
 }: DaoDoTabPanelsProps) {
   if (daoState === null || bundle === null) return null;
   const extras = bundle.catalogs.extras;
@@ -314,7 +324,9 @@ export function DaoDoTabPanels({
         <WayPanel
           state={daoState}
           waysCatalog={bundle.catalogs.ways}
-          {...(extras ? { wayExtrasById: extras.wayExtrasById, respecCostsByRealm: extras.sideTreeMeta.respecCostLtByRealm } : {})}
+          {...(extras ? { wayExtrasById: extras.wayExtrasById, nodeCost: extras.wayNodeCost } : {})}
+          wayPlan={plans.plan.way}
+          plan={plans.overview.byTab.the_way}
           activeWay={activeWay}
           selectedWayNode={selectedWayNode}
           payWithPill={payWithPill}
@@ -336,14 +348,9 @@ export function DaoDoTabPanels({
           onApplyNode={(wid, nid) =>
             void onRunCommand({ kind: "way_apply", way_id: wid, node_id: nid }, true)
           }
-          onApplyRoute={(wid, nids) => {
-            void (async () => {
-              for (const nid of nids) {
-                const ok = await onRunCommand({ kind: "way_apply", way_id: wid, node_id: nid }, true);
-                if (!ok) break;
-              }
-            })();
-          }}
+          onTogglePlanNode={onToggleWayPlanNode}
+          onResetPlan={() => plans.clearTab("the_way")}
+          onRequestApplyPlan={onRequestApplyPlan}
           onUnallocateNode={(wid, nid, usePill) =>
             void onRunCommand(
               { kind: "way_unallocate", way_id: wid, node_id: nid, pay_with_pill: usePill ?? payWithPill },
@@ -351,7 +358,6 @@ export function DaoDoTabPanels({
             )
           }
           onTogglePill={onTogglePill}
-          {...(onSubTabPlanChange ? { onPlanCountChange: onSubTabPlanChange } : {})}
         />
       )}
 
@@ -391,7 +397,8 @@ export function DaoDoTabPanels({
         <SideTreePanel
           state={daoState}
           catalog={bundle.catalogs.sideTrees}
-          {...(extras ? { respecCostsByRealm: extras.sideTreeMeta.respecCostLtByRealm } : {})}
+          sidePlan={plans.plan.side}
+          plan={plans.overview.byTab.side_trees}
           payWithPill={payWithPill}
           respecPills={respecPills}
           busy={busy}
@@ -399,14 +406,8 @@ export function DaoDoTabPanels({
           onApply={(tid, nid) =>
             void onRunCommand({ kind: "side_tree_apply", tree_id: tid, node_id: nid })
           }
-          onApplyBatch={(tid, nids) => {
-            void (async () => {
-              for (const nid of nids) {
-                const ok = await onRunCommand({ kind: "side_tree_apply", tree_id: tid, node_id: nid });
-                if (!ok) break;
-              }
-            })();
-          }}
+          onPlanChange={plans.setSidePlan}
+          onRequestApplyPlan={onRequestApplyPlan}
           onUnallocate={(tid, nid, usePill) =>
             void onRunCommand({
               kind: "side_tree_unallocate",
@@ -416,7 +417,6 @@ export function DaoDoTabPanels({
             })
           }
           onTogglePill={onTogglePill}
-          {...(onSubTabPlanChange ? { onPlanCountChange: onSubTabPlanChange } : {})}
         />
       )}
     </>

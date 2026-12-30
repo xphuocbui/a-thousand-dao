@@ -9,7 +9,7 @@ use sim_data::{DataVal, GameData, ItemRecord, PersonRecord};
 use sim_state::WorldDb;
 use sim_story::events::resolver::{PerkOffer, commit_perk};
 use sim_story::interaction::service::{InteractionVerb, interact_npc_with_locale};
-use sim_story::interaction::verbs::{InteractMeta, interact_npc_with_gd};
+use sim_story::interaction::verbs::{InteractMeta, interact_npc_with_gd_and_time};
 use sim_story::quests::service::{QuestAction, execute_quest_action};
 
 use crate::actions::combat_settle::{
@@ -478,7 +478,7 @@ pub fn interact_npc_cmd(
     let out = if let Some(gd) = ctx.game_data
         && !gd.npc_interactions.verbs.is_empty()
     {
-        interact_npc_with_gd(
+        interact_npc_with_gd_and_time(
             ctx.db,
             gd,
             pid,
@@ -491,6 +491,7 @@ pub fn interact_npc_cmd(
                 abs_season: ctx.abs_season(),
                 locale: ctx.locale,
             },
+            ctx.session.season_time_used,
         )
     } else {
         let parsed_verb = match verb {
@@ -524,6 +525,9 @@ pub fn interact_npc_cmd(
         )
     };
     if out.ok {
+        if let Some(t) = ctx.db.people.get(pid).and_then(|p| p.season_time_used) {
+            ctx.session.season_time_used = t.clamp(0.0, 1.0);
+        }
         crate::actions::guards::sync_revealed_places_to_knowledge(ctx.db, ctx.session, pid);
         crate::codex_discovery::note_met_npc_by_id(ctx.session, ctx.db, npc_id);
         if matches!(verb, "greet" | "talk" | "chat") {

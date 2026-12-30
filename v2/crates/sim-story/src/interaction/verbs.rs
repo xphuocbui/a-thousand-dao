@@ -12,11 +12,13 @@ use crate::interaction::dialogue_voice::{
 use crate::interaction::reqs::{check_requirements, check_trait_side};
 use crate::interaction::service::InteractionOutcome;
 use crate::interaction::verb_effects::{EffCtx, apply_interaction_effect};
-use crate::interaction::verb_loans::{
-    actor_has_any_overdue_loan, has_open_loan_between, has_overdue_loan_between,
-};
+use crate::interaction::verb_loans::has_overdue_loan_between;
 use crate::interaction::verb_manuals::collect_pair_ties;
-use crate::interaction::verb_prevalidate::{PrevalidateInput, prevalidate_effects};
+use crate::interaction::verb_prevalidate::{PrevalidateCtx, PrevalidateInput, prevalidate_effects};
+use crate::interaction::verb_scoring::{
+    AcceptScoreInput, compute_accept_score, eval_f7_trait_alignment, is_zero_slot_burn_verb,
+    max_interactions_per_season,
+};
 
 /// Normalizes external verb aliases onto canonical `npc_interactions.json` verb IDs (`36` verbs).
 #[must_use]
@@ -29,6 +31,7 @@ pub fn canonical_verb_id(raw: &str) -> &str {
         "propose_dao_lu" => "dao_lu",
         "request_spar" => "spar",
         "ask_work" => "work",
+        "barter" => "trade",
         "call_favour" | "call_in_favour" => "call_favour",
         _ => raw.trim(),
     }
@@ -73,6 +76,20 @@ pub fn interact_npc_with_gd(
     verb_id: &str,
     meta: &InteractMeta<'_>,
 ) -> InteractionOutcome {
+    interact_npc_with_gd_and_time(db, gd, actor_id, npc_id, verb_id, meta, 0.0)
+}
+
+/// Convenience entry point accepting `&GameData` and the session fallback `season_time_used`
+/// (`RC-W5AR2-04`).
+pub fn interact_npc_with_gd_and_time(
+    db: &mut WorldDb,
+    gd: &GameData,
+    actor_id: PersonId,
+    npc_id: PersonId,
+    verb_id: &str,
+    meta: &InteractMeta<'_>,
+    session_time_used: f64,
+) -> InteractionOutcome {
     let cached = if gd.npc_dialogue_lines.lines.is_empty() {
         crate::data_cache::get_cached_story_data()
     } else {
@@ -81,24 +98,36 @@ pub fn interact_npc_with_gd(
     let dialogue = cached
         .as_deref()
         .map_or(&gd.npc_dialogue_lines, |c| &c.npc_dialogue_lines);
-    exec_verb_from_data(&mut VerbExecReq {
-        db,
-        interactions: &gd.npc_interactions,
-        dialogue,
-        actor_id,
-        npc_id,
-        verb_id,
-        param: meta.param,
-        year: meta.year,
-        season: meta.season,
-        abs_season: meta.abs_season,
-        locale: meta.locale,
-    })
+    exec_verb_from_data_ext(
+        &mut VerbExecReq {
+            db,
+            interactions: &gd.npc_interactions,
+            dialogue,
+            actor_id,
+            npc_id,
+            verb_id,
+            param: meta.param,
+            year: meta.year,
+            season: meta.season,
+            abs_season: meta.abs_season,
+            locale: meta.locale,
+        },
+        Some(gd),
+        session_time_used,
+    )
 }
 
 /// Executes any of the `36` verbs defined in `npc_interactions.json` with requirement checks,
 /// cooldowns, ledger-safe transfers, tie/flag mutations, and localized dialogue prose.
 pub fn exec_verb_from_data(req: &mut VerbExecReq<'_>) -> InteractionOutcome {
+    exec_verb_from_data_ext(req, None, 0.0)
+}
+
+fn exec_verb_from_data_ext(
+    req: &mut VerbExecReq<'_>,
+    gd: Option<&GameData>,
+    session_time_used: f64,
+) -> InteractionOutcome {
     if req.actor_id == req.npc_id {
         return refuse("self_interaction");
     }
@@ -117,7 +146,7 @@ pub fn exec_verb_from_data(req: &mut VerbExecReq<'_>) -> InteractionOutcome {
         return refuse("target_is_beast");
     }
     if cid == "call_favour" {
-        return crate::interaction::verb_favour::exec_call_favour(req);
+        return crate::interaction::verb_favour::exec_call_favour(req, gd);
     }
     let Some(vdef) = req.interactions.verbs.get_by_key(&cid).cloned() else {
         return refuse("unknown_verb");
@@ -154,14 +183,17 @@ pub fn exec_verb_from_data(req: &mut VerbExecReq<'_>) -> InteractionOutcome {
         "flag:{}|talk_cnt_{}_{}",
         req.actor_id, req.npc_id, req.abs_season
     );
-    if !vdef.bypass_season_limit {
+    let zero_slot_burn = is_zero_slot_burn_verb(&cid, &vdef);
+    let is_browse_trade = matches!(cid.as_str(), "trade" | "barter");
+    let max_int = max_interactions_per_season(req.interactions);
+    if !zero_slot_burn {
         let cur_cnt = req
             .db
             .event_store
             .get_flag(&talk_cnt_key)
             .and_then(|r| r.value.as_u64())
             .unwrap_or(0);
-        if cur_cnt >= 2 {
+        if cur_cnt >= max_int {
             return refuse("season_interaction_limit");
         }
     }
@@ -181,7 +213,13 @@ pub fn exec_verb_from_data(req: &mut VerbExecReq<'_>) -> InteractionOutcome {
         .and_then(Value::as_f64)
         .unwrap_or(0.0)
         .max(0.0);
-    let f7 = eval_f7_trait_alignment(&actor_snap, &vdef.tags, f7_used_before, req.interactions);
+    let f7 = eval_f7_trait_alignment(
+        gd,
+        &actor_snap,
+        &vdef.tags,
+        f7_used_before,
+        req.interactions,
+    );
     let eff_time = if vdef.time > 0.0 {
         (vdef.time * f7.cost_mult).clamp(0.0, vdef.time)
     } else {
@@ -191,7 +229,11 @@ pub fn exec_verb_from_data(req: &mut VerbExecReq<'_>) -> InteractionOutcome {
     if vdef.time > 0.0 && crate::events::pulse::has_pending_event_in_world(req.db) {
         return refuse("pending_event_blocks_timed_verb");
     }
-    if eff_time > 0.0 && actor_snap.season_time_used.unwrap_or(0.0) + eff_time > 1.0 + 1e-6 {
+    let actor_time_used = actor_snap
+        .season_time_used
+        .unwrap_or(session_time_used)
+        .clamp(0.0, 1.0);
+    if eff_time > 0.0 && actor_time_used + eff_time > 1.0 + 1e-6 {
         return refuse("insufficient_focus_time");
     }
 
@@ -243,131 +285,25 @@ pub fn exec_verb_from_data(req: &mut VerbExecReq<'_>) -> InteractionOutcome {
             .and_then(DataVal::as_f64)
             .unwrap_or(d)
     };
-    let accept_score = if vdef.always_accept {
-        (100.0, false)
-    } else {
-        let base_bv = if !sub_kind.is_empty() {
-            vdef.sub_b_v_map
-                .get(sub_kind)
-                .copied()
-                .unwrap_or(vdef.b_v + vdef.sub_b_v)
-        } else {
-            vdef.b_v + vdef.sub_b_v
-        };
-        let mi_luc = actor_snap
-            .thien_phu
-            .as_ref()
-            .and_then(|tp| tp.get("mi_luc"))
-            .unwrap_or(50.0);
-        let delta_r = (npc_snap.realm_index - actor_snap.realm_index).abs() as f64;
-        let sect_standing = npc_snap.parsed_sect_id().map_or(0.0, |sid| {
-            let key = sim_world::sects::members::standing_key(sid, req.actor_id);
-            req.db.standing.get(&key).map_or(0.0, |r| r.standing)
-        });
-        let flag_sum: f64 = vdef
-            .flag_mods
-            .iter()
-            .filter_map(|(fk, mv)| {
-                let active = if fk == "dao_lu_tie" {
-                    bond_ties.iter().any(|t| t == "dao_lu")
-                } else if fk == "owes_loan" {
-                    // Evaluate loan flags strictly per `(actor_id, npc_id)` pair (`RC6-04-P0-06`).
-                    has_open_loan_between(req.db, req.actor_id, req.npc_id)
-                } else if fk == "owes_loan_overdue" {
-                    has_overdue_loan_between(req.db, req.actor_id, req.npc_id)
-                } else {
-                    npc_snap
-                        .interaction_flags
-                        .as_ref()
-                        .and_then(|m| m.get(fk))
-                        .is_some_and(|v| match v {
-                            Value::Bool(b) => *b,
-                            Value::Number(n) if fk == "clan_invoked" => {
-                                n.as_i64().is_some_and(|exp| exp > req.abs_season)
-                            }
-                            Value::Object(obj) => {
-                                let active_val =
-                                    obj.get("value").and_then(Value::as_bool).unwrap_or(true);
-                                let not_expired = obj
-                                    .get("expires_season")
-                                    .and_then(Value::as_i64)
-                                    .is_none_or(|exp| exp < 0 || exp > req.abs_season);
-                                active_val && not_expired
-                            }
-                            Value::Null => false,
-                            _ => true,
-                        })
-                        || crate::events::conditions::has_flag_active(
-                            req.db,
-                            &req.actor_id.to_string(),
-                            &format!("{fk}_{}", req.npc_id),
-                            req.abs_season,
-                        )
-                };
-                active.then(|| mv.as_f64().unwrap_or(0.0))
-            })
-            .sum();
-        let npc_traits = crate::story_facts::held_trait_ids(&npc_snap);
-        let (tr_term, never_pen, is_never) = if !vdef.tags.is_empty() && !npc_traits.is_empty() {
-            let mut m = 1.0_f64;
-            let mut is_never = false;
-            if let Some(cached) = crate::data_cache::get_cached_story_data() {
-                for tid in &npc_traits {
-                    let Some(tdef) = cached.facts.rules.traits.get_by_key(tid) else {
-                        continue;
-                    };
-                    let Some(tmap) = tdef.tags.as_map() else {
-                        continue;
-                    };
-                    for g in &vdef.tags {
-                        if let Some(wv) = tmap.get(g).and_then(DataVal::as_f64) {
-                            if wv <= 0.0 {
-                                is_never = true;
-                                break;
-                            }
-                            m *= wv;
-                        }
-                    }
-                    if is_never {
-                        break;
-                    }
-                }
-            }
-            let m_eff = if is_never { 0.1 } else { m.clamp(0.1, 5.0) };
-            let tr = sim_core::gmath::roundf(
-                k_num("k_tr", 10.0) * (sim_core::gmath::ln(m_eff) / core::f64::consts::LN_2),
-            );
-            let never = if is_never {
-                k_num("never_trait_penalty", -100.0)
-            } else {
-                0.0
-            };
-            (tr, never, is_never)
-        } else {
-            (0.0, 0.0, false)
-        };
-        let overdue_pen = if actor_has_any_overdue_loan(req.db, req.actor_id)
-            && matches!(cid.as_str(), "help" | "loan" | "trade_curio" | "wager")
-        {
-            -k_num("loan_overdue", 30.0).abs()
-        } else {
-            0.0
-        };
-        (
-            base_bv
-                + k_num("k_att", 1.0) * (cur_att as f64)
-                + k_num("k_pr", 0.25) * (mi_luc - 50.0)
-                + vdef.g_v * delta_r
-                + k_num("k_st", 0.2) * sect_standing
-                + tr_term
-                + never_pen
-                + overdue_pen
-                + flag_sum,
-            is_never,
-        )
-    };
-    let (accept_score, is_never) = accept_score;
-    let accepted = vdef.always_accept || cid == "threaten" || (!is_never && accept_score >= 0.0);
+    let (accept_score, is_never) = compute_accept_score(&AcceptScoreInput {
+        db: req.db,
+        gd,
+        interactions: req.interactions,
+        actor_id: req.actor_id,
+        npc_id: req.npc_id,
+        actor: &actor_snap,
+        npc: &npc_snap,
+        vdef: &vdef,
+        cid: &cid,
+        sub_kind,
+        cur_att,
+        bond_ties: &bond_ties,
+        abs_season: req.abs_season,
+    });
+    let trade_band_ok = !is_browse_trade
+        || sim_rules::interaction_rules::try_band_rank(band).is_some_and(|r| r >= 2);
+    let accepted = trade_band_ok
+        && (vdef.always_accept || cid == "threaten" || (!is_never && accept_score >= 0.0));
     let mut result_key = if first_meeting && cid == "greet" {
         "first_meeting"
     } else if accepted {
@@ -382,8 +318,9 @@ pub fn exec_verb_from_data(req: &mut VerbExecReq<'_>) -> InteractionOutcome {
     } else {
         &vdef.refuse_effects
     };
+    let pctx = PrevalidateCtx::from_exec(req, gd);
     if let Some(err) = prevalidate_effects(
-        req,
+        &pctx,
         &PrevalidateInput {
             cid: &cid,
             sub_kind,
@@ -404,6 +341,7 @@ pub fn exec_verb_from_data(req: &mut VerbExecReq<'_>) -> InteractionOutcome {
     let mut result_override: Option<&'static str> = None;
     let mut lore_snippet: Option<crate::interaction::verb_lore::LoreSnippet> = None;
     let mut eff_ctx = EffCtx {
+        gd,
         vdef: &vdef,
         actor: &actor_snap,
         npc: &npc_snap,
@@ -448,7 +386,7 @@ pub fn exec_verb_from_data(req: &mut VerbExecReq<'_>) -> InteractionOutcome {
         result_key = ro;
     }
     let is_nothing_new = result_key == "nothing_new";
-    let apply_f7_tm = !is_nothing_new && f7_raw_tm > 0.0;
+    let apply_f7_tm = !is_nothing_new && !is_browse_trade && f7_raw_tm > 0.0;
     if (apply_f7_tm || tam_ma_delta != 0.0)
         && let Some(a) = req.db.people.get_mut(req.actor_id)
     {
@@ -516,12 +454,13 @@ pub fn exec_verb_from_data(req: &mut VerbExecReq<'_>) -> InteractionOutcome {
         && eff_time > 0.0
         && let Some(actor_mut) = req.db.people.get_mut(req.actor_id)
     {
-        let next_time = (actor_mut.season_time_used.unwrap_or(0.0) + eff_time).clamp(0.0, 1.0);
+        let next_time =
+            (actor_mut.season_time_used.unwrap_or(session_time_used) + eff_time).clamp(0.0, 1.0);
         actor_mut.season_time_used = Some(next_time);
     }
 
     let new_att = (cur_att + delta_att).clamp(-100, 100);
-    if !is_nothing_new && !vdef.bypass_season_limit {
+    if !is_nothing_new && !zero_slot_burn {
         let next_cnt = req
             .db
             .event_store
@@ -568,19 +507,21 @@ pub fn exec_verb_from_data(req: &mut VerbExecReq<'_>) -> InteractionOutcome {
         });
     }
 
-    record_memory(
-        req.db,
-        req.npc_id,
-        json!({
-            "yr": req.year,
-            "s": req.season,
-            "kind": "interaction",
-            "verb": cid,
-            "result": result_key,
-            "other_id": req.actor_id.to_string(),
-            "att_delta": delta_att,
-        }),
-    );
+    if !is_browse_trade {
+        record_memory(
+            req.db,
+            req.npc_id,
+            json!({
+                "yr": req.year,
+                "s": req.season,
+                "kind": "interaction",
+                "verb": cid,
+                "result": result_key,
+                "other_id": req.actor_id.to_string(),
+                "att_delta": delta_att,
+            }),
+        );
+    }
 
     // Re-read post-mutation NPC & ties so dialogue reflects committed state (`RC04-P2-11`, `RC4B-P1-15`).
     let post_npc = req.db.people.get(req.npc_id).unwrap_or(&npc_snap);
@@ -631,81 +572,6 @@ pub fn exec_verb_from_data(req: &mut VerbExecReq<'_>) -> InteractionOutcome {
         stones_moved: moved,
         line: Some(line),
         event_id: None,
-    }
-}
-
-#[derive(Debug, Clone, Copy)]
-struct F7TraitAlignment {
-    tam_ma_raw: f64,
-    cost_mult: f64,
-}
-
-fn eval_f7_trait_alignment(
-    actor: &sim_data::PersonRecord,
-    tags: &[String],
-    f7_used_before: f64,
-    interactions: &NpcInteractionsDef,
-) -> F7TraitAlignment {
-    let neutral = F7TraitAlignment {
-        tam_ma_raw: 0.0,
-        cost_mult: 1.0,
-    };
-    if tags.is_empty() {
-        return neutral;
-    }
-    let Some(cached) = crate::data_cache::get_cached_story_data() else {
-        return neutral;
-    };
-    let mut n_with = 0_usize;
-    let mut n_against = 0_usize;
-    for tid in crate::story_facts::held_trait_ids(actor) {
-        let Some(tdef) = cached.facts.rules.traits.get_by_key(&tid) else {
-            continue;
-        };
-        let Some(tmap) = tdef.tags.as_map() else {
-            continue;
-        };
-        let mut p_t = 1.0_f64;
-        let mut neg = false;
-        for g in tags {
-            if let Some(w) = tmap.get(g).and_then(DataVal::as_f64) {
-                if w <= 0.0 {
-                    neg = true;
-                    break;
-                }
-                p_t *= w;
-            }
-        }
-        if neg || p_t < 0.99 {
-            n_against += 1;
-        } else if p_t > 1.01 {
-            n_with += 1;
-        }
-    }
-    let knob = |k: &str, d: f64| {
-        interactions
-            .knobs
-            .get(&k.to_owned())
-            .and_then(DataVal::as_f64)
-            .unwrap_or(d)
-    };
-    let tam_ma_raw = if n_against > 0 {
-        (knob("f7_tm_a", 2.0) * (n_against as f64))
-            .min((knob("f7_tm_cap", 6.0) - f7_used_before).max(0.0))
-    } else {
-        0.0
-    };
-    let discount = knob("f7_in_char_discount", 0.10).clamp(0.0, 0.95);
-    let max_tr = knob("f7_in_char_max_traits", 2.0).max(0.0).round() as usize;
-    let exp = n_with.min(max_tr) as i32;
-    let cost_mult = if exp > 0 {
-        sim_core::gmath::pow(1.0 - discount, f64::from(exp))
-    } else {
-        1.0
-    };
-    F7TraitAlignment {
-        tam_ma_raw,
-        cost_mult,
     }
 }
 

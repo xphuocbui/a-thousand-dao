@@ -51,4 +51,16 @@ usable?: boolean | null,
 /**
  * Authored lore prose for the technique manual when available.
  */
-lore?: string | null, };
+lore?: string | null, 
+/**
+ * Cultivation speed multiplier contributed by this main technique (`T-031`).
+ */
+manual_speed_factor?: number | null, 
+/**
+ * Elemental harmony multiplier against the slotted main technique (`T-031`).
+ */
+harmony_mult?: number | null, 
+/**
+ * True when the character's current realm exceeds this manual's tier max realm (`T-031`).
+ */
+beyond_realm?: boolean | null, };

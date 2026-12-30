@@ -137,4 +137,16 @@ way_respec_cost_lt?: number | null,
 /**
  * Linh Thach fee to reallocate one Cluster Mastery slot at the character's current realm.
  */
-mastery_reallocate_cost_lt?: number | null, };
+mastery_reallocate_cost_lt?: number | null, 
+/**
+ * Free respec tokens earned from major breakthroughs (`T-036`; each waives LT fee on one paid respec).
+ */
+free_respec_tokens?: number | null, 
+/**
+ * Unspent shared Dao Do points mirrored from `budget.unspent` (`T-036`).
+ */
+unspent_dao_points?: number | null, 
+/**
+ * Remaining Way Glimpse Insight subsidy points across unlocked Ways (`T-036`).
+ */
+way_insight_subsidy_remaining?: number | null, };

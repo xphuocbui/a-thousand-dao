@@ -75,4 +75,12 @@ champion_count?: number | null,
 /**
  * Visible current place ID when known (subject to Mortal FoW).
  */
-location_id?: string | null, };
+location_id?: string | null, 
+/**
+ * Whether the active Mortal player may currently issue a Challenge for Rank (`T-083`).
+ */
+can_challenge_for_rank?: boolean | null, 
+/**
+ * Refusal reason code when `can_challenge_for_rank` is `Some(false)` (`T-083`).
+ */
+challenge_reason?: string | null, };

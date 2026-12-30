@@ -120,6 +120,22 @@ impl RatingBgService {
         }
     }
 
+    /// Mirrors an out-of-band `db.ratings` mutation (e.g. Mortal Challenge for Rank) into
+    /// `active_ratings` and marks `prev_dirty` so the next `snapshot_prev` refreshes deltas
+    /// (`RC-W5AR8-01`).
+    pub fn sync_person_from_db(&mut self, db: &WorldDb, pid: PersonId) {
+        let key = pid.to_string();
+        if let Some(rec) = db.ratings.get(&key) {
+            if rec.state.as_deref() == Some("gone") {
+                self.active_ratings.shift_remove(&pid);
+            } else if let Some(base) = rec.base {
+                self.active_ratings
+                    .insert(pid, snap_01(base + rec.offset.unwrap_or(0.0)));
+            }
+            self.prev_dirty.insert(key, ());
+        }
+    }
+
     /// Configures `data_version`, `panel_budget_share`, and Elo knobs (`K_0`, `K_min`, `n_half`,
     /// `offset_cap`, `offset_keep`) from `gd.combat_rankings` (`RC6-03-P2-37`).
     pub fn configure_from_gd(&mut self, gd: &sim_data::GameData) {

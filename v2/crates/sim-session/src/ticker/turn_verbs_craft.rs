@@ -84,6 +84,7 @@ pub(crate) fn exec_explore_turn_verb(host: &mut SimHost) {
                 .total
                 .max(0.0)
         });
+    let comp_guard = super::super::helpers::vendetta_escort::companion_travel_guard(&host.db, pid);
     let mut discovered: Option<(String, String, Option<String>)> = None;
     if let Some(ledgers) = host.db.world.w_world_ledgers.as_mut() {
         for bucket in ["hidden_slots", "tile_secrets"] {
@@ -110,7 +111,11 @@ pub(crate) fn exec_explore_turn_verb(host: &mut SimHost) {
                         .and_then(Value::as_f64)
                         .unwrap_or(10.0)
                         .max(0.0);
-                    let p_detect = divine_sense / (divine_sense + h).max(0.0001);
+                    let p_detect = super::super::helpers::vendetta_escort::apply_scout_rumor_bonus(
+                        divine_sense / (divine_sense + h).max(0.0001),
+                        &comp_guard,
+                        0.99,
+                    );
                     if f64::from(host.rng.randf()) < p_detect
                         && let Some(obj) = entry.as_object_mut()
                     {

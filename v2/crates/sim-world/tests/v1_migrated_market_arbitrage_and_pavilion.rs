@@ -226,9 +226,12 @@ fn m11_01_arbitrage_12k_f1_guards_slippage_outbound_and_shop() {
     }
     let raw = w.add(json!({"owner_id":"p1","kind":"material","template_id":"tinh_thiet","value":15.0,"v_q0":15.0,"qty":1.0}));
     let raw_hi = w.qs("l1", raw);
+    // T-042: Raw goods apply `actor_trade_mods` consistently while preserving strict anti-roundtrip (`sell < buy`).
+    let raw_buy_hi = w.buy("l1", "tinh_thiet", 1);
+    assert!(raw_buy_hi.ok && raw_hi < raw_buy_hi.total_stones);
     w.db.standing.get_mut("s1:p1").unwrap().standing = -50.0;
     w.db.people.get_mut(w.p1).unwrap().thien_phu = Some(j(json!({"mi_luc":0.0})));
-    assert_eq!(w.qs("l1", raw), raw_hi);
+    assert!(w.qs("l1", raw) < raw_hi);
     assert!(market_unit_price(&w.db, "l1", SPIRIT_STONE_ORE, true) == Some(9.0));
     assert!(market_unit_price(&w.db, "l1", SPIRIT_STONE_ORE, false) == Some(7.0));
     let ex = HaggleOptions {

@@ -47,8 +47,8 @@ pub(super) fn on_player_leave_home_gp(ctx: &mut ActionCtx<'_>, pid: PersonId, ol
 }
 
 /// Counts active (non-dormant) home work + formation slots occupied at `pid`'s current home
-/// (`RC16-5A-07`, `RC16-5A-19`, oracle `cave_abode.gd:155-157`).
-pub(super) fn active_home_slot_count(
+/// (`RC16-5A-07`, `RC16-5A-19`, `RC-W5AR5-08`, oracle `cave_abode.gd:155-157`).
+pub(crate) fn active_home_slot_count(
     db: &sim_state::WorldDb,
     pid: PersonId,
     exclude_key: Option<&str>,
@@ -61,35 +61,51 @@ pub(super) fn active_home_slot_count(
     let pl_qi = parse_place_id(home_id)
         .and_then(|lid| db.places.get(lid))
         .and_then(|pl| pl.qi.as_ref());
+    let parse_lv = |v: &Value| {
+        v.as_i64()
+            .or_else(|| v.get("level").and_then(Value::as_i64))
+            .unwrap_or(0)
+    };
+    let norm_work = |raw: &str| {
+        let bare = raw.strip_prefix("w:").unwrap_or(raw);
+        format!("w:{}", sim_world::provinces::abode_land::work_base_id(bare))
+    };
     let mut keys: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    let mut dormant: Vec<String> = Vec::new();
     // Layer-1 works from authoritative `place.qi["layer1"][pid]` first, plus `p.extras` cache.
     if let Some(mine) = pl_qi.and_then(|q| q.get("layer1")?.get(&pid_str)?.as_object()) {
         for (wid, entry) in mine {
             if wid == "formations" {
                 continue;
             }
-            if !entry.get("left").and_then(Value::as_bool).unwrap_or(false)
-                && entry.get("level").and_then(Value::as_i64).unwrap_or(0) > 0
-            {
-                keys.insert(format!("w:{wid}"));
+            if !entry.get("left").and_then(Value::as_bool).unwrap_or(false) && parse_lv(entry) > 0 {
+                let k = norm_work(wid);
+                if entry.get("dormant").and_then(Value::as_bool) == Some(true) {
+                    dormant.push(k.clone());
+                }
+                keys.insert(k);
             }
         }
         if let Some(fm) = mine.get("formations").and_then(Value::as_object) {
             for (fid, v) in fm {
-                if v.as_i64().unwrap_or(0) > 0 {
-                    keys.insert(format!("f:{fid}"));
+                if parse_lv(v) > 0 {
+                    let k = format!("f:{fid}");
+                    if v.get("dormant").and_then(Value::as_bool) == Some(true) {
+                        dormant.push(k.clone());
+                    }
+                    keys.insert(k);
                 }
             }
         }
     }
     if let Some(ab_fm) = pl_qi.and_then(|q| q.get("abode")?.get("formations")?.as_object()) {
         for (fid, v) in ab_fm {
-            let lv = v
-                .as_i64()
-                .or_else(|| v.get("level").and_then(Value::as_i64))
-                .unwrap_or(0);
-            if lv > 0 {
-                keys.insert(format!("f:{fid}"));
+            if parse_lv(v) > 0 {
+                let k = format!("f:{fid}");
+                if v.get("dormant").and_then(Value::as_bool) == Some(true) {
+                    dormant.push(k.clone());
+                }
+                keys.insert(k);
             }
         }
     }
@@ -101,30 +117,39 @@ pub(super) fn active_home_slot_count(
         .flatten()
     {
         if let Some(w) = v.as_str().filter(|s| !s.is_empty()) {
-            keys.insert(if w.contains(':') {
-                w.to_owned()
+            let k = if let Some(rest) = w.strip_prefix("f:") {
+                format!("f:{rest}")
             } else {
-                format!("w:{w}")
-            });
+                norm_work(w)
+            };
+            keys.insert(k);
         }
     }
     if let Some(fm) = p.formations.as_ref().and_then(Value::as_object) {
         for (fid, v) in fm {
-            if v.as_i64().unwrap_or(0) > 0 {
-                keys.insert(format!("f:{fid}"));
+            if parse_lv(v) > 0 {
+                let k = format!("f:{fid}");
+                if v.get("dormant").and_then(Value::as_bool) == Some(true) {
+                    dormant.push(k.clone());
+                }
+                keys.insert(k);
             }
         }
     }
-    let mut dormant: Vec<String> = Vec::new();
-    let collect_dorm = |v: Option<&Value>, out: &mut Vec<String>| {
-        for s in v
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-            .filter_map(Value::as_str)
-        {
-            out.push(s.to_owned());
+    let collect_dorm = |v: Option<&Value>, out: &mut Vec<String>| match v {
+        Some(Value::Array(arr)) => {
+            for s in arr.iter().filter_map(Value::as_str) {
+                out.push(s.to_owned());
+            }
         }
+        Some(Value::Object(map)) => {
+            for (k, val) in map {
+                if val.as_bool() == Some(true) {
+                    out.push(k.clone());
+                }
+            }
+        }
+        _ => {}
     };
     collect_dorm(
         pl_qi.and_then(|q| q.get("abode")?.get("dormant")),
@@ -136,7 +161,18 @@ pub(super) fn active_home_slot_count(
     );
     collect_dorm(p.extras.get("dormant_works"), &mut dormant);
     let matches_key = |k: &str, q: &str| {
-        k == q || k.strip_prefix("w:") == Some(q) || k.strip_prefix("f:") == Some(q)
+        let bare_k = k
+            .strip_prefix("w:")
+            .or_else(|| k.strip_prefix("f:"))
+            .unwrap_or(k);
+        let bare_q = q
+            .strip_prefix("w:")
+            .or_else(|| q.strip_prefix("f:"))
+            .unwrap_or(q);
+        k == q
+            || bare_k == bare_q
+            || sim_world::provinces::abode_land::work_base_id(bare_k)
+                == sim_world::provinces::abode_land::work_base_id(bare_q)
     };
     keys.into_iter()
         .filter(|k| {

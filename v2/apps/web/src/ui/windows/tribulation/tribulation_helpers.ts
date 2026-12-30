@@ -56,6 +56,7 @@ export interface TribulationPrepItem {
   readonly id: string;
   readonly en: string;
   readonly vi: string;
+  readonly zh: string;
   readonly iconUrl: string;
   readonly targetKind: "inventory" | "talismans" | "abode" | "dao_do";
 }
@@ -100,6 +101,7 @@ export const TRIBULATION_PREP_CHECKLIST: readonly TribulationPrepItem[] = [
     id: "pill",
     en: "Breakthrough Pill",
     vi: "Đan Dược Độ Kiếp",
+    zh: "破境丹药",
     iconUrl: resolveItemIcon("pill_hoa_anh_dan", "pill"),
     targetKind: "inventory",
   },
@@ -107,6 +109,7 @@ export const TRIBULATION_PREP_CHECKLIST: readonly TribulationPrepItem[] = [
     id: "ward_talisman",
     en: "Thunder-Ward Talisman",
     vi: "Phù Hộ Thân Độ Kiếp",
+    zh: "渡劫护身符",
     iconUrl: resolveItemIcon("talisman_kim_cuong", "talisman"),
     targetKind: "talismans",
   },
@@ -114,6 +117,7 @@ export const TRIBULATION_PREP_CHECKLIST: readonly TribulationPrepItem[] = [
     id: "mind_talisman",
     en: "Heart-Demon Calming Seal",
     vi: "An Thần Thanh Tâm Phù",
+    zh: "安神清心符",
     iconUrl: resolveItemIcon("talisman_an_than", "talisman"),
     targetKind: "talismans",
   },
@@ -121,7 +125,20 @@ export const TRIBULATION_PREP_CHECKLIST: readonly TribulationPrepItem[] = [
     id: "formation",
     en: "Cave Abode Spirit Array",
     vi: "Tụ Linh Hộ Phủ Trận",
+    zh: "洞府聚灵阵",
     iconUrl: "/assets/icons/buildings/gathering_array.png",
     targetKind: "abode",
   },
 ];
+
+let rememberedStock: { readonly key: string; readonly names: ReadonlyMap<string, string> } | null = null;
+
+/** Keeps the carry-over names read before an attempt: death empties the bag, and a wave replay unmounts the hall. */
+export function rememberTribulationStockNames(worldResetEpoch: number, personId: string, names: ReadonlyMap<string, string>): void {
+  rememberedStock = { key: `${worldResetEpoch}:${personId}`, names };
+}
+
+/** Names kept for this person in this world, or null when their last attempt was not made since the world loaded. */
+export function recallTribulationStockNames(worldResetEpoch: number, personId: string): ReadonlyMap<string, string> | null {
+  return rememberedStock?.key === `${worldResetEpoch}:${personId}` ? rememberedStock.names : null;
+}

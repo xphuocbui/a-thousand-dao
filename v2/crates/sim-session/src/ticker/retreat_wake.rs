@@ -481,7 +481,16 @@ pub(crate) fn evaluate_wake_stop_reason(
     } else {
         enabled("ripe_herb")
     };
+    let suppress_ripe_for_auto_batch = matches!(
+        verb,
+        sim_api::TurnVerb::ClosedDoor | sim_api::TurnVerb::RetreatUntilRipe
+    )
+        && crate::actions::abode_beasts::auto_harvest_replant_enabled(
+            &host.session,
+            host.db.people.get(pid),
+        );
     if ripe_enabled
+        && !suppress_ripe_for_auto_batch
         && player_has_ripe_herb(
             host,
             matches!(verb, sim_api::TurnVerb::RetreatUntilRipe)

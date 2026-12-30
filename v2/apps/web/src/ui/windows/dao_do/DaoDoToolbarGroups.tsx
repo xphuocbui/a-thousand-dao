@@ -13,6 +13,7 @@ import { trUiText, type SupportedUiLocale } from "../../../l10n/ui_text.js";
 import { InlineSymbol } from "../../components/InlineSymbol.js";
 import { closeActiveFullScreen } from "../../components/window_runtime.js";
 import type { DaoUiCatalogs } from "./dao_data_client.js";
+import { describePlanBudget, type DaoPlanOverview } from "./dao_plan_summary.js";
 import {
   buildMasteryBadgeTooltipContent,
   buildPointsTooltipContent,
@@ -90,6 +91,8 @@ export function DaoRichTooltip({
 export interface DaoTabsGroupProps {
   readonly activeTab: DaoTabId;
   readonly sideTreeCount: number;
+  /** Marks each tab that still holds a pending plan. */
+  readonly plans?: DaoPlanOverview;
   readonly locale: SupportedUiLocale;
   readonly l10n: L10nStore | undefined;
   readonly onSwitchTab: (tab: DaoTabId) => void;
@@ -100,11 +103,17 @@ export interface DaoTabsGroupProps {
 export function DaoTabsGroup({
   activeTab,
   sideTreeCount,
+  plans,
   locale,
   l10n,
   onSwitchTab,
   onRequestClose,
 }: DaoTabsGroupProps) {
+  const planMark = (tab: DaoTabId) => {
+    const count = plans?.byTab[tab].items ?? 0;
+    if (count === 0) return null;
+    return <span className="dao-tab-plan" data-testid={`dao-tab-plan-${tab}`} title={trUiText(locale, "Plan not applied yet", "Kế hoạch chưa áp dụng", "规划尚未应用", l10n)}>+{count}</span>;
+  };
   return (
     <DaoToolbarGroup groupId="tabs">
       <div className="dao-tabs">
@@ -128,6 +137,7 @@ export function DaoTabsGroup({
         >
           <DaoBtnIcon src="/assets/icons/ui/win_dao_do.png" />
           <span>{locale === "zh_CN" ? "道图" : "Đạo Đồ"}</span>
+          {planMark("dao_do")}
         </button>
         <button
           type="button"
@@ -138,6 +148,7 @@ export function DaoTabsGroup({
         >
           <DaoBtnIcon src="/assets/icons/ui/win_codex.png" />
           <span>{trUiText(locale, "Side-Trees", "Nhánh Phụ", "支脉", l10n)} ({sideTreeCount})</span>
+          {planMark("side_trees")}
         </button>
         <button
           type="button"
@@ -148,6 +159,7 @@ export function DaoTabsGroup({
         >
           <DaoBtnIcon src="/assets/icons/ui/seal_way_glimpsed.png" />
           <span>{trUiText(locale, "The Way (Đạo)", "Đại Đạo", "大道", l10n)}</span>
+          {planMark("the_way")}
         </button>
       </div>
     </DaoToolbarGroup>
@@ -158,13 +170,12 @@ export function DaoTabsGroup({
 export function DaoPointsAndMasteryGroups({
   daoState,
   catalogs = null,
-  activeTab = "dao_do",
-  pendingCount = 0,
-  pendingLines = [],
+  plans = null,
   masteryMode = false,
   masteryActiveCount,
   masteryCount,
   masteryStagedCount = 0,
+  masteryNewStagedCount = masteryStagedCount,
   locale,
   l10n,
   onToggleMasteryMode,
@@ -172,13 +183,13 @@ export function DaoPointsAndMasteryGroups({
 }: {
   readonly daoState: DaoDoView | null;
   readonly catalogs?: DaoUiCatalogs | null;
-  readonly activeTab?: DaoTabId;
-  readonly pendingCount?: number;
-  readonly pendingLines?: readonly string[];
+  readonly plans?: DaoPlanOverview | null;
   readonly masteryMode?: boolean;
   readonly masteryActiveCount: number;
   readonly masteryCount: number;
   readonly masteryStagedCount?: number;
+  /** Staged masteries that take a Mastery Point; swaps of an active one do not. */
+  readonly masteryNewStagedCount?: number;
   readonly locale: SupportedUiLocale;
   readonly l10n: L10nStore | undefined;
   readonly onToggleMasteryMode?: () => void;
@@ -187,7 +198,7 @@ export function DaoPointsAndMasteryGroups({
   const [ptsTipOpen, setPtsTipOpen] = useState(false);
   const [mastTipOpen, setMastTipOpen] = useState(false);
   const remaining = Math.max(0, masteryCount - masteryActiveCount);
-  const remAfter = Math.max(0, remaining - masteryStagedCount);
+  const remAfter = Math.max(0, remaining - masteryNewStagedCount);
 
   return (
     <>
@@ -223,7 +234,7 @@ export function DaoPointsAndMasteryGroups({
           </div>
           {ptsTipOpen && (
             <DaoRichTooltip
-              tip={buildPointsTooltipContent(daoState, catalogs, activeTab, pendingCount, pendingLines, locale)}
+              tip={buildPointsTooltipContent(daoState, catalogs, plans !== null ? describePlanBudget(plans, daoState, locale) : [], locale)}
               testId="dao-points-tooltip"
             />
           )}
@@ -266,7 +277,7 @@ export function DaoPointsAndMasteryGroups({
           </button>
           {mastTipOpen && (
             <DaoRichTooltip
-              tip={buildMasteryBadgeTooltipContent(daoState, catalogs, masteryCount, masteryActiveCount, masteryStagedCount, locale)}
+              tip={buildMasteryBadgeTooltipContent(daoState, catalogs, masteryCount, masteryActiveCount, masteryStagedCount, locale, masteryNewStagedCount)}
               testId="dao-mastery-tooltip"
             />
           )}

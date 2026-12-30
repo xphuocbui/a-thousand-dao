@@ -34,6 +34,8 @@ function realmCrestUrl(realmIndex: number): string {
 export interface TribulationHeroBannerProps {
   readonly data: TribulationDetailView;
   readonly isHeavenlyTribulation: boolean;
+  /** The attempt is over and its result is on screen. */
+  readonly concluded?: boolean;
   readonly fxStageRef: RefObject<HTMLDivElement | null>;
   readonly onPreviewAura: () => void;
   readonly lang: UiLang;
@@ -43,6 +45,7 @@ export interface TribulationHeroBannerProps {
 export function TribulationHeroBanner({
   data,
   isHeavenlyTribulation,
+  concluded = false,
   fxStageRef,
   onPreviewAura,
   lang,
@@ -141,18 +144,18 @@ export function TribulationHeroBanner({
                 letterSpacing: "0.03em",
               }}
             >
-              {isHeavenlyTribulation
-                ? uiText(lang, "Heavenly Tribulation — Attempt Confirmation", "Thiên Kiếp — Xác Nhận Độ Kiếp", "天劫渡厄 — 确认启阵")
-                : uiText(lang, "Major Realm Breakthrough — Attempt Confirmation", "Đột Phá Đại Cảnh Giới — Xác Nhận", "大境界突破 — 确认启阵")}
+              {concluded
+                ? uiText(lang, "Heavenly Tribulation — Judgement Given", "Thiên Kiếp — Thiên Ý Đã Định", "天劫渡厄 — 天意已决")
+                : isHeavenlyTribulation
+                  ? uiText(lang, "Heavenly Tribulation — Attempt Confirmation", "Thiên Kiếp — Xác Nhận Độ Kiếp", "天劫渡厄 — 确认启阵")
+                  : uiText(lang, "Major Realm Breakthrough — Attempt Confirmation", "Đột Phá Đại Cảnh Giới — Xác Nhận", "大境界突破 — 确认启阵")}
             </h2>
           </div>
 
           <div style={{ fontSize: "var(--ttd-text-small)", color: "var(--ttd-gold-text)" }}>
-            {formatRealm(data.current_realm_index, lang)} → {formatRealm(data.target_realm_index, lang)}
-            {" · "}
-            {data.pending
-              ? uiText(lang, "Reward Pending", "Chờ Nhận Thưởng", "待领天劫奖赏")
-              : uiText(lang, "Preparation Ready", "Sẵn Sàng Độ Phá", "筹备就绪")}
+            {formatRealm(data.current_realm_index, lang)} → {data.is_peak_realm === true ? uiText(lang, "Ascension", "Phi Thăng", "飞升") : formatRealm(data.target_realm_index, lang)}
+            {data.pending && ` · ${uiText(lang, "Reward Pending", "Chờ Nhận Thưởng", "待领天劫奖赏")}`}
+            {!data.pending && !concluded && ` · ${uiText(lang, "Preparation Ready", "Sẵn Sàng Độ Phá", "筹备就绪")}`}
           </div>
 
           {waveCount > 0 ? (

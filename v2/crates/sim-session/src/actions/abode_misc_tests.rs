@@ -342,8 +342,16 @@ fn open_abode_real_cost_object_schema_and_leave_roundtrip() {
     env.add_region_prov(2, "l2");
     env.add_place(2, "peak", ("r2", "v2"), [14, 14], 1.8, false);
 
-    // 1. Formation build on non-abode town l1 must NOT create `qi["abode"]` (`RC5A-P0-09`).
+    // 1. Formation build requires an active abode or residence (`RC-W5AR5-08`), and building
+    //    inside a rented residence on non-abode town l1 must NOT create `qi["abode"]` (`RC5A-P0-09`).
     let _ = env.add_mat("material", "han_ngoc", None, Some(3), 5.0);
+    assert_err(
+        env.abode("formation_build", None, Some("tu_linh")),
+        "no_abode",
+    );
+    if let Some(p) = env.db.people.get_mut(env.pid) {
+        p.extras.insert("residence_grade".into(), json!(1));
+    }
     assert_ack(env.abode("formation_build", None, Some("tu_linh")));
     assert!(
         env.db
@@ -352,6 +360,9 @@ fn open_abode_real_cost_object_schema_and_leave_roundtrip() {
             .and_then(|p| p.qi.as_ref()?.get("abode"))
             .is_none()
     );
+    if let Some(p) = env.db.people.get_mut(env.pid) {
+        p.extras.shift_remove("residence_grade");
+    }
 
     // 2. Open cave abode at (15, 15): realm 2 -> round(5000 * 0.05) = 250 LT (NOT 1 LT!).
     env.reset_season(0.0);
@@ -648,16 +659,23 @@ fn toggle_gp_access_enforces_auth_symmetrically() {
             env.db
                 .great_projects
                 .get("l1")
-                .and_then(|g| g.extras.get("access_open")?.as_bool()),
+                .and_then(|g| g.extras.get("public_access")?.as_bool()),
             Some(open)
         );
         assert_eq!(
             env.db
+                .great_projects
+                .get("l1")
+                .and_then(|g| g.extras.get("access_open")?.as_bool()),
+            Some(open)
+        );
+        // Owner public_access toggle must not mutate personal visitor pass `gp_access_toggles` (`T-044`).
+        assert!(
+            env.db
                 .people
                 .get(env.pid)
                 .and_then(|p| p.gp_access_toggles.as_ref()?.get("l1"))
-                .is_some(),
-            open
+                .is_none()
         );
     }
 }

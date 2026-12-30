@@ -26,6 +26,7 @@ pub use bidding::{
     auction_pass, auction_proxy_bid, clear_npc_only, compute_jump_bid, create_announced_auction,
     select_lot_finalists,
 };
+pub use bidding_lots::{SkipStarredOutcome, auction_skip_to_next_starred};
 pub use clearing::{
     AuctionResolveReport, AuctionTickReport, LotSettleCtx, LotSettlement,
     auto_resolve_open_auctions, resolve_auction_npc_only, settle_lot, tick_world_season,
@@ -34,10 +35,11 @@ pub use clearing_deliver::{claim_box_items, cleanup_for_detach, collect_claim_bo
 pub use pool::{
     AUCTION_OWNER_PREFIX, AuctionNewsSpec, CLAIM_OWNER_PREFIX, PENDING_REFUND_KEY,
     active_holder_and_market_sect, auction_has_player_lot, auction_owner, bid_step, claim_owner,
-    effective_stagger_mod, house_reserve_of, init_sect_auction_budgets, is_scheduled_season,
-    is_venue_closed, listing_fee_of, log_auction_news, next_fire_season, npc_reserve_of,
-    player_reserve_max_of, refund_person_deposit, regional_bidder_pool, s_spend_paused_regions,
-    sweep_dead_npc_lots,
+    effective_stagger_mod, grand_venue_cfg_for_place, grand_venue_for_place, house_reserve_of,
+    init_sect_auction_budgets, is_grand_venue_place, is_grand_venue_scheduled_season,
+    is_scheduled_season, is_venue_closed, listing_fee_of, log_auction_news, next_fire_season,
+    npc_reserve_of, player_reserve_max_of, refund_person_deposit, regional_bidder_pool,
+    s_spend_paused_regions, sweep_dead_npc_lots,
 };
 pub use pool_visitors::great_seat_bidder_pool;
 

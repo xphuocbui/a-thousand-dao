@@ -202,6 +202,125 @@ pub struct SectTreasuryRowDto {
     pub member_count: u32,
 }
 
+/// Per-market quote row nested inside [`EconomyGoodSummaryDto`] (`T-042`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct EconomyRegionalGoodQuoteDto {
+    pub market_id: String,
+    pub market_label: String,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub place_id: Option<String>,
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub price_lt: f64,
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub price_index: f64,
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub stock: f64,
+    #[serde(default)]
+    pub max_buy_qty: u32,
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub base_value_lt: f64,
+}
+
+/// Cross-market aggregated commodity summary attached to [`EconomyDetailView`] (`T-042`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct EconomyGoodSummaryDto {
+    pub good_id: String,
+    pub name: String,
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub base_value_lt: f64,
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub avg_price_lt: f64,
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub min_price_lt: f64,
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub max_price_lt: f64,
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub avg_price_index: f64,
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub min_price_index: f64,
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub max_price_index: f64,
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub total_stock: f64,
+    pub max_buy_qty: u32,
+    pub market_count: u32,
+    pub regional_quotes: Vec<EconomyRegionalGoodQuoteDto>,
+}
+
+/// Aggregated per-market summary attached to [`EconomyDetailView`], eliminating N+1 RPCs (`T-042`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct EconomyMarketSummaryDto {
+    pub market_id: String,
+    pub name: String,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub region_id: Option<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub hub_place_id: Option<String>,
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub price_index: f64,
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub pool_balance_lt: f64,
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub pool_spendable_lt: f64,
+    pub listed_goods_count: u32,
+    pub showcase_count: u32,
+    #[serde(default)]
+    pub chronic_shortages: Vec<String>,
+    #[serde(default)]
+    pub war_severed_links: u32,
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub route_eta_seasons: Option<f64>,
+}
+
+/// Authoritative server-computed realized arbitrage route (`T-042`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct EconomyArbitrageRouteDto {
+    pub id: String,
+    pub good_id: String,
+    pub good_name: String,
+    pub origin_market_id: String,
+    pub origin_label: String,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub origin_place_id: Option<String>,
+    pub dest_market_id: String,
+    pub dest_label: String,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub dest_place_id: Option<String>,
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub buy_unit_lt: f64,
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub sell_unit_lt: f64,
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub tariff_pct: f64,
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub travel_seasons: f64,
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub unit_net_profit_lt: f64,
+    pub max_qty: u32,
+    pub wallet_capped: bool,
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub total_net_profit_lt: f64,
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub net_profit_per_season_lt: f64,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub blocker: Option<String>,
+    pub executable: bool,
+}
+
 /// Live world Economy & MoneyLedger conservation view.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -247,6 +366,29 @@ pub struct EconomyDetailView {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub annual_series: Option<crate::view_observer_god::LedgerAnnualSeriesDto>,
+    /// Aggregated per-market summaries eliminating N+1 `market_detail` RPCs (`T-042`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub market_summaries: Option<Vec<EconomyMarketSummaryDto>>,
+    /// Aggregated cross-market per-good summaries eliminating N+1 `market_detail` RPCs (`T-042`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub aggregated_goods: Option<Vec<EconomyGoodSummaryDto>>,
+    /// Authoritative server-computed realized arbitrage routes (`T-042`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub arbitrage_routes: Option<Vec<EconomyArbitrageRouteDto>>,
+    /// Active player free cargo capacity in weight units (`T-042`).
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub player_cargo_free_wt: Option<f64>,
+    /// Active player current market display name (`T-042`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub player_market_name: Option<String>,
 }
 
 /// Compact living resident summary row attached to [`PlaceDetailView`].
@@ -321,7 +463,10 @@ pub struct PlaceDetailView {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub biome: Option<String>,
-    #[serde(default)]
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_btreemap_finite_f64"
+    )]
     #[ts(optional = nullable)]
     pub element_shares: BTreeMap<String, f64>,
     #[serde(default)]
@@ -339,4 +484,11 @@ pub struct PlaceDetailView {
     )]
     #[ts(optional = nullable)]
     pub temp_c: Option<f64>,
+    /// Authoritative player Spirit Root elemental resonance (`0.0..=100.0`, `null` in Observer mode; `T-044`).
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub resonance_pct: Option<f64>,
 }

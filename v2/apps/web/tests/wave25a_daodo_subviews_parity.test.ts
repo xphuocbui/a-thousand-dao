@@ -88,8 +88,8 @@ const {
   formatWayReqMet,
   parseMasteryExtras,
   parseNotRunEffects,
-  parseSideTreeRespecCosts,
   parseWayExtras,
+  parseWayNodeCost,
   resolveSlotSourceBadge,
 } = await import("../src/ui/windows/dao_do/dao_catalog_extras.js");
 const {
@@ -150,7 +150,7 @@ const sampleDaoState: DaoDoView = {
 };
 
 describe("W25a: Real JSON catalog extras parsing", () => {
-  it("parses dao.json quotes, facets, req, capstones, masteries, side-tree costs & combat_effects not_run", () => {
+  it("parses dao.json quotes, facets, req, capstones, masteries, Way node cost & combat_effects not_run", () => {
     const combatRaw = fs.readFileSync(path.join(REPO_ROOT, "assets/data/combat_effects.json"), "utf8");
     const notRun = parseNotRunEffects(combatRaw);
     assert.ok(notRun.size > 0, "expected at least one not_run effect in combat_effects.json");
@@ -170,14 +170,12 @@ describe("W25a: Real JSON catalog extras parsing", () => {
 
     const masteriesRaw = fs.readFileSync(path.join(REPO_ROOT, "assets/data/dao_do_masteries.json"), "utf8");
     const mMeta = parseMasteryExtras(masteriesRaw);
-    assert.equal(formatMasteryCurve(mMeta.budgetByRealm), "0 / 1 / 2 / 4 / 8");
+    assert.equal(formatMasteryCurve(mMeta.budgetByRealm), "1 / 1 / 2 / 4 / 8");
     assert.equal(mMeta.allowReallocate, true);
-    assert.ok(mMeta.reallocateCostLtByRealm.length >= 5);
     assert.ok(mMeta.groupNameById.get("fire_offense")?.includes("Fire"));
 
-    const stRaw = fs.readFileSync(path.join(REPO_ROOT, "assets/data/dao_do_side_trees.json"), "utf8");
-    const stMeta = parseSideTreeRespecCosts(stRaw);
-    assert.ok(stMeta.respecCostLtByRealm.length >= 5);
+    // Respec prices come from `DaoDoView` (T-033); the catalog only supplies the shared points per Way node.
+    assert.equal(parseWayNodeCost(daoRaw), 2);
 
     assert.equal(resolveSlotSourceBadge("sect_signature", "en").label, "Sect Signature");
     assert.equal(resolveSlotSourceBadge("build_affinity", "en").label, "Live Build Match");
@@ -228,7 +226,6 @@ describe("W25a: Side-Trees SVG DAG layout, BFS guard, plan queue & render", () =
       React.createElement(SideTreePanel, {
         state: sampleDaoState,
         catalog: [],
-        respecCostsByRealm: [20, 120, 800, 5000, 30000],
         payWithPill: false,
         busy: false,
         onApply: () => {},
@@ -253,16 +250,17 @@ describe("W25a: Points tooltip, Mastery tooltip, Start 9-pt preview, Way cards, 
       masteryGroupById: new Map([["fire_offense", { id: "fire_offense", name: "Fire Mastery", options: [{ id: "fire_cluster_amp", name: "Blazing Confluence", desc: "", effect: "" }] }]]),
       extras: {
         wayExtrasById: new Map(),
-        masteryMeta: { budgetByRealm: [0, 1, 2, 4, 8], allowReallocate: true, reallocateCostLtByRealm: [0, 500], groupNameById: new Map([["fire_offense", "Fire Mastery"]]) },
-        sideTreeMeta: { respecCostLtByRealm: [20, 120] },
+        masteryMeta: { budgetByRealm: [0, 1, 2, 4, 8], allowReallocate: true, groupNameById: new Map([["fire_offense", "Fire Mastery"]]) },
+        wayNodeCost: 2,
         notRunEffects: new Set(),
       },
     } as never;
 
     assert.ok(computeBtSoftKnee(4) > 3 && computeBtSoftKnee(4) < 4);
-    const ptsTip = buildPointsTooltipContent(sampleDaoState, catalogs, "dao_do", 2, ["+5% Attack"], "en");
+    const ptsTip = buildPointsTooltipContent(sampleDaoState, catalogs, ["Pending: 2 marks (2 points)"], "en");
     assert.match(ptsTip.lines.join("\n"), /Shared pool:/);
     assert.match(ptsTip.lines.join("\n"), /Next sources:/);
+    assert.match(ptsTip.lines.join("\n"), /Pending: 2 marks/);
     assert.match(ptsTip.lines.join("\n"), /Breakthrough curve:/);
     assert.match(ptsTip.lines.join("\n"), /Twin Arms/);
 
@@ -378,7 +376,8 @@ describe("W25a: Points tooltip, Mastery tooltip, Start 9-pt preview, Way cards, 
     const sessSrc = readDao("use_dao_session.ts");
     assert.ok(sessSrc.includes("if (masteryPopoverCluster !== null)"));
     assert.ok(sessSrc.includes("if (cardPinned && onUnpinCard !== undefined)"));
-    assert.ok(sessSrc.includes("if (plannedRouteCount > 0 && onClearPlan !== undefined)"));
+    // Esc asks before it leaves a plan instead of dropping it (T-033).
+    assert.ok(sessSrc.includes("if (pendingPlanCount > 0 && onRequestLeave !== undefined)"));
 
     const probeSrc = fs.readFileSync(path.join(REPO_ROOT, "v2/tools/qa/ui_live_probe.mjs"), "utf8");
     assert.match(probeSrc, /entry\?\.probe\?\.type === "dao_do"/);

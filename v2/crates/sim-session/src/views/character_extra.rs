@@ -167,6 +167,10 @@ pub(super) fn build_cong_phap_slot_dto(
         .map(|d| d.lore.trim())
         .filter(|s| !s.is_empty())
         .map(str::to_owned);
+    let (manual_speed_factor, harmony_mult, beyond_realm) =
+        super::character_fate::compute_cong_phap_slot_metrics(
+            slot, clean_tid, person, gd, lc, cp_cfg,
+        );
 
     CongPhapSlotDto {
         slot: slot.to_owned(),
@@ -181,6 +185,9 @@ pub(super) fn build_cong_phap_slot_dto(
         gated,
         usable,
         lore,
+        manual_speed_factor,
+        harmony_mult,
+        beyond_realm,
     }
 }
 

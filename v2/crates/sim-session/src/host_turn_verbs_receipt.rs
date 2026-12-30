@@ -2,11 +2,61 @@
 //! Split from `host_turn_verbs.rs` to keep `host_turn_verbs.rs <= 780` LOC.
 
 use serde_json::Value;
-use sim_api::{CraftOutcomeDto, Reply, TurnLoopReceiptDto, TurnVerb, WireError};
+use sim_api::{
+    CraftOutcomeDto, Reply, SeclusionDigestDto, SeclusionSeasonReceiptDto, TurnLoopReceiptDto,
+    TurnVerb, WireError,
+};
 use sim_core::PersonId;
 
 use crate::host::SimHost;
 use crate::ticker::turn_verbs::RetreatWakeSignals;
+
+impl SimHost {
+    pub(crate) fn apply_turn_verb_travel_opts(
+        &mut self,
+        route_posture: Option<&str>,
+        travel_talismans: Option<&[String]>,
+    ) {
+        let Ok(pid) = self.session.player_id.parse::<PersonId>() else {
+            return;
+        };
+        let mut mutated = false;
+        if let Some(p) = self.db.people.get_mut(pid) {
+            if let Some(posture) = route_posture.map(str::trim).filter(|s| !s.is_empty()) {
+                p.extras.insert(
+                    "travel_route_posture".to_owned(),
+                    Value::String(posture.to_owned()),
+                );
+                mutated = true;
+            }
+            if let Some(talis) = travel_talismans {
+                let vals: Vec<Value> = talis.iter().map(|s| Value::String(s.clone())).collect();
+                p.extras
+                    .insert("travel_talismans".to_owned(), Value::Array(vals));
+                let has_speed = talis.iter().any(|s| s == "suc_dia" || s == "than_hanh");
+                let has_conceal = talis.iter().any(|s| s == "an_than" || s == "an_khi");
+                if has_speed {
+                    p.extras
+                        .insert("utility_talisman:travel".to_owned(), Value::Bool(true));
+                } else {
+                    p.extras.shift_remove("utility_talisman:travel");
+                    p.extras.shift_remove("utility_talisman_item:travel");
+                }
+                if has_conceal {
+                    p.extras
+                        .insert("utility_talisman:conceal".to_owned(), Value::Bool(true));
+                } else {
+                    p.extras.shift_remove("utility_talisman:conceal");
+                    p.extras.shift_remove("utility_talisman_item:conceal");
+                }
+                mutated = true;
+            }
+        }
+        if mutated {
+            self.recompute_sim_hash();
+        }
+    }
+}
 
 pub(super) fn verb_err(code: &str, message: impl Into<String>) -> Reply {
     Reply::Error {
@@ -81,7 +131,8 @@ pub(super) fn wake_signals(
     }
 }
 
-/// Attaches structured `turn_receipt` and optional `craft_outcome` to a `Reply::SeasonReport`.
+/// Attaches structured `turn_receipt` (with optional `T-059` seclusion digest & per-season
+/// receipts) and optional `craft_outcome` to a `Reply::SeasonReport`.
 pub(super) fn attach_report_receipt(
     mut reply: Reply,
     verb: TurnVerb,
@@ -89,6 +140,10 @@ pub(super) fn attach_report_receipt(
     requested_seasons: u32,
     stop_reason: &str,
     craft: Option<CraftOutcomeDto>,
+    seclusion: (
+        Option<SeclusionDigestDto>,
+        Option<Vec<SeclusionSeasonReceiptDto>>,
+    ),
 ) -> Reply {
     if let Reply::SeasonReport {
         ref blocker,
@@ -100,13 +155,16 @@ pub(super) fn attach_report_receipt(
         let blocker_kind = (stop_reason == "modal_blocker")
             .then(|| blocker.as_ref().map(|b| b.kind.clone()))
             .flatten();
-        *turn_receipt = Some(build_turn_loop_receipt(
+        let mut receipt = build_turn_loop_receipt(
             verb,
             seasons_elapsed,
             requested_seasons,
             stop_reason,
             blocker_kind,
-        ));
+        );
+        receipt.digest = seclusion.0;
+        receipt.season_receipts = seclusion.1;
+        *turn_receipt = Some(receipt);
         *craft_outcome = craft;
     }
     reply
@@ -165,7 +223,10 @@ pub(super) fn build_turn_loop_receipt(
     let summary = match stop_reason {
         "life_over" => format!("Stopped after {seasons_elapsed} season(s): life ended."),
         "modal_blocker" => {
-            let bk = blocker_kind.as_deref().unwrap_or("event");
+            let bk = super::host_turn_verbs_digest::blocker_kind_label(
+                blocker_kind.as_deref(),
+                crate::views::Lang::En,
+            );
             format!("Stopped after {seasons_elapsed} season(s): pending {bk} requires attention.")
         }
         "breakthrough_bottleneck" => {
@@ -179,6 +240,9 @@ pub(super) fn build_turn_loop_receipt(
         }
         "ripe_herb" => {
             format!("Stopped after {seasons_elapsed} season(s): spirit herb is ripe to harvest.")
+        }
+        "herb_batch_ready" => {
+            format!("Stopped after {seasons_elapsed} season(s): herb batch is ready to brew.")
         }
         "known_death" => {
             format!("Stopped after {seasons_elapsed} season(s): a known cultivator has died.")
@@ -217,5 +281,7 @@ pub(super) fn build_turn_loop_receipt(
         blocker_kind,
         random_events_enabled,
         summary,
+        digest: None,
+        season_receipts: None,
     }
 }

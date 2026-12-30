@@ -9,48 +9,10 @@ use crate::U64Str;
 use crate::frontend_block::FrontendBlock;
 use crate::settings::SettingsPatch;
 
-fn deserialize_f64_or_null<'de, D>(deserializer: D) -> Result<f64, D::Error>
-where
-    D: serde::Deserializer<'de>,
-{
-    Ok(Option::<f64>::deserialize(deserializer)?.unwrap_or(0.0))
-}
-
-fn deserialize_bool_or_null<'de, D>(deserializer: D) -> Result<bool, D::Error>
-where
-    D: serde::Deserializer<'de>,
-{
-    Ok(Option::<bool>::deserialize(deserializer)?.unwrap_or(false))
-}
-
-/// Atomic Cluster Mastery pick submitted with [`Command::DaoAllocatePlan`].
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct DaoMasteryPick {
-    pub cluster_id: u32,
-    pub mastery_id: String,
-}
-
-/// Turn verbs supported by [`Command::RunTurnVerb`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
-#[serde(tag = "kind", rename_all = "snake_case")]
-#[ts(export)]
-pub enum TurnVerb {
-    /// Standard seasonal cultivation.
-    Cultivate,
-    /// Closed-door retreat cultivation.
-    ClosedDoor,
-    /// Explore the current place or province.
-    Explore,
-    /// Undertake a sect or local mission.
-    Mission,
-    /// Travel to `target_id`.
-    Travel,
-    /// Draw talismans.
-    DrawTalisman,
-    /// Retreat continuously until ripe or woken.
-    RetreatUntilRipe,
-}
+#[path = "command_types.rs"]
+mod command_types;
+pub use command_types::{DaoMasteryPick, TurnVerb};
+use command_types::{deserialize_bool_or_null, deserialize_f64_or_null};
 
 /// Player, observer, or lifecycle command accepted by `SimHost::post`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -695,6 +657,11 @@ pub enum Command {
         #[ts(optional = nullable)]
         watch: Option<bool>,
     },
+    /// Issues a formal Mortal Challenge for Rank against a nearby same-realm cultivator (`T-083`).
+    ChallengeForRank {
+        /// Target cultivator person ID (`"p123"`).
+        target_id: String,
+    },
     /// Executes miscellaneous loadout, sect-lever, travel, clue, or Great Project actions.
     WorldMiscOp {
         op: String,
@@ -749,5 +716,37 @@ pub enum Command {
     ReplaySpectatorFight {
         /// Replay identifier.
         replay_id: String,
+    },
+    /// Spawns a fresh Fated QR1 mortal into a clean read-only Observer world ("Birth Into This
+    /// Evolved Era", `T-100`), preserving full Achievements, Codex, and Karma eligibility.
+    BirthIntoEvolvedEra {
+        /// Protagonist display name.
+        name: String,
+        /// Selected origin ID (`"tan_tu"`, `"tong_mon"`, `"gia_toc"`, ...).
+        origin_id: String,
+        /// Optional spiritual root preset ID (ignored for Fated `thien_dinh` random root rolls).
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        root_id: Option<String>,
+        /// Playthrough mode (`"one_life"` default or `"continue"`; `"sandbox"`/`"observer"` refused).
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        playthrough_mode: Option<String>,
+        /// Optional protagonist gender/sex token (`"m"` / `"f"`).
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        gender: Option<String>,
+        /// Optional D7 player combat appearance preset (`"tan_tu_m"`..`"gia_toc_f"`).
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        fighter_preset: Option<String>,
+        /// Optional verified youth type portrait key.
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        portrait_key: Option<String>,
+        /// Optional heavenly tribulation toggle (`true` default).
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        tribulation_enabled: Option<bool>,
     },
 }

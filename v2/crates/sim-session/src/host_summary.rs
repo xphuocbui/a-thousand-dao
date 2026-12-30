@@ -99,6 +99,16 @@ impl SimHost {
             .unwrap_or(20)
             .clamp(1, 200) as u32;
 
+        let beasts_idx = self.beasts_cache.get_or_build(&self.db);
+        let advisor = crate::views::advisor_summary::build_advisor_summary(
+            &self.session,
+            &self.db,
+            self.game_data.as_deref(),
+            self.observer_mode,
+            abs_season,
+            Some(beasts_idx),
+        );
+
         WorldSummaryView {
             year: self.year,
             season: self.season,
@@ -135,6 +145,7 @@ impl SimHost {
             retreat_wake_upkeep_shortfall: wake_flag("upkeep_shortfall"),
             retreat_wake_open_secret_realm: wake_flag("open_secret_realm"),
             retreat_wake_ripe_herb: wake_flag("ripe_herb"),
+            advisor,
         }
     }
 

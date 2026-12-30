@@ -96,6 +96,7 @@ pub fn handle_wave3_command(command: Command, ctx: &mut ActionCtx<'_>) -> Reply 
         Command::SetStorytellerRules { preset, overrides } => {
             observer::set_storyteller_rules(&preset, overrides, ctx)
         }
+        cmd @ Command::BirthIntoEvolvedEra { .. } => observer::birth_into_evolved_era_cmd(cmd, ctx),
         Command::SetDiagram {
             preset_slot,
             diagram_id,
@@ -488,6 +489,9 @@ pub fn handle_wave3_command(command: Command, ctx: &mut ActionCtx<'_>) -> Reply 
             watch,
             ctx,
         ),
+        Command::ChallengeForRank { target_id } => {
+            world_misc::handle_challenge_for_rank(&target_id, ctx)
+        }
         Command::WorldMiscOp {
             op,
             target_id,

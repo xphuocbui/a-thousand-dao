@@ -21,7 +21,7 @@ category: string,
  */
 built: boolean, 
 /**
- * Cost in Linh Thach.
+ * Upfront cost in Linh Thach (already includes grade surcharge multiplier).
  */
 cost_lt: number, 
 /**
@@ -33,10 +33,43 @@ saved_lt: number,
  */
 level: number, 
 /**
- * Maximum upgrade level allowed for this abode/formation.
+ * Formation skill-derived cap (`tran_phap + 1 + cap15`) or `0` for uncapped layer-1 works.
+ * Grade-surcharge scaling (`g + 2` free level, `2x` per level above) remains uncapped (`uncapped`).
  */
 max_level: number, 
 /**
  * True when the work is currently dormant/inactive (`IC-W16-M1-04`).
  */
-dormant: boolean, };
+dormant: boolean, 
+/**
+ * Unsurcharged upfront Linh Thach cost before the `2x` above-free-level surcharge (`T-046`).
+ */
+base_cost_lt?: number, 
+/**
+ * Authoritative free level (`grade + 2`) before the `2x` surcharge applies (`T-046`).
+ */
+free_level?: number, 
+/**
+ * Active surcharge multiplier (`2^max(0, next_level - free_level)`) on the next level (`T-046`).
+ */
+surcharge_mult?: number, 
+/**
+ * Upfront material count required for the next level (`T-046`).
+ */
+materials_needed?: number, 
+/**
+ * Minimum rarity of upfront materials required for the next level (`T-046`).
+ */
+material_min_rarity?: number, 
+/**
+ * Seasonal Linh Thach upkeep for this work/formation (`T-046`).
+ */
+upkeep_lt?: number, 
+/**
+ * Upfront build duration in seasons (`T-046`).
+ */
+seasons_needed?: number, 
+/**
+ * True when this work/formation scales uncapped via `free_level` + `2x` surcharge (`T-046`).
+ */
+uncapped?: boolean, };

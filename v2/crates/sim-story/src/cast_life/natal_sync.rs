@@ -369,7 +369,18 @@ pub fn tick_s8_natal_sync(
         if !item_valid || !equipped_ok {
             // Match v1 `clear_natal_bond`: clear bond when missing/destroyed/unowned/unequipped
             // and store `-1` sentinel for `natal_anchor_season`.
+            let natal_it = natal_id
+                .parse::<ItemId>()
+                .ok()
+                .filter(|_| item_valid)
+                .and_then(|iid| db.items.get(iid).cloned());
             if let Some(person) = db.people.get_mut(pid) {
+                sim_rules::dao::revoke_natal_side_tree_subsidy_on_person(
+                    person,
+                    &natal_id,
+                    natal_it.as_ref(),
+                    Some(gd),
+                );
                 person.natal_item_id = None;
                 person.natal_anchor_season = Some(-1);
                 person.natal_base_seasons = Some(0);

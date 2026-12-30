@@ -5,7 +5,7 @@
  */
 
 import { warnBackgroundFailure } from "../../components/mutation_feedback.js";
-import { useEffect, type Dispatch, type MutableRefObject, type RefObject, type SetStateAction } from "react";
+import { useEffect, useRef, type Dispatch, type MutableRefObject, type RefObject, type SetStateAction } from "react";
 import type { DaoDoView, DaoWayGraphView, Locale } from "@ttd/bridge-types";
 import type { GraphScenePayload } from "../../../render/dao_do/types.js";
 import { buildMainGraphPayload, buildWayGraphPayload } from "../../../render/dao_do/way_graph.js";
@@ -44,12 +44,22 @@ export interface UseDaoSessionParams {
   readonly masteryPopoverCluster: number | null;
   readonly masteryMode?: boolean;
   readonly cardPinned?: boolean;
-  readonly plannedRouteCount?: number;
+  /** Items planned on any tab; Esc asks before it leaves them. */
+  readonly pendingPlanCount?: number;
   readonly seedsOpen: boolean;
   readonly benchOpen: boolean;
+  readonly glimpseModalOpen?: boolean;
+  /** The glimpse modal is on screen and closes itself on Esc. */
+  readonly hasGlimpseModalMounted?: boolean;
+  /** The mastery popover is on screen and closes itself on Esc. */
+  readonly hasMasteryPopoverMounted?: boolean;
+  /** Closes the toolbar's topmost confirm or popover; returns whether there was one. */
+  readonly toolbarEscUnwindRef?: RefObject<(() => boolean) | null>;
   readonly setMasteryMode?: Dispatch<SetStateAction<boolean>>;
   readonly onUnpinCard?: () => void;
-  readonly onClearPlan?: () => void;
+  readonly onRequestLeave?: () => void;
+  /** Runs when the world was reset or switched while the screen is open: drops the plans of every tab. */
+  readonly onWorldReset?: () => void;
   readonly setBundle: Dispatch<SetStateAction<DaoBootstrapBundle | null>>;
   readonly setDaoState: Dispatch<SetStateAction<DaoDoView | null>>;
   readonly setPlayerPersonId: Dispatch<SetStateAction<string | null>>;
@@ -86,12 +96,17 @@ export function useDaoSession(params: UseDaoSessionParams): void {
     masteryPopoverCluster,
     masteryMode = false,
     cardPinned = false,
-    plannedRouteCount = 0,
+    pendingPlanCount = 0,
     seedsOpen,
     benchOpen,
+    glimpseModalOpen = false,
+    hasGlimpseModalMounted = false,
+    hasMasteryPopoverMounted = false,
+    toolbarEscUnwindRef,
     setMasteryMode,
     onUnpinCard,
-    onClearPlan,
+    onRequestLeave,
+    onWorldReset,
     setBundle,
     setDaoState,
     setPlayerPersonId,
@@ -121,6 +136,16 @@ export function useDaoSession(params: UseDaoSessionParams): void {
     return () => syncFullScreenBackVisible(true, "dao_do");
   }, []);
 
+  // A pending plan outlives this screen ("Keep"), so opening it must not clear one; only another world does.
+  // Compared by value, not "first run": StrictMode runs mount effects twice.
+  const planEpochRef = useRef(worldResetEpoch);
+  useEffect(() => {
+    if (planEpochRef.current === worldResetEpoch) return;
+    planEpochRef.current = worldResetEpoch;
+    setPlannedRoute([]);
+    onWorldReset?.();
+  }, [onWorldReset, setPlannedRoute, worldResetEpoch]);
+
   // Reset all subject-scoped UI state cleanly on subjectPersonId or world switch (`RC608-P0-02`, `RC8B-P1-10`).
   // A locale switch is not listed: the player keeps the tab, the plan and the open Way.
   useEffect(() => {
@@ -132,7 +157,6 @@ export function useDaoSession(params: UseDaoSessionParams): void {
     lastFramedWayIdRef.current = null;
     setSelectedNodeId(null);
     setSelectedWayNodeId(null);
-    setPlannedRoute([]);
     setMasteryPopoverCluster(null);
     setSeedsOpen(false);
     setBenchOpen(false);
@@ -153,7 +177,6 @@ export function useDaoSession(params: UseDaoSessionParams): void {
     setGlimpseModalSlot,
     setMasteryPopoverCluster,
     setPendingGlimpseLocal,
-    setPlannedRoute,
     setSeedsOpen,
     setSelectedNodeId,
     setSelectedWayNodeId,
@@ -280,10 +303,19 @@ export function useDaoSession(params: UseDaoSessionParams): void {
     };
   }, [bundle, setRootElements, subjectPersonId, wireLocale]);
 
-  // Cancelable Escape unwind (`IC-W16-M4-INT-01`, W25a):
-  // popover/modal -> pinned hover card -> planned route -> mastery mode -> close DaoDoScreen.
+  // Cancelable Escape unwind (`IC-W16-M4-INT-01`, W25a, `RC-W4BCL01-01`):
+  // popover/modal -> toolbar confirm or Tools -> pinned hover card -> mastery mode -> leave guard while a plan is
+  // pending -> close DaoDoScreen. Esc never drops a plan by itself (v1 `cancel_inline`).
+  // Listeners run in mount order and this one comes first, so it decides the order for the whole screen. It returns
+  // `false` for a mounted modal: that modal's own listener is next, disarms or closes it, and always handles the key.
   useFullScreenEscUnwind(() => {
+    if (glimpseModalOpen) {
+      if (hasGlimpseModalMounted) return false;
+      setGlimpseModalOpen(false);
+      return true;
+    }
     if (masteryPopoverCluster !== null) {
+      if (hasMasteryPopoverMounted) return false;
       setMasteryPopoverCluster(null);
       return true;
     }
@@ -296,16 +328,17 @@ export function useDaoSession(params: UseDaoSessionParams): void {
       setBenchOpen(false);
       return true;
     }
+    if (toolbarEscUnwindRef?.current?.() === true) return true;
     if (cardPinned && onUnpinCard !== undefined) {
       onUnpinCard();
       return true;
     }
-    if (plannedRouteCount > 0 && onClearPlan !== undefined) {
-      onClearPlan();
-      return true;
-    }
     if (masteryMode && setMasteryMode !== undefined) {
       setMasteryMode(false);
+      return true;
+    }
+    if (pendingPlanCount > 0 && onRequestLeave !== undefined) {
+      onRequestLeave();
       return true;
     }
     return false;

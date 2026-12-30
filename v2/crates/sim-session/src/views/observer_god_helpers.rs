@@ -378,21 +378,12 @@ pub(super) fn collect_observer_arcs(
             killer_id: None,
             killer_name: None,
             portrait_path: None,
+            headline_rank: None,
+            is_headline: None,
+            drama_score: None,
         });
     }
-    out.sort_by(|a, b| {
-        b.watched
-            .unwrap_or(false)
-            .cmp(&a.watched.unwrap_or(false))
-            .then_with(|| {
-                b.climax_imminent
-                    .unwrap_or(false)
-                    .cmp(&a.climax_imminent.unwrap_or(false))
-            })
-            .then_with(|| b.star_level.cmp(&a.star_level))
-            .then_with(|| b.stage.unwrap_or(0).cmp(&a.stage.unwrap_or(0)))
-            .then_with(|| a.id.cmp(&b.id))
-    });
+    let _ = crate::ticker::observer_pause::pacing::rank_headline_dramas(db, obs_state, &mut out);
     out
 }
 
@@ -447,6 +438,9 @@ pub(super) fn collect_observer_memorials(
             killer_id,
             killer_name,
             portrait_path,
+            headline_rank: None,
+            is_headline: None,
+            drama_score: None,
         }
     };
     if let Some(arr) = obs_state

@@ -380,6 +380,50 @@ pub struct FighterLookDto {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub techniques: Option<Vec<String>>,
+    /// Starting body-shield bar capacity (`prof.body_shield * hp_max`, `T-015`).
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub body_shield_max: Option<f64>,
+    /// Total incoming damage absorbed by this side's body shield (`T-015`).
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub body_shield_soaked: Option<f64>,
+    /// Total incoming damage absorbed by this side's ward/talisman/stance shields (`T-015`).
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub ward_shield_soaked: Option<f64>,
+    /// Total overtime fatigue damage suffered by this side (`T-015`).
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub fatigue_damage: Option<f64>,
+    /// First fight timestamp in milliseconds when this side suffered fatigue (`T-015`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub first_fatigue_ms: Option<i32>,
+    /// Total number of fatigue damage ticks suffered by this side (`T-015`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub fatigue_ticks: Option<u32>,
+    /// First fight timestamp in milliseconds when this side exhausted Qi (`T-015`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub first_qi_dry_ms: Option<i32>,
+    /// Aggregated missed-cast counts by refusal reason scoped strictly to this side (`T-015`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub missed_casts_by_reason: Option<BTreeMap<String, u32>>,
 }
 
 /// One typed combat log row synchronized to `t_ms` playback time.
@@ -522,6 +566,20 @@ pub struct BenchmarkBucketDto {
     pub death_refusal_triggers: Option<u32>,
 }
 
+/// Single realm tier step in a fixed-ladder combat benchmark (`T-039`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct BenchmarkLadderStepDto {
+    /// Evaluated reference opponent realm index (`0..=4`).
+    pub realm_index: i32,
+    /// Display name for this ladder rung's realm.
+    pub realm_name: String,
+    /// Results against this realm's typical reference fighter.
+    pub typical: BenchmarkBucketDto,
+    /// Results against this realm's top-end reference fighter.
+    pub top_end: BenchmarkBucketDto,
+}
+
 /// Live deterministic combat benchmark report against realm peers.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -544,12 +602,24 @@ pub struct CombatBenchmarkView {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub reason: Option<String>,
-    /// Results against typical same-realm peer builds.
+    /// Results against typical peer/target reference builds.
     #[serde(default)]
     #[ts(optional = nullable)]
     pub typical: Option<BenchmarkBucketDto>,
-    /// Results against top-end same-realm peer builds.
+    /// Results against top-end peer/target reference builds.
     #[serde(default)]
     #[ts(optional = nullable)]
     pub top_end: Option<BenchmarkBucketDto>,
+    /// Executed tier mode (`"peer"`, `"plus_one"`, or `"ladder"`, `T-039`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub tier_mode: Option<String>,
+    /// Reference opponent realm index evaluated (`realm_index` for `"peer"`, `realm_index + 1` for `"plus_one"`, `max_realm` (e.g. `4`) for `"ladder"`, `T-039`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub target_realm_index: Option<i32>,
+    /// Per-realm fixed ladder steps (`0..=4`) populated when `tier_mode == "ladder"` (`T-039`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub ladder_steps: Option<Vec<BenchmarkLadderStepDto>>,
 }

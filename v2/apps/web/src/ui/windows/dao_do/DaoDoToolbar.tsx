@@ -9,7 +9,7 @@
  * Strictly zero color literals, zero unsafe casts, LF only.
  */
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type MutableRefObject, type RefObject } from "react";
 import type { DaoDoTopologyView, DaoDoView } from "@ttd/bridge-types";
 import { PRIMARY_START_OPTIONS, type DaoStartOption } from "../../../render/dao_do/types.js";
 import { trUiText } from "../../../l10n/ui_text.js";
@@ -17,7 +17,10 @@ import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
 import { closeActiveFullScreen, getWindowL10n, useWindowLocale } from "../../components/window_runtime.js";
 import { useFullScreenEscUnwind } from "../fight/escape_guard.js";
 import type { DaoUiCatalogs } from "./dao_data_client.js";
-import { buildApplyTooltipContent, formatBuildDeltaSummary } from "./dao_points_tooltip.js";
+import { DaoApplyConfirmRow, DaoLeaveConfirmRow } from "./DaoPlanConfirmRows.js";
+import { formatPlanPoints, type DaoPlanOverview } from "./dao_plan_summary.js";
+import { buildApplyTooltipContent } from "./dao_points_tooltip.js";
+import { describeMainRespecCost } from "./dao_respec_costs.js";
 import {
   DaoBtnIcon,
   DaoPointsAndMasteryGroups,
@@ -55,9 +58,16 @@ export interface DaoDoToolbarProps {
   readonly masteryCount: number;
   readonly masteryActiveCount: number;
   readonly masteryStagedCount?: number;
+  /** Staged masteries that take a Mastery Point; swapping an active one takes Spirit Stones instead. */
+  readonly masteryNewStagedCount?: number;
+  /** Bumped to open the Apply confirm from the canvas, the hover card or a side panel. */
   readonly armApplyTick?: number;
-  readonly plannedCount: number;
-  readonly pendingLines?: readonly string[];
+  /** Bumped to open the leave guard from Esc or the `D` hotkey. */
+  readonly leaveTick?: number;
+  /** Receives the toolbar's Esc step, so the screen can order it among its own; without it the toolbar listens itself. */
+  readonly escUnwindRef?: MutableRefObject<(() => boolean) | null>;
+  /** Pending plans of every tab with their costs. */
+  readonly plans: DaoPlanOverview;
   readonly canRespecSelected: boolean;
   readonly payWithPill: boolean;
   readonly seedsOpen: boolean;
@@ -73,7 +83,10 @@ export interface DaoDoToolbarProps {
   readonly onToggleMasteryMode: () => void;
   readonly onOpenMasteryPopover: () => void;
   readonly onSelectStart: (startId: number) => void;
+  /** Drops the active tab's plan. */
   readonly onClearPlan: () => void;
+  /** Drops the plans of every tab. */
+  readonly onDiscardAllPlans: () => void;
   readonly onAllocatePlan: () => void;
   readonly onRespecSelected: () => void;
   readonly onTogglePill: (next: boolean) => void;
@@ -144,11 +157,12 @@ export function filterVisibleStartOptions(
 export function DaoDoToolbar({
   activeTab, daoState, topology = null, catalogs = null, errorMsg, busy, readOnly = false,
   searchInputRef, kindFilter, elementFilter, hasActiveFilter, matchCount,
-  masteryMode, masteryCount, masteryActiveCount, masteryStagedCount = 0, armApplyTick = 0,
-  plannedCount, pendingLines = [], canRespecSelected, payWithPill, seedsOpen, benchmarkBusy,
+  masteryMode, masteryCount, masteryActiveCount, masteryStagedCount = 0, masteryNewStagedCount = masteryStagedCount,
+  armApplyTick = 0, leaveTick = 0, escUnwindRef,
+  plans, canRespecSelected, payWithPill, seedsOpen, benchmarkBusy,
   rootElements = [], onToggleSeeds, onRunBenchmark, onSwitchTab, onSearchChange,
   onStepMatch, onSetKindFilter, onSetElementFilter, onToggleMasteryMode,
-  onOpenMasteryPopover, onSelectStart, onClearPlan, onAllocatePlan, onRespecSelected, onTogglePill,
+  onOpenMasteryPopover, onSelectStart, onClearPlan, onDiscardAllPlans, onAllocatePlan, onRespecSelected, onTogglePill,
 }: DaoDoToolbarProps) {
   const locale = useWindowLocale();
   const l10n = getWindowL10n();
@@ -161,26 +175,32 @@ export function DaoDoToolbar({
   const [toolsOpen, setToolsOpen] = useState(false);
   const [showAllStarts, setShowAllStarts] = useState(false);
   const [applyTipOpen, setApplyTipOpen] = useState(false);
-  const [applyArmed, setApplyArmed] = useState(false);
+  /** Signature of the plan the player was asked about; any change to the plan disarms the confirm. */
+  const [armedPlan, setArmedPlan] = useState<string | null>(null);
   const [pendingNav, setPendingNav] = useState<{ readonly kind: "tab"; readonly tab: DaoTabId } | { readonly kind: "leave" } | null>(null);
+  const plan = plans.byTab[activeTab];
+  const planRef = useRef(plan);
+  planRef.current = plan;
+  const plannedCount = plan.items;
+  const applyArmed = plannedCount > 0 && armedPlan === plan.signature;
   const toolsAnchorRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setArmedStartId(null);
-    setApplyArmed(false);
+    setArmedPlan(null);
     setToolsOpen(false);
     setPendingNav(null);
   }, [activeTab, activeStartId]);
 
-  useEffect(() => {
-    if (plannedCount === 0) setApplyArmed(false);
-  }, [plannedCount]);
+  useEffect(() => { setArmedPlan(null); }, [plan.signature]);
 
   useEffect(() => {
-    if (armApplyTick > 0 && plannedCount > 0 && !busy && !readOnly) {
-      setApplyArmed(true);
-    }
-  }, [armApplyTick, plannedCount, busy, readOnly]);
+    if (armApplyTick > 0) { setPendingNav(null); setArmedPlan(planRef.current.signature); }
+  }, [armApplyTick]);
+
+  useEffect(() => {
+    if (leaveTick > 0) { setArmedPlan(null); setPendingNav({ kind: "leave" }); }
+  }, [leaveTick]);
 
   useEffect(() => {
     if (!toolsOpen || typeof document === "undefined") return undefined;
@@ -193,30 +213,76 @@ export function DaoDoToolbar({
     return () => document.removeEventListener("pointerdown", onPointerDown, true);
   }, [toolsOpen]);
 
-  useFullScreenEscUnwind(() => {
+  // A confirm about a plan that is gone (reset, unqueued, committed, world reset) has nothing left to ask.
+  useEffect(() => {
+    setPendingNav((nav) => (nav !== null && (nav.kind === "leave" ? plans.items : plan.items) === 0 ? null : nav));
+  }, [plan.items, plans.items]);
+
+  const unwindToolbarEsc = (): boolean => {
     if (pendingNav !== null) { setPendingNav(null); return true; }
-    if (applyArmed) { setApplyArmed(false); return true; }
+    if (applyArmed) { setArmedPlan(null); return true; }
     if (toolsOpen) { setToolsOpen(false); return true; }
     if (armedStartId === null) return false;
     setArmedStartId(null);
     return true;
-  }, armedStartId !== null || applyArmed || toolsOpen || pendingNav !== null);
+  };
+  // Set on every commit, not during render: StrictMode runs the cleanup once without rendering again.
+  useLayoutEffect(() => {
+    if (escUnwindRef === undefined) return undefined;
+    escUnwindRef.current = unwindToolbarEsc;
+    return () => { escUnwindRef.current = null; };
+  });
+  useFullScreenEscUnwind(
+    unwindToolbarEsc,
+    escUnwindRef === undefined && (armedStartId !== null || applyArmed || toolsOpen || pendingNav !== null),
+  );
 
   const requestSwitchTab = (tab: DaoTabId): void => {
     if (tab === activeTab) return;
-    if (plannedCount > 0) { setPendingNav({ kind: "tab", tab }); return; }
+    if (plan.items > 0) { setArmedPlan(null); setPendingNav({ kind: "tab", tab }); return; }
     onSwitchTab(tab);
   };
 
   const requestClose = (): boolean => {
-    if (plannedCount > 0) { setPendingNav({ kind: "leave" }); return true; }
-    return false;
+    if (plans.items === 0) return false;
+    setArmedPlan(null);
+    setPendingNav({ kind: "leave" });
+    return true;
+  };
+
+  /**
+   * Keep leaves the plan stored; Discard drops this tab's plan on a tab switch and every plan on leaving. While a
+   * command runs the plan is locked and steps already sent cannot be taken back, so Discard has to wait for it.
+   */
+  const finishNav = (discard: boolean): void => {
+    if (discard && busy) return;
+    const nav = pendingNav;
+    setPendingNav(null);
+    if (nav === null) return;
+    if (nav.kind === "tab") {
+      if (discard) onClearPlan();
+      onSwitchTab(nav.tab);
+      return;
+    }
+    if (discard) onDiscardAllPlans();
+    closeActiveFullScreen();
   };
 
   const { visible: visibleStarts, hasRootFilter, unlockedCount } = filterVisibleStartOptions(
     startOptions, rootElements, daoState?.chaos_gate_open === true, showAllStarts,
   );
-  const deltaSummary = formatBuildDeltaSummary(daoState, locale);
+  const deltaSummary = plan.deltaLines.slice(0, 4).join(" · ");
+  const planBadge = plan.items === 0 ? null : (
+    <>
+      <span className="dao-plan-delta-badge" data-testid="dao-plan-delta-badge">
+        {trUiText(locale, "Plan:", "Kế hoạch:", "规划：", l10n)} {formatPlanPoints(plan.pointCost, locale)}
+        {deltaSummary.length > 0 && ` · ${deltaSummary}`}
+      </span>
+      {plan.blockReason.length > 0 && (
+        <span className="dao-plan-delta-badge dao-plan-shortfall" role="status" data-testid="dao-plan-shortfall">{plan.blockReason}</span>
+      )}
+    </>
+  );
 
   return (
     <div className="dao-chrome">
@@ -224,6 +290,7 @@ export function DaoDoToolbar({
         <DaoTabsGroup
           activeTab={activeTab}
           sideTreeCount={sideTreeCount}
+          plans={plans}
           locale={locale}
           l10n={l10n}
           onSwitchTab={requestSwitchTab}
@@ -233,13 +300,12 @@ export function DaoDoToolbar({
         <DaoPointsAndMasteryGroups
           daoState={daoState}
           catalogs={catalogs}
-          activeTab={activeTab}
-          pendingCount={plannedCount}
-          pendingLines={pendingLines}
+          plans={plans}
           masteryMode={masteryMode}
           masteryActiveCount={masteryActiveCount}
           masteryCount={masteryCount}
           masteryStagedCount={masteryStagedCount}
+          masteryNewStagedCount={masteryNewStagedCount}
           locale={locale}
           l10n={l10n}
           onToggleMasteryMode={onToggleMasteryMode}
@@ -276,9 +342,9 @@ export function DaoDoToolbar({
               <button
                 type="button"
                 className={`ttd-btn ttd-btn-compact dao-icon-btn ${plannedCount > 0 ? "ttd-btn-commit" : ""}`}
-                disabled={busy || readOnly || plannedCount === 0}
+                disabled={busy || readOnly || plannedCount === 0 || plan.blockReason.length > 0}
                 data-testid="btn-dao-allocate"
-                onClick={() => { if (plannedCount > 0) setApplyArmed((v) => !v); }}
+                onClick={() => { setPendingNav(null); setArmedPlan(applyArmed ? null : plan.signature); }}
               >
                 <DaoBtnIcon src="/assets/icons/ui/seal_way_mastered.png" />
                 <span>
@@ -289,20 +355,20 @@ export function DaoDoToolbar({
               </button>
               {applyTipOpen && (
                 <DaoRichTooltip
-                  tip={buildApplyTooltipContent(plannedCount, activeTab, deltaSummary, pendingLines, locale)}
+                  tip={buildApplyTooltipContent(plannedCount, activeTab, plan.blockReason || deltaSummary, plan.lines, locale)}
                   testId="dao-apply-tooltip"
                   align="right"
                 />
               )}
             </div>
-            <button type="button" className="ttd-btn ttd-btn-compact" disabled={plannedCount === 0} data-testid="btn-dao-clear-plan" onClick={onClearPlan}>
+            <button type="button" className="ttd-btn ttd-btn-compact" disabled={busy || readOnly || plannedCount === 0} data-testid="btn-dao-clear-plan" onClick={onClearPlan}>
               {trUiText(locale, "Reset", "Đặt lại", "重置", l10n)}
             </button>
             <button
               type="button"
               className="ttd-btn ttd-btn-compact"
               disabled={busy || readOnly || !canRespecSelected}
-              title={!canRespecSelected ? trUiText(locale, "Select an allocated non-start node to respec its subtree.", "Chọn một nút đã mở (không phải điểm khởi đầu) để tẩy nhánh.", "选中已点亮的非起点节点即可洗点其分支。", l10n) : undefined}
+              title={!canRespecSelected ? trUiText(locale, "Select an allocated non-start node to respec its subtree.", "Chọn một nút đã mở (không phải điểm khởi đầu) để tẩy nhánh.", "选中已点亮的非起点节点即可洗点其分支。", l10n) : describeMainRespecCost(daoState, locale) || undefined}
               data-testid="btn-dao-respec"
               onClick={onRespecSelected}
             >
@@ -312,74 +378,22 @@ export function DaoDoToolbar({
         </div>
       </header>
 
-      {/* Inline 2-step Apply confirmation */}
-      {applyArmed && plannedCount > 0 && (
-        <div className="dao-confirm-row" role="alert" data-testid="dao-apply-confirm-row">
-          <span>
-            {trUiText(locale, `Commit ${plannedCount} planned allocation(s)?`, `Xác nhận phân bổ ${plannedCount} mục đã chọn?`, `确认应用 ${plannedCount} 项规划？`, l10n)}
-          </span>
-          <button type="button" className="ttd-btn ttd-btn-compact ttd-btn-commit" disabled={busy || readOnly} data-testid="btn-dao-allocate-confirm" onClick={() => { setApplyArmed(false); onAllocatePlan(); }}>
-            {trUiText(locale, "Confirm Apply", "Xác nhận", "确认应用", l10n)}
-          </button>
-          <button type="button" className="ttd-btn ttd-btn-compact" data-testid="btn-dao-allocate-cancel" onClick={() => setApplyArmed(false)}>
-            {trUiText(locale, "Cancel", "Hủy", "取消", l10n)}
-          </button>
-        </div>
+      {applyArmed && (
+        <DaoApplyConfirmRow
+          plan={plan} disabled={busy || readOnly} locale={locale} l10n={l10n}
+          onConfirm={() => { setArmedPlan(null); onAllocatePlan(); }} onCancel={() => setArmedPlan(null)}
+        />
       )}
-
-      {/* Inline Leave / Switch-tab confirmation when unsaved plan exists */}
       {pendingNav !== null && (
-        <div className="dao-confirm-row" role="alert" data-testid="dao-tab-confirm-row">
-          <span>
-            {pendingNav.kind === "leave"
-              ? trUiText(locale, `You have a pending plan of ${plannedCount} point(s). Keep or discard before leaving?`, `Bạn đang có kế hoạch ${plannedCount} điểm chưa lưu. Giữ lại hay hủy khi rời đi?`, `当前有 ${plannedCount} 点未提交规划。离开前保留还是放弃？`, l10n)
-              : trUiText(locale, `You have an uncommitted plan of ${plannedCount} point(s) on this tab.`, `Bạn có kế hoạch ${plannedCount} điểm chưa áp dụng ở thẻ này.`, `当前标签页有 ${plannedCount} 点未提交规划。`, l10n)}
-          </span>
-          <div className="dao-row">
-            <button
-              type="button"
-              className="ttd-btn ttd-btn-compact"
-              data-testid="btn-confirm-keep-plan"
-              onClick={() => {
-                const nav = pendingNav;
-                setPendingNav(null);
-                if (nav.kind === "tab") onSwitchTab(nav.tab);
-                else closeActiveFullScreen();
-              }}
-            >
-              {trUiText(locale, "Keep", "Giữ lại", "保留", l10n)}
-            </button>
-            <button
-              type="button"
-              className="ttd-btn ttd-btn-compact ttd-btn-commit"
-              data-testid="btn-confirm-discard-plan"
-              onClick={() => {
-                const nav = pendingNav;
-                setPendingNav(null);
-                onClearPlan();
-                if (nav.kind === "tab") onSwitchTab(nav.tab);
-                else closeActiveFullScreen();
-              }}
-            >
-              {trUiText(locale, "Discard", "Hủy bỏ", "放弃", l10n)}
-            </button>
-            <button type="button" className="ttd-btn ttd-btn-compact" onClick={() => setPendingNav(null)}>
-              {trUiText(locale, "Cancel", "Hủy", "取消", l10n)}
-            </button>
-          </div>
-        </div>
+        <DaoLeaveConfirmRow
+          kind={pendingNav.kind} plan={plan} overview={plans} discardDisabled={busy} locale={locale} l10n={l10n}
+          onKeep={() => finishNav(false)} onDiscard={() => finishNav(true)} onCancel={() => setPendingNav(null)}
+        />
       )}
 
       {errorMsg !== null && <div className="dao-error-banner" role="alert" data-testid="dao-error">{errorMsg}</div>}
 
-      {/* PlanDeltaBadge on sub-tabs when uncommitted plan exists */}
-      {activeTab !== "dao_do" && plannedCount > 0 && (
-        <div className="dao-toolbar">
-          <span className="dao-plan-delta-badge" data-testid="dao-plan-delta-badge">
-            {deltaSummary || trUiText(locale, `Plan pending: ${plannedCount} pt(s)`, `Kế hoạch chờ: ${plannedCount} điểm`, `待定规划：${plannedCount} 点`, l10n)}
-          </span>
-        </div>
-      )}
+      {activeTab !== "dao_do" && planBadge !== null && <div className="dao-toolbar">{planBadge}</div>}
 
       {activeTab === "dao_do" && (
         <div className="dao-toolbar">
@@ -396,11 +410,7 @@ export function DaoDoToolbar({
                 {trUiText(locale, chip.en, chip.vi, chip.zh, l10n)}
               </button>
             ))}
-            {plannedCount > 0 && (
-              <span className="dao-plan-delta-badge" data-testid="dao-plan-delta-badge">
-                {deltaSummary || trUiText(locale, `Plan: ${plannedCount} pt(s)`, `Dự kiến: ${plannedCount} điểm`, `规划：${plannedCount} 点`, l10n)}
-              </span>
-            )}
+            {planBadge}
           </div>
 
           <div className="dao-toolbar-right">

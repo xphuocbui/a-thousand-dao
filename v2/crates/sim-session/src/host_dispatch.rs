@@ -60,9 +60,12 @@ impl SimHost {
             ViewReq::Settings => Reply::Settings(self.settings.clone()),
             ViewReq::CharacterDetail { person_id } => {
                 let graphs = self.cached_compile_graphs_for(person_id.as_deref());
-                match v_char::build_character_detail_with_graphs(
+                let is_obs = self.observer_mode || self.session.player_id.is_empty();
+                match v_char::build_character_detail_for_host(
                     person_id.as_deref(),
                     &self.session,
+                    is_obs,
+                    &self.settings.locale,
                     &self.db,
                     self.game_data.as_deref(),
                     graphs,
@@ -276,12 +279,14 @@ impl SimHost {
                 ))
             }
             ViewReq::MarketDetail { market_id } => {
-                Reply::MarketDetail(v_world::build_market_detail_for_locale(
+                let is_obs = self.observer_mode || self.session.player_id.is_empty();
+                Reply::MarketDetail(v_world::build_market_detail_for_host(
                     market_id.as_deref(),
                     &self.session,
                     &self.db,
                     self.game_data.as_deref(),
                     &self.settings.locale,
+                    is_obs,
                 ))
             }
             ViewReq::QuestsState => Reply::QuestsState(v_story::build_quests_state_for_locale(
@@ -309,6 +314,8 @@ impl SimHost {
                     major_only: major_only == Some(true),
                     watched_only: watched_only == Some(true),
                     watched_targets: Some(&self.watched_targets),
+                    worldgen_news_floor_id: self.session.frontend.worldgen_news_floor_id.as_deref(),
+                    last_seen_news_id: self.session.frontend.last_seen_news_id.as_deref(),
                 },
                 &self.db,
                 self.game_data.as_deref(),
@@ -393,11 +400,14 @@ impl SimHost {
                 ))
             }
             ViewReq::AuctionDetail { auction_id } => {
-                Reply::AuctionDetail(v_craft::build_auction_detail_for_watched(
+                let is_obs = self.observer_mode || self.session.player_id.is_empty();
+                Reply::AuctionDetail(v_craft::build_auction_detail_for_host(
                     auction_id.as_deref(),
                     &self.watched_targets,
                     &self.session,
                     &self.db,
+                    self.game_data.as_deref(),
+                    is_obs,
                 ))
             }
             ViewReq::RefiningDetail => {
@@ -428,7 +438,16 @@ impl SimHost {
             ViewReq::BarterDetail { partner_id } => Reply::BarterDetail(
                 v_craft::build_barter_detail_for(partner_id.as_deref(), &self.session, &self.db),
             ),
-            ViewReq::EconomyDetail => Reply::EconomyDetail(v_craft::build_economy_detail(&self.db)),
+            ViewReq::EconomyDetail => {
+                let is_obs = self.observer_mode || self.session.player_id.is_empty();
+                Reply::EconomyDetail(v_craft::build_economy_detail_for_host(
+                    &self.session,
+                    &self.db,
+                    self.game_data.as_deref(),
+                    &self.settings.locale,
+                    is_obs,
+                ))
+            }
             ViewReq::PlaceDetail { place_id } => {
                 let is_obs = self.observer_mode || self.session.player_id.is_empty();
                 let (s, gd) = (Some(&self.session), self.game_data.as_deref());
@@ -487,11 +506,16 @@ impl SimHost {
                     &take_item_ids,
                 ),
             )),
-            ViewReq::CombatBenchmark { person_id, samples } => Reply::CombatBenchmark(Box::new(
-                crate::views::combat_benchmark::run_combat_benchmark(
+            ViewReq::CombatBenchmark {
+                person_id,
+                samples,
+                tier_mode,
+            } => Reply::CombatBenchmark(Box::new(
+                crate::views::combat_benchmark::run_combat_benchmark_with_mode(
                     self,
                     person_id.as_deref(),
                     samples,
+                    tier_mode.as_deref(),
                 ),
             )),
             ViewReq::WorldLegends => {
@@ -588,6 +612,28 @@ impl SimHost {
             Ok(view) => Reply::FightPlayback(view),
             Err(msg) => err_reply("no_fight", &msg),
         }
+    }
+
+    /// Dispatches a Mortal Challenge for Rank and mirrors both fighters' updated ratings into
+    /// `RatingBgService` (`RC-W5AR8-01`).
+    pub(crate) fn dispatch_rank_challenge_synced(&mut self, command: sim_api::Command) -> Reply {
+        let tid = match &command {
+            sim_api::Command::ChallengeForRank { target_id } => target_id.clone(),
+            sim_api::Command::WorldMiscOp { target_id, .. } => {
+                target_id.clone().unwrap_or_default()
+            }
+            _ => String::new(),
+        };
+        let reply = self.dispatch_with_focus_rollover(command);
+        if matches!(reply, Reply::ActionAck { .. }) {
+            let svc = &mut self.ticker_rt.rating_service;
+            for s in [self.session.player_id.as_str(), tid.as_str()] {
+                if let Ok(pid) = s.trim().parse::<sim_core::PersonId>() {
+                    svc.sync_person_from_db(&self.db, pid);
+                }
+            }
+        }
+        reply
     }
 }
 

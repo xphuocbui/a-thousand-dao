@@ -32,8 +32,8 @@ import { parseEdgeStyles, type EdgeStyleMap } from "../../../render/dao_do/way_g
 import {
   parseMasteryExtras,
   parseNotRunEffects,
-  parseSideTreeRespecCosts,
   parseWayExtras,
+  parseWayNodeCost,
   type DaoCatalogExtras,
 } from "./dao_catalog_extras.js";
 import {
@@ -367,15 +367,13 @@ async function loadDaoStaticData(
   const masteryMeta = parseMasteryExtras(masteryRaw);
   const masteryGroupById = new Map<string, MasteryGroupMeta>();
   for (const g of masteryGroups) masteryGroupById.set(g.id, g);
-  const sideTreeRaw = await fetchJsonText("/assets/data/dao_do_side_trees.json");
-  const sideTrees = parseSideTreeCatalog(sideTreeRaw);
-  const sideTreeMeta = parseSideTreeRespecCosts(sideTreeRaw);
+  const sideTrees = parseSideTreeCatalog(await fetchJsonText("/assets/data/dao_do_side_trees.json"));
   const nodeMetaById = parseNodeMeta(await fetchJsonText("/assets/data/dao_do_map.json"));
   const notRunEffects = parseNotRunEffects(await fetchOptional("/assets/data/combat_effects.json"));
   const waysRaw = await fetchJsonText("/assets/data/dao.json");
   const ways = parseWayCatalog(waysRaw);
   const wayExtrasById = parseWayExtras(waysRaw, notRunEffects);
-  const extras: DaoCatalogExtras = { wayExtrasById, masteryMeta, sideTreeMeta, notRunEffects };
+  const extras: DaoCatalogExtras = { wayExtrasById, masteryMeta, wayNodeCost: parseWayNodeCost(waysRaw), notRunEffects };
   const overlay = await loadDaoLocaleOverlay(locale, fetchOptional);
 
   onStatus("Fetching 8,066-node DaoDoTopology...");

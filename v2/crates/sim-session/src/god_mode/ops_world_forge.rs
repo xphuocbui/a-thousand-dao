@@ -494,6 +494,7 @@ pub(crate) fn op_create_cultivator(
         }
     }
     host.db.mark_hook_dirty(pid);
+    crate::god_mode::auto_pin_actor(host, "person", &pid.to_string());
     divine_finish(
         host,
         "divine_create_cultivator",

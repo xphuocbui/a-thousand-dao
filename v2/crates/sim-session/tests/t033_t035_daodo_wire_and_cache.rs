@@ -159,7 +159,7 @@ fn t033_dao_mastery_slot_unlocked_distinguishes_small_vs_notable() -> Result<(),
 #[test]
 fn t033_dao_do_view_emits_authoritative_respec_costs_for_all_realms() -> Result<(), String> {
     let gd = shared_gd()?;
-    let expected_unit = [20_u32, 120, 800, 5_000, 30_000];
+    let expected_unit = [0_u32, 120, 800, 5_000, 30_000];
     let expected_mastery = [0_u32, 500, 2_000, 10_000, 40_000];
     assert_eq!(way_respec_mult(gd), 2);
 
@@ -202,10 +202,10 @@ fn t033_dao_do_view_emits_authoritative_respec_costs_for_all_realms() -> Result<
     };
     let view_no_gd = build_dao_do_state_cached(None, &session, &db, None, None, None, None)
         .ok_or_else(|| "expected DaoDoView without GameData".to_owned())?;
-    assert_eq!(view_no_gd.respec_unit_cost_lt, Some(20));
-    assert_eq!(view_no_gd.side_tree_respec_cost_lt, Some(20));
+    assert_eq!(view_no_gd.respec_unit_cost_lt, Some(0));
+    assert_eq!(view_no_gd.side_tree_respec_cost_lt, Some(0));
     assert_eq!(view_no_gd.way_respec_mult, Some(2));
-    assert_eq!(view_no_gd.way_respec_cost_lt, Some(40));
+    assert_eq!(view_no_gd.way_respec_cost_lt, Some(0));
     assert_eq!(view_no_gd.mastery_reallocate_cost_lt, Some(0));
     Ok(())
 }
@@ -340,7 +340,7 @@ fn rc_w4r8_02_realm_clamping_keystone_cluster_zero_and_fallback_arms() -> Result
 
     // 1. Realm clamping for `< 0` (`-1` -> R0) and `>= 5` (`6` -> R4), under both `Some(gd)` and `None`.
     let cases = [
-        (-1_i64, 20_u32, 20_u32, 2_u32, 40_u32, 0_u32),
+        (-1_i64, 0_u32, 0_u32, 2_u32, 0_u32, 0_u32),
         (6_i64, 30_000_u32, 30_000_u32, 2_u32, 60_000_u32, 40_000_u32),
     ];
     for (realm, exp_unit, exp_side, exp_mult, exp_way, exp_mastery) in cases {

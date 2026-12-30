@@ -119,7 +119,7 @@ pub(super) struct TechCompileOut<'a> {
 
 /// Resolves a [`cong_phap::TechniqueEntryView`] using `entry.def` or `gd.items_cong_phap.templates`,
 /// preserving `entry.adapted_copy` even when `entry.id` differs from the map key (`RC5C-P1-03`).
-fn resolve_tech_entry_with_gd(
+pub(crate) fn resolve_tech_entry_with_gd(
     person: &PersonRecord,
     key: &str,
     gd: &GameData,

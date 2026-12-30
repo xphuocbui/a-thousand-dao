@@ -10,16 +10,15 @@ use sim_data::{GameData, PersonRecord};
 use sim_rules::dao::VariantMeta;
 use sim_rules::dao::mastery::MasteryIndex;
 use sim_rules::dao::side_tree::{
-    ItemEntryView, LoadoutView, TechEntryView, free_allowance_for_tree, free_spent_in,
-    resolve_item_template_id, resolve_tech_template_id, trees_for,
+    ItemEntryView, LoadoutView, TechEntryView, free_spent_in, resolve_item_template_id,
+    resolve_tech_template_id, trees_for,
 };
 use sim_rules::dao::way::{
     BuildSignals, DaoWayCatalog, GlimpseDrawParams, ManualAffinity, WayCharState,
     can_glimpse as way_can_glimpse, glimpse_offers_with_manuals,
 };
-use sim_rules::dao::way_tables::{
-    art_tag_category, item_base_signal, mastery_group_signal, sect_signature_list,
-};
+use sim_rules::dao::way_tables::{art_tag_category, item_base_signal, mastery_group_signal};
+use sim_rules::dao::{free_allowance_for_tree_with_natal, is_natal_side_tree};
 use sim_state::{SessionState, WorldDb};
 
 use super::super::character::build_full_character_sheet_with_graphs;
@@ -393,8 +392,15 @@ pub(super) fn build_all_side_trees(
             seen_ids.push(desc.tree_id.clone());
             let ranks_map = all_ranks.get(&desc.tree_id);
             let free_spent = ranks_map.map_or(0, free_spent_in);
-            let free_available = desc.free_allowance;
+            let free_available = free_allowance_for_tree_with_natal(
+                gd,
+                &tech_views,
+                &desc.tree_id,
+                person.natal_item_id.as_deref(),
+            )
+            .max(free_spent);
             let free_remaining = free_available.saturating_sub(free_spent);
+            let is_natal = is_natal_side_tree(&desc.tree_id, person.natal_item_id.as_deref());
             let shared = desc.points_spent.saturating_sub(free_spent);
             side_spent = side_spent.saturating_add(shared);
             let tpl = gd.dao_do_side_trees.templates.get(&desc.template_id);
@@ -437,6 +443,7 @@ pub(super) fn build_all_side_trees(
                 dormant: Some(!desc.active),
                 element,
                 respec_cost_lt: Some(respec_cost_lt),
+                is_natal: Some(is_natal),
             });
         }
     }
@@ -448,10 +455,16 @@ pub(super) fn build_all_side_trees(
         let free_spent = free_spent_in(ranks_map);
         let free_available = game_data
             .map_or(free_spent, |gd| {
-                free_allowance_for_tree(gd, &tech_views, tree_id)
+                free_allowance_for_tree_with_natal(
+                    gd,
+                    &tech_views,
+                    tree_id,
+                    person.natal_item_id.as_deref(),
+                )
             })
             .max(free_spent);
         let free_remaining = free_available.saturating_sub(free_spent);
+        let is_natal = is_natal_side_tree(tree_id, person.natal_item_id.as_deref());
         let total_ranks: u32 = ranks_map
             .iter()
             .filter(|(nk, _)| !nk.starts_with("__"))
@@ -520,73 +533,13 @@ pub(super) fn build_all_side_trees(
             dormant: Some(true),
             element,
             respec_cost_lt: Some(respec_cost_lt),
+            is_natal: Some(is_natal),
         });
     }
     (side_spent, side_trees)
 }
 
-fn extract_pending_offer_entries(pending: &Value) -> Vec<(String, Option<String>)> {
-    let parse_arr = |arr: &[Value]| -> Vec<(String, Option<String>)> {
-        let mut out = Vec::new();
-        for item in arr {
-            if let Some(s) = item.as_str().map(str::trim).filter(|s| !s.is_empty()) {
-                out.push((s.to_owned(), None));
-            } else if let Some(obj) = item.as_object()
-                && let Some(wid) = obj
-                    .get("way_id")
-                    .or_else(|| obj.get("id"))
-                    .and_then(Value::as_str)
-                    .map(str::trim)
-                    .filter(|s| !s.is_empty())
-            {
-                let src = obj
-                    .get("source")
-                    .and_then(Value::as_str)
-                    .map(str::trim)
-                    .filter(|s| !s.is_empty())
-                    .map(str::to_owned);
-                out.push((wid.to_owned(), src));
-            }
-        }
-        out
-    };
-    for key in ["offers", "offer"] {
-        if let Some(arr) = pending.get(key).and_then(Value::as_array) {
-            let parsed = parse_arr(arr);
-            if !parsed.is_empty() {
-                return parsed;
-            }
-        }
-    }
-    for key in ["way_id", "pinned_way_id"] {
-        if let Some(wid) = pending
-            .get(key)
-            .and_then(Value::as_str)
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-        {
-            return vec![(wid.to_owned(), Some("pinned".to_owned()))];
-        }
-    }
-    if let Some(arr) = pending.get("preferred_ways").and_then(Value::as_array) {
-        let parsed = parse_arr(arr);
-        if !parsed.is_empty() {
-            return parsed;
-        }
-    }
-    Vec::new()
-}
-
-fn resolve_offer_source(explicit_source: Option<String>, way_id: &str, sect_key: &str) -> String {
-    if let Some(src) = explicit_source {
-        return src;
-    }
-    if sect_signature_list(sect_key).contains(&way_id) {
-        "sect_signature".to_owned()
-    } else {
-        "build_affinity".to_owned()
-    }
-}
+use super::dao_view_extras::{extract_pending_offer_entries, resolve_offer_source};
 
 /// Builds `DaoWayOfferDto` entries directly from `session.pending_way_glimpse` (`IC-08`, `RC5C-P0-09`).
 #[must_use]

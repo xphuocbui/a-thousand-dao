@@ -226,9 +226,13 @@ impl SimHost {
     /// World singleton blocks + per-world extras.
     fn hash_world_blocks(&self, mut h: u64) -> u64 {
         let w = &self.db.world;
+        h = hash_opt_ord_json(h, w.w_clock.as_ref());
+        // RC-W5AR6-03: exclude UI news read cursor from `sim_hash` (ADR-0007).
+        h = match w.w_meta.as_ref() {
+            Some(m) => hash_ord_json_skipping(mix_u64(h, 1), m, &["last_seen_news_id"], ""),
+            None => mix_u64(h, 0),
+        };
         for blk in [
-            w.w_clock.as_ref(),
-            w.w_meta.as_ref(),
             w.w_wars.as_ref(),
             w.w_npc_arcs.as_ref(),
             w.w_tie_queue.as_ref(),
@@ -256,6 +260,17 @@ impl SimHost {
             "milestones",
             "milestone_records",
             "observer_milestones",
+            "run_until",
+            "watchlist_refill_notices",
+            "dismissed_refills",
+            "last_post_death_seed",
+            "auto_refill_disabled",
+            "last_auto_pause_season",
+            "last_auto_pause_entity_id",
+            "last_auto_pause_arc_id",
+            "last_run_speed",
+            "auto_pause_active",
+            "last_seen_news_id",
         ];
         let kept_obs_count = w.w_observer_state.as_ref().map_or(0, |m| {
             m.keys()

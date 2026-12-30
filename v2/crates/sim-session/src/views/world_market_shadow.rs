@@ -1,18 +1,128 @@
-//! Black-market Shadow Desk resolution & actor-synced Formula G buy-quote helpers extracted from
-//! `world_market.rs` (`<= 780` LOC, `RC5C-P0-03`, `IC-03`, `W21b`).
+//! Black-market Shadow Desk resolution, canonical FoW route ETA context, & actor-synced
+//! Formula G buy-quote helpers extracted from `world_market.rs` (`<= 780` LOC, `RC5C-P0-03`,
+//! `IC-03`, `W21b`, `RC-W5AR4-02`, `RC-W5AR4-03`).
+
+use std::collections::BTreeMap;
 
 use serde_json::Value;
-use sim_api::MarketShadowLotDto;
 use sim_api::view_world::MarketClaimBoxItemDto;
-use sim_core::{PersonId, PlaceId, gmath};
+use sim_api::{AuctionSummaryDto, MarketShadowLotDto};
+use sim_core::{IdKey, OrdMap, PersonId, PlaceId, gmath};
 use sim_data::{DataVal, GameData, MarketRecord};
-use sim_state::{WorldDb, parse_prefixed_id};
-use sim_world::economy::economy_config;
+use sim_state::{SessionState, WorldDb, parse_prefixed_id};
 use sim_world::economy::goods::SPIRIT_STONE_ORE;
-use sim_world::economy::market_ops::market_unit_price;
-use sim_world::provinces::great_projects::{
-    STANDING_INTACT, h_red, max_stages_for_kind, paying_sect, project_kind_def,
-};
+use sim_world::economy::market_ops::market_unit_price_for;
+
+use super::super::super::{is_place_visible, len_u32, place_name, resolve_person_id, sect_name};
+
+/// Canonical FoW-gated, realm-flight-speed & travel-talisman route ETA resolver (`RC-W5AR4-02`).
+///
+/// Reuses `map_snapshot::build_all_place_tiles`, `filter_visible_place_tiles`,
+/// `map_outliner::compute_route_distances`, and `ticker::turn_verbs` flight/talisman params
+/// with per-source Dijkstra caching across `AuctionDetail`, `MarketDetail`, and `EconomyDetail`.
+pub(crate) struct RouteEtaCtx<'a> {
+    db: &'a WorldDb,
+    all_tiles: OrdMap<u32, [i32; 2]>,
+    visible_tiles: OrdMap<u32, [i32; 2]>,
+    speed_ratio: f64,
+    eff_sp: f64,
+    talisman_boost: Option<(f64, f64)>,
+    dists_by_src: BTreeMap<String, BTreeMap<u32, f64>>,
+}
+
+impl<'a> RouteEtaCtx<'a> {
+    pub(crate) fn new(
+        session: &SessionState,
+        db: &'a WorldDb,
+        gd: Option<&GameData>,
+        is_observer: bool,
+    ) -> Self {
+        let all_tiles = crate::views::map_snapshot::build_all_place_tiles(db, gd);
+        let visible_tiles = crate::views::map_snapshot::filter_visible_place_tiles(
+            &all_tiles,
+            session,
+            db,
+            is_observer,
+        );
+        let player_pid = (!is_observer)
+            .then(|| resolve_person_id(None, session, db).or_else(|| db.ledger.player_id()))
+            .flatten();
+        let realm_idx = player_pid
+            .and_then(|pid| db.people.get(pid))
+            .map_or(0, |p| p.realm_index.max(0) as usize);
+        let (road_sp, eff_sp, _, _, _) =
+            crate::ticker::turn_verbs::travel_speed_params(gd, realm_idx);
+        let speed_ratio = if realm_idx >= 1 {
+            (road_sp / eff_sp).clamp(0.05, 1.0)
+        } else {
+            1.0
+        };
+        let talisman_boost = player_pid
+            .and_then(|pid| crate::ticker::turn_verbs::armed_travel_talisman_boost(db, gd, pid));
+        Self {
+            db,
+            all_tiles,
+            visible_tiles,
+            speed_ratio,
+            eff_sp,
+            talisman_boost,
+            dists_by_src: BTreeMap::new(),
+        }
+    }
+
+    pub(crate) fn eta_seasons(
+        &mut self,
+        from_place: Option<&str>,
+        to_place: Option<&str>,
+    ) -> Option<f64> {
+        let from_str = from_place.map(str::trim).filter(|s| !s.is_empty())?;
+        let to_str = to_place.map(str::trim).filter(|s| !s.is_empty())?;
+        let tid = parse_prefixed_id::<PlaceId>("l", to_str)?;
+        // Strictly refuse fogged/hidden destinations absent from `visible_tiles` (`RC-W5AR4-02`).
+        let to_tile = self.visible_tiles.get(&tid.get()).copied()?;
+        if from_str == to_str {
+            return Some(0.0);
+        }
+        let dists = self
+            .dists_by_src
+            .entry(from_str.to_owned())
+            .or_insert_with(|| {
+                crate::views::map_snapshot::compute_route_distances(
+                    self.db,
+                    Some(from_str),
+                    &self.visible_tiles,
+                )
+            });
+        let raw_opt = dists
+            .get(&tid.get())
+            .copied()
+            .filter(|c| c.is_finite())
+            .map(|cost| {
+                if self.speed_ratio < 1.0 {
+                    cost * self.speed_ratio
+                } else {
+                    cost
+                }
+            });
+        let mut raw = match raw_opt {
+            Some(v) => v,
+            None => {
+                let fid = parse_prefixed_id::<PlaceId>("l", from_str)?;
+                let from_tile = self.all_tiles.get(&fid.get()).copied()?;
+                if from_tile == to_tile {
+                    return Some(0.0);
+                }
+                let dx = f64::from(from_tile[0] - to_tile[0]);
+                let dy = f64::from(from_tile[1] - to_tile[1]);
+                (dx * dx + dy * dy).sqrt() / self.eff_sp.max(10.0)
+            }
+        };
+        if let Some((spd_pct, max_s)) = self.talisman_boost {
+            raw = crate::ticker::turn_verbs::compress_travel_talisman(raw, spd_pct, max_s);
+        }
+        Some(((raw * 10.0).round() / 10.0).max(0.1))
+    }
+}
 
 /// Returns `true` when a market pool entry is never buyable via `market_ops::bulk_buy`
 /// (spirit-stone ore currency or breakthrough main herbs; `P1-S1`, `market_ops.rs:627-633`).
@@ -31,177 +141,73 @@ pub(super) fn is_unbuyable_pool_good(gid: &str) -> bool {
 pub(super) struct MarketBuyQuoteCtx<'a> {
     pub(super) db: &'a WorldDb,
     pub(super) place_id: Option<&'a str>,
-    pub(super) market_id: &'a str,
     pub(super) player_pid: Option<PersonId>,
     pub(super) gd: Option<&'a GameData>,
 }
 
 /// Computes the exact per-unit buy price in Linh Thach matching `market_ops::bulk_buy` 1:1
-/// (Formula G + L1 + scarcity + Presence `mi_luc` + standing + `buy_price_pct` + VIP Broker
-/// `thuong_hoi_quan` + `ceili(unit - 1e-6).max(1)`).
+/// across both raw and crafted buckets (`T-042`).
 pub(super) fn quote_market_buy_unit_lt(
     ctx: &MarketBuyQuoteCtx<'_>,
-    bucket: &str,
+    _bucket: &str,
     good_id: &str,
     fallback_raw: f64,
 ) -> f64 {
-    let raw_unmod = ctx
+    let unit = ctx
         .place_id
-        .and_then(|pl| market_unit_price(ctx.db, pl, good_id, true))
+        .and_then(|pl| market_unit_price_for(ctx.db, ctx.player_pid, pl, good_id, true))
         .unwrap_or(fallback_raw);
-    let unit = if bucket == "crafted"
-        && good_id != SPIRIT_STONE_ORE
-        && let Some(pid) = ctx.player_pid
-        && let Some(pl) = ctx.place_id
-    {
-        let mult = crafted_actor_buy_mult(ctx.db, pid, pl, ctx.market_id, ctx.gd);
-        raw_unmod * mult
-    } else {
-        raw_unmod
-    };
     gmath::ceili(unit - 1e-6).max(1) as f64
 }
 
-fn crafted_actor_buy_mult(
+/// Builds FoW-gated sorted [`AuctionSummaryDto`] rows with live `sealed_screen`, `is_grand_venue`,
+/// and canonical route-graph `route_eta_seasons` (`T-041`, `RC-W5AR4-02`, `RC-W5AR4-03`).
+pub(super) fn collect_market_auctions(
+    session: &SessionState,
     db: &WorldDb,
-    pid: PersonId,
-    place_id: &str,
-    mkey: &str,
-    gd: Option<&GameData>,
-) -> f64 {
-    let sh = &economy_config().shop;
-    let Some(p) = db.people.get(pid) else {
-        return 1.0;
-    };
-    let mi_luc = p.thien_phu.as_ref().map_or(50.0, |tp| tp.mi_luc);
-    let ch = gmath::clamp_f64((mi_luc - 50.0) * sh.ch_step, -sh.ch_max, sh.ch_max);
-    let msid = db
-        .markets
-        .get(&mkey.to_owned())
-        .and_then(|m| m.fields.get("sect_id"))
-        .and_then(Value::as_str)
-        .unwrap_or("");
-    let st = if msid.is_empty() {
-        0.0
-    } else {
-        let key = format!("{msid}:{pid}");
-        db.standing
-            .get(&key)
-            .map_or(0.0, |s| s.standing.clamp(-100.0, 100.0))
-    };
-    let b_pct = p
-        .extras
-        .get("buy_price_pct")
-        .and_then(Value::as_f64)
-        .unwrap_or(0.0);
-    let m_buy = if b_pct < 0.0 {
-        let x = -b_pct / 100.0;
-        1.0 - sh.buy_discount_asym * x / (x + sh.buy_discount_half).max(1e-9)
-    } else {
-        1.0 + b_pct / 100.0
-    };
-    let stp = 1.0 - sh.st_buy_step * st;
-    let bm_base = vip_broker_bm_eff(db, pid, place_id, gd).unwrap_or(sh.bm_fin);
-    let eff = (bm_base * (1.0 - ch) * stp * m_buy).max(sh.bm_fin * sh.f_buy_floor);
-    eff / sh.bm_fin.max(1e-9)
-}
-
-fn sects_at_war_simple(db: &WorldDb, a: &str, b: &str) -> bool {
-    if a.is_empty() || b.is_empty() || a == b {
-        return false;
-    }
-    let rel_war = |s1: &str, s2: &str| {
-        s1.parse::<sim_core::SectId>()
-            .ok()
-            .and_then(|id| db.sects.get(id))
-            .and_then(|s| s.relation.as_ref()?.get(s2))
-            .and_then(Value::as_str)
-            == Some("war")
-    };
-    rel_war(a, b) || rel_war(b, a)
-}
-
-fn vip_broker_bm_eff(
-    db: &WorldDb,
-    pid: PersonId,
-    place_id: &str,
-    gd: Option<&GameData>,
-) -> Option<f64> {
-    let gp = db.great_projects.get(&place_id.to_owned())?;
-    let max_stages = gd.map_or(3, |d| max_stages_for_kind(d, &gp.kind));
-    if gp.kind != "thuong_hoi_quan" || gp.standing_state != STANDING_INTACT || gp.stage < max_stages
-    {
-        return None;
-    }
-    let p = db.people.get(pid)?;
-    let is_vip = if let Some(owner_p) = gp.owner_player_id.as_deref().filter(|s| !s.is_empty()) {
-        owner_p == p.id
-    } else if let Some(h_sid) = paying_sect(db, gp) {
-        let holder_s = h_sid.to_string();
-        let sect = db.sects.get(h_sid)?;
-        let o_dial = sect
-            .dials
-            .as_ref()
-            .and_then(|d| d.get("openness"))
-            .and_then(Value::as_i64)
-            .unwrap_or(2);
-        let st_key = format!("{holder_s}:{pid}");
-        let standing = db
-            .standing
-            .get(&st_key)
-            .map_or(0.0, |s| s.standing.clamp(-100.0, 100.0));
-        let at_war = p
-            .sect_id
-            .as_deref()
-            .is_some_and(|ps| sects_at_war_simple(db, ps, &holder_s));
-        if standing <= -30.0 || at_war {
-            false
-        } else {
-            let lord_id = sect.lord_id.as_deref().unwrap_or("");
-            let is_member_or_lord = p.sect_id.as_deref().is_some_and(|ps| {
-                !ps.is_empty() && (ps == holder_s || (!lord_id.is_empty() && ps == lord_id))
-            });
-            let is_patron = gp
-                .patron_ids
-                .as_ref()
-                .or_else(|| gp.extras.get("patron_ids"))
-                .and_then(Value::as_object)
-                .and_then(|m| m.get(&p.id))
-                .and_then(Value::as_bool)
-                .unwrap_or(false);
-            let has_pass = p
-                .gp_access_toggles
-                .as_ref()
-                .or_else(|| p.extras.get("gp_access_toggles"))
-                .and_then(Value::as_object)
-                .is_some_and(|m| m.contains_key(place_id));
-            if is_member_or_lord || is_patron {
-                true
-            } else if o_dial <= 0 {
-                false
-            } else {
-                standing >= 75.0 || has_pass
+    is_observer: bool,
+    eta_ctx: &mut RouteEtaCtx<'_>,
+    player_loc: Option<&str>,
+) -> Vec<AuctionSummaryDto> {
+    let mut auctions: Vec<AuctionSummaryDto> = db
+        .auctions
+        .iter()
+        .filter_map(|(_, a)| {
+            let place_rec =
+                parse_prefixed_id::<PlaceId>("l", &a.place_id).and_then(|lid| db.places.get(lid));
+            if place_rec.is_some_and(|p| !is_place_visible(p, Some(session), db, is_observer)) {
+                return None;
             }
-        }
-    } else {
-        true
+            let gv = place_rec.and_then(sim_world::auctions::grand_venue_for_place);
+            let is_grand_venue = a.grand_venue_id >= 0 || gv.is_some();
+            let sealed_screen = a.sealed_screen || gv.is_some_and(|(_, _, s)| s);
+            let route_eta_seasons = eta_ctx.eta_seasons(player_loc, Some(a.place_id.as_str()));
+            Some(AuctionSummaryDto {
+                auction_id: a.id.clone(),
+                place_id: a.place_id.clone(),
+                place_name: a.place_name.clone(),
+                status: a.status.clone(),
+                fire_season: a.fire_season as i32,
+                lot_count: len_u32(a.lots.len()),
+                is_great_seat: a.is_great_seat,
+                sealed_screen: Some(sealed_screen),
+                route_eta_seasons,
+                is_grand_venue: Some(is_grand_venue),
+            })
+        })
+        .collect();
+    let auc_status_prio = |st: &str| match st {
+        "open" | "live" => 0_u8,
+        "announced" => 1_u8,
+        _ => 2_u8,
     };
-    if !is_vip {
-        return None;
-    }
-    let perk = gd
-        .and_then(|d| project_kind_def(d, &gp.kind))
-        .map(|k| &k.perk);
-    let perk_num = |k: &str, fb: f64| {
-        perk.and_then(|dv| dv.get(k))
-            .and_then(DataVal::as_f64)
-            .unwrap_or(fb)
-    };
-    let bm_floor = perk_num("bm_floor", 1.30);
-    let bm_base = perk_num("bm_base", economy_config().shop.bm_fin);
-    let bm_c = perk_num("bm_c", 0.25);
-    let r_eff = (1 + gp.refinement.max(0)) as f64;
-    Some(bm_floor + (bm_base - bm_floor) * h_red(r_eff, bm_c))
+    auctions.sort_by(|a, b| {
+        auc_status_prio(&a.status)
+            .cmp(&auc_status_prio(&b.status))
+            .then_with(|| a.fire_season.cmp(&b.fire_season))
+            .then_with(|| a.auction_id.cmp(&b.auction_id))
+    });
+    auctions
 }
 
 pub(super) fn resolve_shadow_desk(
@@ -509,4 +515,106 @@ pub(super) fn extract_showcase_item_meta(
         .filter(|s| !s.is_empty())
         .map(str::to_owned);
     (rarity, element, affixes, granted_arts, set_id)
+}
+
+pub(super) fn default_market_id(db: &WorldDb) -> Option<String> {
+    db.markets
+        .keys()
+        .find(|k| k.as_str() == "mk:s1")
+        .cloned()
+        .or_else(|| {
+            db.markets
+                .iter()
+                .find(|(k, r)| {
+                    k.starts_with("mk:s")
+                        && r.fields
+                            .get("classes")
+                            .and_then(Value::as_object)
+                            .is_some_and(|c| !c.is_empty())
+                })
+                .map(|(k, _)| k.clone())
+        })
+        .or_else(|| db.markets.keys().find(|k| k.starts_with("mk:")).cloned())
+}
+
+pub(super) fn resolve_market_display_name(
+    mk_rec: Option<&MarketRecord>,
+    sid_str: Option<&str>,
+    hub_place_id: Option<&str>,
+    db: &WorldDb,
+    locale: &str,
+) -> String {
+    if let Some(explicit) = mk_rec
+        .and_then(|r| r.fields.get("name"))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty() && !s.starts_with("mk:"))
+    {
+        return explicit.to_owned();
+    }
+    let sect_mkt_lbl = if locale.starts_with("vi") {
+        "Chợ Tông Môn"
+    } else if locale.starts_with("zh") {
+        "宗门坊市"
+    } else {
+        "Sect Market"
+    };
+    let town_mkt_lbl = if locale.starts_with("vi") {
+        "Phường Thị"
+    } else if locale.starts_with("zh") {
+        "坊市"
+    } else {
+        "Market"
+    };
+    let s_name = sect_name(db, sid_str);
+    let p_name = place_name(db, hub_place_id);
+    match (s_name, p_name) {
+        (Some(sn), Some(pn)) if pn != sn => format!("{sn} · {pn}"),
+        (Some(sn), _) => format!("{sn} · {sect_mkt_lbl}"),
+        (None, Some(pn)) => format!("{pn} · {town_mkt_lbl}"),
+        (None, None) => {
+            if let Some(rid) = market_region_ids(mk_rec)
+                .into_iter()
+                .next()
+                .and_then(|rs| rs.parse().ok())
+                .and_then(|rid| db.regions.get(rid))
+            {
+                return format!("{} · {town_mkt_lbl}", rid.name);
+            }
+            if locale.starts_with("vi") {
+                "Phường Thị Trung Tâm".to_owned()
+            } else if locale.starts_with("zh") {
+                "中央坊市".to_owned()
+            } else {
+                "Central Market".to_owned()
+            }
+        }
+    }
+}
+
+/// Extracts sorted region IDs from a `MarketRecord::fields["regions"]` entry, handling both
+/// the live-save object shape (`{"r6": {...}, ...}`) and test array shape (`["r13"]`).
+pub(super) fn market_region_ids(mk_rec: Option<&MarketRecord>) -> Vec<&str> {
+    let Some(val) = mk_rec.and_then(|r| r.fields.get("regions")) else {
+        return Vec::new();
+    };
+    let mut set = std::collections::BTreeSet::new();
+    match val {
+        Value::Array(arr) => {
+            for item in arr {
+                if let Some(s) = item.as_str().filter(|s| !s.is_empty()) {
+                    set.insert(s);
+                }
+            }
+        }
+        Value::Object(map) => {
+            for k in map.keys() {
+                if !k.is_empty() {
+                    set.insert(k.as_str());
+                }
+            }
+        }
+        _ => {}
+    }
+    set.into_iter().collect()
 }

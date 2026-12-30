@@ -17,7 +17,7 @@ use super::is_fixed_way_glimpse;
 use crate::views::dao_node_detail::{count_respec_pills, mastery_budget_for_person};
 use crate::views::realm_display_name;
 
-const FALLBACK_MASTERY_BY_REALM: [u32; 5] = [0, 1, 2, 4, 8];
+const FALLBACK_MASTERY_BY_REALM: [u32; 5] = [1, 1, 2, 4, 8];
 const FALLBACK_MASTERY_REALLOC_COST_LT_BY_REALM: [i64; 5] = [0, 500, 2_000, 10_000, 40_000];
 
 /// Resolved extra fields for [`sim_api::DaoDoView`] (Audit 9 wire parity + `T-033` respec costs).
@@ -37,6 +37,7 @@ pub(super) struct DaoDoViewExtras {
     pub way_respec_mult: u32,
     pub way_respec_cost_lt: u32,
     pub mastery_reallocate_cost_lt: u32,
+    pub free_respec_tokens: u32,
 }
 
 pub(super) struct DaoViewExtrasInput<'a> {
@@ -158,6 +159,7 @@ pub(super) fn compute_dao_view_extras(input: &DaoViewExtrasInput<'_>) -> DaoDoVi
         way_respec_mult: way_mult,
         way_respec_cost_lt: way_cost_lt,
         mastery_reallocate_cost_lt: mastery_realloc_lt,
+        free_respec_tokens: sim_rules::dao::free_respec_tokens(person),
     }
 }
 
@@ -209,4 +211,71 @@ pub(super) fn resolve_side_tree_element(
 #[must_use]
 pub(super) fn side_tree_respec_cost_lt(person: &PersonRecord, gd: Option<&GameData>) -> u32 {
     respec_unit_cost_lt(person.realm_index.max(0) as u32, gd).clamp(0, i64::from(u32::MAX)) as u32
+}
+
+pub(super) fn extract_pending_offer_entries(pending: &Value) -> Vec<(String, Option<String>)> {
+    let parse_arr = |arr: &[Value]| -> Vec<(String, Option<String>)> {
+        let mut out = Vec::new();
+        for item in arr {
+            if let Some(s) = item.as_str().map(str::trim).filter(|s| !s.is_empty()) {
+                out.push((s.to_owned(), None));
+            } else if let Some(obj) = item.as_object()
+                && let Some(wid) = obj
+                    .get("way_id")
+                    .or_else(|| obj.get("id"))
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+            {
+                let src = obj
+                    .get("source")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_owned);
+                out.push((wid.to_owned(), src));
+            }
+        }
+        out
+    };
+    for key in ["offers", "offer"] {
+        if let Some(arr) = pending.get(key).and_then(Value::as_array) {
+            let parsed = parse_arr(arr);
+            if !parsed.is_empty() {
+                return parsed;
+            }
+        }
+    }
+    for key in ["way_id", "pinned_way_id"] {
+        if let Some(wid) = pending
+            .get(key)
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
+            return vec![(wid.to_owned(), Some("pinned".to_owned()))];
+        }
+    }
+    if let Some(arr) = pending.get("preferred_ways").and_then(Value::as_array) {
+        let parsed = parse_arr(arr);
+        if !parsed.is_empty() {
+            return parsed;
+        }
+    }
+    Vec::new()
+}
+
+pub(super) fn resolve_offer_source(
+    explicit_source: Option<String>,
+    way_id: &str,
+    sect_key: &str,
+) -> String {
+    if let Some(src) = explicit_source {
+        return src;
+    }
+    if sim_rules::dao::way_tables::sect_signature_list(sect_key).contains(&way_id) {
+        "sect_signature".to_owned()
+    } else {
+        "build_affinity".to_owned()
+    }
 }

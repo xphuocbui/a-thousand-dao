@@ -9,6 +9,8 @@ mod allocator_meta;
 pub mod allocator_tables;
 pub mod mastery;
 pub mod side_tree;
+mod side_tree_conn;
+pub mod subsidies;
 pub mod tree;
 mod tree_ops;
 mod tree_path;
@@ -24,8 +26,20 @@ use sim_data::{DaoDoCapabilityDef, DataVal, GameData, PersonRecord};
 /// `tay_tuy_dan` (+6 root purity) is intentionally excluded.
 pub const RESPEC_PILL_ID: &str = "tay_mach_dan";
 
+pub use subsidies::{
+    FREE_RESPEC_TOKENS_KEY, NATAL_SIDE_TREE_FREE_ALLOWANCE, NatalSideTreeAlloc,
+    NatalSubsidyRevokeResult, WAY_GLIMPSE_INSIGHT_SUBSIDY_NODES, WAY_INSIGHT_SUBSIDY_KEY,
+    WaySubsidyBalance, apply_way_insight_refund, consume_free_respec_token, count_unique_non_start,
+    free_allowance_for_tree_with_natal, free_remaining_in_with_natal, free_respec_tokens,
+    grant_free_respec_tokens, grant_way_insight_subsidy, is_natal_side_tree,
+    plan_allocate_with_natal, preview_way_insight_refund, revoke_natal_side_tree_subsidy,
+    revoke_natal_side_tree_subsidy_on_person, set_free_respec_tokens, spend_way_insight_subsidy,
+    way_insight_subsidy_balance, way_insight_subsidy_remaining_total, way_insight_subsidy_spent,
+};
+
 /// Default Linh Thach cost per refunded Dao Do mark by realm index (`0..=4`).
-pub const DEFAULT_RESPEC_COST_LT_BY_REALM: [i64; 5] = [20, 120, 800, 5_000, 30_000];
+/// Qi Refining (`realm_index == 0`) is free (`0 LT`, `T-036`).
+pub const DEFAULT_RESPEC_COST_LT_BY_REALM: [i64; 5] = [0, 120, 800, 5_000, 30_000];
 /// Default linear-to-concave knee node count for subtree respec.
 pub const DEFAULT_RESPEC_SUBTREE_KNEE: u32 = 10;
 /// Default logarithmic scale factor beyond the subtree respec knee.

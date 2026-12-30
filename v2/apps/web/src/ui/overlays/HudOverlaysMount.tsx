@@ -64,6 +64,7 @@ import {
 } from "./observer_hud_effects.js";
 import { useSimSession } from "../hud/use_world_session.js";
 import { QueryErrorNotice } from "../components/QueryErrorNotice.js";
+import { shouldDeferLifeOverModal } from "../shell/full_screen_host.js";
 import { useActiveFullScreenKind } from "../shell/WindowHostFooterContext.js";
 
 export interface HudOverlaysMountProps {
@@ -251,7 +252,9 @@ export function HudOverlaysMount({
   const clearFollow = useCallback(() => setFollowedPid(""), []);
   useContinuousSpotlightFollow(followedPid, isObserverActive, revision, clearFollow);
   const clearRunUntil = useCallback(() => setRunUntilState(null), []);
-  usePendingModalAutoOpen({ pendingModal, worldResetNonce, observerMode: isObserverActive, lastAutoOpenedSigRef, onSetObserverRunning, onClearRunUntil: clearRunUntil, onOpenOverlay, onOpenWindow });
+  const hostFullScreenKind = useActiveFullScreenKind();
+  const effectiveFullScreenKind = activeFullScreenKindProp ?? hostFullScreenKind;
+  usePendingModalAutoOpen({ pendingModal, worldResetNonce, observerMode: isObserverActive || shouldDeferLifeOverModal(effectiveFullScreenKind), lastAutoOpenedSigRef, onSetObserverRunning, onClearRunUntil: clearRunUntil, onOpenOverlay, onOpenWindow });
   useRunUntilStopWatcher({ lang, runUntilState, observerRunning, summary, observerData, onClearRunUntil: clearRunUntil, onSetObserverRunning });
   const pushToastItem = useCallback((item: ToastItem) => { setToasts((prev) => [...prev, item].slice(-12)); }, []);
   useHudShellDomEvents({ hasActiveOverlayRef, onToastItem: pushToastItem, onSeasonPause: setPausePayload, onOpenOverlay });
@@ -299,8 +302,6 @@ export function HudOverlaysMount({
     [advisorSignals, alertMuteNonce, errorMessage, lang, pendingModal, player, snoozedAlerts],
   );
 
-  const hostFullScreenKind = useActiveFullScreenKind();
-  const effectiveFullScreenKind = activeFullScreenKindProp ?? hostFullScreenKind;
   const isMapContextOpen = mapContextOpen || activeOverlays.some((o) => o.id === "map_context");
   const onboardingHint = useMemo<OnboardingHintDescriptor | null>(() => {
     if (!hasWorld || !newPlayerHints || hintDismissed || hasActiveOverlay || hideOnboardingHint || effectiveFullScreenKind !== null || isMapContextOpen || isObserverActive) return null;

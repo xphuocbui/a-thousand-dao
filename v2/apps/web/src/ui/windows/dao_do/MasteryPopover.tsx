@@ -16,8 +16,8 @@ import { humanizeSlug } from "../../components/panel_styles.js";
 import { getWindowL10n, useWindowLocale } from "../../components/window_runtime.js";
 import { useFullScreenEscUnwind } from "../fight/escape_guard.js";
 import { formatScaledModLine } from "./dao_card_format.js";
-import { resolveMasteryReallocateCostLt } from "./dao_catalog_extras.js";
 import type { DaoUiCatalogs, MasteryGroupMeta } from "./dao_data_client.js";
+import { withRespecCost } from "./dao_respec_costs.js";
 
 function formatMasteryOptionLabel(
   catalogs: DaoUiCatalogs,
@@ -39,7 +39,13 @@ export interface MasteryPopoverProps {
   readonly catalogs: DaoUiCatalogs;
   readonly slot: DaoMasterySlotDto | null;
   readonly allMasteries: readonly DaoMasterySlotDto[];
-  readonly totalPoints?: number;
+  /** The planned route opens this cluster's notable, so a mastery can be staged and goes in with Allocate. */
+  readonly unlockedByPlan?: boolean;
+  /** Masteries staged on any cluster; each mastery can be held once. */
+  readonly stagedMasteries?: Readonly<Record<number, string>>;
+  readonly masteryPointsLeft?: number | null;
+  /** Host price to unallocate; `null` when it sent none. */
+  readonly reallocateCostLt?: number | null;
   readonly stagedMasteryId?: string | null;
   readonly respecPills?: number;
   readonly busy: boolean;
@@ -55,7 +61,10 @@ export function MasteryPopover({
   catalogs,
   slot,
   allMasteries,
-  totalPoints = 0,
+  unlockedByPlan = false,
+  stagedMasteries = {},
+  masteryPointsLeft = null,
+  reallocateCostLt = null,
   stagedMasteryId = null,
   respecPills = 0,
   busy,
@@ -97,16 +106,14 @@ export function MasteryPopover({
     (activeGroup ? catalogs.extras?.masteryMeta.groupNameById.get(activeGroup.id) : undefined) ??
     humanizeSlug(activeGroup?.id ?? "");
   const allowReallocate = catalogs.extras?.masteryMeta.allowReallocate ?? true;
-  const reallocateCostLt = resolveMasteryReallocateCostLt(
-    catalogs.extras?.masteryMeta.reallocateCostLtByRealm,
-    totalPoints,
-  );
-
+  // Open marks alone are not enough: the host unlocks a cluster by its notable.
+  const isUnlocked = slot?.unlocked === true || unlockedByPlan;
   const clusterLocked =
     readOnly ||
     slot === null ||
-    slot.open_nodes_in_cluster <= 0 ||
+    !isUnlocked ||
     activeGroup?.id !== slot.group_id;
+  const noPointLeft = masteryPointsLeft !== null && masteryPointsLeft <= 0 && (slot?.active_mastery_id ?? null) === null;
 
   const takenGlobally = new Set<string>();
   for (const m of allMasteries) {
@@ -114,6 +121,7 @@ export function MasteryPopover({
       takenGlobally.add(m.active_mastery_id);
     }
   }
+  for (const [cid, mid] of Object.entries(stagedMasteries)) if (Number(cid) !== clusterId) takenGlobally.add(mid);
 
   const setStaged = (mid: string | null): void => {
     setLocalStagedId(mid);
@@ -174,7 +182,7 @@ export function MasteryPopover({
             data-testid="dao-mastery-group-select"
             value={activeGroup?.id ?? ""}
             onChange={(ev) => setSelectedGroupId(ev.target.value)}
-            style={{ flex: 1 }}
+            style={{ flex: "1 1 100%", minWidth: 0, maxWidth: "100%" }}
           >
             {catalogs.masteryGroups.map((g) => (
               <option key={g.id} value={g.id}>
@@ -199,19 +207,23 @@ export function MasteryPopover({
               <button
                 type="button"
                 className="ttd-btn ttd-btn-compact ttd-btn-commit"
-                disabled={busy || clusterLocked}
+                disabled={busy || clusterLocked || slot?.unlocked !== true || noPointLeft}
+                title={
+                  slot?.unlocked !== true
+                    ? trUiText(locale, "Goes in with your planned marks: use Allocate.", "Áp dụng cùng các dấu ấn dự kiến: dùng Phân bổ.", "随规划的道纹一并生效：请使用“分配”。", l10n)
+                    : noPointLeft
+                      ? trUiText(locale, "No Mastery Points remaining.", "Không còn điểm Tinh Thông.", "暂无剩余精通点。", l10n)
+                      : undefined
+                }
                 data-testid="btn-confirm-staged-mastery"
-                onClick={() => {
-                  const mid = localStagedId;
-                  setStaged(null);
-                  onApply(clusterId, mid);
-                }}
+                onClick={() => onApply(clusterId, localStagedId)}
               >
                 {trUiText(locale, "Apply", "Áp dụng", "应用", l10n)}
               </button>
               <button
                 type="button"
                 className="ttd-btn ttd-btn-compact"
+                disabled={busy || readOnly}
                 data-testid="btn-clear-staged-mastery"
                 onClick={() => setStaged(null)}
               >
@@ -228,9 +240,9 @@ export function MasteryPopover({
           const disableReason = readOnly
             ? trUiText(locale, "Read-only inspection.", "Chỉ xem (không thể chỉnh sửa).", "只读查看。", l10n)
             : isTakenOther
-              ? trUiText(locale, "Already active in another cluster.", "Đã chọn ở cụm khác.", "已在其他星簇启用。", l10n)
-              : slot === null || slot.open_nodes_in_cluster <= 0
-                ? trUiText(locale, "Allocate a node in this cluster first.", "Hãy phân bổ một nút trong cụm này trước.", "请先在此星簇中分配至少一个节点。", l10n)
+              ? trUiText(locale, "Already active or staged in another cluster.", "Đã chọn hoặc đang chờ ở cụm khác.", "已在其他星簇启用或待定。", l10n)
+              : slot === null || !isUnlocked
+                ? trUiText(locale, "Allocate a notable in this cluster first.", "Hãy mở một nút lớn trong cụm này trước.", "请先点亮此星簇中的一个要穴。", l10n)
                 : activeGroup?.id !== slot.group_id
                   ? trUiText(locale, `This cluster accepts group "${humanizeSlug(slot.group_id ?? "")}" only.`, `Cụm này chỉ nhận nhóm "${humanizeSlug(slot.group_id ?? "")}".`, `此星簇仅接受分组「${humanizeSlug(slot.group_id ?? "")}」。`, l10n)
                   : "";
@@ -343,7 +355,7 @@ export function MasteryPopover({
                       onUnallocate(clusterId, false);
                     }}
                   >
-                    {trUiText(locale, `Unallocate (${reallocateCostLt} LT)`, `Gỡ (${reallocateCostLt} LT)`, `卸下 (${reallocateCostLt} 灵石)`, l10n)}
+                    {withRespecCost(trUiText(locale, "Unallocate", "Gỡ", "卸下", l10n), reallocateCostLt, locale)}
                   </button>
                   {respecPills > 0 && (
                     <button

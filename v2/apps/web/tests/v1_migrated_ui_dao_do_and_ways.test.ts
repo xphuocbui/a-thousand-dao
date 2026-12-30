@@ -551,7 +551,7 @@ describe("U13 Shipped Dao data & Mastery/SideTree/Way TSX contracts", () => {
 
     const waySrc = readWin("dao_do", "WayPanel.tsx");
     assert.ok(waySrc.includes('armedConfirm === "decline"'));
-    assert.ok(waySrc.includes("disabled={busy || readOnly || selectedWayNode.open || !unlockedSet.has(activeWay.way_id)}"));
+    assert.ok(waySrc.includes("disabled={busy || readOnly || selectedWayNode.open || !unlockedSet.has(activeWay.way_id) || !canAffordNode}"));
     assert.ok(waySrc.includes("disabled={busy || readOnly || !selectedWayNode.open || selectedWayNode.id === activeWay.start_id}"));
   });
 });

@@ -6,23 +6,23 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+#[path = "view_craft_abode_home.rs"]
+mod view_craft_abode_home;
 #[path = "view_craft_market.rs"]
 mod view_craft_market;
 #[path = "view_craft_quotes.rs"]
 mod view_craft_quotes;
+pub use view_craft_abode_home::{AbodeDetailView, AbodePlotDto, AbodeWorkDto};
 pub use view_craft_market::{
     BarterAppraisalView, BarterAppraisedItemDto, BarterDetailView, BarterItemDto, BarterPeerDto,
-    DiscoveryClueDto, EconomyDetailView, EconomySpreadDto, PlaceDetailView,
+    DiscoveryClueDto, EconomyArbitrageRouteDto, EconomyDetailView, EconomyGoodSummaryDto,
+    EconomyMarketSummaryDto, EconomyRegionalGoodQuoteDto, EconomySpreadDto, PlaceDetailView,
     PlaceResidentSummaryDto, SectTreasuryRowDto,
 };
 pub use view_craft_quotes::{
     CraftOutcomeDto, CrafterVenueQuoteDto, PhuBaoTierQuoteDto, RefiningTierQuoteDto,
-    TurnLoopReceiptDto,
+    SeclusionDigestDto, SeclusionSeasonReceiptDto, TurnLoopReceiptDto,
 };
-
-fn default_price_mult() -> f64 {
-    1.0
-}
 
 fn default_one_u32() -> u32 {
     1
@@ -30,122 +30,6 @@ fn default_one_u32() -> u32 {
 
 fn default_true() -> bool {
     true
-}
-
-/// Herb plot row displayed on the Cave Abode screen.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct AbodePlotDto {
-    /// Zero-based plot index.
-    pub plot_index: u32,
-    /// Planted herb template ID, or `null` when empty.
-    pub herb_id: Option<String>,
-    /// Display herb name.
-    pub herb_name: String,
-    /// Growth progress (`0.0..=1.0`).
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub progress: f64,
-    /// Seasons remaining until ripe.
-    pub seasons_left: u32,
-    /// True when ready to harvest.
-    pub ripe: bool,
-}
-
-/// Abode construction / array / institutional work row.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct AbodeWorkDto {
-    /// Work identifier.
-    pub work_id: String,
-    /// Display title.
-    pub name: String,
-    /// Category (`"formation"`, `"building"`, `"upgrade"`).
-    pub category: String,
-    /// True when already constructed.
-    pub built: bool,
-    /// Cost in Linh Thach.
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub cost_lt: f64,
-    /// Saved progress in Linh Thach.
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub saved_lt: f64,
-    /// Current upgrade level (`0` when unbuilt).
-    #[serde(default)]
-    pub level: i32,
-    /// Maximum upgrade level allowed for this abode/formation.
-    #[serde(default)]
-    pub max_level: i32,
-    /// True when the work is currently dormant/inactive (`IC-W16-M1-04`).
-    #[serde(default)]
-    pub dormant: bool,
-}
-
-/// Live Cave Abode detail view.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct AbodeDetailView {
-    pub has_abode: bool,
-    pub abode_grade: i32,
-    pub abode_slot: Option<String>,
-    pub place_id: Option<String>,
-    pub place_name: String,
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub qi_density: f64,
-    pub array_level: i32,
-    pub unpaid_seasons: i32,
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
-    pub player_balance: f64,
-    pub plots: Vec<AbodePlotDto>,
-    pub works: Vec<AbodeWorkDto>,
-    pub known_herbs: Vec<String>,
-    #[serde(
-        default = "default_price_mult",
-        serialize_with = "crate::breakdown_wire::serialize_finite_f64"
-    )]
-    pub price_mult: f64,
-    #[serde(default)]
-    pub is_rented: bool,
-    #[serde(default)]
-    pub can_leave_abode: bool,
-    #[serde(default)]
-    #[ts(optional = nullable)]
-    pub here: bool,
-    #[serde(default)]
-    #[ts(optional = nullable)]
-    pub own_monument_id: Option<String>,
-    #[serde(default)]
-    #[ts(optional = nullable)]
-    pub own_monument_kind: Option<String>,
-    #[serde(default)]
-    #[ts(optional = nullable)]
-    pub own_monument_stage: i32,
-    #[serde(
-        default,
-        serialize_with = "crate::breakdown_wire::serialize_finite_f64"
-    )]
-    #[ts(optional = nullable)]
-    pub own_monument_pool_lt: f64,
-    #[serde(
-        default,
-        serialize_with = "crate::breakdown_wire::serialize_finite_f64"
-    )]
-    #[ts(optional = nullable)]
-    pub own_monument_target_lt: f64,
-    #[serde(default)]
-    #[ts(optional = nullable)]
-    pub nearby_ruins: Vec<String>,
-    #[serde(default)]
-    #[ts(optional = nullable)]
-    pub dual_furnace_unlocked: bool,
-    #[serde(default)]
-    #[ts(optional = nullable)]
-    pub slot_cap: u32,
-    #[serde(
-        default,
-        serialize_with = "crate::breakdown_wire::serialize_finite_f64"
-    )]
-    #[ts(optional = nullable)]
-    pub upkeep_lt: f64,
 }
 
 /// Active or resolved auction lot row.
@@ -235,6 +119,17 @@ pub struct AuctionSessionDto {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub watched: bool,
+    /// Authoritative route-graph travel ETA in seasons from the active player (`T-041`).
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub route_eta_seasons: Option<f64>,
+    /// True when hosted at one of the 10 continental Grand Venues (`T-041`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub is_grand_venue: Option<bool>,
 }
 
 /// Live Auction House detail view.
@@ -274,6 +169,13 @@ pub struct AuctionDetailView {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub consign_max_lots: u32,
+    /// Authoritative route-graph travel ETA in seasons to the selected auction venue (`T-041`).
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub route_eta_seasons: Option<f64>,
 }
 
 /// Refining / alchemy recipe row.

@@ -48,6 +48,20 @@ export interface FullScreenHostState<TState = unknown> {
   readonly confirmArmed: boolean;
   readonly pendingLeaveDecision: boolean;
   readonly hasUncommittedEdits: boolean;
+  /** Tribulation hall to go back to when a wave replay opened from it closes (`RC-W4BCL02-03`). */
+  readonly returnTo?: FullScreenEntry<TState> | null;
+}
+
+/** Full screens that carry the end of a life themselves, so the `life_over` dialogue waits for them (`RC-W4BCL02-01`). */
+export const LIFE_OVER_DEFERRED_FULL_SCREEN_KINDS: ReadonlySet<string> = new Set([
+  "tribulation",
+  "fight",
+  "succession",
+]);
+
+/** Returns true while the mounted full screen holds back the `life_over` dialogue; it opens once the player is back on the map. */
+export function shouldDeferLifeOverModal(activeFullScreenKind: string | null | undefined): boolean {
+  return LIFE_OVER_DEFERRED_FULL_SCREEN_KINDS.has(activeFullScreenKind ?? "");
 }
 
 /** Full-screen kinds that block `F1` Wiki escapes while mounted. */
@@ -116,11 +130,21 @@ export function createFullScreenHostState<TState = unknown>(): FullScreenHostSta
     confirmArmed: false,
     pendingLeaveDecision: false,
     hasUncommittedEdits: false,
+    returnTo: null,
   };
 }
 
 function closedState<TState>(): FullScreenHostState<TState> {
   return createFullScreenHostState<TState>();
+}
+
+/** Leaves the active full screen: a wave replay goes back to the tribulation hall, anything else to the map. */
+function leaveActive<TState>(state: FullScreenHostState<TState>): FullScreenHostState<TState> {
+  const back = state.returnTo ?? null;
+  if (state.active?.kind !== "fight" || back === null) {
+    return closedState<TState>();
+  }
+  return { ...closedState<TState>(), visible: true, active: back, backVisible: !back.postDeathSuccession };
 }
 
 /** Pure state transition reducer for `FullScreenHost`. */
@@ -141,6 +165,11 @@ export function fullScreenHostReducer<TState = unknown>(
         action.kind === "succession" &&
         ((action.postDeathSuccession ?? true) ||
           (state.visible && state.active?.kind === "succession" && state.active.postDeathSuccession));
+      const opensWaveReplay =
+        state.visible &&
+        state.active?.kind === "tribulation" &&
+        action.kind === "fight" &&
+        action.section === "playback";
       return {
         visible: true,
         active: {
@@ -156,6 +185,7 @@ export function fullScreenHostReducer<TState = unknown>(
         confirmArmed: false,
         pendingLeaveDecision: false,
         hasUncommittedEdits: false,
+        returnTo: opensWaveReplay ? state.active : null,
       };
     }
 
@@ -318,7 +348,7 @@ export function fullScreenHostReducer<TState = unknown>(
       if (state.hasUncommittedEdits) {
         return { ...state, pendingLeaveDecision: true };
       }
-      return closedState<TState>();
+      return leaveActive(state);
     }
 
     case "request_back": {
@@ -331,17 +361,20 @@ export function fullScreenHostReducer<TState = unknown>(
       if (state.hasUncommittedEdits) {
         return { ...state, pendingLeaveDecision: true };
       }
-      return closedState<TState>();
+      return leaveActive(state);
     }
 
     case "leave_decided": {
       if (!state.pendingLeaveDecision) {
         return state;
       }
-      return action.go ? closedState<TState>() : { ...state, pendingLeaveDecision: false };
+      return action.go ? leaveActive(state) : { ...state, pendingLeaveDecision: false };
     }
 
-    case "close":
+    case "close": {
+      return leaveActive(state);
+    }
+
     case "reset": {
       return closedState<TState>();
     }

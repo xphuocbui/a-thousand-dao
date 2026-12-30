@@ -3,7 +3,7 @@
 
 use serde_json::Value;
 use sim_core::{ItemId, PersonId};
-use sim_data::{DataVal, NpcInteractionsDef, PersonRecord};
+use sim_data::{DataVal, GameData, NpcInteractionsDef, PersonRecord};
 use sim_state::WorldDb;
 use sim_world::ties::families::children_of;
 
@@ -11,8 +11,40 @@ use crate::interaction::reqs::effective_item_rarity;
 use crate::interaction::verb_manuals::{
     collect_pair_ties, curio_excluded, holder_for, teachable_manuals,
 };
+pub use crate::interaction::verb_preview::{
+    InteractFlagPreview, InteractLoanPreview, InteractPreviewReq, InteractVerbPreview,
+    NpcInteractPreview, preview_npc_interaction,
+};
+pub use crate::interaction::verb_scoring::sworn_help_realm_stipend;
 use crate::interaction::verbs::VerbExecReq;
 use crate::quests::stage_items::is_item_natal;
+
+/// Immutable read-only context shared by execution and UI preview prevalidation (`RC-W5AR2-04`).
+pub(super) struct PrevalidateCtx<'a> {
+    pub(super) db: &'a WorldDb,
+    pub(super) gd: Option<&'a GameData>,
+    pub(super) interactions: &'a NpcInteractionsDef,
+    pub(super) actor_id: PersonId,
+    pub(super) npc_id: PersonId,
+    pub(super) param: Option<&'a str>,
+    pub(super) year: i32,
+    pub(super) abs_season: i64,
+}
+
+impl<'a> PrevalidateCtx<'a> {
+    pub(super) fn from_exec(req: &'a VerbExecReq<'_>, gd: Option<&'a GameData>) -> Self {
+        Self {
+            db: req.db,
+            gd,
+            interactions: req.interactions,
+            actor_id: req.actor_id,
+            npc_id: req.npc_id,
+            param: req.param,
+            year: req.year,
+            abs_season: req.abs_season,
+        }
+    }
+}
 
 /// Input bundle for [`prevalidate_effects`].
 pub(super) struct PrevalidateInput<'a> {
@@ -72,17 +104,17 @@ pub(super) fn parse_positive_amount_param(
 /// Pre-validates `"trade_curio_debt"` so missing/unconfirmed natal items abort with zero partial
 /// mutations (`RC6-04-P1-42`).
 pub(super) fn check_trade_curio_precond(
-    req: &VerbExecReq<'_>,
+    ctx: &PrevalidateCtx<'_>,
     actor: &PersonRecord,
 ) -> Option<&'static str> {
-    let actor_str = req.actor_id.to_string();
-    let raw_p = req.param.map(str::trim).unwrap_or("");
+    let actor_str = ctx.actor_id.to_string();
+    let raw_p = ctx.param.map(str::trim).unwrap_or("");
     let (confirm_natal, want) = match raw_p.strip_prefix("confirm:") {
         Some(rest) => (true, (!rest.is_empty()).then_some(rest)),
         None => (false, (!raw_p.is_empty()).then_some(raw_p)),
     };
-    let has_valid = req.db.items_by_owner(&actor_str).iter().any(|&iid| {
-        req.db.items.get(iid).is_some_and(|it| {
+    let has_valid = ctx.db.items_by_owner(&actor_str).iter().any(|&iid| {
+        ctx.db.items.get(iid).is_some_and(|it| {
             want.is_none_or(|w| it.id == w)
                 && !curio_excluded(actor, it)
                 && (confirm_natal || !is_item_natal(actor, &it.id))
@@ -93,8 +125,8 @@ pub(super) fn check_trade_curio_precond(
         return None;
     }
     let natal_hit = !confirm_natal
-        && req.db.items_by_owner(&actor_str).iter().any(|&iid| {
-            req.db.items.get(iid).is_some_and(|it| {
+        && ctx.db.items_by_owner(&actor_str).iter().any(|&iid| {
+            ctx.db.items.get(iid).is_some_and(|it| {
                 want.is_none_or(|w| it.id == w)
                     && !curio_excluded(actor, it)
                     && is_item_natal(actor, &it.id)
@@ -108,10 +140,21 @@ pub(super) fn check_trade_curio_precond(
     })
 }
 
+/// Returns `true` when `npc` belongs to an active sect different from `actor`'s sect (`RC-W5AR2-04`).
+pub(super) fn has_valid_sect_intro(db: &WorldDb, actor: &PersonRecord, npc: &PersonRecord) -> bool {
+    npc.parsed_sect_id().is_some_and(|sid| {
+        actor.sect_id != npc.sect_id
+            && db
+                .sects
+                .get(sid)
+                .is_some_and(|s| s.status.as_deref().unwrap_or("active") == "active")
+    })
+}
+
 /// Pre-validates transactional preconditions across `effects` so failed verbs commit zero
-/// partial mutations (`RC504-P2-28`, `RC6-04-P1-42`, `RC6-04-P2-24`).
+/// partial mutations (`RC504-P2-28`, `RC6-04-P1-42`, `RC6-04-P2-24`, `RC-W5AR2-04`).
 pub(super) fn prevalidate_effects(
-    req: &VerbExecReq<'_>,
+    ctx: &PrevalidateCtx<'_>,
     inp: &PrevalidateInput<'_>,
 ) -> Option<&'static str> {
     let cid = inp.cid;
@@ -122,10 +165,10 @@ pub(super) fn prevalidate_effects(
     let actor = inp.actor;
     let npc = inp.npc;
     let teach_active = || {
-        let cd_id = format!("flag:{}|teach_yr_{}_{}", req.actor_id, req.npc_id, req.year);
-        req.db.event_store.get_flag(&cd_id).is_some_and(|r| {
+        let cd_id = format!("flag:{}|teach_yr_{}_{}", ctx.actor_id, ctx.npc_id, ctx.year);
+        ctx.db.event_store.get_flag(&cd_id).is_some_and(|r| {
             r.expires_season
-                .is_none_or(|exp| exp < 0 || exp > req.abs_season)
+                .is_none_or(|exp| exp < 0 || exp > ctx.abs_season)
         })
     };
     for eff in effects {
@@ -153,9 +196,9 @@ pub(super) fn prevalidate_effects(
         }
         match etype {
             "give_gift" => {
-                let raw_p = req.param.map(str::trim).unwrap_or("");
+                let raw_p = ctx.param.map(str::trim).unwrap_or("");
                 if let Ok(iid) = raw_p.parse::<ItemId>()
-                    && let Some(it) = req.db.items.get(iid)
+                    && let Some(it) = ctx.db.items.get(iid)
                     && it.owner_id.as_deref() == Some(actor.id.as_str())
                 {
                     if curio_excluded(actor, it) || is_item_natal(actor, &it.id) {
@@ -171,25 +214,24 @@ pub(super) fn prevalidate_effects(
                 if !amt.is_finite() || amt <= 0.0 {
                     return Some("invalid_amount");
                 }
-                let from = holder_for(req.db, req.actor_id);
-                if req.db.ledger.balance(&from) + 1e-9 < amt {
+                let from = holder_for(ctx.db, ctx.actor_id);
+                if ctx.db.ledger.balance(&from) + 1e-9 < amt {
                     return Some("insufficient_stones");
                 }
             }
             "form_bond" => {
-                // Pre-validate bond eligibility & mutual exclusions before any state mutation (`RC15-4B-P1-13`).
                 let bond = eff
                     .get("bond")
                     .and_then(DataVal::as_str)
                     .unwrap_or("companion");
-                let ties = collect_pair_ties(req.db, req.actor_id, req.npc_id);
+                let ties = collect_pair_ties(ctx.db, ctx.actor_id, ctx.npc_id);
                 let a_kids: Vec<String> =
-                    sim_world::ties::families::children_of(req.db, req.actor_id)
+                    sim_world::ties::families::children_of(ctx.db, ctx.actor_id)
                         .into_iter()
                         .map(|k| k.to_string())
                         .collect();
                 let b_kids: Vec<String> =
-                    sim_world::ties::families::children_of(req.db, req.npc_id)
+                    sim_world::ties::families::children_of(ctx.db, ctx.npc_id)
                         .into_iter()
                         .map(|k| k.to_string())
                         .collect();
@@ -202,8 +244,8 @@ pub(super) fn prevalidate_effects(
                     &a_kids,
                     &b_kids,
                 );
-                let am = crate::cast_life::marriages::master_id_of(req.db, req.actor_id);
-                let bm = crate::cast_life::marriages::master_id_of(req.db, req.npc_id);
+                let am = crate::cast_life::marriages::master_id_of(ctx.db, ctx.actor_id);
+                let bm = crate::cast_life::marriages::master_id_of(ctx.db, ctx.npc_id);
                 let is_sd = sim_rules::interaction_rules::shares_su_do_relation(
                     &actor.id,
                     actor,
@@ -219,7 +261,7 @@ pub(super) fn prevalidate_effects(
                     || npc.spouse_id.as_deref() == Some(actor.id.as_str());
                 match bond {
                     "dao_lu" => {
-                        if !crate::events::materialize::can_pair_dao_lu_db(req.db, actor, npc)
+                        if !crate::events::materialize::can_pair_dao_lu_db(ctx.db, actor, npc)
                             || is_kn
                             || is_kin
                             || is_sd
@@ -239,13 +281,13 @@ pub(super) fn prevalidate_effects(
                 }
             }
             "grant_insight" => {
-                let lesson = req.param.unwrap_or("insight").trim();
+                let lesson = ctx.param.unwrap_or("insight").trim();
                 if !lesson.starts_with("manual:") && teach_active() {
                     return Some("teach_yearly_limit");
                 }
             }
             "copy_manual" => {
-                if let Some(tid) = req.param.and_then(|p| p.trim().strip_prefix("manual:")) {
+                if let Some(tid) = ctx.param.and_then(|p| p.trim().strip_prefix("manual:")) {
                     if teach_active() {
                         return Some("teach_yearly_limit");
                     }
@@ -254,36 +296,49 @@ pub(super) fn prevalidate_effects(
                     }
                 }
             }
+            "sect_intro" => {
+                if !has_valid_sect_intro(ctx.db, actor, npc) {
+                    return Some("invalid_introduction");
+                }
+            }
             "loan_issue" => {
                 if let Some(err) =
-                    crate::interaction::verb_loans::check_loan_issue_precond(req, eff)
+                    crate::interaction::verb_loans::check_loan_issue_precond(ctx, eff)
                 {
                     return Some(err);
                 }
             }
             "loan_repay" => {
-                if let Some(err) = crate::interaction::verb_loans::check_loan_repay_precond(req) {
+                if let Some(err) = crate::interaction::verb_loans::check_loan_repay_precond(ctx) {
                     return Some(err);
                 }
             }
             "trade_curio_debt" => {
-                if let Some(err) = check_trade_curio_precond(req, actor) {
+                if let Some(err) = check_trade_curio_precond(ctx, actor) {
                     return Some(err);
                 }
             }
             "ask_work" => {
-                // Enforce active-quest cap before mutating NPC interaction flags/limits (`RC6-04-P1-37`).
-                let active_cap = crate::data_cache::get_cached_story_data()
-                    .and_then(|c| {
-                        c.quest_rules
+                let active_cap = ctx
+                    .gd
+                    .and_then(|g| {
+                        g.quest_rules
                             .config
                             .get("active_cap")
                             .and_then(DataVal::as_i64)
                     })
+                    .or_else(|| {
+                        crate::data_cache::get_cached_story_data().and_then(|c| {
+                            c.quest_rules
+                                .config
+                                .get("active_cap")
+                                .and_then(DataVal::as_i64)
+                        })
+                    })
                     .unwrap_or(3)
                     .max(1) as usize;
-                let actor_str = req.actor_id.to_string();
-                let active_cnt = req
+                let actor_str = ctx.actor_id.to_string();
+                let active_cnt = ctx
                     .db
                     .quests
                     .values()
@@ -303,31 +358,31 @@ pub(super) fn prevalidate_effects(
                 }
             }
             "wager_stones" => {
-                let parsed = match parse_positive_amount_param(req.param, None) {
+                let parsed = match parse_positive_amount_param(ctx.param, None) {
                     Ok(v) => v,
                     Err(e) => return Some(e),
                 };
                 let w_r = crate::events::effects_items::lookup_budget(
-                    None,
+                    ctx.gd,
                     npc.realm_index,
                     "linh_thach_max",
                 )
                 .max(80.0);
-                let share = req
+                let share = ctx
                     .interactions
                     .knobs
                     .get("wager_max_share")
                     .and_then(DataVal::as_f64)
                     .unwrap_or(0.25);
-                let a_bal = req
+                let a_bal = ctx
                     .db
                     .ledger
-                    .balance(&holder_for(req.db, req.actor_id))
+                    .balance(&holder_for(ctx.db, ctx.actor_id))
                     .max(0.0);
-                let n_bal = req
+                let n_bal = ctx
                     .db
                     .ledger
-                    .balance(&holder_for(req.db, req.npc_id))
+                    .balance(&holder_for(ctx.db, ctx.npc_id))
                     .max(0.0);
                 let cap = a_bal.min(n_bal).min((w_r * share).floor()).max(0.0);
                 let stake = parsed
@@ -501,9 +556,15 @@ pub(super) fn apply_clan_ripple(
     }
 }
 
-pub(super) fn favour_call_cooldown_seasons() -> i64 {
-    crate::data_cache::get_cached_story_data()
-        .and_then(|c| {
+pub(super) fn favour_call_cooldown_seasons(gd: Option<&GameData>) -> i64 {
+    gd.and_then(|d| {
+        d.npc_relationships
+            .config
+            .get("favour_call_seasons")?
+            .as_i64()
+    })
+    .or_else(|| {
+        crate::data_cache::get_cached_story_data().and_then(|c| {
             c.facts
                 .rules
                 .npc_relationships
@@ -511,8 +572,9 @@ pub(super) fn favour_call_cooldown_seasons() -> i64 {
                 .get("favour_call_seasons")?
                 .as_i64()
         })
-        .unwrap_or(4)
-        .max(1)
+    })
+    .unwrap_or(4)
+    .max(1)
 }
 
 pub(super) fn callable_favour_kinds(
@@ -620,25 +682,18 @@ pub(super) fn settle_called_favour(
 /// Applies the selected boon for synthetic `"call_favour"` (`RC15-4B-P1-03`).
 pub(super) fn apply_favour_boon(
     req: &mut VerbExecReq<'_>,
+    gd: Option<&GameData>,
     actor: &PersonRecord,
     npc: &PersonRecord,
     boon: &str,
     call_cd: i64,
 ) -> Result<f64, &'static str> {
-    let (npc_sect, actor_sect) = (
-        npc.sect_id.as_deref().unwrap_or(""),
-        actor.sect_id.as_deref().unwrap_or(""),
-    );
     match boon {
         "sect_intro" => {
-            let Some(sid) = npc.parsed_sect_id().filter(|&sid| {
-                actor_sect != npc_sect
-                    && req
-                        .db
-                        .sects
-                        .get(sid)
-                        .is_some_and(|s| s.status.as_deref().unwrap_or("active") == "active")
-            }) else {
+            if !has_valid_sect_intro(req.db, actor, npc) {
+                return Err("invalid_introduction");
+            }
+            let Some(sid) = npc.parsed_sect_id() else {
                 return Err("invalid_introduction");
             };
             let _ =
@@ -689,8 +744,9 @@ pub(super) fn apply_favour_boon(
                 holder_for(req.db, req.npc_id),
                 holder_for(req.db, req.actor_id),
             );
-            let cap = crate::interaction::verb_loans::favour_repay_cost(npc.realm_index)
-                .min((req.db.ledger.balance(&from).max(0.0) * 0.25).floor());
+            let cap =
+                crate::interaction::verb_loans::favour_repay_cost_with_gd(gd, npc.realm_index)
+                    .min((req.db.ledger.balance(&from).max(0.0) * 0.25).floor());
             if cap >= 1.0
                 && let Ok(paid) = req.db.ledger.transfer(
                     &from,

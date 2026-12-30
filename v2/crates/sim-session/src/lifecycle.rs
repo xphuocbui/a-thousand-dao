@@ -280,7 +280,12 @@ pub fn handle_end_playthrough(host: &mut SimHost, retire_peacefully: bool) -> Re
     } else if !host.session.life_over {
         return err("no_succession_waiting", "No succession is waiting to end.");
     }
-    let snap = (host.db.clone(), host.session.clone(), host.observer_mode);
+    let snap = (
+        host.db.clone(),
+        host.session.clone(),
+        host.observer_mode,
+        host.watched_targets.clone(),
+    );
     if let Some(ref person) = player_snap
         && person.alive
         && !host.session.life_over
@@ -295,7 +300,15 @@ pub fn handle_end_playthrough(host: &mut SimHost, retire_peacefully: bool) -> Re
         );
     }
     let continue_succession = retire_peacefully && host.session.playthrough_mode == "continue";
+    let mut post_death_seed_toast = String::new();
     if let Some(old_pid) = host.db.ledger.player_id() {
+        let pre_targets = (!continue_succession).then(|| {
+            crate::actions::observer::collect_post_death_seed_targets(
+                &host.db,
+                &host.session,
+                old_pid,
+            )
+        });
         let death_cause = if retire_peacefully {
             "peaceful_retirement"
         } else {
@@ -333,13 +346,37 @@ pub fn handle_end_playthrough(host: &mut SimHost, retire_peacefully: bool) -> Re
             econ_cfg: host.ticker_rt.cached_econ_cfg.as_ref(),
         });
         if !continue_succession {
+            if let Some(ref targets) = pre_targets {
+                let locale = host.settings.locale.clone();
+                let obs_cap = |k: &str, fb: usize| {
+                    host.game_data
+                        .as_deref()
+                        .and_then(|g| g.observer_mode.caps.get(k)?.as_i64())
+                        .map_or(fb, |v| v.max(1) as usize)
+                };
+                post_death_seed_toast =
+                    crate::actions::observer::apply_post_death_observer_watchlist_seed(
+                        &mut host.db,
+                        &mut host.watched_targets,
+                        old_pid,
+                        targets,
+                        obs_cap("watchlist_npcs", 32),
+                        obs_cap("watchlist_sects", 8),
+                        &locale,
+                    );
+            }
             let local_pool = resolve_person_local_market_pool(&host.db, old_pid);
             let _ = host.db.ledger.settle_player_fractional_remainder(
                 local_pool.as_ref(),
                 &MoneyCause::Custom("possess_rounding".to_owned()),
             );
             if let Err(e) = host.db.try_switch_player(None) {
-                (host.db, host.session, host.observer_mode) = snap;
+                (
+                    host.db,
+                    host.session,
+                    host.observer_mode,
+                    host.watched_targets,
+                ) = snap;
                 host.beasts_cache.invalidate();
                 return err(
                     "ledger_invariant",
@@ -401,12 +438,17 @@ pub fn handle_end_playthrough(host: &mut SimHost, retire_peacefully: bool) -> Re
     }
     sync_observer_session_mode(&mut host.db, &host.session, true);
     host.recompute_sim_hash();
-    let msg = if retire_peacefully {
+    let base_msg = if retire_peacefully {
         "Retired peacefully; detached to observer mode."
     } else {
         "Playthrough ended; detached to observer mode."
     };
-    ack("end_playthrough", msg.to_owned(), host.sim_hash())
+    let msg = if post_death_seed_toast.is_empty() {
+        base_msg.to_owned()
+    } else {
+        format!("{base_msg} {post_death_seed_toast}")
+    };
+    ack("end_playthrough", msg, host.sim_hash())
 }
 
 /// Transfers active player control and ledger `Holder::Player` to a living NPC.

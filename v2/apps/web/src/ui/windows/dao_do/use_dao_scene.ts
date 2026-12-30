@@ -45,7 +45,8 @@ export interface UseDaoSceneArgs {
   readonly activePayload: GraphScenePayload | null;
   readonly atlasPending: boolean;
   readonly openSet: ReadonlySet<number>;
-  readonly plannedRoute: readonly number[];
+  /** Planned marks or nodes of the graph on screen (main route on Đạo Đồ, Way plan on The Way). */
+  readonly plannedIds: readonly number[];
   readonly hoverRoute?: readonly number[];
   readonly matchIds: ReadonlySet<number> | null;
   readonly hoverNodeId: number | null;
@@ -83,7 +84,7 @@ export function useDaoScene({
   activePayload,
   atlasPending,
   openSet,
-  plannedRoute,
+  plannedIds,
   hoverRoute = [],
   matchIds,
   hoverNodeId,
@@ -197,13 +198,11 @@ export function useDaoScene({
   useEffect(() => {
     const scene = sceneRef.current;
     if (scene === null || activePayload === null) return;
-    const activeRouteIds =
-      hoverRoute.length > 0 ? hoverRoute : activeTab === "dao_do" ? plannedRoute : [];
     scene.setStateOverlay({
       openIds: openSet,
       startId: activeTab === "the_way" ? (activeWay?.start_id ?? null) : (daoState?.start_id ?? null),
-      plannedIds: new Set<number>(activeTab === "dao_do" ? plannedRoute : []),
-      routeIds: activeRouteIds,
+      plannedIds: new Set<number>(plannedIds),
+      routeIds: hoverRoute.length > 0 ? hoverRoute : plannedIds,
       matchIds,
       filterActive: matchIds !== null,
       hoverRawId: hoverNodeId,
@@ -220,6 +219,6 @@ export function useDaoScene({
   }, [
     activeMasteryClusters, activePayload, activeTab, activeWay?.start_id, daoState?.chaos_gate_open,
     daoState?.start_id, hoverNodeId, hoverRoute, hoveredClusterId, masteryGroupsByCluster, masteryMode,
-    matchIds, openSet, plannedRoute, prefColorblind, prefReduced, selectedNodeId, unlockedMasteryClusters,
+    matchIds, openSet, plannedIds, prefColorblind, prefReduced, selectedNodeId, unlockedMasteryClusters,
   ]);
 }

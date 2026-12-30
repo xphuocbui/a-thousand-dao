@@ -18,6 +18,8 @@ import { TRIBULATION_SEAL_VERMILION } from "./tribulation_helpers.js";
 export interface TribulationFooterBarProps {
   readonly canAttempt: boolean;
   readonly isPeakRealm: boolean;
+  /** Death or ascension: nothing is left to prepare for. */
+  readonly lifeEnded?: boolean;
   readonly onArmAttempt: () => void;
   readonly lang: UiLang;
 }
@@ -26,6 +28,7 @@ export interface TribulationFooterBarProps {
 export function TribulationFooterBar({
   canAttempt,
   isPeakRealm,
+  lifeEnded = false,
   onArmAttempt,
   lang,
 }: TribulationFooterBarProps) {
@@ -34,7 +37,9 @@ export function TribulationFooterBar({
     inlineFallback: buildInlineTooltip(
       "ui:tribulation:footer:confirm",
       uiText(lang, "Confirm Attempt", "Xác Nhận Độ Kiếp", "确认渡劫"),
-      isPeakRealm
+      lifeEnded
+        ? uiText(lang, "This life has ended. Go to Succession above.", "Kiếp này đã khép lại. Hãy tới Truyền Thừa ở trên.", "此生已尽，请由上方前往传承。")
+        : isPeakRealm
         ? uiText(lang, "At peak mortal realm — use Ascension or Peaceful Retirement above.", "Đã đạt đỉnh cảnh giới — hãy Phi Thăng hoặc Tọa Hóa ở trên.", "已达凡境巅峰——请使用上方飞升或坐化。")
         : uiText(lang, "Arms the two-step lethal confirmation banner before committing your breakthrough.", "Mở bước xác nhận hai lần trước khi chính thức độ kiếp.", "开启二次确认横幅后再行正式渡劫。"),
     ),
@@ -64,6 +69,7 @@ export function TribulationFooterBar({
         <button
           type="button"
           className="ttd-v1-footer-btn"
+          disabled={lifeEnded}
           data-testid="btn-tribulation-prepare-combat"
           onClick={() => navigateToWindow("character", "", "combat")}
         >

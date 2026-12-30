@@ -203,6 +203,7 @@ export function WayAdvisorStrip({
   unlocked,
   unspentPoints,
   openCount,
+  plannedCount = 0,
   locale,
   l10n,
 }: {
@@ -210,6 +211,8 @@ export function WayAdvisorStrip({
   readonly unlocked: boolean;
   readonly unspentPoints: number;
   readonly openCount: number;
+  /** Planned nodes of this Way. */
+  readonly plannedCount?: number;
   readonly locale: SupportedUiLocale;
   readonly l10n: L10nStore;
 }) {
@@ -217,11 +220,13 @@ export function WayAdvisorStrip({
     ? trUiText(locale, "Advisor: Resolve your pending Glimpse above before planning Way nodes.", "Cố vấn: Hãy chọn hoặc từ chối cơ duyên đang chờ ở trên trước.", "指引：请先处理上方待决的大道灵光。", l10n)
     : !unlocked
       ? trUiText(locale, "Advisor: This Way is in preview mode. Use Glimpse to unlock its starting node.", "Cố vấn: Đại Đạo này đang ở chế độ xem trước. Hãy Cảm Ngộ để mở khóa.", "指引：此大道处于预览模式，请通过感悟开启起点。", l10n)
-      : unspentPoints <= 0
-        ? trUiText(locale, "Advisor: Shared pool is empty. Breakthrough or respec marks to expand further.", "Cố vấn: Đã hết điểm chung. Đột phá hoặc tẩy điểm để mở thêm.", "指引：共享点数已用完，突破或洗点后可继续延伸。", l10n)
-        : openCount <= 1
-          ? trUiText(locale, "Advisor: Select a branch node on the graph to queue your first Way route.", "Cố vấn: Chọn một nút nhánh trên tinh đồ để lập lộ trình Đại Đạo.", "指引：在星图上选中分支节点即可规划大道路径。", l10n)
-          : trUiText(locale, "Advisor: Push toward a capstone for transformative build synergies (watch rivals).", "Cố vấn: Hướng tới Đỉnh Cao để mở khóa cơ chế đột phá (lưu ý nút đối nghịch).", "指引：向顶点推进以解锁质变效果（留意互斥节点）。", l10n);
+      : plannedCount > 0
+        ? trUiText(locale, "Advisor: Review your planned route, then Apply it, or click a planned node to shorten it.", "Cố vấn: Xem lại lộ trình dự kiến rồi Áp dụng, hoặc nhấp một nút trong lộ trình để rút ngắn.", "指引：确认规划路线后点击“应用”，或点击已规划节点缩短路线。", l10n)
+        : unspentPoints <= 0
+          ? trUiText(locale, "Advisor: Shared pool is empty. Breakthrough or respec marks to expand further.", "Cố vấn: Đã hết điểm chung. Đột phá hoặc tẩy điểm để mở thêm.", "指引：共享点数已用完，突破或洗点后可继续延伸。", l10n)
+          : openCount <= 1
+            ? trUiText(locale, "Advisor: Select a branch node on the graph to queue your first Way route.", "Cố vấn: Chọn một nút nhánh trên tinh đồ để lập lộ trình Đại Đạo.", "指引：在星图上选中分支节点即可规划大道路径。", l10n)
+            : trUiText(locale, "Advisor: Push toward a capstone for transformative build synergies (watch rivals).", "Cố vấn: Hướng tới Đỉnh Cao để mở khóa cơ chế đột phá (lưu ý nút đối nghịch).", "指引：向顶点推进以解锁质变效果（留意互斥节点）。", l10n);
 
   return (
     <div className="dao-way-advisor" data-testid="way-advisor-strip">

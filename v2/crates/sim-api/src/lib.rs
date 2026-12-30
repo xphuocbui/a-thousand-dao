@@ -37,20 +37,25 @@ pub use view::{
     WorldSummaryView,
 };
 pub use view_character::{
-    BreakthroughExtrasDto, BreakthroughQuoteDto, BuildPreflightDto, CharacterTieSummaryDto,
-    CharacterView, CombatDamageLayerDto, CombatSustainDto, CongPhapSlotDto, EquipSlotDto,
-    FormationSummaryDto, InventoryView, ItemCardDto, PlainArtEntryDto, PreflightRootLockDto,
-    PreflightScopedMatchDto, PreflightStanceClashDto, PreflightStrippedArtDto, SetBonusDto,
-    StatSheetRowDto, TraitRowDto,
+    BreakthroughExtrasDto, BreakthroughQuoteDto, BuildPreflightDto, CharacterAmbitionDto,
+    CharacterBiographyEventDto, CharacterFateDto, CharacterFateEdgeDto, CharacterFatePerkDto,
+    CharacterInteractDto, CharacterTieSummaryDto, CharacterTribulationPreviewDto, CharacterView,
+    CombatDamageLayerDto, CombatSustainDto, CongPhapSlotDto, EquipSlotDto, FormationSummaryDto,
+    InteractFlagDto, InteractOpenLoanDto, InteractVerbDto, InventoryView, ItemCardDto,
+    PlainArtEntryDto, PreflightRootLockDto, PreflightScopedMatchDto, PreflightStanceClashDto,
+    PreflightStrippedArtDto, SetBonusDto, StatSheetRowDto, TraitRowDto,
 };
+pub use view_common::AdvisorSummaryDto;
 pub use view_craft_abode::{
     AbodeDetailView, AbodePlotDto, AbodeWorkDto, AuctionDetailView, AuctionLotDto,
     AuctionSessionDto, BarterAppraisalView, BarterAppraisedItemDto, BarterDetailView,
     BarterItemDto, BarterPeerDto, BeastDto, BeastsDetailView, CraftOutcomeDto,
-    CrafterVenueQuoteDto, DiscoveryClueDto, EconomyDetailView, EconomySpreadDto, InsectColonyDto,
-    PhuBaoTierQuoteDto, PlaceDetailView, PlaceResidentSummaryDto, RefiningDetailView,
-    RefiningItemDto, RefiningRecipeDto, RefiningTierQuoteDto, SealableArtDto, SectTreasuryRowDto,
-    TalismanDetailView, TalismanItemDto, TalismanPatternDto, TurnLoopReceiptDto,
+    CrafterVenueQuoteDto, DiscoveryClueDto, EconomyArbitrageRouteDto, EconomyDetailView,
+    EconomyGoodSummaryDto, EconomyMarketSummaryDto, EconomyRegionalGoodQuoteDto, EconomySpreadDto,
+    InsectColonyDto, PhuBaoTierQuoteDto, PlaceDetailView, PlaceResidentSummaryDto,
+    RefiningDetailView, RefiningItemDto, RefiningRecipeDto, RefiningTierQuoteDto, SealableArtDto,
+    SeclusionDigestDto, SeclusionSeasonReceiptDto, SectTreasuryRowDto, TalismanDetailView,
+    TalismanItemDto, TalismanPatternDto, TurnLoopReceiptDto,
 };
 pub use view_dao::{
     DaoBuildDeltaDto, DaoClusterMasteryOptionDto, DaoDoClusterMasteryView, DaoDoNodeDetailView,
@@ -59,8 +64,9 @@ pub use view_dao::{
     DaoWayGraphEdgeDto, DaoWayGraphNodeDto, DaoWayGraphView, DaoWayOfferDto, DaoWaySummaryDto,
 };
 pub use view_fight::{
-    BenchmarkBucketDto, CombatBenchmarkView, DiagramArtPoolDto, DiagramSlotDto, DiagramSummaryDto,
-    FightPlaybackView, FighterLookDto, FormationBoardView, LogRowDto, MissedCastDto, PrepChoiceDto,
+    BenchmarkBucketDto, BenchmarkLadderStepDto, CombatBenchmarkView, DiagramArtPoolDto,
+    DiagramSlotDto, DiagramSummaryDto, FightPlaybackView, FighterLookDto, FormationBoardView,
+    LogRowDto, MissedCastDto, PrepChoiceDto,
 };
 pub use view_hud::PlayerHudSummaryView;
 pub use view_lifecycle::{
@@ -75,8 +81,10 @@ pub use view_observer_god::{
     DynastyTenureDto, EraModifierDto, EraTimelineEntryDto, GodModeStateView, GreatPowerLegendDto,
     LedgerAnnualSeriesDto, LegendLandmarkDto, LegendLineageDto, LegendPersonDto, LegendRelicDto,
     LegendWarDto, ObserverDashboardView, ObserverMilestoneDto, ObserverPauseEventDto,
-    ObserverPriorHostDto, ObserverPulseEntryDto, ObserverRippleLogEntryDto, ObserverWatchEntryDto,
-    ObserverWatchlistItemDto, OpeningFlashpointDto, RelicProvenanceEventDto, StorySeedDto,
+    ObserverPausePacingMetaDto, ObserverPriorHostDto, ObserverPulseEntryDto,
+    ObserverRefillCandidateDto, ObserverRippleLogEntryDto, ObserverRunUntilStateDto,
+    ObserverSpeedPacingDto, ObserverWatchEntryDto, ObserverWatchlistItemDto,
+    ObserverWatchlistRefillDto, OpeningFlashpointDto, RelicProvenanceEventDto, StorySeedDto,
     TopSectSampleDto, WorldLegendsView,
 };
 pub use view_story::{
@@ -159,6 +167,16 @@ pub fn export_all_bindings_with(cfg: &ts_rs::Config) -> Result<(), ts_rs::Export
     CombatDamageLayerDto::export_all(cfg)?;
     CombatSustainDto::export_all(cfg)?;
     BuildPreflightDto::export_all(cfg)?;
+    CharacterFatePerkDto::export_all(cfg)?;
+    CharacterFateEdgeDto::export_all(cfg)?;
+    CharacterTribulationPreviewDto::export_all(cfg)?;
+    CharacterFateDto::export_all(cfg)?;
+    InteractFlagDto::export_all(cfg)?;
+    InteractOpenLoanDto::export_all(cfg)?;
+    InteractVerbDto::export_all(cfg)?;
+    CharacterInteractDto::export_all(cfg)?;
+    CharacterBiographyEventDto::export_all(cfg)?;
+    CharacterAmbitionDto::export_all(cfg)?;
     CharacterView::export_all(cfg)?;
     ItemCardDto::export_all(cfg)?;
     SetBonusDto::export_all(cfg)?;
@@ -192,6 +210,7 @@ pub fn export_all_bindings_with(cfg: &ts_rs::Config) -> Result<(), ts_rs::Export
     MissedCastDto::export_all(cfg)?;
     FightPlaybackView::export_all(cfg)?;
     BenchmarkBucketDto::export_all(cfg)?;
+    BenchmarkLadderStepDto::export_all(cfg)?;
     CombatBenchmarkView::export_all(cfg)?;
     PendingBlockerDto::export_all(cfg)?;
     NewsRowDto::export_all(cfg)?;
@@ -268,6 +287,9 @@ pub fn export_all_bindings_with(cfg: &ts_rs::Config) -> Result<(), ts_rs::Export
     CrafterVenueQuoteDto::export_all(cfg)?;
     RefiningTierQuoteDto::export_all(cfg)?;
     PhuBaoTierQuoteDto::export_all(cfg)?;
+    AdvisorSummaryDto::export_all(cfg)?;
+    SeclusionSeasonReceiptDto::export_all(cfg)?;
+    SeclusionDigestDto::export_all(cfg)?;
     TurnLoopReceiptDto::export_all(cfg)?;
     RefiningRecipeDto::export_all(cfg)?;
     SealableArtDto::export_all(cfg)?;
@@ -285,6 +307,10 @@ pub fn export_all_bindings_with(cfg: &ts_rs::Config) -> Result<(), ts_rs::Export
     BarterAppraisedItemDto::export_all(cfg)?;
     BarterAppraisalView::export_all(cfg)?;
     EconomySpreadDto::export_all(cfg)?;
+    EconomyRegionalGoodQuoteDto::export_all(cfg)?;
+    EconomyGoodSummaryDto::export_all(cfg)?;
+    EconomyMarketSummaryDto::export_all(cfg)?;
+    EconomyArbitrageRouteDto::export_all(cfg)?;
     SectTreasuryRowDto::export_all(cfg)?;
     EconomyDetailView::export_all(cfg)?;
     PlaceResidentSummaryDto::export_all(cfg)?;
@@ -309,6 +335,11 @@ pub fn export_all_bindings_with(cfg: &ts_rs::Config) -> Result<(), ts_rs::Export
     ObserverWatchEntryDto::export_all(cfg)?;
     ObserverWatchlistItemDto::export_all(cfg)?;
     ObserverPauseEventDto::export_all(cfg)?;
+    ObserverSpeedPacingDto::export_all(cfg)?;
+    ObserverPausePacingMetaDto::export_all(cfg)?;
+    ObserverRunUntilStateDto::export_all(cfg)?;
+    ObserverRefillCandidateDto::export_all(cfg)?;
+    ObserverWatchlistRefillDto::export_all(cfg)?;
     ObserverPulseEntryDto::export_all(cfg)?;
     ObserverPriorHostDto::export_all(cfg)?;
     ObserverRippleLogEntryDto::export_all(cfg)?;

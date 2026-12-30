@@ -530,20 +530,20 @@ pub fn building_slots_used(prov: &ProvinceRecord) -> i64 {
     }
 }
 
-/// Groups province IDs by the active sect holding `prov.seat_place` (or its seat place in
-/// `prov.places`), falling back to the region holder (`province_buildings.gd:606-617`).
+/// Resolves the controlling sect holding `prov.seat_place` (or a `minor_seat`/`great_seat` in
+/// `prov.places`), falling back to `region.holder` (`province_buildings.gd:606-617`, `RC-W5AR5-06`).
+/// Prefers active sects first; falls back to an existing non-active holder only if no active sect matches.
 #[must_use]
-pub fn provinces_by_payer(db: &WorldDb) -> OrdMap<SectId, Vec<ProvinceId>> {
-    let active_sect = |raw: &str| {
-        raw.parse::<SectId>().ok().filter(|&sid| {
-            db.sects
-                .get(sid)
-                .is_some_and(|s| s.status.as_deref() == Some("active"))
-        })
-    };
-    let mut out: OrdMap<SectId, Vec<ProvinceId>> = OrdMap::new();
-    for (pid, prov) in db.provinces.iter() {
-        let direct_seat_sid = prov
+pub fn province_payer_sect(db: &WorldDb, prov: &sim_data::ProvinceRecord) -> Option<SectId> {
+    let resolve = |require_active: bool| {
+        let check = |raw: &str| {
+            raw.parse::<SectId>().ok().filter(|&sid| {
+                db.sects.get(sid).is_some_and(|s| {
+                    !require_active || s.status.as_deref().unwrap_or("active") == "active"
+                })
+            })
+        };
+        let direct = prov
             .seat_place
             .as_deref()
             .and_then(|sp| parse_prefixed_id::<sim_core::PlaceId>("l", sp))
@@ -554,33 +554,48 @@ pub fn provinces_by_payer(db: &WorldDb) -> OrdMap<SectId, Vec<ProvinceId>> {
                     .filter(|s| !s.is_empty())
                     .or_else(|| pl.holder.as_ref().and_then(Value::as_str))
             })
-            .and_then(active_sect);
-        let seat_sid = direct_seat_sid.or_else(|| {
-            prov.places.iter().find_map(|pl_s| {
-                let pl = db
-                    .places
-                    .get(parse_prefixed_id::<sim_core::PlaceId>("l", pl_s)?)?;
-                if !matches!(pl.kind.as_deref(), Some("minor_seat" | "great_seat")) {
-                    return None;
-                }
-                let raw = pl
-                    .sect_id
-                    .as_deref()
-                    .filter(|s| !s.is_empty())
-                    .or_else(|| pl.holder.as_ref().and_then(Value::as_str))?;
-                active_sect(raw)
+            .and_then(check);
+        direct
+            .or_else(|| {
+                prov.places.iter().find_map(|pl_s| {
+                    let pl = db
+                        .places
+                        .get(parse_prefixed_id::<sim_core::PlaceId>("l", pl_s)?)?;
+                    if !matches!(pl.kind.as_deref(), Some("minor_seat" | "great_seat")) {
+                        return None;
+                    }
+                    let raw = pl
+                        .sect_id
+                        .as_deref()
+                        .filter(|s| !s.is_empty())
+                        .or_else(|| pl.holder.as_ref().and_then(Value::as_str))?;
+                    check(raw)
+                })
             })
-        });
-        let holder_sid = seat_sid.or_else(|| {
-            prov.region_id
-                .parse::<sim_core::RegionId>()
-                .ok()
-                .and_then(|rid| db.regions.get(rid))
-                .and_then(|r| r.holder.as_ref())
-                .and_then(Value::as_str)
-                .and_then(active_sect)
-        });
-        let Some(sid) = holder_sid else {
+            .or_else(|| {
+                prov.region_id
+                    .parse::<sim_core::RegionId>()
+                    .ok()
+                    .and_then(|rid| db.regions.get(rid))
+                    .and_then(|r| r.holder.as_ref())
+                    .and_then(Value::as_str)
+                    .and_then(check)
+            })
+    };
+    resolve(true).or_else(|| resolve(false))
+}
+
+/// Groups province IDs by the active sect holding `prov.seat_place` (or its seat place in
+/// `prov.places`), falling back to the region holder (`province_buildings.gd:606-617`).
+#[must_use]
+pub fn provinces_by_payer(db: &WorldDb) -> OrdMap<SectId, Vec<ProvinceId>> {
+    let mut out: OrdMap<SectId, Vec<ProvinceId>> = OrdMap::new();
+    for (pid, prov) in db.provinces.iter() {
+        let Some(sid) = province_payer_sect(db, prov).filter(|&s| {
+            db.sects
+                .get(s)
+                .is_some_and(|rec| rec.status.as_deref() == Some("active"))
+        }) else {
             continue;
         };
         if let Some(list) = out.get_mut(&sid) {

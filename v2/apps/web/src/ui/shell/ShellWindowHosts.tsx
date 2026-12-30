@@ -364,7 +364,7 @@ export function ShellWindowHosts({
   const omitFullHeader = activeFull !== null && NO_FULLSCREEN_HEADER_KINDS.has(activeFull.kind);
   const fullScreenStyle: CSSProperties =
     activeFull !== null && activeFull.kind === "fight"
-      ? FULLSCREEN_STYLE
+      ? { ...FULLSCREEN_STYLE, top: 0 } // Keep `top` set: dropping it on a swap clears that side of `inset` and collapses the screen.
       : { ...FULLSCREEN_STYLE, top: topbarBottomExpr };
 
   return (

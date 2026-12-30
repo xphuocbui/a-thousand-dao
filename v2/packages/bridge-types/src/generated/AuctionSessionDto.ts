@@ -3,4 +3,12 @@
 /**
  * Auction house session summary header.
  */
-export type AuctionSessionDto = { auction_id: string, place_id: string, place_name: string, status: string, year: number, season: number, is_great_seat: boolean, open_lots: number, sealed_screen?: boolean, specialty_categories?: Array<string>, watched?: boolean, };
+export type AuctionSessionDto = { auction_id: string, place_id: string, place_name: string, status: string, year: number, season: number, is_great_seat: boolean, open_lots: number, sealed_screen?: boolean, specialty_categories?: Array<string>, watched?: boolean, 
+/**
+ * Authoritative route-graph travel ETA in seasons from the active player (`T-041`).
+ */
+route_eta_seasons?: number | null, 
+/**
+ * True when hosted at one of the 10 continental Grand Venues (`T-041`).
+ */
+is_grand_venue?: boolean | null, };

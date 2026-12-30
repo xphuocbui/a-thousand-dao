@@ -636,3 +636,169 @@ fn deterministic_op_capped_npc_allocator_never_picks_forbidden_keystones() {
     assert!(!m_a.is_empty());
     assert_eq!(allocator::DEFAULT_ALLOC_MAX_POPS, 2_000);
 }
+
+#[test]
+fn t036_revoke_natal_subsidy_peels_free_leaves_preserves_shared_and_never_mints() {
+    let gd = game_data().expect("load assets/data");
+    let tmpl = gd
+        .dao_do_side_trees
+        .templates
+        .get(&"item_blade".to_owned())
+        .expect("item_blade template");
+    let meta_key = META_FREE_SPENT.to_owned();
+    let tid = "item:i1".to_owned();
+
+    // 1. Purely shared: untouched, mutated == false, tp == 0.
+    let mut r1: OrdMap<String, OrdMap<String, u32>> = OrdMap::new();
+    let mut inner1 = OrdMap::new();
+    inner1.insert("root".to_owned(), 1);
+    inner1.insert("keen_1".to_owned(), 2);
+    r1.insert(tid.clone(), inner1.clone());
+    let mut tp1 = 0_u32;
+    let res1 = sim_rules::dao::revoke_natal_side_tree_subsidy(&mut r1, &mut tp1, "i1", Some(tmpl));
+    assert!(!res1.mutated);
+    assert_eq!(res1.preserved_shared_ranks, 3);
+    assert_eq!(r1.get(&tid), Some(&inner1));
+    assert_eq!(tp1, 0);
+
+    // 2. Purely free: erased completely, tp == 0.
+    let mut r2: OrdMap<String, OrdMap<String, u32>> = OrdMap::new();
+    let mut inner2 = OrdMap::new();
+    inner2.insert("root".to_owned(), 1);
+    inner2.insert("keen_1".to_owned(), 1);
+    inner2.insert(meta_key.clone(), 2);
+    r2.insert(tid.clone(), inner2);
+    let mut tp2 = 0_u32;
+    let res2 = sim_rules::dao::revoke_natal_side_tree_subsidy(&mut r2, &mut tp2, "i1", Some(tmpl));
+    assert!(res2.mutated);
+    assert_eq!(res2.revoked_free_ranks, 2);
+    assert!(!r2.contains_key(&tid));
+    assert_eq!(tp2, 0);
+
+    // 3. Mixed multi-rank: peels crit_2 (depth 2) then keen_1 (3 -> 2), preserves 3 shared ranks, tp == 0.
+    let mut r3: OrdMap<String, OrdMap<String, u32>> = OrdMap::new();
+    let mut inner3 = OrdMap::new();
+    inner3.insert("root".to_owned(), 1);
+    inner3.insert("keen_1".to_owned(), 3);
+    inner3.insert("crit_2".to_owned(), 1);
+    inner3.insert(meta_key.clone(), 2);
+    r3.insert(tid.clone(), inner3);
+    let mut tp3 = 0_u32;
+    let res3 = sim_rules::dao::revoke_natal_side_tree_subsidy(&mut r3, &mut tp3, "i1", Some(tmpl));
+    assert!(res3.mutated);
+    assert_eq!(res3.revoked_free_ranks, 2);
+    assert_eq!(res3.preserved_shared_ranks, 3);
+    assert_eq!(res3.fallback_refunded_shared, 0);
+    assert_eq!(tp3, 0);
+    let after3 = r3.get(&tid).expect("shared tree preserved");
+    assert_eq!(after3.get(&meta_key), None);
+    assert_eq!(after3.get(&"root".to_owned()).copied(), Some(1));
+    assert_eq!(after3.get(&"keen_1".to_owned()).copied(), Some(2));
+    assert_eq!(after3.get(&"crit_2".to_owned()), None);
+    assert_eq!(side_tree::free_spent_in(after3), 0);
+    assert_eq!(side_tree::points_spent_in(after3), 3);
+    assert_eq!(side_tree::shared_points_spent_in(after3), 3);
+    // Calling a second time is a strict no-op.
+    let res3b = sim_rules::dao::revoke_natal_side_tree_subsidy(&mut r3, &mut tp3, "i1", Some(tmpl));
+    assert!(!res3b.mutated);
+    assert_eq!(tp3, 0);
+
+    // 4. Mixed diamond DAG: peels res_2 (depth 2) then sense_1 (depth 1, lex > keen_1).
+    let mut r4: OrdMap<String, OrdMap<String, u32>> = OrdMap::new();
+    let mut inner4 = OrdMap::new();
+    inner4.insert("root".to_owned(), 1);
+    inner4.insert("keen_1".to_owned(), 1);
+    inner4.insert("sense_1".to_owned(), 1);
+    inner4.insert("res_2".to_owned(), 1);
+    inner4.insert(meta_key.clone(), 2);
+    r4.insert(tid.clone(), inner4);
+    let mut tp4 = 0_u32;
+    let res4 = sim_rules::dao::revoke_natal_side_tree_subsidy(&mut r4, &mut tp4, "i1", Some(tmpl));
+    assert!(res4.mutated);
+    assert_eq!(res4.revoked_free_ranks, 2);
+    assert_eq!(res4.preserved_shared_ranks, 2);
+    assert_eq!(tp4, 0);
+    let after4 = r4.get(&tid).expect("diamond shared preserved");
+    assert_eq!(after4.get(&"root".to_owned()).copied(), Some(1));
+    assert_eq!(after4.get(&"keen_1".to_owned()).copied(), Some(1));
+    assert_eq!(after4.get(&"sense_1".to_owned()), None);
+    assert_eq!(after4.get(&"res_2".to_owned()), None);
+    assert_eq!(side_tree::free_spent_in(after4), 0);
+    assert_eq!(side_tree::shared_points_spent_in(after4), 2);
+
+    // 5. No-template fallback: removes tree and refunds strictly shared (1), never free (2).
+    let mut r5: OrdMap<String, OrdMap<String, u32>> = OrdMap::new();
+    let mut inner5 = OrdMap::new();
+    inner5.insert("root".to_owned(), 1);
+    inner5.insert("keen_1".to_owned(), 1);
+    inner5.insert("crit_2".to_owned(), 1);
+    inner5.insert(meta_key, 2);
+    r5.insert(tid.clone(), inner5);
+    let mut tp5 = 0_u32;
+    let res5 = sim_rules::dao::revoke_natal_side_tree_subsidy(&mut r5, &mut tp5, "i1", None);
+    assert!(res5.mutated);
+    assert_eq!(res5.revoked_free_ranks, 2);
+    assert_eq!(res5.fallback_refunded_shared, 1);
+    assert!(!r5.contains_key(&tid));
+    assert_eq!(tp5, 1);
+}
+
+#[test]
+fn t036_preview_respec_subtree_realm_0_zero_pill_cost() {
+    let gd = game_data().expect("load assets/data");
+    let graph = DaoDoGraph::from_game_data(gd).expect("load v5 graph");
+    let start_id = *gd.dao_do_map.starts.get(&"hoa".to_owned()).expect("hoa");
+    // DFS simple path of 6 nodes from hoa start so pruning open[1] removes all 5 nodes.
+    let mut stack = vec![(start_id, vec![start_id])];
+    let mut open = vec![start_id];
+    while let Some((cur, path)) = stack.pop() {
+        if path.len() >= 6 {
+            open = path;
+            break;
+        }
+        if let Some(ix) = graph.to_dense(cur) {
+            for &nb in graph.neighbors_dense(ix) {
+                if let Some(&nid) = graph.dense_to_raw.get(nb as usize)
+                    && !path.contains(&nid)
+                {
+                    let mut next = path.clone();
+                    next.push(nid);
+                    stack.push((nid, next));
+                }
+            }
+        }
+    }
+    assert!(open.len() >= 6, "expected 6-node path from hoa start");
+    let root_prune = open[1];
+    let empty_m = OrdMap::new();
+
+    let p0 = graph.preview_respec_subtree(&RespecRequest {
+        open_ids: &open,
+        active_masteries: &empty_m,
+        realm_index: 0,
+        root_node_id: root_prune,
+        gd: Some(gd),
+        unallocate_orphaned_masteries: true,
+        mastery_idx: None,
+    });
+    assert!(p0.ok);
+    assert_eq!(p0.cost_lt, 0);
+    assert_eq!(p0.pill_cost, 0);
+
+    let p1 = graph.preview_respec_subtree(&RespecRequest {
+        open_ids: &open,
+        active_masteries: &empty_m,
+        realm_index: 1,
+        root_node_id: root_prune,
+        gd: Some(gd),
+        unallocate_orphaned_masteries: true,
+        mastery_idx: None,
+    });
+    assert!(p1.ok);
+    assert!(p1.cost_lt > 0);
+    assert_eq!(
+        p1.pill_cost,
+        subtree_respec_pill_cost(p1.nodes_to_remove.len(), Some(gd))
+    );
+    assert!(p1.pill_cost >= 2);
+}

@@ -130,6 +130,10 @@ pub(crate) fn start_travel_turn_verb(
     if is_safest {
         hazard_rate = (hazard_rate * 0.65).clamp(0.0, 0.7);
     }
+    let comp_guard = super::helpers::vendetta_escort::companion_travel_guard(&host.db, pid);
+    if comp_guard.active {
+        hazard_rate = (hazard_rate * comp_guard.hazard_mult).clamp(0.0, 0.7);
+    }
     let mut raw_seasons = match route_seasons {
         Some(r_seas) => {
             if realm_idx >= 1 {
@@ -230,7 +234,24 @@ pub(crate) fn start_travel_turn_verb(
             pid,
             &dest_s,
         );
-        relocate_player_beasts(host, pid, dest);
+        let spy = super::helpers::seasons_per_year(host.game_data.as_deref());
+        let abs_s = super::helpers::abs_season(host.year, host.season, spy);
+        let _ = super::helpers::vendetta_escort::handle_arrival_vendetta_and_escorts(
+            &mut host.db,
+            host.game_data.as_deref(),
+            &mut host.session,
+            super::helpers::vendetta_escort::ArrivalContext {
+                player_id: pid,
+                dest,
+                year: host.year,
+                season: host.season,
+                abs_season: abs_s,
+            },
+            &super::helpers::vendetta_escort::VendettaEvalOpts {
+                ambush_preset: &route_posture,
+                ..super::helpers::vendetta_escort::VendettaEvalOpts::default()
+            },
+        );
     } else if let Some(p) = host.db.people.get_mut(pid) {
         p.extras
             .insert("flight_pool_arrive".to_owned(), json!(flight_pool_arrive));
@@ -241,6 +262,7 @@ pub(crate) fn start_travel_turn_verb(
                 "seasons_left": seasons_needed,
                 "hazard_rate": hazard_rate,
                 "danger": danger,
+                "companion_guarded": comp_guard.active,
             }),
         );
     }
@@ -718,25 +740,6 @@ pub(super) fn tile_xy(a: &[Value]) -> Option<[i32; 2]> {
     let x = a.first().and_then(parse_coord)?;
     let y = a.get(1).and_then(parse_coord)?;
     Some([x, y])
-}
-
-fn relocate_player_beasts(host: &mut SimHost, pid: PersonId, dest: PlaceId) {
-    let beasts: Vec<PersonId> = host
-        .db
-        .people
-        .get(pid)
-        .map(|p| {
-            p.beasts
-                .iter()
-                .filter_map(|v| v.as_str().and_then(|s| s.parse::<PersonId>().ok()))
-                .collect()
-        })
-        .unwrap_or_default();
-    for bid in beasts {
-        if host.db.people.get(bid).is_some_and(|b| b.alive) {
-            let _ = host.db.set_person_location(bid, Some(dest));
-        }
-    }
 }
 
 pub(crate) use super::retreat_wake::{

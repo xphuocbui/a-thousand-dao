@@ -3,7 +3,7 @@
  * - Rich unlocked Way switcher cards (icon, accent stripe, state seal, progress bar, avatar badge, hover tooltip)
  * - Rich `WayHeaderPlaque` (56px badge, category pill, gloss, italic `dao_quote`, `theme_stats`, capstones tip button)
  * - `WayAdvisorStrip` contextual next-step banner
- * - Multi-node route plan queue + `build_delta` preview + inline LT-vs-pill unallocate confirm
+ * - The Way's part of the shared plan (`use_dao_plans.ts`) + inline LT-vs-pill unallocate confirm
  * - Live 301-Way catalog browser, Focus Category select, and pending Glimpse recovery banner
  *
  * Strictly zero raw color literals, zero unsafe casts, LF only.
@@ -17,9 +17,13 @@ import { WATERMARK_BAGUA_URL } from "../../components/asset_resolvers.js";
 import { InlineSymbol } from "../../components/InlineSymbol.js";
 import { getWindowL10n, useWindowLocale } from "../../components/window_runtime.js";
 import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
-import { resolveSideTreeRespecCostLt, type WayExtraMeta } from "./dao_catalog_extras.js";
+import { formatDaoKindLabel, formatScaledModLine, formatStatTextLine } from "./dao_card_format.js";
+import { DEFAULT_WAY_NODE_COST, type WayExtraMeta } from "./dao_catalog_extras.js";
 import type { WayCatalogEntry } from "./dao_data_client.js";
 import { resolvePendingGlimpseOffers } from "./dao_logic.js";
+import type { WayPlan } from "./dao_plan_store.js";
+import { describeTabPlan, formatPlanPoints, type DaoTabPlan } from "./dao_plan_summary.js";
+import { resolveDaoRespecCosts, withRespecCost } from "./dao_respec_costs.js";
 import { resolveWayEmblem, WayAdvisorStrip, WayHeaderPlaque } from "./WayHeaderPlaque.js";
 
 export { resolvePendingGlimpseOffers };
@@ -28,7 +32,11 @@ export interface WayPanelProps {
   readonly state: DaoDoView;
   readonly waysCatalog: readonly WayCatalogEntry[];
   readonly wayExtrasById?: ReadonlyMap<string, WayExtraMeta>;
-  readonly respecCostsByRealm?: readonly number[];
+  /** Shared points per node. */
+  readonly nodeCost?: number;
+  /** Pending Way plan; it may belong to a Way other than the one on screen. */
+  readonly wayPlan?: WayPlan | null;
+  readonly plan?: DaoTabPlan | null;
   readonly activeWay: DaoWayGraphView | null;
   readonly selectedWayNode: DaoWayGraphNodeDto | null;
   readonly payWithPill: boolean;
@@ -43,10 +51,13 @@ export interface WayPanelProps {
   readonly onDeclineGlimpse: () => void;
   readonly onOpenGlimpseModal: (slotIndex?: number) => void;
   readonly onApplyNode: (wayId: string, nodeId: number) => void;
-  readonly onApplyRoute?: (wayId: string, nodeIds: readonly number[]) => void;
+  /** Plans the route to a node of the Way on screen, or takes it back out of the plan. */
+  readonly onTogglePlanNode?: (nodeId: number) => void;
+  readonly onResetPlan?: () => void;
+  /** Opens the shared Apply confirm in the toolbar. */
+  readonly onRequestApplyPlan?: () => void;
   readonly onUnallocateNode: (wayId: string, nodeId: number, usePill?: boolean) => void;
   readonly onTogglePill: (val: boolean) => void;
-  readonly onPlanCountChange?: (count: number, lines: readonly string[]) => void;
 }
 
 const BASE_WAY_CATEGORIES = [
@@ -57,7 +68,9 @@ export function WayPanel({
   state,
   waysCatalog,
   wayExtrasById,
-  respecCostsByRealm,
+  nodeCost = DEFAULT_WAY_NODE_COST,
+  wayPlan = null,
+  plan = null,
   activeWay,
   selectedWayNode,
   payWithPill,
@@ -72,10 +85,11 @@ export function WayPanel({
   onDeclineGlimpse,
   onOpenGlimpseModal,
   onApplyNode,
-  onApplyRoute,
+  onTogglePlanNode,
+  onResetPlan,
+  onRequestApplyPlan,
   onUnallocateNode,
   onTogglePill,
-  onPlanCountChange,
 }: WayPanelProps) {
   const locale = useWindowLocale();
   const l10n = getWindowL10n();
@@ -85,8 +99,6 @@ export function WayPanel({
   const [armedConfirm, setArmedConfirm] = useState<string | null>(null);
   const [armedUnallocNode, setArmedUnallocNode] = useState<number | null>(null);
   const [hoveredSwitcherId, setHoveredSwitcherId] = useState<string | null>(null);
-  const [plannedWayNodes, setPlannedWayNodes] = useState<number[]>([]);
-  const [plannedWayId, setPlannedWayId] = useState<string | null>(null);
 
   const pendingUnlockOffers = useMemo(
     () => (hasPendingGlimpse ? resolvePendingGlimpseOffers(state, waysCatalog) : []),
@@ -116,43 +128,23 @@ export function WayPanel({
     [state.unlocked_ways],
   );
 
-  const activePlan = activeWay !== null && plannedWayId === activeWay.way_id ? plannedWayNodes : [];
+  const activePlan = activeWay !== null && wayPlan?.wayId === activeWay.way_id ? wayPlan.nodeIds : [];
+  const planCount = wayPlan?.nodeIds.length ?? 0;
+  const planWayName = wayPlan === null ? null : (state.unlocked_ways.find((w) => w.way_id === wayPlan.wayId)?.name ?? wayPlan.wayId);
+  const blockReason = plan?.blockReason ?? "";
+  const canAffordNode = state.budget.unspent >= nodeCost;
   const activeExtra = activeWay ? wayExtrasById?.get(activeWay.way_id) : undefined;
   const activeCatMeta = activeWay ? waysCatalog.find((w) => w.id === activeWay.way_id) : undefined;
   const activeIsUnlocked = activeWay !== null && unlockedSet.has(activeWay.way_id);
-  const unallocCostLt = resolveSideTreeRespecCostLt(respecCostsByRealm, state.budget.total);
+  const unallocCostLt = resolveDaoRespecCosts(state).way;
   const effectiveRespecPills = Math.max(0, respecPills ?? state.respec_pills ?? 0);
+  const selectedMods = selectedWayNode?.mods ?? [];
+  const selectedModLines = selectedMods.length > 0
+    ? selectedMods.map((m) => formatScaledModLine(m, locale))
+    : (selectedWayNode?.mod_summaries ?? []).map((line) => formatStatTextLine(line, locale));
   const waySlotCap = state.has_fifth_dao_slot ? 5 : 4;
   const isAvatarWay = (wayId: string, idx: number): boolean =>
     state.avatar_way_id ? wayId === state.avatar_way_id : idx >= 4;
-
-  const emitWayPlan = (wid: string | null, next: number[]): void => {
-    setPlannedWayId(next.length > 0 ? wid : null);
-    setPlannedWayNodes(next);
-    if (onPlanCountChange) {
-      const lines = next.map((nid) => {
-        const nd = activeWay?.way_id === wid ? activeWay.nodes.find((x) => x.id === nid) : undefined;
-        return nd ? `+ ${nd.label || `#${nid}`}${nd.mod_summaries[0] ? ` (${nd.mod_summaries[0]})` : ""}` : `+ Node #${nid}`;
-      });
-      onPlanCountChange(next.length, lines);
-    }
-  };
-
-  const togglePlannedNode = (nid: number): void => {
-    if (!activeWay || !activeIsUnlocked || readOnly || busy) return;
-    const base = plannedWayId === activeWay.way_id ? plannedWayNodes : [];
-    const next = base.includes(nid) ? base.filter((x) => x !== nid) : [...base, nid];
-    emitWayPlan(activeWay.way_id, next);
-  };
-
-  const commitWayPlan = (): void => {
-    if (!activeWay || activePlan.length === 0 || readOnly || busy) return;
-    const wid = activeWay.way_id;
-    const list = [...activePlan];
-    emitWayPlan(null, []);
-    if (onApplyRoute) onApplyRoute(wid, list);
-    else for (const nid of list) onApplyNode(wid, nid);
-  };
 
   return (
     <aside className="dao-sidebar" data-testid="dao-way-panel">
@@ -317,26 +309,33 @@ export function WayPanel({
             unlocked={activeIsUnlocked}
             unspentPoints={state.budget.unspent}
             openCount={activeWay.open_nodes.length}
+            plannedCount={activePlan.length}
             locale={locale}
             l10n={l10n}
           />
 
-          {activePlan.length > 0 && (
-            <div className="dao-sidetree-delta-ribbon" data-testid="way-plan-delta-preview">
-              <div className="dao-row" style={{ justifyContent: "space-between", width: "100%" }}>
+          {planCount > 0 && planWayName !== null && (
+            <div className="dao-sidetree-delta-ribbon dao-way-plan-ribbon" data-testid="way-plan-delta-preview">
+              <div className="dao-row" style={{ justifyContent: "space-between" }}>
                 <span>
                   <InlineSymbol id="badge_star_dao" size={13} gapRight={4} />
-                  {trUiText(locale, `Route plan: ${activePlan.length} node(s)`, `Lộ trình: ${activePlan.length} nút`, `路径规划：${activePlan.length} 节点`, l10n)}
+                  {planWayName}: {plan !== null ? `${describeTabPlan(plan, locale)} · ${formatPlanPoints(plan.pointCost, locale)}` : planCount}
                 </span>
                 <div className="dao-row">
-                  <button type="button" className="ttd-btn ttd-btn-compact ttd-btn-commit" disabled={busy || readOnly} data-testid="btn-way-apply-plan" onClick={commitWayPlan}>
+                  {wayPlan !== null && wayPlan.wayId !== activeWay.way_id && (
+                    <button type="button" className="ttd-btn ttd-btn-compact" disabled={busy} data-testid="btn-way-show-plan" onClick={() => onSelectWay(wayPlan.wayId)}>
+                      {trUiText(locale, "Show", "Xem", "查看", l10n)}
+                    </button>
+                  )}
+                  <button type="button" className="ttd-btn ttd-btn-compact ttd-btn-commit" disabled={busy || readOnly || blockReason.length > 0} title={blockReason || undefined} data-testid="btn-way-apply-plan" onClick={onRequestApplyPlan}>
                     {trUiText(locale, "Apply", "Áp dụng", "应用", l10n)}
                   </button>
-                  <button type="button" className="ttd-btn ttd-btn-compact" data-testid="btn-way-reset-plan" onClick={() => emitWayPlan(null, [])}>
+                  <button type="button" className="ttd-btn ttd-btn-compact" disabled={busy || readOnly} data-testid="btn-way-reset-plan" onClick={onResetPlan}>
                     {trUiText(locale, "Reset", "Đặt lại", "重置", l10n)}
                   </button>
                 </div>
               </div>
+              {plan !== null && plan.deltaLines.length > 0 && <div>{plan.deltaLines.slice(0, 4).join(" · ")}</div>}
             </div>
           )}
 
@@ -346,20 +345,20 @@ export function WayPanel({
                 {selectedWayNode.label || `${trUiText(locale, "Node", "Nút", "节点", l10n)} #${selectedWayNode.id}`}
               </strong>
               <div className="dao-muted">
-                #{selectedWayNode.id} · {selectedWayNode.kind} ·{" "}
+                #{selectedWayNode.id} · {formatDaoKindLabel(selectedWayNode.kind, locale)} ·{" "}
                 {selectedWayNode.open ? trUiText(locale, "Open", "Đã mở", "已解锁", l10n) : trUiText(locale, "Unallocated", "Chưa phân bổ", "未分配", l10n)}
               </div>
-              {selectedWayNode.mod_summaries.length > 0 && (
-                <div style={{ marginTop: 3, fontSize: "var(--ttd-text-xs)" }}>
-                  {selectedWayNode.mod_summaries.join(" · ")}
+              {selectedModLines.length > 0 && (
+                <div style={{ marginTop: 3, fontSize: "var(--ttd-text-xs)" }} data-testid="way-node-mods">
+                  {selectedModLines.join(" · ")}
                 </div>
               )}
               <div className="dao-row" style={{ marginTop: 6 }}>
                 <button
                   type="button"
                   className="ttd-btn ttd-btn-compact ttd-btn-commit"
-                  disabled={busy || readOnly || selectedWayNode.open || !unlockedSet.has(activeWay.way_id)}
-                  title={!unlockedSet.has(activeWay.way_id) ? trUiText(locale, "Unlock this Way via Glimpse before allocating nodes.", "Hãy mở khóa Đại Đạo này qua Cảm Ngộ trước khi phân bổ nút.", "请先通过感悟开启此大道再分配节点。", l10n) : undefined}
+                  disabled={busy || readOnly || selectedWayNode.open || !unlockedSet.has(activeWay.way_id) || !canAffordNode}
+                  title={!unlockedSet.has(activeWay.way_id) ? trUiText(locale, "Unlock this Way via Glimpse before allocating nodes.", "Hãy mở khóa Đại Đạo này qua Cảm Ngộ trước khi phân bổ nút.", "请先通过感悟开启此大道再分配节点。", l10n) : !canAffordNode ? trUiText(locale, `Costs ${nodeCost} points; you have ${state.budget.unspent}.`, `Tốn ${nodeCost} điểm; bạn có ${state.budget.unspent}.`, `需 ${nodeCost} 点，你有 ${state.budget.unspent} 点。`, l10n) : undefined}
                   data-testid="btn-way-apply-node"
                   onClick={() => onApplyNode(activeWay.way_id, selectedWayNode.id)}
                 >
@@ -371,7 +370,7 @@ export function WayPanel({
                     className={`ttd-btn ttd-btn-compact ${activePlan.includes(selectedWayNode.id) ? "ttd-btn-active" : ""}`}
                     disabled={busy || readOnly}
                     data-testid="btn-way-plan-toggle"
-                    onClick={() => togglePlannedNode(selectedWayNode.id)}
+                    onClick={() => onTogglePlanNode?.(selectedWayNode.id)}
                   >
                     {activePlan.includes(selectedWayNode.id)
                       ? trUiText(locale, "Remove from Plan", "Bỏ khỏi lộ trình", "移出规划", l10n)
@@ -400,7 +399,7 @@ export function WayPanel({
                         onUnallocateNode(activeWay.way_id, selectedWayNode.id, false);
                       }}
                     >
-                      {trUiText(locale, `Confirm (${unallocCostLt} LT)`, `Xác nhận (${unallocCostLt} LT)`, `确认 (${unallocCostLt} 灵石)`, l10n)}
+                      {withRespecCost(trUiText(locale, "Confirm", "Xác nhận", "确认", l10n), unallocCostLt, locale)}
                     </button>
                     {effectiveRespecPills > 0 && (
                       <button

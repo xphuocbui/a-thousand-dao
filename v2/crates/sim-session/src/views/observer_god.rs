@@ -678,6 +678,37 @@ pub fn build_observer_dashboard_with_gd(
     let era_info = resolve_active_era_info(db, year, lang);
     let living_count = len_u32(db.living().len());
     let tel = collect_observer_telemetry(db, obs_state, living_count);
+    let headline_dramas: Vec<sim_api::ObserverWatchlistItemDto> = arcs
+        .iter()
+        .filter(|a| a.is_headline == Some(true))
+        .cloned()
+        .collect();
+    let active_speed = session
+        .map(|s| s.frontend.observer_last_run_speed.as_str())
+        .unwrap_or("1x");
+    let pause_pacing = crate::ticker::observer_pause::pacing::build_pause_pacing_meta(
+        db,
+        active_speed,
+        abs_season,
+    );
+    let run_until = crate::ticker::observer_pause::pacing::read_run_until_state(db, abs_season);
+    let watchlist_refill_suggestions = crate::actions::observer::collect_watchlist_refill_views(
+        db,
+        obs_state,
+        &merged_watched,
+        lang,
+    );
+    let (can_birth_into_era, birth_into_era_reason) = match session {
+        Some(sess) => match crate::actions::observer::check_birth_into_evolved_era_eligibility(
+            sess,
+            db,
+            observer_mode,
+        ) {
+            Ok(()) => (true, None),
+            Err((code, _)) => (false, Some(code.to_owned())),
+        },
+        None => (false, Some("no_session".to_owned())),
+    };
 
     ObserverDashboardView {
         observer_mode,
@@ -717,5 +748,11 @@ pub fn build_observer_dashboard_with_gd(
         opening_flashpoints: Some(opening_flashpoints),
         watched_drama_count: Some(watched_drama_count),
         watched_drama_cap: Some(watched_drama_cap),
+        headline_dramas: Some(headline_dramas),
+        pause_pacing: Some(pause_pacing),
+        run_until: Some(run_until),
+        watchlist_refill_suggestions: Some(watchlist_refill_suggestions),
+        can_birth_into_era: Some(can_birth_into_era),
+        birth_into_era_reason,
     }
 }

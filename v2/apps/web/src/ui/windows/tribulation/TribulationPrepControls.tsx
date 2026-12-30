@@ -6,7 +6,7 @@
  */
 
 import { useEffect, useState } from "react";
-import type { ItemCardDto, TribulationDetailView } from "@ttd/bridge-types";
+import type { BreakthroughQuoteDto, ItemCardDto, TribulationDetailView } from "@ttd/bridge-types";
 import { useFullScreenEscUnwind } from "../fight/escape_guard.js";
 import { CapsuleSwitch } from "../../components/CapsuleSwitch.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
@@ -14,11 +14,13 @@ import {
   FILTER_ROW_STYLE,
   SUBTLE_LABEL_STYLE,
   dispatchWindowCommand,
+  formatNum,
   navigateToWindow,
   uiText,
   type UiLang,
   type WindowCommandResult,
 } from "../../components/index.js";
+import { readBreakthroughQuote } from "../character/breakthrough_quote.js";
 import {
   BREAKTHROUGH_PILL_IDS,
   buildAttemptBreakthroughCommand,
@@ -31,6 +33,10 @@ export { BREAKTHROUGH_PILL_IDS, buildAttemptBreakthroughCommand, canUseTribulati
 export interface TribulationPrepControlsProps {
   readonly data: TribulationDetailView;
   readonly lang: UiLang;
+  /** Server quote for the step ahead; omit while it loads. */
+  readonly quote?: BreakthroughQuoteDto | null;
+  /** The talisman of this realm step is already spent. */
+  readonly talismanUsed?: boolean;
   readonly breakthroughPills: readonly ItemCardDto[];
   readonly selectedPillId: string;
   readonly onSelectPill: (pillId: string) => void;
@@ -56,6 +62,8 @@ export interface TribulationPrepControlsProps {
 export function TribulationPrepControls({
   data,
   lang,
+  quote = null,
+  talismanUsed = false,
   breakthroughPills,
   selectedPillId,
   onSelectPill,
@@ -77,10 +85,15 @@ export function TribulationPrepControls({
   const disabled = busyCmd || locked;
   const effectivePillId = breakthroughPills.some((it) => it.id === selectedPillId) ? selectedPillId : "";
   const hasBreakthroughPill = breakthroughPills.length > 0;
-  const canUseTalisman = canUseTribulationTalisman(phaCanhCount, breakthroughPills.length);
+  const canUseTalisman = !talismanUsed && quote?.is_pill !== false && canUseTribulationTalisman(phaCanhCount, breakthroughPills.length);
   const effectiveUseTalisman = useTalisman && canUseTalisman;
   const canAscend = isPeakRealm && playerLevel >= 110 && !data.pending;
-  const survivalPct = Math.round(data.survival_estimate * 100);
+  const survivalPct = formatNum(data.survival_estimate * 100, 0, lang);
+  const chancePct = quote === null
+    ? null
+    : formatNum(readBreakthroughQuote(quote, { useTalisman: effectiveUseTalisman, burnLife }).chancePct, 1, lang);
+  const chanceNote = chancePct === null ? "" : uiText(lang, `Breakthrough chance ${chancePct}%. `, `Tỷ lệ đột phá ${chancePct}%. `, `突破几率 ${chancePct}%。`);
+  const talismanPp = quote === null ? "" : ` +${formatNum(quote.talisman_effective_pp, 1, lang)} ${uiText(lang, "pp", "điểm %", "个百分点")}`;
   const isMinor = data.current_realm_index < 2 || data.strike_waves === 0;
 
   useEffect(() => {
@@ -142,12 +155,16 @@ export function TribulationPrepControls({
             entityKey: "ui:tribulation:pha-canh-toggle",
             inlineFallback: buildInlineTooltip(
               "ui:tribulation:pha-canh-toggle",
-              uiText(lang, "Phá Cảnh Phù (+5%)", "Phá Cảnh Phù (+5%)", "破境符（+5%）"),
+              uiText(lang, "Breakthrough Talisman (Phá Cảnh Phù)", "Phá Cảnh Phù", "破境符"),
               !hasBreakthroughPill
                 ? uiText(lang, "Phá Cảnh Phù only applies when using a breakthrough pill.", "Phá Cảnh Phù chỉ dùng kèm Đan Đột Phá.", "破境符仅在服用突破丹时生效。")
                 : phaCanhCount <= 0
                   ? uiText(lang, "No Phá Cảnh Phù owned.", "Không có Phá Cảnh Phù.", "暂无破境符。")
-                  : uiText(lang, "Expends one Phá Cảnh Phù alongside your breakthrough pill for +5% success odds.", "Tiêu hao 1 Phá Cảnh Phù kèm Đan Đột Phá để cộng thêm +5% tỉ lệ thành công.", "与突破丹同服消耗 1 张破境符，提升 +5% 破境机率。"),
+                  : quote?.is_pill === false
+                    ? uiText(lang, "The realm condition is not met: this attempt runs bare and burns no pill or talisman.", "Chưa đạt điều kiện cảnh giới: lần này đột phá chay, không tốn đan hay phù.", "尚未满足破境条件：本次无丹强冲，不耗丹药与破境符。")
+                    : talismanUsed
+                      ? uiText(lang, "Already spent on this realm step.", "Đã dùng ở bước cảnh giới này.", "本境界已用过破境符。")
+                      : uiText(lang, `Burns one talisman with the pill.${talismanPp.length > 0 ? ` Success chance${talismanPp}.` : ""}`, `Đốt một lá phù cùng đan.${talismanPp.length > 0 ? ` Tỷ lệ thành công${talismanPp}.` : ""}`, `与丹药同焚一张破境符。${talismanPp.length > 0 ? `成功率${talismanPp}。` : ""}`),
             ),
           })}
         >
@@ -157,9 +174,9 @@ export function TribulationPrepControls({
             testId="checkbox-tribulation-talisman"
             label={uiText(
               lang,
-              `Use Phá Cảnh Phù (${phaCanhCount}, +5%)`,
-              `Dùng Phá Cảnh Phù (${phaCanhCount}, +5%)`,
-              `使用破境符（${phaCanhCount}，+5%）`,
+              `Use Phá Cảnh Phù (${phaCanhCount}${talismanPp.replace(" ", ", ")})`,
+              `Dùng Phá Cảnh Phù (${phaCanhCount}${talismanPp.replace(" ", ", ")})`,
+              `使用破境符（${phaCanhCount}${talismanPp.replace(" ", "，")}）`,
             )}
             onChange={(next) => onToggleTalisman(next)}
           />
@@ -173,7 +190,11 @@ export function TribulationPrepControls({
               data-testid="checkbox-tribulation-burn-life"
               onChange={(ev) => onToggleBurnLife(ev.currentTarget.checked)}
             />
-            <span>{uiText(lang, "Burn Life (Cap #23)", "Thiêu Thọ Nguyên (Đạo Quả #23)", "燃烧寿元（道果#23）")}</span>
+            <span>
+              {quote !== null
+                ? uiText(lang, `Burn life to retry (−${formatNum(quote.burn_age_cost, 1, lang)} years)`, `Thiêu thọ để thử lại (−${formatNum(quote.burn_age_cost, 1, lang)} năm)`, `燃寿重试（−${formatNum(quote.burn_age_cost, 1, lang)} 年）`)
+                : uiText(lang, "Burn life to retry", "Thiêu thọ để thử lại", "燃寿重试")}
+            </span>
           </label>
         )}
       </div>
@@ -242,10 +263,10 @@ export function TribulationPrepControls({
             {armedAction === "retire"
               ? uiText(lang, "Confirm Peaceful Retirement? This ends this mortal life cleanly.", "Xác nhận An nhiên tọa hóa?", "确认安然坐化？")
               : armedAction === "ascension"
-                ? uiText(lang, `Confirm Ascension Ritual? Survival estimate: ${survivalPct}% across ${data.strike_waves} wave(s).`, `Xác nhận Phi Thăng? Tỷ lệ sống: ${survivalPct}%.`, `确认飞升仪式？预计存活率 ${survivalPct}%。`)
+                ? uiText(lang, `Begin the Ascension ritual? Survival forecast ~${survivalPct}% over ${data.strike_waves} waves. Losing any wave is death.`, `Bắt đầu nghi thức Phi Thăng? Dự báo sống sót ~${survivalPct}% qua ${data.strike_waves} đợt. Thua bất kỳ đợt nào là bỏ mạng.`, `开启飞升仪式？${data.strike_waves} 波生还预估约 ${survivalPct}%。任一波落败即陨落。`)
                 : isMinor
-                  ? uiText(lang, `Confirm Major Realm Breakthrough (${survivalPct}% odds)?`, `Xác nhận Đại Đột Phá (${survivalPct}%)?`, `确认大境界突破（${survivalPct}%）？`)
-                  : uiText(lang, `Confirm Lethal Heavenly Tribulation (${survivalPct}% across ${data.strike_waves} waves)?`, `Xác nhận Độ Kiếp Sinh Tử (${survivalPct}% qua ${data.strike_waves} đợt)?`, `确认渡天劫（${data.strike_waves}波，${survivalPct}%）？`)}
+                  ? `${chanceNote}${uiText(lang, "Confirm Major Realm Breakthrough?", "Xác nhận Đột Phá Đại Cảnh Giới?", "确认大境界突破？")}`
+                  : `${chanceNote}${uiText(lang, `Then ${data.strike_waves} waves of Heavenly Tribulation, survival forecast ~${survivalPct}%. Losing any wave is death. Begin?`, `Sau đó là ${data.strike_waves} đợt Thiên Kiếp, dự báo sống sót ~${survivalPct}%. Thua bất kỳ đợt nào là bỏ mạng. Bắt đầu?`, `随后迎来 ${data.strike_waves} 波天劫，生还预估约 ${survivalPct}%。任一波落败即陨落。开始？`)}`}
           </span>
           <div style={FILTER_ROW_STYLE}>
             <button

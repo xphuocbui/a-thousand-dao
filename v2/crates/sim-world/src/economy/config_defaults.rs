@@ -3,14 +3,91 @@
 
 use std::sync::OnceLock;
 
+use serde::Deserialize;
 use sim_core::OrdMap;
 
 use super::config::{
-    AccessCfg, AppraisalCfg, AuctionCfg, BlackMarketsCfg, ClassesConfig, CraftedCfg, DemandCfg,
-    EconomyConfig, GoodsCfg, GrandAuctionsCfg, LinksCfg, LocalCfg, ManualLeakCfg, MoneyConfig,
-    PriceCfg, ProvisionCfg, ShopCfg, ShowcaseCfg, ShowcaseSlotCfg, SupplyCfg, WorkshopFuelCfg,
+    AccessCfg, AppraisalCfg, AuctionCfg, ClassesConfig, CraftedCfg, DemandCfg, EconomyConfig,
+    GoodsCfg, LinksCfg, LocalCfg, ManualLeakCfg, MoneyConfig, PriceCfg, ProvisionCfg, ShopCfg,
+    ShowcaseCfg, ShowcaseSlotCfg, SupplyCfg, WorkshopFuelCfg,
 };
 use super::world_money::DEFAULT_POOL_RESERVE_SEASONS;
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct GrandVenueCfg {
+    pub place_id: i64,
+    #[serde(default)]
+    pub place_name: String,
+    #[serde(default)]
+    pub region: i64,
+    #[serde(default)]
+    pub host_sect: String,
+    #[serde(default)]
+    pub co_host_sect: String,
+    #[serde(default)]
+    pub season: String,
+    #[serde(default)]
+    pub year_offset: i64,
+    #[serde(default)]
+    pub flagship: bool,
+    #[serde(default)]
+    pub specialty_categories: Vec<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct GrandAuctionsCfg {
+    #[serde(default = "default_four_i64")]
+    pub circuit_period_years: i64,
+    #[serde(default)]
+    pub venues: Vec<GrandVenueCfg>,
+}
+
+impl Default for GrandAuctionsCfg {
+    fn default() -> Self {
+        Self {
+            circuit_period_years: default_four_i64(),
+            venues: Vec::new(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct BlackMarketHubCfg {
+    #[serde(default)]
+    pub id: String,
+    pub place_id: i64,
+    #[serde(default)]
+    pub place_name: String,
+    #[serde(default = "default_bm_markup")]
+    pub markup_mult: f64,
+    #[serde(default = "default_bm_fence")]
+    pub fence_buyback_mult: f64,
+    #[serde(default = "default_bm_scandal")]
+    pub scandal_risk: f64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct BlackMarketsCfg {
+    #[serde(default = "default_bm_markup")]
+    pub default_markup_mult: f64,
+    #[serde(default = "default_bm_scandal")]
+    pub scandal_risk_base: f64,
+    #[serde(default = "default_one_i64")]
+    pub thien_xu_heat_decay_per_year: i64,
+    #[serde(default)]
+    pub hubs: Vec<BlackMarketHubCfg>,
+}
+
+impl Default for BlackMarketsCfg {
+    fn default() -> Self {
+        Self {
+            default_markup_mult: default_bm_markup(),
+            scandal_risk_base: default_bm_scandal(),
+            thien_xu_heat_decay_per_year: default_one_i64(),
+            hubs: Vec::new(),
+        }
+    }
+}
 
 pub(super) const fn default_d_reach() -> f64 {
     250.0
@@ -50,6 +127,22 @@ pub(super) const fn default_shortage_plan_step_min() -> f64 {
 
 pub(super) const fn default_one_i64() -> i64 {
     1
+}
+
+pub(super) const fn default_four_i64() -> i64 {
+    4
+}
+
+pub(super) const fn default_bm_markup() -> f64 {
+    1.35
+}
+
+pub(super) const fn default_bm_fence() -> f64 {
+    0.72
+}
+
+pub(super) const fn default_bm_scandal() -> f64 {
+    0.15
 }
 
 pub(super) fn default_sub_floor() -> OrdMap<String, f64> {

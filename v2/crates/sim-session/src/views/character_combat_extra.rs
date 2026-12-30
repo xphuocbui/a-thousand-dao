@@ -4,7 +4,9 @@
 
 #[path = "character_sustain.rs"]
 mod character_sustain;
-pub(crate) use character_sustain::{compute_combat_sustain, compute_combat_talisman_cap};
+pub(crate) use character_sustain::{
+    compute_combat_sustain_and_escape, compute_combat_talisman_cap,
+};
 
 use serde_json::Value;
 use sim_api::BreakthroughQuoteDto;

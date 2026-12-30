@@ -12,13 +12,22 @@ use crate::views::resolve_person_id;
 
 #[path = "observer_diagrams.rs"]
 mod observer_diagrams;
+#[path = "observer_era.rs"]
+pub(crate) mod observer_era;
 #[path = "observer_fuel.rs"]
 mod observer_fuel;
+#[path = "observer_refill.rs"]
+pub(crate) mod observer_refill;
 pub use observer_diagrams::{
     place_diagram_art, raise_diagram, set_diagram, set_diagram_lay, set_fight_prep,
 };
+pub(crate) use observer_era::{
+    apply_post_death_observer_watchlist_seed, birth_into_evolved_era_cmd,
+    check_birth_into_evolved_era_eligibility, collect_post_death_seed_targets,
+};
 pub use observer_fuel::charge_formation_lay_fuel;
 pub(crate) use observer_fuel::charge_formation_lay_fuel_with_sheet;
+pub(crate) use observer_refill::{collect_watchlist_refill_views, handle_observer_pacing_misc_op};
 
 const VALID_GUARD_MODES: &[&str] = &[
     "auto",
@@ -216,6 +225,7 @@ pub fn set_observer_mode(enabled: bool, detach: bool, ctx: &mut ActionCtx<'_>) -
             }
         }
     }
+    let mut post_death_seed_toast = String::new();
     if detach {
         let detach_err =
             |e: sim_core::SimError| err("ledger_invariant", format!("Detach failed: {e}"));
@@ -242,6 +252,8 @@ pub fn set_observer_mode(enabled: bool, detach: bool, ctx: &mut ActionCtx<'_>) -
         if let Some(prev) = prev_opt_pre {
             let is_dead =
                 ctx.session.life_over || ctx.db.people.get(prev).is_some_and(|p| !p.alive);
+            let pre_death_targets =
+                is_dead.then(|| collect_post_death_seed_targets(ctx.db, ctx.session, prev));
             if is_dead {
                 // RC5A-P0-11: settle death & Formula H purse before detaching player.
                 crate::actions::turn_cult::settle_player_death_world_effects(
@@ -258,6 +270,19 @@ pub fn set_observer_mode(enabled: bool, detach: bool, ctx: &mut ActionCtx<'_>) -
                         econ_cfg: None,
                     },
                 );
+                if let Some(ref targets) = pre_death_targets {
+                    let npc_cap = observer_cap(ctx, "watchlist_npcs", 32);
+                    let sect_cap = observer_cap(ctx, "watchlist_sects", 8);
+                    post_death_seed_toast = apply_post_death_observer_watchlist_seed(
+                        ctx.db,
+                        ctx.watched_targets,
+                        prev,
+                        targets,
+                        npc_cap,
+                        sect_cap,
+                        ctx.locale,
+                    );
+                }
             } else {
                 let _ = crate::actions::refining::cancel_sealing_job_inner(ctx.db, prev);
                 let _ = cleanup_for_detach(ctx.db, prev);
@@ -353,10 +378,12 @@ pub fn set_observer_mode(enabled: bool, detach: bool, ctx: &mut ActionCtx<'_>) -
             }
         }
     }
-    ack(
-        "set_observer_mode",
-        format!("observer={eff_enabled} detach={detach}"),
-    )
+    let msg = if post_death_seed_toast.is_empty() {
+        format!("observer={eff_enabled} detach={detach}")
+    } else {
+        format!("observer={eff_enabled} detach={detach} | {post_death_seed_toast}")
+    };
+    ack("set_observer_mode", msg)
 }
 
 /// Adds or removes a watch target in `db.world.w_observer_state` & `p.observer_watched`
@@ -636,27 +663,15 @@ pub fn set_storyteller_rules(
             .w_observer_state
             .get_or_insert_with(Default::default);
         obs.insert("sandbox_latched".to_owned(), Value::Bool(true));
-    } else if !sandbox_consent && !is_observer {
-        let start_year = ctx
-            .db
-            .world
-            .w_meta
-            .as_ref()
-            .and_then(|m| m.get("start_year"))
-            .and_then(Value::as_i64)
-            .or_else(|| {
-                ctx.db
-                    .world
-                    .w_world_ledgers
-                    .as_ref()
-                    .and_then(|l| l.get("w_meta"))
-                    .and_then(|m| m.get("start_year"))
-                    .and_then(Value::as_i64)
-            })
-            .unwrap_or(1200);
-        let elapsed_seasons = (i64::from(ctx.year) - start_year) * 4 + i64::from(ctx.season);
-        if elapsed_seasons > 4 || !overrides.is_empty() {
-            ctx.session.cheated = true;
+    } else if !sandbox_consent {
+        let elapsed = (i64::from(ctx.year) - observer_era::world_start_year(ctx.db)) * 4
+            + i64::from(ctx.season);
+        if elapsed > 4 || !overrides.is_empty() {
+            if is_observer {
+                observer_era::latch_observer_storyteller_taint(ctx.db);
+            } else {
+                ctx.session.cheated = true;
+            }
         }
     }
 

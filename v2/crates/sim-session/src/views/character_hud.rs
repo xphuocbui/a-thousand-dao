@@ -220,5 +220,7 @@ pub fn build_player_hud_summary_with_graphs_for(
         sex: person.gender.clone(),
         portrait_path: resolve_portrait_path_with_data(person, db, game_data),
         can_breakthrough,
+        unspent_dao_points: Some(person.tree_points.unwrap_or(0).max(0) as u32),
+        free_respec_tokens: Some(sim_rules::dao::free_respec_tokens(person)),
     })
 }

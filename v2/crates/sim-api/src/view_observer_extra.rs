@@ -116,6 +116,22 @@ pub struct ObserverPauseEventDto {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub run_until_reason: Option<String>,
+    /// True when an active-story follow-up bypassed normal story pacing cooldowns (`T-080`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub followup_bypass: Option<bool>,
+    /// True when triggered by a 2-star VIP watched target (`T-080`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub vip_priority: Option<bool>,
+    /// Recommended real-time minimum pause spacing in milliseconds for the active speed (`T-080`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub min_realtime_gap_ms: Option<u32>,
+    /// Associated emergent drama arc ID when applicable (`T-080`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub arc_id: Option<String>,
 }
 
 /// Compact starred watchlist entry for tracked arcs or fallen memorials in Observer Dashboard.
@@ -174,6 +190,18 @@ pub struct ObserverWatchlistItemDto {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub portrait_path: Option<String>,
+    /// 1-based rank (`1..=5`) when promoted into the top headline dramas (`T-080`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub headline_rank: Option<u8>,
+    /// True when selected among the top 3–5 continental headline dramas (`T-080`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub is_headline: Option<bool>,
+    /// Deterministic drama importance score used to rank top headline dramas (`T-080`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub drama_score: Option<i32>,
 }
 
 /// Structured recent world-pulse chronicle entry carrying true date and entity metadata.
@@ -413,6 +441,135 @@ pub struct ObserverDashboardView {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub watched_drama_cap: Option<u32>,
+    /// Top 3–5 ranked headline dramas selected from all active emergent arcs (`T-080`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub headline_dramas: Option<Vec<ObserverWatchlistItemDto>>,
+    /// Per-speed real-time auto-pause spacing & Run Until cap metadata (`T-080`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub pause_pacing: Option<ObserverPausePacingMetaDto>,
+    /// Active Run Until target/cap/scope state (`T-080`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub run_until: Option<ObserverRunUntilStateDto>,
+    /// Watchlist auto-refill replacement explanations & heir/rival suggestions on death (`T-080`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub watchlist_refill_suggestions: Option<Vec<ObserverWatchlistRefillDto>>,
+    /// True when this clean read-only Observer world is eligible for `Command::BirthIntoEvolvedEra` (`T-100`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub can_birth_into_era: Option<bool>,
+    /// Explicit refusal reason code when `can_birth_into_era` is `false` (`T-100`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub birth_into_era_reason: Option<String>,
+}
+
+/// Per-speed real-time minimum pause spacing entry (`T-080`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ObserverSpeedPacingDto {
+    /// Speed token (`"1x"`, `"4x"`, `"10x"`).
+    pub speed: String,
+    /// Minimum real-time gap in milliseconds between consecutive auto-pause banners at this speed.
+    pub min_pause_gap_ms: u32,
+    /// Base season tick interval in milliseconds for this speed.
+    pub base_interval_ms: u32,
+}
+
+/// Observer auto-pause real-time spacing, VIP threshold, and Run Until cap metadata (`T-080`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ObserverPausePacingMetaDto {
+    /// Currently selected observer speed token (`"1x"`, `"4x"`, `"10x"`).
+    pub active_speed: String,
+    /// Real-time minimum pause spacing in milliseconds for `active_speed`.
+    pub active_min_gap_ms: u32,
+    /// Full per-speed real-time spacing table (`1x`, `4x`, `10x`).
+    pub speed_spacing: Vec<ObserverSpeedPacingDto>,
+    /// Active-story follow-up window in seasons within which related beats bypass cooldowns.
+    pub followup_bypass_window_seasons: u32,
+    /// Minimum watchlist star level treated as reliable VIP auto-pause (`2`).
+    pub vip_star_threshold: u8,
+    /// Selectable Run Until safety cap options in seasons (`[40, 120, 400]`).
+    pub run_until_cap_options: Vec<u32>,
+    /// Currently active Run Until safety cap (`40`, `120`, or `400`).
+    pub active_run_until_cap: u32,
+    /// Active Run Until event scope (`"watched_and_top"`, `"watched_only"`, `"world"`).
+    pub run_until_scope: String,
+}
+
+/// Active Observer Run Until target & cap state (`T-080`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ObserverRunUntilStateDto {
+    /// True when a Run Until target is currently armed.
+    pub active: bool,
+    /// Armed predicate token (`"next_watched_event"`, `"next_arc_climax"`, `"next_era"`, ...).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub predicate: Option<String>,
+    /// Selected season safety cap (`40`, `120`, or `400`).
+    pub cap_seasons: u32,
+    /// Scope filter (`"watched_and_top"`, `"watched_only"`, `"world"`).
+    pub scope: String,
+    /// Absolute season when Run Until was armed.
+    pub start_abs_season: i32,
+    /// Elapsed seasons since armed.
+    pub elapsed_seasons: u32,
+    /// Remaining seasons before hitting `cap_seasons`.
+    pub remaining_seasons: u32,
+}
+
+/// Single heir/rival replacement candidate suggested when a watched cultivator falls (`T-080`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ObserverRefillCandidateDto {
+    /// Candidate living person ID (`"p42"`).
+    pub person_id: String,
+    /// Candidate display name.
+    pub name: String,
+    /// Relationship category (`"heir"`, `"rival"`, `"killer"`, `"disciple"`, `"dao_lu"`, `"sect_peer"`).
+    pub relation_kind: String,
+    /// Candidate cultivation realm index (`0..=4`).
+    pub realm_index: i32,
+    /// Localized one-line explanation of why this candidate is suggested.
+    pub reason: String,
+}
+
+/// Watchlist auto-refill replacement explanation & heir/rival suggestions on death (`T-080`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ObserverWatchlistRefillDto {
+    /// Deceased watched person ID.
+    pub fallen_person_id: String,
+    /// Deceased watched person display name.
+    pub fallen_person_name: String,
+    /// Calendar year of death when known.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub death_year: Option<i32>,
+    /// True when the top replacement was already auto-pinned into the watchlist.
+    pub auto_applied: bool,
+    /// Chosen replacement person ID when auto-applied or recommended.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub replacement_id: Option<String>,
+    /// Chosen replacement display name.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub replacement_name: Option<String>,
+    /// Relationship kind of the chosen replacement (`"heir"`, `"rival"`, `"killer"`, ...).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub replacement_kind: Option<String>,
+    /// Localized human-readable explanation of the refill replacement or suggestion.
+    pub explanation: String,
+    /// Ranked alternative heir/rival replacement candidates.
+    #[serde(default)]
+    pub suggestions: Vec<ObserverRefillCandidateDto>,
 }
 
 /// Story seed descriptor shown in the God Mode drawer.

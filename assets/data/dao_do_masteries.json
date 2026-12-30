@@ -2,7 +2,7 @@
   "schema_version": 1,
   "_doc": "Đạo Đồ Cluster Mastery catalogue, 19-group classification rules, and realm budget curve.",
   "budget_by_realm": [
-    0,
+    1,
     1,
     2,
     4,

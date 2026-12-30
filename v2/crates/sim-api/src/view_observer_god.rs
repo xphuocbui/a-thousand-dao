@@ -10,8 +10,10 @@ use ts_rs::TS;
 mod extra;
 pub use extra::{
     DivineCheckpointMetaDto, GodModeStateView, ObserverDashboardView, ObserverMilestoneDto,
-    ObserverPauseEventDto, ObserverPriorHostDto, ObserverPulseEntryDto, ObserverRippleLogEntryDto,
-    ObserverWatchEntryDto, ObserverWatchlistItemDto, OpeningFlashpointDto, StorySeedDto,
+    ObserverPauseEventDto, ObserverPausePacingMetaDto, ObserverPriorHostDto, ObserverPulseEntryDto,
+    ObserverRefillCandidateDto, ObserverRippleLogEntryDto, ObserverRunUntilStateDto,
+    ObserverSpeedPacingDto, ObserverWatchEntryDto, ObserverWatchlistItemDto,
+    ObserverWatchlistRefillDto, OpeningFlashpointDto, StorySeedDto,
 };
 
 /// Compact directory row returned by `ViewReq::CharacterFinder`.

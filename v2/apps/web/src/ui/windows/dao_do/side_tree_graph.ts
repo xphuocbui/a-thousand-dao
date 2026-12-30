@@ -34,7 +34,8 @@ export interface SideTreeUnallocateCheck {
   readonly ok: boolean;
   readonly reasonCode: "" | "unknown_node" | "not_allocated" | "would_disconnect";
   readonly disconnectedCount: number;
-  readonly costLt: number;
+  /** `null` when the host sent no price. */
+  readonly costLt: number | null;
   readonly refundsShared: boolean;
 }
 
@@ -233,7 +234,8 @@ export function canPlanSideTreeNode(
 export function evaluateSideTreeUnallocate(
   tree: DaoSideTreeDto,
   nodeId: string,
-  baseRespecCostLt: number,
+  /** Host price of one shared-pool rank; `null` when it sent none. */
+  baseRespecCostLt: number | null,
 ): SideTreeUnallocateCheck {
   const nodeMap = new Map<string, DaoSideTreeNodeDto>();
   const childrenMap = new Map<string, string[]>();
@@ -301,7 +303,7 @@ export function evaluateSideTreeUnallocate(
     ok: true,
     reasonCode: "",
     disconnectedCount: 0,
-    costLt: refundsShared ? Math.max(0, Math.round(baseRespecCostLt)) : 0,
+    costLt: refundsShared ? baseRespecCostLt : 0,
     refundsShared,
   };
 }

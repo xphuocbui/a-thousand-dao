@@ -297,6 +297,7 @@ pub fn release_outbound_refs(db: &mut WorldDb, person_id: PersonId, item_id: Ite
         return;
     };
     if p.natal_item_id.as_deref() == Some(key.as_str()) {
+        sim_rules::dao::revoke_natal_side_tree_subsidy_on_person(p, &key, None, None);
         p.natal_item_id = None;
         p.natal_paused = None;
         p.natal_anchor_season = None;

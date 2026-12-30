@@ -531,7 +531,108 @@ pub(super) fn plan_atomic_mastery_picks(
     Ok((obj, plan.reallocate_fee_lt))
 }
 
-/// Unallocates one Dao Way node, spending a respec pill or spirit stones as requested.
+/// Pays a respec/reallocation fee using pill, breakthrough free-respec token, or Linh Thach.
+///
+/// Qi Refining (`fee_lt == 0`) and zero-cost subsidy refunds never consume pills or tokens.
+/// Returns `Ok(true)` iff a breakthrough free-respec token was consumed.
+pub(super) fn pay_respec_fee_or_token(
+    db: &mut WorldDb,
+    pid: PersonId,
+    holder: &sim_state::Holder,
+    fee_lt: i64,
+    pay_with_pill: bool,
+    pill_count: u32,
+    cause_label: &str,
+) -> Result<bool, (&'static str, String)> {
+    use sim_state::MoneyCause;
+    if fee_lt <= 0 {
+        return Ok(false);
+    }
+    if pay_with_pill {
+        consume_respec_pills(db, pid, pill_count.max(1)).map_err(|msg| ("no_respec_pill", msg))?;
+        return Ok(false);
+    }
+    if db
+        .people
+        .get_mut(pid)
+        .is_some_and(sim_rules::dao::consume_free_respec_token)
+    {
+        return Ok(true);
+    }
+    db.ledger
+        .burn(
+            holder,
+            fee_lt as f64,
+            &MoneyCause::Custom(cause_label.to_owned()),
+        )
+        .map_err(|e| ("insufficient_stones", e.to_string()))?;
+    Ok(false)
+}
+
+/// Unallocates one Cluster Mastery slot, honoring Qi Refining free respec, tokens, pills, or LT.
+pub fn unallocate_mastery(
+    cluster_id: u32,
+    pay_with_pill: bool,
+    ctx: &mut crate::actions::ActionCtx<'_>,
+) -> sim_api::Reply {
+    use crate::actions::{ack, err};
+    use crate::views::{extract_masteries, resolve_person_id};
+
+    let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
+        return err("no_player", "no active character");
+    };
+    let (Some(gd), Some(mi)) = (ctx.game_data, ctx.mastery_idx) else {
+        return err(
+            "game_data_not_loaded",
+            "Cluster Mastery unallocation requires loaded GameData and index",
+        );
+    };
+    let (active, realm) = {
+        let Some(person) = ctx.db.people.get(pid) else {
+            return err("no_player", "character missing");
+        };
+        (extract_masteries(person), person.realm_index.max(0) as u32)
+    };
+    let fee_lt = match mi.can_unallocate(&active, realm, gd, cluster_id) {
+        Ok(fee) => fee,
+        Err((code, msg)) => return err(code, msg),
+    };
+    let holder = ctx.holder_of(pid);
+    let used_token = match pay_respec_fee_or_token(
+        ctx.db,
+        pid,
+        &holder,
+        fee_lt,
+        pay_with_pill,
+        1,
+        "mastery_unallocate",
+    ) {
+        Ok(tok) => tok,
+        Err((code, msg)) => return err(code, msg),
+    };
+    let Some(person) = ctx.db.people.get_mut(pid) else {
+        return err("no_player", "character missing");
+    };
+    let key = cluster_id.to_string();
+    if let Some(map) = person
+        .dao_do_masteries
+        .as_mut()
+        .and_then(Value::as_object_mut)
+    {
+        map.remove(&key);
+    }
+    ack(
+        "dao_unallocate_mastery",
+        if used_token {
+            format!("cleared cluster {cluster_id} [free respec token]")
+        } else {
+            format!("cleared cluster {cluster_id}")
+        },
+    )
+}
+
+/// Unallocates one Dao Way node, honoring Way insight subsidy refunds, Qi Refining free respec,
+/// breakthrough free-respec tokens, respec pills, or spirit stones.
 pub fn way_unallocate(
     way_id: &str,
     node_id: u32,
@@ -541,8 +642,8 @@ pub fn way_unallocate(
     use crate::actions::{ack, err};
     use crate::views::dao::way_state_from_person;
     use crate::views::resolve_person_id;
-    use sim_rules::dao::way::preview_respec as way_preview_respec;
-    use sim_state::MoneyCause;
+    use sim_rules::dao::way::{node_cost as way_node_cost, preview_respec as way_preview_respec};
+    use sim_rules::dao::{apply_way_insight_refund, preview_way_insight_refund};
 
     let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
         return err("no_player", "no active character");
@@ -561,16 +662,31 @@ pub fn way_unallocate(
         Ok(pl) => pl,
         Err((code, msg)) => return err(code, msg),
     };
-    if pay_with_pill {
-        if let Err(msg) = consume_respec_pills(ctx.db, pid, 1) {
-            return err("no_respec_pill", msg);
-        }
-    } else if plan.cost_lt > 0 {
+    let start_id = cat.way(way_id).map_or(0, |w| w.start_id);
+    let non_start_before = state
+        .way_nodes_open
+        .get(&way_id.to_owned())
+        .map_or(0_u32, |list| {
+            sim_rules::dao::count_unique_non_start(list, start_id)
+        });
+    let raw_cost_before = non_start_before.saturating_mul(way_node_cost(gd));
+    let (free_refund, shared_refund) =
+        preview_way_insight_refund(&person, way_id, plan.refunded_points, raw_cost_before);
+    let mut used_token = false;
+    if shared_refund > 0 {
         let holder = ctx.holder_of(pid);
-        let cause = MoneyCause::Custom("way_respec".to_owned());
-        if let Err(e) = ctx.db.ledger.burn(&holder, plan.cost_lt as f64, &cause) {
-            return err("insufficient_stones", e.to_string());
-        }
+        used_token = match pay_respec_fee_or_token(
+            ctx.db,
+            pid,
+            &holder,
+            plan.cost_lt,
+            pay_with_pill,
+            1,
+            "way_respec",
+        ) {
+            Ok(tok) => tok,
+            Err((code, msg)) => return err(code, msg),
+        };
     }
     let mut open_map = state.way_nodes_open;
     if let Some(list) = open_map.get_mut(&way_id.to_owned()) {
@@ -578,13 +694,22 @@ pub fn way_unallocate(
     }
     if let Some(p) = ctx.db.people.get_mut(pid) {
         p.way_nodes_open = Some(encode_way_nodes_open(&open_map));
-        p.tree_points = Some(p.tree_points.unwrap_or(0) + i64::from(plan.refunded_points));
+        if free_refund > 0 {
+            apply_way_insight_refund(p, way_id, free_refund);
+        }
+        if shared_refund > 0 {
+            p.tree_points = Some(p.tree_points.unwrap_or(0) + i64::from(shared_refund));
+        }
     }
+    let note = if used_token {
+        " [free respec token]"
+    } else if shared_refund == 0 && free_refund > 0 {
+        " [way insight subsidy]"
+    } else {
+        ""
+    };
     ack(
         "way_unallocate",
-        format!(
-            "refunded {way_id}:{node_id} (+{} pts)",
-            plan.refunded_points
-        ),
+        format!("refunded {way_id}:{node_id} (+{shared_refund} shared, +{free_refund} free){note}"),
     )
 }

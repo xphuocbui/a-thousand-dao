@@ -143,7 +143,8 @@ pub fn create_announced_auction(
             p.name.clone(),
             kind.clone(),
             p.region_id.clone().unwrap_or_default(),
-            kind == "great_seat",
+            kind == "great_seat"
+                || super::pool::grand_venue_cfg_for_place(p).is_some_and(|v| v.flagship),
             super::pool::grand_venue_for_place(p),
         )
     };
@@ -310,9 +311,6 @@ pub fn auction_bid(
     }
     let pid_str = player_id.to_string();
     let max_affordable = gmath::floori(db.ledger.person_balance(player_id).max(0.0));
-    if bid_amount > max_affordable {
-        return BidOutcome::fail("insufficient_stones");
-    }
     let (
         lot_idx,
         reserve,
@@ -405,6 +403,12 @@ pub fn auction_bid(
         &mut leader_id,
         &mut current_bid,
     );
+    if !leader_id.is_empty() && leader_id == pid_str {
+        return BidOutcome::fail("already_leader");
+    }
+    if bid_amount > max_affordable {
+        return BidOutcome::fail("insufficient_stones");
+    }
     let min_raise = current_bid
         + if leader_id.is_empty() {
             0
@@ -416,9 +420,6 @@ pub fn auction_bid(
             return BidOutcome::fail("below_reserve");
         }
     } else {
-        if leader_id == pid_str {
-            return BidOutcome::fail("already_leader");
-        }
         if bid_amount <= current_bid {
             return BidOutcome::fail("bid_too_low");
         }
@@ -554,10 +555,18 @@ pub fn auction_proxy_bid(
         return BidOutcome::fail("unknown_auction");
     };
     let avail = gmath::floori(db.ledger.person_balance(player_id).max(0.0));
+    let pid_str = player_id.to_string();
+    if let Some(auc) = db.auctions.get(aid)
+        && auc.status == "open"
+        && let Some(ls) = auc.live_state.as_ref().and_then(Value::as_object)
+        && ls.get("active").and_then(Value::as_bool).unwrap_or(false)
+        && ls.get("leader_id").and_then(Value::as_str) == Some(pid_str.as_str())
+    {
+        return BidOutcome::fail("already_leader");
+    }
     if max_bid > avail {
         return BidOutcome::fail("insufficient_stones");
     }
-    let pid_str = player_id.to_string();
     let mut last_res = BidOutcome::fail("not_entered");
     for _ in 0..1000 {
         let (reserve, cur_leader, cur_bid, active) = match db.auctions.get(aid) {

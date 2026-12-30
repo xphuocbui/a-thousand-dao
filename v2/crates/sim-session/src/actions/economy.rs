@@ -377,23 +377,21 @@ pub fn auction_bid_cmd(
         return err("no_player", "no active character");
     };
     let Some(bid) = parse_positive_lt(bid_lt) else {
-        return err(
-            "invalid_bid",
-            "Bid must be a finite amount of at least 1 LT (<= 2^53 - 1).",
-        );
+        return err("invalid_bid", "Bid must be a finite amount >= 1 LT.");
     };
     if !lot_id.trim().is_empty() && !matches_live_lot(ctx, auction_id, lot_id) {
-        return err(
-            "wrong_lot",
-            format!("Lot '{lot_id}' is not currently live."),
-        );
+        return err("wrong_lot", format!("Lot '{lot_id}' is not live."));
     }
     let out = auction_bid(ctx.db, pid, auction_id, bid, ctx.abs_season());
     if out.ok {
-        ack("auction_bid", format!("bid {bid} LT on {auction_id}"))
-    } else {
-        err(&out.reason, out.reason.clone())
+        return ack("auction_bid", format!("bid {bid} LT on {auction_id}"));
     }
+    let msg = if out.reason == "already_leader" {
+        "You are already the highest bidder on this lot."
+    } else {
+        &out.reason
+    };
+    err(&out.reason, msg)
 }
 
 pub fn auction_pass_cmd(auction_id: &str, lot_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
@@ -401,10 +399,7 @@ pub fn auction_pass_cmd(auction_id: &str, lot_id: &str, ctx: &mut ActionCtx<'_>)
         return err("no_player", "no active character");
     };
     if !lot_id.trim().is_empty() && !matches_live_lot(ctx, auction_id, lot_id) {
-        return err(
-            "wrong_lot",
-            format!("Lot '{lot_id}' is not currently live."),
-        );
+        return err("wrong_lot", format!("Lot '{lot_id}' is not live."));
     }
     let out = auction_pass(ctx.db, pid, auction_id, ctx.abs_season());
     if out.ok {

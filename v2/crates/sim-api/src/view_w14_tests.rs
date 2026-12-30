@@ -327,6 +327,11 @@ fn breakdown_wire_sanitizes_all_five_sim_api_breakdown_fields() {
         active_auctions_count: 0,
         great_wonders_count: 0,
         annual_series: None,
+        market_summaries: None,
+        aggregated_goods: None,
+        arbitrage_routes: None,
+        player_cargo_free_wt: None,
+        player_market_name: None,
     };
     let econ_wire = to_mini(&econ);
     assert_all_floats_finite(&econ_wire);
@@ -379,6 +384,14 @@ fn breakdown_wire_sanitizes_all_five_sim_api_breakdown_fields() {
         soul_res: None,
         resistances: None,
         techniques: None,
+        body_shield_max: None,
+        body_shield_soaked: None,
+        ward_shield_soaked: None,
+        fatigue_damage: None,
+        first_fatigue_ms: None,
+        fatigue_ticks: None,
+        first_qi_dry_ms: None,
+        missed_casts_by_reason: None,
     };
     let fight = FightPlaybackView {
         fight_id: "f1".to_owned(),
@@ -429,6 +442,10 @@ fn breakdown_wire_sanitizes_all_five_sim_api_breakdown_fields() {
         good_outputs: Vec::new(),
         incoming_travelers: Vec::new(),
         market_id: None,
+        infra_usage: 0.0,
+        infra_overloaded: false,
+        infra_surcharge_mult: 1.0,
+        is_coastal: false,
     };
     let prov_wire = to_mini(&prov);
     assert_all_floats_finite(&prov_wire);

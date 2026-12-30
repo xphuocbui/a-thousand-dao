@@ -377,19 +377,7 @@ pub(super) fn reset_knowledge_for_succession(
         }
     }
 
-    // Strip any bare local place keys from Codex `known` / `seen` buckets while preserving all
-    // Codex book entries (`recipe:*`, `herb:*`, `variant:*`, `secret:*`, `cast:*`, `history:*`, etc.).
-    for bucket in ["known", "seen"] {
-        match session.knowledge.get_mut(bucket) {
-            Some(Value::Object(m)) => {
-                m.retain(|k, _| !is_local_place_key(k));
-            }
-            Some(Value::Array(a)) => {
-                a.retain(|v| v.as_str().is_none_or(|s| !is_local_place_key(s)));
-            }
-            _ => {}
-        }
-    }
+    strip_local_place_knowledge_keys(session);
 
     // Clear per-life ephemeral discovery/local reveal keys only, then immediately re-seed
     // fixed-world common geography (`overview_kinds`, `famous`, home region, loc & signposts).
@@ -406,6 +394,23 @@ pub(super) fn reset_knowledge_for_succession(
         crate::ticker::helpers_state::mark_person_visited_and_known_with_gd(
             db, session, gd, next_pid, &loc,
         );
+    }
+}
+
+/// Strips bare local place keys (`l<digits>` / `place:l<digits>`) from `session.knowledge["known"]`
+/// and `["seen"]` while preserving all Codex book entries (`recipe:*`, `herb:*`, `variant:*`,
+/// `secret:*`, `cast:*`, `history:*`, etc.).
+pub(crate) fn strip_local_place_knowledge_keys(session: &mut sim_state::SessionState) {
+    for bucket in ["known", "seen"] {
+        match session.knowledge.get_mut(bucket) {
+            Some(Value::Object(m)) => {
+                m.retain(|k, _| !is_local_place_key(k));
+            }
+            Some(Value::Array(a)) => {
+                a.retain(|v| v.as_str().is_none_or(|s| !is_local_place_key(s)));
+            }
+            _ => {}
+        }
     }
 }
 

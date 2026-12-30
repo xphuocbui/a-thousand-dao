@@ -63,4 +63,16 @@ killer_name?: string | null,
 /**
  * Resolved portrait asset path for fallen memorials (`T-079`).
  */
-portrait_path?: string | null, };
+portrait_path?: string | null, 
+/**
+ * 1-based rank (`1..=5`) when promoted into the top headline dramas (`T-080`).
+ */
+headline_rank?: number | null, 
+/**
+ * True when selected among the top 3–5 continental headline dramas (`T-080`).
+ */
+is_headline?: boolean | null, 
+/**
+ * Deterministic drama importance score used to rank top headline dramas (`T-080`).
+ */
+drama_score?: number | null, };

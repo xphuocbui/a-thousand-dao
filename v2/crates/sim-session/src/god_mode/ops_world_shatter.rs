@@ -199,6 +199,7 @@ pub(crate) fn op_found_sect(
         );
     }
     let pk = place_key(lid);
+    crate::god_mode::auto_pin_actor(host, "sect", &s_str);
     divine_finish(
         host,
         "divine_found_sect",

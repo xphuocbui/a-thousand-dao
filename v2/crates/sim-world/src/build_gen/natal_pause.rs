@@ -351,7 +351,14 @@ pub(crate) fn sync_natal_pause_cached(
             && is_item_equipped(eq_opt.as_ref(), &natal_id)
     });
     if !item_valid {
+        let natal_it = natal_item.cloned();
         if let Some(p) = db.people.get_mut(pid) {
+            sim_rules::dao::revoke_natal_side_tree_subsidy_on_person(
+                p,
+                &natal_id,
+                natal_it.as_ref(),
+                gd,
+            );
             p.natal_item_id = None;
             p.natal_paused = None;
             p.natal_anchor_season = None;

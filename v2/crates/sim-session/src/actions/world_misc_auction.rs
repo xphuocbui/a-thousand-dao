@@ -674,6 +674,11 @@ pub(super) fn op_buy_shadow_lot(
     if let Some(iid) = real_iid {
         if let Some(it) = ctx.db.items.get_mut(iid) {
             it.lost = Some(false);
+            it.extras.shift_remove("shadow_rotation");
+            it.extras.shift_remove("shadow_year");
+            it.extras.shift_remove("shadow_place_id");
+            it.extras
+                .insert("shadow_origin".to_owned(), Value::Bool(true));
             if it.maker_id.as_deref().is_none_or(str::is_empty) {
                 it.maker_id = lot_maker.or_else(|| {
                     it.extras.shift_remove("maker_id").and_then(|v| {

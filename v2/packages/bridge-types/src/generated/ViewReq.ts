@@ -269,4 +269,8 @@ person_id?: string | null,
 /**
  * Optional sample count per peer bucket.
  */
-samples?: number | null, } | { "kind": "world_legends" } | { "kind": "observer_dashboard" } | { "kind": "god_mode_state" };
+samples?: number | null, 
+/**
+ * Optional benchmark tier mode (`"peer"`, `"plus_one"`, or `"ladder"`; default `"peer"`, `T-039`).
+ */
+tier_mode?: string | null, } | { "kind": "world_legends" } | { "kind": "observer_dashboard" } | { "kind": "god_mode_state" };

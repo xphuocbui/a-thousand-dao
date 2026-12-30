@@ -8,16 +8,19 @@ pub(crate) mod helpers;
 pub(crate) mod helpers_cycles;
 pub(crate) mod helpers_state;
 pub(crate) mod lineage_boot;
-mod observer_pause;
+pub(crate) mod observer_pause;
 pub(crate) mod retreat_wake;
 mod runtime;
 pub(crate) mod turn_verbs;
 
 use gd_bridge::{
-    build_live_ratings_batch, observer_rating_stride, push_event_news, resolve_rating_budget_cfg,
-    run_s9_traits, run_s10_news, run_s10b_dynamic_ages, select_live_ratings_batch_ids,
+    Step7RatingsArgs, observer_rating_stride, push_event_news, run_s9_traits, run_s10_news,
+    run_s10b_dynamic_ages, run_step7_ratings,
 };
-pub use gd_bridge::{build_static_ratings_ladder, slice_gd_combat_ladders};
+pub use gd_bridge::{
+    build_static_ratings_ladder, select_live_ratings_batch_ids,
+    select_live_ratings_batch_ids_with_dirty, slice_gd_combat_ladders,
+};
 use helpers::{
     PostTickArgs, abs_season, active_player_id, build_season_audio_cues, collect_new_event_ids,
     collect_npc_beast_ids, detect_blocker, mortal_pre_tick, news_to_dtos, reconcile_post_tick,
@@ -271,7 +274,7 @@ pub fn execute_season(mut req: SeasonAdvance<'_, '_, '_, '_>) -> SeasonOutcome {
             None => (Vec::new(), None),
         };
     let pre_season_event_max = req.db.events.next_id();
-    let (s8_events, _births, s7a_money_error) = run_world_ticker_steps(
+    let (s8_events, _births, s7a_money_error, dirty_for_ratings) = run_world_ticker_steps(
         req.db,
         req.game_data,
         req.rng,
@@ -346,85 +349,17 @@ pub fn execute_season(mut req: SeasonAdvance<'_, '_, '_, '_>) -> SeasonOutcome {
         1
     };
     if ratings_due && let Some(data) = req.game_data {
-        let (_, panel_share) = resolve_rating_budget_cfg(data, req.observer_only);
-        req.runtime
-            .rating_service
-            .set_panel_budget_share(panel_share);
-        // R2-03 N23 / R2-05 P1-8: include ALL living non-beast fighters (player & cast first)
-        // without truncating past 2,400 before rotating.
-        let mut panel_ids: Vec<PersonId> = req
-            .db
-            .living()
-            .iter()
-            .copied()
-            .filter(|&pid| {
-                req.db
-                    .people
-                    .get(pid)
-                    .is_some_and(|p| p.alive && !p.is_beast)
-            })
-            .collect();
-        panel_ids.sort_by(|&a, &b| {
-            let prio = |id: PersonId| {
-                req.db.people.get(id).map_or(2u8, |p| {
-                    if p.is_player {
-                        0
-                    } else if p.cast_key.is_some() {
-                        1
-                    } else {
-                        2
-                    }
-                })
-            };
-            prio(a).cmp(&prio(b)).then_with(|| a.cmp_numeric(b))
+        run_step7_ratings(Step7RatingsArgs {
+            db: req.db,
+            gd: data,
+            session: req.session,
+            runtime: req.runtime,
+            seed: req.seed,
+            cur_abs,
+            period,
+            observer_only: req.observer_only,
+            dirty_for_ratings: &dirty_for_ratings,
         });
-        req.runtime.last_panel_ids = panel_ids;
-        let batch_ids = select_live_ratings_batch_ids(
-            req.db,
-            data,
-            &req.runtime.last_panel_ids,
-            cur_abs,
-            period,
-            req.observer_only,
-        );
-        if !batch_ids.is_empty() {
-            ensure_way_catalog_for_people(req.runtime, data, req.db, &batch_ids);
-        }
-        if let Some(batch) = build_live_ratings_batch(
-            req.db,
-            data,
-            &req.runtime.last_panel_ids,
-            gd_bridge::CachedRatingsEnv {
-                combat_env: req
-                    .runtime
-                    .cached_combat_env
-                    .as_ref()
-                    .map(|(k, lib)| (k.as_ref(), lib.as_ref())),
-                ladder: req.runtime.cached_ratings_ladder.as_deref(),
-                dao_graph: req.runtime.graph_cache.dao_graph(),
-                mastery_idx: req.runtime.graph_cache.mastery_index(),
-                way_catalog: req.runtime.graph_cache.way_catalog_if_loaded(),
-                equip_config: req.runtime.graph_cache.equip_config(),
-                cong_phap_config: req.runtime.graph_cache.cong_phap_config(),
-                trait_effects: req.runtime.graph_cache.trait_effects(),
-                observer_mode: req.observer_only,
-            },
-            req.seed,
-            cur_abs,
-            period,
-        ) {
-            // IC-W14-M1-03 / RC14-5B-06 & RC16-5B-07: capture T-1 snapshot metadata and persist
-            // pending batch with explicit `budget` & `panel_budget` telemetry.
-            let live_b = batch.budget.live_budget as i64;
-            let panel_b = ((batch.budget.live_budget as f64) * panel_share).round() as i64;
-            req.runtime
-                .rating_service
-                .start_ratings_batch_with_db(req.db, &batch);
-            let mut exported = req.runtime.rating_service.export_pending_batch();
-            exported.budget = live_b;
-            exported.panel_budget = panel_b;
-            req.session.rating_pending = exported;
-        }
     }
 
     req.session.rng_state = req.rng.state().to_string();
@@ -432,11 +367,19 @@ pub fn execute_season(mut req: SeasonAdvance<'_, '_, '_, '_>) -> SeasonOutcome {
     let observer_pause_events = if req.observer_only {
         let pm = pre_season_event_max;
         helpers_cycles::evaluate_observer_milestones_tick(req.db, pm, cur_year, cur_season);
-        observer_pause::evaluate_observer_auto_pause(
+        let evs = observer_pause::evaluate_observer_auto_pause_with_speed(
             req.db,
             &req.session.frontend.observer_auto_pause,
+            &req.session.frontend.observer_last_run_speed,
             pm,
-        )
+        );
+        crate::actions::observer::observer_refill::finish_observer_tick(
+            req.db,
+            req.game_data,
+            cur_year,
+            &evs,
+        );
+        evs
     } else {
         Vec::new()
     };
@@ -478,7 +421,12 @@ fn run_world_ticker_steps(
     ctx: &mut TickCtx,
     seed_str: &str,
     mut observer: Option<&mut dyn StepObserver>,
-) -> (Vec<EventId>, u64, Option<String>) {
+) -> (
+    Vec<EventId>,
+    u64,
+    Option<String>,
+    std::collections::BTreeSet<u32>,
+) {
     let year = ctx.year;
     let season = ctx.season;
     let cur_abs = ctx.abs_season;
@@ -507,8 +455,9 @@ fn run_world_ticker_steps(
         let _ = s2_spring(data, db, rng, ctx);
     }
     if season == 0 {
-        // R2-05 P1-9: restock Treasure Pavilion showcases each Spring.
+        // R2-05 P1-9 / T-041: restock Treasure Pavilion showcases & rotate Hắc Thị shadow lots each Spring.
         let _ = sim_world::economy::curate_showcase_yearly(db, year, seed_str);
+        let _ = sim_world::economy::rotate_black_market_shadow_lots(db, year, seed_str);
     }
     notify!(StepName::S2Spring);
 
@@ -736,12 +685,19 @@ fn run_world_ticker_steps(
     let _ = tick_s8_natal_sync(db, &s8_event_ids, ctx);
     notify!(StepName::S8NatalSync);
 
-    // #28 S8b_ties (7-pass numeric _id_key ordering)
+    // #28 S8b_ties (snapshot persisted dirty IDs before drain so Step 7 sees them, `RC-W5AR8-03`).
+    use sim_core::IdKey;
+    let mut dirty_for_ratings: std::collections::BTreeSet<u32> = db
+        .hook_dirty_snapshot()
+        .into_iter()
+        .map(|p| p.get())
+        .collect();
     let _ = run_s8b_ties(db, &rt.ties_cfg, cur_abs);
     notify!(StepName::S8bTies);
 
     // #29 S9_traits (timed trait fade + opposed-trait exclusions, 0 session.rng draws)
     let _ = run_s9_traits(db, gd, cur_abs);
+    dirty_for_ratings.extend(db.hook_dirty_snapshot().into_iter().map(|p| p.get()));
     notify!(StepName::S9Traits);
 
     // #30 S10_news (structured season headlines, 0 session.rng draws)
@@ -770,5 +726,10 @@ fn run_world_ticker_steps(
     let _ = s11_prune(db, year, season, cur_abs, player_id, &rt.prune_cfg);
     notify!(StepName::S11Prune);
 
-    (s8_event_ids, s2_out.births as u64, s7a_money_error)
+    (
+        s8_event_ids,
+        s2_out.births as u64,
+        s7a_money_error,
+        dirty_for_ratings,
+    )
 }

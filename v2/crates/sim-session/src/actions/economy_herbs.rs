@@ -213,7 +213,23 @@ pub(super) fn handle_plant_herb(
                     .get("residence_grade")
                     .and_then(Value::as_i64)
                     .unwrap_or(0);
-                let eff_grade = p.abode_grade.unwrap_or(0).max(res_g);
+                let place_qi_grade = parse_place_id(&h)
+                    .and_then(|lid| ctx.db.places.get(lid))
+                    .and_then(|pl| pl.qi.as_ref())
+                    .and_then(|q| {
+                        q.get("abode")
+                            .and_then(|a| a.get("grade"))
+                            .and_then(Value::as_i64)
+                            .or_else(|| q.get("residences")?.get(&p_str)?.get("grade")?.as_i64())
+                    })
+                    .unwrap_or(0);
+                let slot_grade = i64::from(p.abode_slot.is_some());
+                let eff_grade = p
+                    .abode_grade
+                    .unwrap_or(0)
+                    .max(res_g)
+                    .max(place_qi_grade)
+                    .max(slot_grade);
                 let cap14 = sim_rules::dao::person_capabilities(p).contains(&14);
                 let mut occ = used_plot_indices.clone();
                 if let Some(arr) = p.extras.get("herb_plots").and_then(Value::as_array) {
@@ -497,7 +513,36 @@ pub(super) fn handle_harvest_herb(
                 Some((iid, tpl_s.to_owned(), it.age.unwrap_or(0.0)))
             })
             .collect();
-        if planted.is_empty() {
+        let legacy_planted: Vec<(usize, String, f64, f64)> = ctx
+            .db
+            .people
+            .get(pid)
+            .and_then(|p| p.extras.get("herb_plots"))
+            .and_then(Value::as_array)
+            .map(|arr| {
+                arr.iter()
+                    .enumerate()
+                    .filter_map(|(idx, slot)| {
+                        if slot.is_null() {
+                            return None;
+                        }
+                        let herb = slot
+                            .get("herb_id")
+                            .and_then(Value::as_str)
+                            .filter(|s| !s.is_empty())
+                            .unwrap_or("ngung_khi_thao")
+                            .to_owned();
+                        let age = slot.get("age").and_then(Value::as_f64).unwrap_or(0.0);
+                        let mature = slot
+                            .get("mature_age")
+                            .and_then(Value::as_f64)
+                            .unwrap_or(4.0);
+                        Some((idx, herb, age, mature))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        if planted.is_empty() && legacy_planted.is_empty() {
             return err("empty_plot", "No herbs are currently planted.");
         }
         let mut harvested_n = 0_usize;
@@ -525,6 +570,16 @@ pub(super) fn handle_harvest_herb(
                 }
             }
             crate::codex_discovery::note_herb(ctx.session, ctx.db, &herb, "known");
+            harvested_n += 1;
+        }
+        for (idx, herb, age_s, mature_s) in legacy_planted {
+            if age_s + 1e-9 < mature_s {
+                continue;
+            }
+            if !can_alloc_table_ids(ctx.db, "items", 1) {
+                break;
+            }
+            let _ = harvest_legacy_herb_slot(pid, idx, &herb, age_s, origin_market.clone(), ctx);
             harvested_n += 1;
         }
         if harvested_n == 0 {
@@ -561,7 +616,13 @@ pub(super) fn handle_harvest_herb(
             let tpl = it
                 .template_id
                 .as_deref()
-                .or_else(|| it.template.as_ref().and_then(Value::as_str))
+                .filter(|s| !s.is_empty())
+                .or_else(|| {
+                    it.template
+                        .as_ref()
+                        .and_then(Value::as_str)
+                        .filter(|s| !s.is_empty())
+                })
                 .unwrap_or("ngung_khi_thao")
                 .to_owned();
             Some((iid, tpl, it.age.unwrap_or(0.0)))
@@ -606,6 +667,7 @@ pub(super) fn handle_harvest_herb(
         (
             plot.get("herb_id")
                 .and_then(Value::as_str)
+                .filter(|s| !s.is_empty())
                 .unwrap_or("ngung_khi_thao")
                 .to_owned(),
             plot.get("age").and_then(Value::as_f64).unwrap_or(0.0),
@@ -614,23 +676,35 @@ pub(super) fn handle_harvest_herb(
     if !can_alloc_table_ids(ctx.db, "items", 1) {
         return err("alloc_failed", "item ID allocation failed");
     }
+    let hname = harvest_legacy_herb_slot(pid, idx, &herb, age, origin_market, ctx);
+    ack("harvest", format!("harvested {hname} from plot {idx}"))
+}
+
+fn harvest_legacy_herb_slot(
+    pid: sim_core::PersonId,
+    idx: usize,
+    herb: &str,
+    age_seasons: f64,
+    origin_market: Option<String>,
+    ctx: &mut ActionCtx<'_>,
+) -> String {
     if let Some(p) = ctx.db.people.get_mut(pid)
         && let Some(Value::Array(plots)) = p.extras.get_mut("herb_plots")
         && idx < plots.len()
     {
         plots[idx] = Value::Null;
     }
-    let age_years = (age / 4.0).max(0.25);
+    let age_years = (age_seasons / 4.0).max(0.25);
     let (hname, hval, hrarity, helement) = ctx
         .game_data
-        .and_then(|gd| gd.items_herbs.herbs.get_by_key(&herb))
+        .and_then(|gd| gd.items_herbs.herbs.get_by_key(herb))
         .map_or_else(
-            || (herb.clone(), 12.0, 1_i64, None),
+            || (herb.to_owned(), 12.0, 1_i64, None),
             |h| {
                 let v = ctx
                     .game_data
                     .and_then(|gd| {
-                        let hd = herb_def_from_gd(gd, &herb)?;
+                        let hd = herb_def_from_gd(gd, herb)?;
                         let eq = herb_equiv_params_from_gd(gd);
                         Some(value_at(&hd, age_years, eq).round().max(1.0))
                     })
@@ -648,7 +722,7 @@ pub(super) fn handle_harvest_herb(
             iid,
             sim_data::ItemRecord {
                 id: iid.to_string(),
-                template_id: Some(herb.clone()),
+                template_id: Some(herb.to_owned()),
                 name: Some(hname.clone()),
                 kind: Some("herb".to_owned()),
                 owner_id: Some(pid.to_string()),
@@ -662,8 +736,8 @@ pub(super) fn handle_harvest_herb(
             },
         );
     }
-    crate::codex_discovery::note_herb(ctx.session, ctx.db, &herb, "known");
-    ack("harvest", format!("harvested {hname} from plot {idx}"))
+    crate::codex_discovery::note_herb(ctx.session, ctx.db, herb, "known");
+    hname
 }
 
 pub(super) fn handle_set_beast_active(

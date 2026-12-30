@@ -6,14 +6,17 @@ use std::collections::BTreeMap;
 use serde_json::{Value, json};
 use sim_api::Reply;
 use sim_core::{IdKey, ItemId, OrdMap, PersonId, PlaceId};
-use sim_data::{DataVal, GameData, PersonRecord};
+use sim_data::{DataVal, PersonRecord};
 use sim_state::{Holder, MoneyCause, WorldDb, parse_prefixed_id};
-use sim_story::events::stories::{EventCheck, LiveEvent};
-use sim_world::provinces::great_projects::{check_gp_access, paying_sect};
+#[path = "story_talisman.rs"]
+mod story_talisman;
+pub(crate) use story_talisman::{apply_event_check_talisman, find_owned_event_check_talisman};
 
-use crate::actions::{
-    ActionCtx, ack, err, item_template_id, parse_item_id, parse_person_id, push_story_event,
+use sim_world::provinces::great_projects::{
+    check_gp_access, compute_gp_use_fee, paying_sect, rec_owner_player_id,
 };
+
+use crate::actions::{ActionCtx, ack, err, parse_person_id, push_story_event};
 use crate::lifecycle::apply_custom_birth_to_person;
 use crate::worldgen::normalize_birth_mode;
 
@@ -46,133 +49,6 @@ impl SucceedLifeOpts<'_> {
             || self.rebirth_custom_purities.is_some()
             || self.rebirth_custom_variants.is_some()
     }
-}
-
-/// Applies an owned event check talisman (`than_hanh`/`an_than`/etc.) to `live.choices[choice_idx]`
-/// when `use_check_talisman` (or armed `utility_talisman:event`) is true, returning the `ItemId` to
-/// consume once the choice resolves successfully.
-pub(super) fn apply_event_check_talisman(
-    db: &mut WorldDb,
-    gd: Option<&GameData>,
-    root_id: &str,
-    live: &mut LiveEvent,
-    choice_idx: usize,
-    use_check_talisman: Option<bool>,
-) -> Option<ItemId> {
-    let pid = parse_person_id(root_id)?;
-    if use_check_talisman == Some(false) {
-        if let Some(p) = db.people.get_mut(pid) {
-            p.extras.shift_remove("utility_talisman:event");
-            p.extras.shift_remove("utility_talisman_item:event");
-        }
-        return None;
-    }
-    let armed_in_extras = db
-        .people
-        .get(pid)
-        .and_then(|p| p.extras.get("utility_talisman:event"))
-        .and_then(Value::as_bool)
-        == Some(true);
-    let want = use_check_talisman.unwrap_or(armed_in_extras);
-    if !want {
-        return None;
-    }
-    let has_check = live
-        .choices
-        .get(choice_idx)
-        .is_some_and(|ch| !matches!(ch.check, EventCheck::None));
-    if !has_check {
-        return None;
-    }
-    let p_str = pid.to_string();
-    let is_event_talisman = |it: &sim_data::ItemRecord| -> bool {
-        if it.owner_id.as_deref() != Some(p_str.as_str())
-            || it.kind.as_deref() != Some("talisman")
-            || it.is_phu_bao == Some(true)
-            || it.qty.unwrap_or(0.0) <= 0.0
-            || it.reserved.unwrap_or(false)
-            || it.consigned.unwrap_or(false)
-            || it.lost == Some(true)
-            || it
-                .extras
-                .get("destroyed_year")
-                .is_some_and(|v| !v.is_null())
-        {
-            return false;
-        }
-        let tpl = item_template_id(it);
-        if matches!(tpl, "than_hanh" | "an_than" | "an_khi") {
-            return true;
-        }
-        gd.and_then(|d| d.crafting_talismans.talismans.get_by_key(tpl))
-            .is_some_and(|td| {
-                let uk = td
-                    .fields
-                    .get("use")
-                    .or_else(|| td.fields.get("use_kind"))
-                    .and_then(DataVal::as_str)
-                    .unwrap_or("");
-                matches!(uk, "evade" | "conceal" | "event")
-            })
-    };
-    let preferred_iid = db
-        .people
-        .get(pid)
-        .and_then(|p| p.extras.get("utility_talisman_item:event"))
-        .and_then(Value::as_str)
-        .and_then(parse_item_id)
-        .filter(|&iid| db.items.get(iid).is_some_and(is_event_talisman));
-    let chosen_iid = preferred_iid.or_else(|| {
-        db.items_by_owner(&p_str)
-            .iter()
-            .copied()
-            .find(|&iid| db.items.get(iid).is_some_and(is_event_talisman))
-    })?;
-    let tpl = db
-        .items
-        .get(chosen_iid)
-        .map(item_template_id)
-        .unwrap_or("")
-        .to_owned();
-    let bonus_pts = gd
-        .and_then(|d| {
-            d.crafting_talismans
-                .talismans
-                .get_by_key(&tpl)
-                .and_then(|td| td.fields.get("utility_spec")?.get("event_bonus")?.as_f64())
-                .or_else(|| {
-                    let key = if tpl == "an_than" || tpl == "an_khi" {
-                        "an_than_stealth_bonus"
-                    } else {
-                        "than_hanh_event_bonus"
-                    };
-                    d.crafting_talismans
-                        .config
-                        .get(key)
-                        .and_then(DataVal::as_f64)
-                })
-        })
-        .unwrap_or(if tpl == "an_than" || tpl == "an_khi" {
-            25.0
-        } else {
-            20.0
-        })
-        .clamp(5.0, 50.0);
-
-    if let Some(ch) = live.choices.get_mut(choice_idx) {
-        match &mut ch.check {
-            EventCheck::Stat { difficulty, .. } => {
-                *difficulty = (*difficulty - bonus_pts).max(0.0);
-            }
-            EventCheck::Chance { base_prob }
-            | EventCheck::RealmCheck { base_prob, .. }
-            | EventCheck::Combat { base_prob, .. } => {
-                *base_prob = (*base_prob + bonus_pts * 0.01).clamp(0.0, 0.95);
-            }
-            EventCheck::None => {}
-        }
-    }
-    Some(chosen_iid)
 }
 
 /// Consumes 1 unit of the used event check talisman and clears the transient event-talisman flags.
@@ -227,7 +103,7 @@ pub(super) fn handle_gp_access_action(
             .great_projects
             .get(&project_id.to_owned())
             .map(|rec| {
-                let founder = rec.owner_player_id.as_deref() == Some(p_str.as_str())
+                let founder = rec_owner_player_id(rec) == Some(p_str.as_str())
                     || rec.extras.get("founder_person_id").and_then(Value::as_str)
                         == Some(p_str.as_str());
                 let holder_sid = paying_sect(ctx.db, rec);
@@ -237,12 +113,18 @@ pub(super) fn handle_gp_access_action(
                     .filter(|s| !s.is_empty())
                     .is_some_and(|fs| p_sect.as_deref().filter(|s| !s.is_empty()) == Some(fs));
                 let sect_auth = is_sect_leader
-                    && (founder_sect_match || (holder_sid.is_some() && holder_sid == p_sid));
+                    && if let Some(h) = holder_sid {
+                        Some(h) == p_sid
+                    } else {
+                        founder_sect_match && rec_owner_player_id(rec).is_none()
+                    };
+                let default_pub = rec_owner_player_id(rec).is_none();
                 let pub_open = rec
                     .extras
                     .get("public_access")
+                    .or_else(|| rec.extras.get("access_open"))
                     .and_then(Value::as_bool)
-                    .unwrap_or(true);
+                    .unwrap_or(default_pub);
                 (founder || sect_auth, pub_open)
             })
     else {
@@ -299,23 +181,74 @@ pub(super) fn handle_gp_access_action(
     } else {
         !cur_pass
     });
-    if next_pass
-        && !is_owner_auth
-        && let Some(rec) = ctx.db.great_projects.get(&project_id.to_owned())
-    {
-        if !cur_public {
-            return err(
-                "sect_closed",
-                "This great project is closed to outside visitors.",
-            );
-        }
-        if let Err(reason) = check_gp_access(ctx.db, rec, pid)
-            && matches!(reason, "hostile_or_war" | "sect_closed" | "not_owner")
-        {
+    let abs_s = ctx.abs_season();
+    let mut charged_toll = 0.0_f64;
+    if next_pass && let Some(rec) = ctx.db.great_projects.get(&project_id.to_owned()).cloned() {
+        // RC-W5AR5-05: delegate ALL visitor/pass access rules strictly to `check_gp_access`
+        // (unblocks sect members/lords/patrons on closed monuments; refuses incomplete/unpaid).
+        if let Err(reason) = check_gp_access(ctx.db, &rec, pid) {
             return err(reason, format!("Access pass refused: {reason}."));
         }
+        // T-044 / RC-W5AR5-09: collect Great Project public_access toll via MoneyLedger,
+        // checking both active toggle and persisted `extras["gp_access_paid"]` against OFF->ON double-billing.
+        let already_paid_season = ctx.db.people.get(pid).is_some_and(|p| {
+            let toggle_paid = p
+                .gp_access_toggles
+                .as_ref()
+                .or_else(|| p.extras.get("gp_access_toggles"))
+                .and_then(Value::as_object)
+                .and_then(|m| m.get(project_id))
+                .and_then(Value::as_i64)
+                == Some(abs_s);
+            let receipt_paid = p
+                .extras
+                .get("gp_access_paid")
+                .and_then(Value::as_object)
+                .and_then(|m| m.get(project_id))
+                .and_then(Value::as_i64)
+                == Some(abs_s);
+            toggle_paid || receipt_paid
+        });
+        let fee = compute_gp_use_fee(ctx.db, ctx.game_data, &rec, pid) as f64;
+        if fee > 0.0 && !already_paid_season {
+            let payer = ctx.holder_of(pid);
+            if ctx.db.ledger.balance(&payer) + 1e-9 < fee {
+                return err(
+                    "insufficient_stones",
+                    format!("Access toll requires {fee:.0} LT."),
+                );
+            }
+            let cause = MoneyCause::Moved("gp_access_toll".to_owned());
+            let pay_res = if let Some(h_sid) = paying_sect(ctx.db, &rec) {
+                ctx.db
+                    .ledger
+                    .transfer(&payer, &Holder::Sect(h_sid), fee, &cause)
+                    .map(|_| ())
+            } else if let Some(owner_pid) = rec_owner_player_id(&rec)
+                .and_then(parse_person_id)
+                .filter(|&opid| opid != pid && ctx.db.people.get(opid).is_some_and(|p| p.alive))
+            {
+                let recipient = ctx.holder_of(owner_pid);
+                ctx.db
+                    .ledger
+                    .transfer(&payer, &recipient, fee, &cause)
+                    .map(|_| ())
+            } else {
+                ctx.db
+                    .ledger
+                    .burn(
+                        &payer,
+                        fee,
+                        &MoneyCause::Custom("gp_access_toll".to_owned()),
+                    )
+                    .map(|_| ())
+            };
+            if let Err(e) = pay_res {
+                return err("insufficient_stones", e.to_string());
+            }
+            charged_toll = fee;
+        }
     }
-    let abs_s = ctx.abs_season();
     if let Some(p) = ctx.db.people.get_mut(pid) {
         let mut toggles = p
             .gp_access_toggles
@@ -331,11 +264,24 @@ pub(super) fn handle_gp_access_action(
         }
         p.gp_access_toggles = (!toggles.is_empty()).then_some(Value::Object(toggles));
         p.extras.shift_remove("gp_access_toggles");
+        if charged_toll > 0.0 {
+            let mut paid = p
+                .extras
+                .get("gp_access_paid")
+                .and_then(Value::as_object)
+                .cloned()
+                .unwrap_or_default();
+            paid.insert(project_id.to_owned(), json!(abs_s));
+            p.extras
+                .insert("gp_access_paid".to_owned(), Value::Object(paid));
+        }
     }
-    ack(
-        "great_project_action",
-        format!("{project_id}: player_pass={next_pass}"),
-    )
+    let msg = if charged_toll > 0.0 {
+        format!("{project_id}: player_pass={next_pass} (toll={charged_toll:.0} LT)")
+    } else {
+        format!("{project_id}: player_pass={next_pass}")
+    };
+    ack("great_project_action", msg)
 }
 
 /// Computes the canonical re-attunement fee matching `views/lifecycle_extra.rs`.

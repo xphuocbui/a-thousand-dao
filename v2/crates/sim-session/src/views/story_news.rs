@@ -36,6 +36,10 @@ pub struct NewsFeedQuery<'a> {
     pub major_only: bool,
     pub watched_only: bool,
     pub watched_targets: Option<&'a OrdMap<String, String>>,
+    /// Immutable Turn-1 worldgen news floor ID from `SessionState.frontend` (`RC-W5AR6-03`).
+    pub worldgen_news_floor_id: Option<&'a str>,
+    /// Explicit UI read cursor from `SessionState.frontend` (`RC-W5AR6-03`).
+    pub last_seen_news_id: Option<&'a str>,
 }
 
 fn build_news_row_meta(
@@ -141,6 +145,8 @@ pub fn build_news_feed_for_data(
             major_only: false,
             watched_only: false,
             watched_targets: None,
+            worldgen_news_floor_id: None,
+            last_seen_news_id: None,
         },
         db,
         gd,
@@ -217,19 +223,36 @@ pub fn build_news_feed_query(
         params.locale
     };
 
-    let last_seen_id = db
-        .world
-        .w_meta
-        .as_ref()
-        .and_then(|m| m.get("last_seen_news_id"))
-        .and_then(Value::as_str)
+    let last_seen_id = params
+        .last_seen_news_id
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .or_else(|| {
+            db.world
+                .w_meta
+                .as_ref()
+                .and_then(|m| m.get("last_seen_news_id"))
+                .and_then(Value::as_str)
+                .filter(|s| !s.trim().is_empty())
+        })
         .or_else(|| {
             db.world
                 .w_observer_state
                 .as_ref()
                 .and_then(|m| m.get("last_seen_news_id"))
                 .and_then(Value::as_str)
+                .filter(|s| !s.trim().is_empty())
         });
+    let floor_id = params
+        .worldgen_news_floor_id
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    let start_year = db
+        .world
+        .w_meta
+        .as_ref()
+        .and_then(|m| m.get("start_year"))
+        .and_then(Value::as_i64);
     let clock_year = db
         .world
         .w_clock
@@ -267,6 +290,7 @@ pub fn build_news_feed_query(
 
     let mut unread_ids: Vec<String> = Vec::new();
     let mut hit_seen = false;
+    let mut hit_floor = false;
     struct Candidate<'a> {
         ev: &'a sim_data::EventRecord,
         cat: String,
@@ -277,10 +301,12 @@ pub fn build_news_feed_query(
     let mut matched: Vec<Candidate<'_>> = Vec::new();
 
     for (_, ev) in db.events.iter().rev() {
-        // Flip the watermark before any category/major/watched filter can skip `last_seen_id`
-        // (`RC-W4R2-05`).
+        // Flip watermarks before any category/major/watched filter can skip them (`RC-W4R2-05`).
         if !hit_seen && last_seen_id.is_some_and(|seen| ev.id == seen) {
             hit_seen = true;
+        }
+        if !hit_floor && floor_id.is_some_and(|fl| ev.id == fl) {
+            hit_floor = true;
         }
         if is_hidden_chronicle(ev) || !event_might_have_text(ev) {
             continue;
@@ -372,7 +398,9 @@ pub fn build_news_feed_query(
         }
 
         let is_unread = if last_seen_id.is_some() {
-            !hit_seen
+            !hit_seen && !hit_floor
+        } else if hit_floor {
+            false
         } else if ev
             .data
             .as_ref()
@@ -381,6 +409,14 @@ pub fn build_news_feed_query(
             == Some(true)
         {
             true
+        } else if floor_id.is_some() {
+            // Exact Turn-1 floor known: post-floor Turn-1 events ARE unread, and Turn 2+ rolls
+            // cleanly per season without permanently freezing unread state (`RC-W5AR6-03`).
+            clock_year.is_some_and(|cy| ev.year == cy)
+                && clock_season.is_none_or(|cs| ev.season.rem_euclid(4) == cs)
+        } else if clock_year.is_some() && clock_year == start_year && clock_season == Some(0) {
+            // Legacy/standalone fallback when no floor is tracked: suppress Turn-1 spam.
+            false
         } else {
             clock_year.is_some_and(|cy| ev.year == cy)
                 && clock_season.is_none_or(|cs| ev.season.rem_euclid(4) == cs)

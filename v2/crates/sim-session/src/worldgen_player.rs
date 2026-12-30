@@ -31,15 +31,30 @@ const ORIGIN_HOMES_TONG_MON: &[u32] = &[
 const ORIGIN_HOMES_TAN_TU: &[u32] = &[45, 46, 47, 48, 49, 50, 51, 52, 53, 54];
 const ORIGIN_HOMES_GIA_TOC: &[u32] = &[79, 86, 57, 92, 82, 60, 66];
 
-struct OriginCfg {
-    join_sect: bool,
-    start_lt: f64,
-    kv_bonus: f64,
-    cp_tier: String,
-    herbs: Vec<(String, f64, i64)>,
+pub(crate) struct OriginCfg {
+    pub(crate) join_sect: bool,
+    pub(crate) start_lt: f64,
+    pub(crate) kv_bonus: f64,
+    pub(crate) cp_tier: String,
+    pub(crate) herbs: Vec<(String, f64, i64)>,
 }
 
-fn parse_origin_cfg(gd: &GameData, origin_id: &str) -> OriginCfg {
+pub(crate) fn is_valid_origin_id(gd: &GameData, origin_id: &str) -> bool {
+    if let Some(list) = gd
+        .character_attributes
+        .sections
+        .get("origins")
+        .and_then(DataVal::as_list)
+        && !list.is_empty()
+    {
+        return list
+            .iter()
+            .any(|o| o.get("id").and_then(DataVal::as_str) == Some(origin_id));
+    }
+    matches!(origin_id, "tan_tu" | "tong_mon" | "gia_toc")
+}
+
+pub(crate) fn parse_origin_cfg(gd: &GameData, origin_id: &str) -> OriginCfg {
     let origin = gd
         .character_attributes
         .sections
@@ -97,7 +112,7 @@ fn parse_origin_cfg(gd: &GameData, origin_id: &str) -> OriginCfg {
     }
 }
 
-fn origin_home_cids<'a>(gd: &'a GameData, origin_id: &str) -> &'a [u32] {
+pub(crate) fn origin_home_cids<'a>(gd: &'a GameData, origin_id: &str) -> &'a [u32] {
     if let Some(ids) = gd
         .world_map_meta
         .origin_homes
@@ -110,6 +125,77 @@ fn origin_home_cids<'a>(gd: &'a GameData, origin_id: &str) -> &'a [u32] {
         "tong_mon" => ORIGIN_HOMES_TONG_MON,
         "gia_toc" => ORIGIN_HOMES_GIA_TOC,
         _ => ORIGIN_HOMES_TAN_TU,
+    }
+}
+
+/// Spawns canonical origin planted herbs (`plot: 0..N`, `game_session.gd:732-738`) shared by
+/// `worldgen_player` and `BirthIntoEvolvedEra`.
+pub(crate) fn spawn_origin_herbs(
+    gd: &GameData,
+    db: &mut WorldDb,
+    pid: PersonId,
+    herbs: &[(String, f64, i64)],
+) {
+    let mut plot_idx: usize = 0;
+    for (hid, age_years, qty) in herbs {
+        let hdef = gd.items_herbs.herbs.get_by_key(hid);
+        let h_name = hdef.map_or_else(|| hid.clone(), |h| h.name.clone());
+        let h_val = hdef.map_or(10.0, |h| h.base_value.max(1.0));
+        let h_rar = hdef.map_or(1, |h| i64::from(h.rarity.max(1)));
+        let h_el = hdef.and_then(|h| (!h.element.is_empty()).then(|| h.element.clone()));
+        for _ in 0..*qty {
+            if let Some(iid) = ItemId::from_u32(db.alloc_id("items")) {
+                db.upsert_item(
+                    iid,
+                    ItemRecord {
+                        id: iid.to_string(),
+                        template_id: Some(hid.clone()),
+                        name: Some(h_name.clone()),
+                        kind: Some("herb".to_owned()),
+                        owner_id: Some(pid.to_string()),
+                        qty: Some(1.0),
+                        age: Some(*age_years),
+                        plot: Some(json!(plot_idx)),
+                        value: Some(h_val),
+                        rarity: Some(h_rar),
+                        element: h_el.clone(),
+                        ..ItemRecord::default()
+                    },
+                );
+            }
+            plot_idx += 1;
+        }
+    }
+}
+
+/// Grants 2 starter tier-0 basic talismans priced via `talisman_tier_value_gd` (`RC14-5B-20`).
+pub(crate) fn spawn_starter_talismans(gd: &GameData, db: &mut WorldDb, pid: PersonId) {
+    if let Some((_, _, tal)) = gd.crafting_talismans.talismans.iter().next()
+        && let Some(iid) = ItemId::from_u32(db.alloc_id("items"))
+    {
+        let tal_name = if !tal.name.is_empty() {
+            tal.name.clone()
+        } else {
+            tal.name_en.clone()
+        };
+        let tal_val = sim_rules::crafting::talismans::talisman_tier_value_gd(gd, &tal.id, 0, false)
+            .unwrap_or(10) as f64;
+        db.upsert_item(
+            iid,
+            ItemRecord {
+                id: iid.to_string(),
+                template_id: Some(tal.id.clone()),
+                name: Some(tal_name),
+                name_en: (!tal.name_en.is_empty()).then(|| tal.name_en.clone()),
+                kind: Some("talisman".to_owned()),
+                owner_id: Some(pid.to_string()),
+                element: (!tal.element.is_empty()).then(|| tal.element.clone()),
+                tier: Some(0),
+                qty: Some(2.0),
+                value: Some(tal_val),
+                ..ItemRecord::default()
+            },
+        );
     }
 }
 
@@ -191,36 +277,7 @@ pub(super) fn spawn_player(
         .map(|(_, _, d)| json!({"id": d.id, "level": 1}));
 
     // Spawn canonical item-backed planted herbs with `age` in years (`game_session.gd:732-738`).
-    let mut plot_idx: usize = 0;
-    for (hid, age_years, qty) in &cfg.herbs {
-        let hdef = gd.items_herbs.herbs.get_by_key(hid);
-        let h_name = hdef.map_or_else(|| hid.clone(), |h| h.name.clone());
-        let h_val = hdef.map_or(10.0, |h| h.base_value.max(1.0));
-        let h_rar = hdef.map_or(1, |h| i64::from(h.rarity.max(1)));
-        let h_el = hdef.and_then(|h| (!h.element.is_empty()).then(|| h.element.clone()));
-        for _ in 0..*qty {
-            if let Some(iid) = ItemId::from_u32(db.alloc_id("items")) {
-                db.upsert_item(
-                    iid,
-                    ItemRecord {
-                        id: iid.to_string(),
-                        template_id: Some(hid.clone()),
-                        name: Some(h_name.clone()),
-                        kind: Some("herb".to_owned()),
-                        owner_id: Some(pid.to_string()),
-                        qty: Some(1.0),
-                        age: Some(*age_years),
-                        plot: Some(json!(plot_idx)),
-                        value: Some(h_val),
-                        rarity: Some(h_rar),
-                        element: h_el.clone(),
-                        ..ItemRecord::default()
-                    },
-                );
-            }
-            plot_idx += 1;
-        }
-    }
+    spawn_origin_herbs(gd, db, pid, &cfg.herbs);
     let mut extras = OrdMap::new();
     extras.insert(
         "storyteller_preset".to_owned(),
@@ -281,34 +338,7 @@ pub(super) fn spawn_player(
             );
         }
     }
-    // Grant 2 starter tier-0 basic talismans priced via `talisman_tier_value_gd` (`RC14-5B-20`).
-    if let Some((_, _, tal)) = gd.crafting_talismans.talismans.iter().next()
-        && let Some(iid) = ItemId::from_u32(db.alloc_id("items"))
-    {
-        let tal_name = if !tal.name.is_empty() {
-            tal.name.clone()
-        } else {
-            tal.name_en.clone()
-        };
-        let tal_val = sim_rules::crafting::talismans::talisman_tier_value_gd(gd, &tal.id, 0, false)
-            .unwrap_or(10) as f64;
-        db.upsert_item(
-            iid,
-            ItemRecord {
-                id: iid.to_string(),
-                template_id: Some(tal.id.clone()),
-                name: Some(tal_name),
-                name_en: (!tal.name_en.is_empty()).then(|| tal.name_en.clone()),
-                kind: Some("talisman".to_owned()),
-                owner_id: Some(pid.to_string()),
-                element: (!tal.element.is_empty()).then(|| tal.element.clone()),
-                tier: Some(0),
-                qty: Some(2.0),
-                value: Some(tal_val),
-                ..ItemRecord::default()
-            },
-        );
-    }
+    spawn_starter_talismans(gd, db, pid);
 
     let name = if opts.player_name.trim().is_empty() {
         "Vô Danh"
@@ -735,4 +765,14 @@ pub(crate) fn finalize_ordinary_npc_build(
     if !got_power || needs_natal_refresh {
         let _ = refresh_power_with_cache(db, pid, graph, gd, cache);
     }
+}
+
+pub(super) fn realm_weight(gd: &GameData, slug: &str, fallback: f64) -> f64 {
+    gd.world_generation
+        .realm_distribution
+        .iter()
+        .find(|d| d.get("realm").and_then(sim_data::DataVal::as_str) == Some(slug))
+        .and_then(|d| d.get("weight"))
+        .and_then(sim_data::DataVal::as_f64)
+        .unwrap_or(fallback)
 }

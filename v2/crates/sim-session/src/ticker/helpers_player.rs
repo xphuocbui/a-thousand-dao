@@ -208,7 +208,16 @@ pub(super) fn step_player_natal_nourishment(
                 .and_then(DataVal::as_f64)
                 .unwrap_or(8.0)
         };
+        let natal_it = parse_prefixed_id::<sim_core::ItemId>("i", &natal_s)
+            .filter(|_| valid_item)
+            .and_then(|iid| db.items.get(iid).cloned());
         if let Some(p) = db.people.get_mut(player_id) {
+            sim_rules::dao::revoke_natal_side_tree_subsidy_on_person(
+                p,
+                &natal_s,
+                natal_it.as_ref(),
+                gd,
+            );
             p.natal_item_id = None;
             p.natal_seasons = None;
             p.natal_base_seasons = None;
@@ -361,9 +370,14 @@ pub(super) fn resolve_disciple_errands(
         }
     }
     for (did, kind, realm_idx, sid_opt, loc_opt) in completed {
-        let (lt, cp, _) = gd.map_or((15.0 * (1.0 + realm_idx as f64), 8.0, 2), |d| {
+        let r_scale = 1.0 + realm_idx.max(0) as f64;
+        let (lt, errand_tu_vi, _) = gd.map_or((15.0 * r_scale, 10.0 * r_scale, 2), |d| {
             disciple_errand_params(d, realm_idx, &kind)
         });
+        let errand_cfg = gd.and_then(|d| d.sects_members.config.get("disciple_errand"));
+        let cp = errand_cfg
+            .and_then(|c| c.get("errand_contrib_reward")?.as_f64())
+            .unwrap_or(8.0 * r_scale);
         let active_sid = sid_opt.filter(|&sid| {
             db.sects
                 .get(sid)
@@ -390,11 +404,9 @@ pub(super) fn resolve_disciple_errands(
             {
                 let mkey = sim_state::MarketKey(msid);
                 let floor = db.ledger.pool_reserve_floor(&mkey);
-                let pool_h = Holder::Pool(mkey);
-                let to = purse_holder(db, master_id);
                 let _ = db.ledger.transfer_above_floor(
-                    &pool_h,
-                    &to,
+                    &Holder::Pool(mkey),
+                    &purse_holder(db, master_id),
                     lt,
                     floor,
                     &MoneyCause::Moved("errand".to_owned()),
@@ -421,15 +433,9 @@ pub(super) fn resolve_disciple_errands(
                 },
             );
         }
-        let tu_vi_gain = gd
-            .and_then(|d| {
-                d.sects_members
-                    .config
-                    .get("disciple_errand")?
-                    .get("errand_tu_vi_reward")?
-                    .as_f64()
-            })
-            .unwrap_or(10.0 * (1.0 + realm_idx.max(0) as f64));
+        let tu_vi_gain = errand_cfg
+            .and_then(|c| c.get("errand_tu_vi_reward")?.as_f64())
+            .unwrap_or(errand_tu_vi);
         apply_tu_vi_gain(db, gd, did, tu_vi_gain.max(0.0));
     }
 }

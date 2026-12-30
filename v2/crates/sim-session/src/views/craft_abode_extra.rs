@@ -6,9 +6,9 @@ use std::collections::BTreeMap;
 use serde_json::Value;
 use sim_api::{
     BarterDetailView, BarterItemDto, BarterPeerDto, DiscoveryClueDto, EconomyDetailView,
-    EconomySpreadDto, PlaceDetailView, PlaceResidentSummaryDto, SectTreasuryRowDto,
+    PlaceDetailView, PlaceResidentSummaryDto,
 };
-use sim_core::{Breakdown, IdKey, PersonId, PlaceId, SectId};
+use sim_core::{IdKey, PersonId, PlaceId};
 use sim_state::{Holder, SessionState, WorldDb, parse_prefixed_id};
 
 use super::super::{item_template_id, len_u32, parse_tile, resolve_person_id, sect_name};
@@ -307,185 +307,40 @@ pub fn build_barter_detail_for(
 }
 
 /// Builds live [`EconomyDetailView`] with uncapped regional price spreads, active sect treasuries,
-/// and Formula H conservation (`IC-05`, `RC5C-P1-01`).
+/// Formula H conservation, and server-aggregated markets + arbitrage routes (`IC-05`, `T-042`).
 #[must_use]
 pub fn build_economy_detail(db: &WorldDb) -> EconomyDetailView {
-    let people_order: Vec<PersonId> = db.people.iter().map(|(id, _)| id).collect();
-    let sect_order: Vec<SectId> = db.sects.iter().map(|(id, _)| id).collect();
-    let total_money_m = db.ledger.total_m(&people_order, &sect_order);
-    let player_balance = db.ledger.balance(&Holder::Player);
-    let ledger_gap = db.ledger.ledger_gap(&people_order, &sect_order);
+    let empty_session = SessionState::default();
+    build_economy_detail_for(&empty_session, db, None, "en")
+}
 
-    let spreads: Vec<EconomySpreadDto> = db
-        .markets
-        .iter()
-        .filter(|(k, _)| k.starts_with("mk:s"))
-        .map(|(mk, rec)| {
-            let sid = mk.strip_prefix("mk:").unwrap_or(mk);
-            let label = sect_name(db, Some(sid)).unwrap_or_else(|| mk.clone());
-            let region_id = rec
-                .fields
-                .get("region_id")
-                .and_then(Value::as_str)
-                .or_else(|| {
-                    rec.fields
-                        .get("regions")
-                        .and_then(Value::as_array)
-                        .and_then(|a| a.first())
-                        .and_then(Value::as_str)
-                })
-                .unwrap_or("")
-                .to_owned();
-            let price_index = rec
-                .fields
-                .get("price_index")
-                .and_then(Value::as_f64)
-                .or_else(|| {
-                    let classes = rec.fields.get("classes")?.as_object()?;
-                    let (sum, cnt) = classes.values().fold((0.0_f64, 0_usize), |(s, n), cv| {
-                        cv.get("p")
-                            .and_then(Value::as_f64)
-                            .map_or((s, n), |p| (s + p, n + 1))
-                    });
-                    (cnt > 0).then(|| sum / (cnt as f64))
-                })
-                .unwrap_or(1.0);
-            EconomySpreadDto {
-                market_id: mk.clone(),
-                region_id,
-                label,
-                price_index,
-                pool_balance_lt: db
-                    .ledger
-                    .balance(&Holder::Pool(sim_state::MarketKey(sid.to_owned()))),
-            }
-        })
-        .collect();
+/// Builds live [`EconomyDetailView`] with session/locale-aware market summaries & arbitrage routes (`T-042`).
+#[must_use]
+pub fn build_economy_detail_for(
+    session: &SessionState,
+    db: &WorldDb,
+    gd: Option<&sim_data::GameData>,
+    locale: &str,
+) -> EconomyDetailView {
+    build_economy_detail_for_host(session, db, gd, locale, session.player_id.is_empty())
+}
 
-    let mut sect_treasuries: Vec<SectTreasuryRowDto> = db
-        .sects
-        .iter()
-        .filter(|(_, s)| {
-            let st = s
-                .status
-                .as_deref()
-                .or(s.state.as_deref())
-                .unwrap_or("active");
-            st == "active"
-        })
-        .map(|(sid, s)| {
-            let member_count = len_u32(
-                db.by_sect(sid)
-                    .iter()
-                    .filter(|&&pid| db.people.get(pid).is_some_and(|p| p.alive))
-                    .count(),
-            );
-            SectTreasuryRowDto {
-                sect_id: s.id.clone(),
-                name: s.name.clone(),
-                treasury_lt: db.ledger.balance(&Holder::Sect(sid)),
-                member_count,
-            }
-        })
-        .collect();
-    sect_treasuries.sort_by(|a, b| {
-        b.treasury_lt
-            .total_cmp(&a.treasury_lt)
-            .then_with(|| a.sect_id.cmp(&b.sect_id))
-    });
-
-    let mut conservation = Breakdown::new("economy.ledger_conservation");
-    conservation.base("economy.non_player_m", total_money_m);
-    conservation.add("economy.player_purse", player_balance);
-    conservation.add("economy.formula_h_gap", ledger_gap);
-
-    let open_tournament_id = db.world.w_world_ledgers.as_ref().and_then(|l| {
-        let meta = l.get("open_tournament_meta");
-        let settled = meta.is_some_and(|m| {
-            m.get("status").and_then(Value::as_str) == Some("settled")
-                || m.get("player_challenged").and_then(Value::as_bool) == Some(true)
-        });
-        let is_open = !settled
-            && (l
-                .get("open_tournament")
-                .or_else(|| l.get("open_tournament_open"))
-                .and_then(Value::as_bool)
-                .unwrap_or(false)
-                || meta
-                    .and_then(|m| m.get("status"))
-                    .and_then(Value::as_str)
-                    .is_some_and(|st| matches!(st, "open" | "announced" | "active")));
-        if !is_open {
-            return None;
-        }
-        l.get("open_tournament_id")
-            .and_then(Value::as_str)
-            .filter(|s| !s.is_empty())
-            .or_else(|| {
-                l.get("open_tournament_meta")
-                    .and_then(|m| m.get("tournament_id").or_else(|| m.get("id")))
-                    .and_then(Value::as_str)
-                    .filter(|s| !s.is_empty())
-            })
-            .or_else(|| {
-                l.get("open_tournament_place_id")
-                    .and_then(Value::as_str)
-                    .filter(|s| !s.is_empty())
-            })
-            .map(str::to_owned)
-            .or_else(|| Some("open_tournament".to_owned()))
-    });
-
-    let player_pid = db.ledger.player_id();
-    let observer_mode = player_pid.is_none();
-    let player_market_id = player_pid
-        .and_then(|pid| db.people.get(pid))
-        .and_then(|p| p.location_id.as_deref())
-        .and_then(|loc| parse_prefixed_id::<PlaceId>("l", loc))
-        .and_then(|lid| db.places.get(lid))
-        .and_then(|pl| {
-            let sid = pl
-                .holder
-                .as_ref()
-                .and_then(Value::as_str)
-                .filter(|s| !s.is_empty())
-                .or_else(|| pl.sect_id.as_deref().filter(|s| !s.is_empty()))
-                .or_else(|| {
-                    pl.region_id
-                        .as_deref()
-                        .and_then(|rid| rid.parse().ok())
-                        .and_then(|rid| db.regions.get(rid))
-                        .and_then(|r| r.holder.as_ref())
-                        .and_then(Value::as_str)
-                        .filter(|s| !s.is_empty())
-                })?;
-            let mk = format!("mk:{sid}");
-            db.markets.contains_key(&mk).then_some(mk)
-        });
-    let active_auctions_count = len_u32(
-        db.auctions
-            .iter()
-            .filter(|(_, a)| matches!(a.status.as_str(), "open" | "live" | "announced"))
-            .count(),
-    );
-    let great_wonders_count = len_u32(db.great_projects.len());
-
-    EconomyDetailView {
-        total_money_m,
-        player_balance,
-        ledger_gap,
-        market_count: len_u32(spreads.len()),
-        sect_treasury_count: len_u32(sect_treasuries.len()),
-        spreads,
-        conservation,
-        sect_treasuries,
-        open_tournament_id,
-        player_market_id,
-        observer_mode,
-        active_auctions_count,
-        great_wonders_count,
-        annual_series: crate::views::observer_god::extract_annual_series(db),
-    }
+/// Host entrypoint for [`EconomyDetailView`] threading explicit `is_observer` (`RC-W5AR4-03`).
+#[must_use]
+pub fn build_economy_detail_for_host(
+    session: &SessionState,
+    db: &WorldDb,
+    gd: Option<&sim_data::GameData>,
+    locale: &str,
+    is_observer: bool,
+) -> EconomyDetailView {
+    super::super::world::world_market::world_market_economy::build_economy_detail_for_host(
+        session,
+        db,
+        gd,
+        locale,
+        is_observer,
+    )
 }
 
 /// Builds live [`PlaceDetailView`] for `place_id` (`C-11`, `RC5C-P3-02`, `RC14-5C-01`).
@@ -730,6 +585,22 @@ pub fn build_place_detail_with_data(
         None
     };
 
+    // T-044: authoritative elemental land resonance percentage (0..=100; None in Observer mode).
+    let resonance_pct = if is_observer {
+        None
+    } else {
+        session
+            .and_then(|s| resolve_person_id(None, s, db))
+            .and_then(|pid| db.people.get(pid))
+            .and_then(|p| {
+                let lm = gd.map_or(1.0, |data| {
+                    crate::ticker::helpers::compute_land_match_mult(p, data, pl)
+                });
+                let pct = (((lm - 0.80) / 0.60).clamp(0.0, 1.0) * 100.0).round();
+                pct.is_finite().then_some(pct)
+            })
+    };
+
     Some(PlaceDetailView {
         place_id: pl.id.clone(),
         name: pl.name.clone(),
@@ -759,5 +630,6 @@ pub fn build_place_detail_with_data(
         has_teleport_array,
         teleport_fee_lt,
         temp_c: pl.temp_c,
+        resonance_pct,
     })
 }

@@ -366,7 +366,9 @@ describe("Wave 25a-2: Custom Birth Builder, 18 Advisor Alerts, Pennant AlertRow,
     const appSrc = readSrc("App.tsx");
     assert.ok(appSrc.includes("route_posture:") && appSrc.includes("travel_talismans:") && appSrc.includes("stagedFocus.seasons"));
 
-    for (const rel of ["ui/overlays/FocusComparisonModal.tsx", "ui/settings/SettingsModal.tsx"]) {
+    // The Season Focus modal saves its wake stops through `buildWakePrefsCommand`.
+    assert.ok(readSrc("ui/overlays/FocusComparisonModal.tsx").includes("buildWakePrefsCommand(wakePrefs, summaryQuery.data)"));
+    for (const rel of ["ui/turn/cultivate_until_wake.ts", "ui/settings/SettingsModal.tsx"]) {
       const s = readSrc(rel);
       for (const k of ["wake_quest_deadline", "wake_watched_auction", "wake_upkeep_shortfall", "wake_heart_demon", "wake_open_secret_realm", "wake_ripe_herb"]) {
         assert.ok(s.includes(k), `${rel} missing ${k}`);

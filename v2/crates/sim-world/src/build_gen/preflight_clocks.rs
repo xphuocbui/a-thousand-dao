@@ -159,6 +159,13 @@ pub(super) fn art_canon_tag_set(art: &PreflightArt) -> Vec<String> {
             bag.push(c);
         }
     };
+    push_unique("art");
+    if art.debuff {
+        push_unique("debuff");
+    }
+    if art.buff {
+        push_unique("buff");
+    }
     push_unique(&art.element);
     for ex in &art.extra_elements {
         push_unique(ex);
@@ -550,6 +557,7 @@ fn art_from_combat_def(
     let soul_part = dv_f64(def.fields.get("soul_part"));
     let c_heal = dv_f64(def.fields.get("c_heal"));
     let debuff = def.fields.get("debuff").is_some_and(dv_truthy);
+    let buff = def.fields.get("buff").is_some_and(dv_truthy);
     let has_empower = matches!(def.fields.get("empower"), Some(DataVal::List(v)) if !v.is_empty());
     let mut is_offensive = c_art > 0.0 || soul_pct > 0.0 || soul_part > 0.0;
     for k in ["steps", "empower"] {
@@ -654,6 +662,7 @@ fn art_from_combat_def(
         soul_part,
         c_heal,
         debuff,
+        buff,
         has_empower,
         is_common_rolled,
         states,
@@ -708,19 +717,29 @@ fn collect_str_or_list(v: Option<&DataVal>, out: &mut Vec<String>) {
 }
 
 pub(super) fn equipped_item_ids(eq: Option<&serde_json::Value>) -> Vec<&str> {
+    fn push_id<'a>(out: &mut Vec<&'a str>, v: &'a serde_json::Value) {
+        if let Some(s) = v.as_str().filter(|s| !s.is_empty())
+            && !out.contains(&s)
+        {
+            out.push(s);
+        }
+    }
     let mut out = Vec::new();
     match eq {
         Some(serde_json::Value::Array(arr)) => {
             for v in arr {
-                if let Some(s) = v.as_str().filter(|s| !s.is_empty()) {
-                    out.push(s);
-                }
+                push_id(&mut out, v);
             }
         }
         Some(serde_json::Value::Object(map)) => {
             for v in map.values() {
-                if let Some(s) = v.as_str().filter(|s| !s.is_empty()) {
-                    out.push(s);
+                match v {
+                    serde_json::Value::Array(arr) => {
+                        for x in arr {
+                            push_id(&mut out, x);
+                        }
+                    }
+                    other => push_id(&mut out, other),
                 }
             }
         }

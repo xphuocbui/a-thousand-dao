@@ -21,6 +21,35 @@ pub(crate) fn ack_with_craft(action: &str, message: String, outcome: CraftOutcom
     }
 }
 
+/// Revokes the previous natal artifact's free side-tree subsidy and binds `iid` (`RC-W5AR3-01`).
+pub(crate) fn commit_attune_natal(
+    db: &mut WorldDb,
+    pid: PersonId,
+    iid: sim_core::ItemId,
+    abs_s: i64,
+    gd: Option<&GameData>,
+) {
+    let prev = db.people.get(pid).and_then(|p| p.natal_item_id.clone());
+    let prev_it = prev
+        .as_deref()
+        .and_then(|s| sim_state::parse_prefixed_id::<sim_core::ItemId>("i", s))
+        .and_then(|o| db.items.get(o).cloned());
+    if let Some(p) = db.people.get_mut(pid) {
+        if let Some(old) = prev.as_deref() {
+            sim_rules::dao::revoke_natal_side_tree_subsidy_on_person(p, old, prev_it.as_ref(), gd);
+        }
+        p.natal_item_id = Some(iid.to_string());
+        p.natal_seasons = Some(0.0);
+        p.natal_base_seasons = Some(0);
+        p.natal_anchor_season = Some(abs_s);
+        p.natal_paused = Some(false);
+        p.extras.insert(
+            "natal_attuned_this_season".to_owned(),
+            serde_json::json!(abs_s),
+        );
+    }
+}
+
 /// Reads the player's current level for `skill_key` (`"luyen_khi"`, `"dan_dao"`, `"phu_luc"`).
 #[must_use]
 pub(crate) fn skill_level_of(db: &WorldDb, pid: PersonId, skill_key: &str) -> i32 {

@@ -310,7 +310,12 @@ pub fn technique_entry_with_gd(
     if val.def.is_some() {
         return technique_entry(person, key);
     }
-    let tpl = gd.items_cong_phap.templates.get_by_key(key)?;
+    let tpl = val
+        .id
+        .as_deref()
+        .filter(|s| !s.is_empty())
+        .and_then(|id| gd.items_cong_phap.templates.get_by_key(id))
+        .or_else(|| gd.items_cong_phap.templates.get_by_key(key))?;
     let layer = val.layer.or(val.level).unwrap_or(1).max(1);
     let layers = match &tpl.layers {
         DataVal::List(list) => (list.len() as i64).max(1),

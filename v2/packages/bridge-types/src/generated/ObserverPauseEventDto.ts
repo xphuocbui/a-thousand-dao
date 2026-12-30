@@ -63,4 +63,20 @@ tile?: [number, number] | null,
 /**
  * Stop reason when triggered by an Observer Run-Until target.
  */
-run_until_reason?: string | null, };
+run_until_reason?: string | null, 
+/**
+ * True when an active-story follow-up bypassed normal story pacing cooldowns (`T-080`).
+ */
+followup_bypass?: boolean | null, 
+/**
+ * True when triggered by a 2-star VIP watched target (`T-080`).
+ */
+vip_priority?: boolean | null, 
+/**
+ * Recommended real-time minimum pause spacing in milliseconds for the active speed (`T-080`).
+ */
+min_realtime_gap_ms?: number | null, 
+/**
+ * Associated emergent drama arc ID when applicable (`T-080`).
+ */
+arc_id?: string | null, };

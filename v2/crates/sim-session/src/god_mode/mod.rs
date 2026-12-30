@@ -160,6 +160,120 @@ pub(super) fn mark_sect_divine_touched(host: &mut SimHost, sid: SectId) {
     }
 }
 
+/// Auto-pins an actor (living cultivator, active sect, or emergent arc) touched by a divine
+/// decree or story seed onto the Observer watchlist with **2-star VIP priority** (`T-080`).
+/// Respects watchlist caps silently so a full watchlist never blocks a decree.
+pub(crate) fn auto_pin_actor(host: &mut SimHost, kind: &str, id: &str) {
+    let clean = id.trim();
+    if clean.is_empty() {
+        return;
+    }
+    let norm_kind = match kind {
+        "person" | "npc" => "person",
+        "sect" => "sect",
+        "arc" => "arc",
+        _ => return,
+    };
+    let (valid, cap_key, fallback_cap, list_key) = match norm_kind {
+        "person" => (
+            clean
+                .parse::<PersonId>()
+                .ok()
+                .and_then(|pid| host.db.people.get(pid))
+                .is_some_and(|p| {
+                    p.alive
+                        && !p.is_beast
+                        && p.extras.get("ascended").and_then(Value::as_bool) != Some(true)
+                }),
+            "watchlist_npcs",
+            32_usize,
+            "watchlist_npcs",
+        ),
+        "sect" => (
+            clean
+                .parse::<SectId>()
+                .ok()
+                .and_then(|sid| host.db.sects.get(sid))
+                .is_some_and(|s| s.status.as_deref() != Some("fallen") && s.fell_year.is_none()),
+            "watchlist_sects",
+            8_usize,
+            "watchlist_sects",
+        ),
+        "arc" => (true, "watchlist_arcs", 16_usize, "watchlist_arcs"),
+        _ => return,
+    };
+    if !valid {
+        return;
+    }
+    if !host.watched_targets.contains_key(clean) {
+        let cap = host
+            .game_data
+            .as_deref()
+            .and_then(|gd| gd.observer_mode.caps.get(cap_key))
+            .and_then(sim_data::DataVal::as_i64)
+            .map_or(fallback_cap, |v| v.max(1) as usize);
+        let count = host
+            .watched_targets
+            .values()
+            .filter(|k| k.as_str() == norm_kind)
+            .count();
+        if count >= cap {
+            return;
+        }
+        host.watched_targets
+            .insert(clean.to_owned(), norm_kind.to_owned());
+    }
+    if norm_kind == "person"
+        && let Ok(pid) = clean.parse::<PersonId>()
+        && let Some(p) = host.db.people.get_mut(pid)
+    {
+        p.observer_watched = Some(true);
+    }
+    let obs = host
+        .db
+        .world
+        .w_observer_state
+        .get_or_insert_with(sim_core::OrdMap::new);
+    obs.insert(
+        "id".to_owned(),
+        Value::String("w_observer_state".to_owned()),
+    );
+    let mut wt = obs
+        .get("watched_targets")
+        .and_then(Value::as_object)
+        .cloned()
+        .unwrap_or_default();
+    wt.insert(clean.to_owned(), Value::String(norm_kind.to_owned()));
+    obs.insert("watched_targets".to_owned(), Value::Object(wt));
+    let mut arr = obs
+        .get(list_key)
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    if !arr.iter().any(|v| v.as_str() == Some(clean)) {
+        arr.push(Value::String(clean.to_owned()));
+    }
+    obs.insert(list_key.to_owned(), Value::Array(arr));
+    let mut stars = obs
+        .get("watchlist_stars")
+        .and_then(Value::as_object)
+        .cloned()
+        .unwrap_or_default();
+    stars.insert(clean.to_owned(), serde_json::json!(2));
+    obs.insert("watchlist_stars".to_owned(), Value::Object(stars));
+}
+
+fn auto_pin_for_god_op(host: &mut SimHost, args: &GodModeArgs<'_>) {
+    for raw in [args.target_id, args.secondary_id].into_iter().flatten() {
+        let s = raw.trim();
+        if s.starts_with('p') && s.parse::<PersonId>().is_ok() {
+            auto_pin_actor(host, "person", s);
+        } else if s.starts_with('s') && s.parse::<SectId>().is_ok() {
+            auto_pin_actor(host, "sect", s);
+        }
+    }
+}
+
 /// Outcome of a validated divine operation or story seed (`RC16-5B-11`): only `Applied`
 /// commits the staged undo checkpoint, bumps `state_revision`, and updates `LAST_OP_SUMMARY_KEY`.
 pub(super) enum GodOpOutcome {
@@ -435,6 +549,9 @@ pub(super) fn dispatch_god_op_unchecked(
         | "bless_bloodline" => ops_world::exec_world_op(host, args).map(GodOpOutcome::Applied),
         other => Err(("unknown_god_op", format!("Unknown god_mode_op '{other}'"))),
     };
+    if matches!(res, Ok(GodOpOutcome::Applied(_))) {
+        auto_pin_for_god_op(host, args);
+    }
     host.beasts_cache.invalidate();
     res
 }

@@ -446,6 +446,7 @@ fn t011_sample_spar_opponent_tier_and_exclude_consumables_zero_mutation() -> Res
         ViewReq::CombatBenchmark {
             person_id: Some("p1".to_owned()),
             samples: Some(3),
+            tier_mode: None,
         },
     );
     let Reply::CombatBenchmark(bm) = bm_reply else {

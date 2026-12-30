@@ -447,6 +447,13 @@ describe("Wave 25c — Heavenly Tribulation Parity", () => {
       person_id: "p1", current_realm_index: 2, target_realm_index: 3, target_realm_name: "Nascent Soul",
       boss_id: "tk_kim_loi_ton", boss_name: "Kim Lôi Tôn", strike_waves: 3, survival_estimate: 0.65,
       pending: false, replay_fight_id: "f_trib_1", rewards: [], prep_notes: [], pha_canh_count: 1, burn_life_available: true,
+      pavilion_label: "Tĩnh Thất", pavilion_fee_lt: 80, pavilion_affordable: true, pavilion_backlash_mult: 0.5,
+      protector_name: "Lâm Tố", protector_tu_vi_loss_mult: 0.7, protector_tam_ma_gain_mult: 0.7,
+      last_survived: true, last_fatal: false,
+      result_waves: [1, 2, 3].map((wave) => ({
+        wave, boss_id: "tk_kim_loi_ton", boss_name: "Kim Lôi Tôn", cleared: true, ending: "victory", seconds: 9.5,
+        hp_end: 1200 - wave * 150, hp_max: 1200, qi_end: 300, qi_max: 400, replay_fight_id: `f_trib_1_w${wave}`,
+      })),
     };
     const toxicChar: CharacterView = {
       person_id: "p1", name: "Hàn Lập", nickname: null, is_player: true, alive: true,
@@ -459,6 +466,15 @@ describe("Wave 25c — Heavenly Tribulation Parity", () => {
       co_residing: false, known_manuals: [],
       plain_arts: [{ art_id: "hoi_phuc_quyet", name: "Healing Mist" }, { art_id: "kiem_quyet", name: "Sword Art" }],
       qualified_variant_elems: [],
+      breakthrough_quote: {
+        at_bottleneck: true, is_pill: true, condition_met: true, condition_kind: "tam_ma_max", condition_text: "heart demon 15.00, at most 60",
+        pill_id: "i9", pill_rank: 1, chance_pct: 65, chance_with_talisman_pct: 70, bare_chance_pct: 12, talisman_bonus_pp: 5, talisman_effective_pp: 5,
+        extras_pp: 14, effective_extras_pp: 10.4, soft_knee_pp: 6, ceiling_pp: 10, overflow_pp: 4, backlash_mitigation_frac: 0.1667,
+        fail_tam_ma_gain: 18, projected_fail_tam_ma: 93, backlash_after_fail_pct: 41, lethal_threshold: 90, failure_is_lethal: true, lethal_chance_pct: 14.4,
+        burn_life_available: true, burn_age_cost: 12, retry_chance_pct: 50, combined_chance_pct: 81.2, cap22_active: false,
+        pavilion_active: true, pavilion_label: "Tĩnh Thất", pavilion_fee_lt: 80, pavilion_affordable: true, pavilion_backlash_mult: 0.5,
+        protector_name: "Lâm Tố", protector_tu_vi_loss_mult: 0.7, protector_tam_ma_gain_mult: 0.7,
+      },
     };
     // With dan_doc = 85 and full HP, vitality MUST be 100% (never 15%!).
     assert.equal(resolveStartingVitalityPct(trib, toxicChar), 100);
@@ -468,13 +484,14 @@ describe("Wave 25c — Heavenly Tribulation Parity", () => {
     // No-heal waste audit finds both Healing Mist art & Healing Bonus stat
     const suppressed = collectSuppressedHealSources(trib, toxicChar);
     assert.ok(suppressed.length >= 2);
-    const odds = computeTribulationOddsDetails(trib, toxicChar, { useTalisman: true, burnLife: true, abodeGrade: 3 });
-    assert.ok(odds.burnLifeCombinedPct > odds.effectiveChancePct);
-    assert.equal(odds.pavilionAvailable, true);
+    const odds = computeTribulationOddsDetails(trib, toxicChar, { useTalisman: false, burnLife: true, lang: "en" });
+    assert.equal(odds.effectiveChancePct, 65);
+    assert.equal(odds.burnLifeCombinedPct, 81.2);
+    assert.equal(odds.pavilion?.backlashCutPct, 50);
 
     const gridHtml = renderToStaticMarkup(
       createElement(TribulationConfirmGrid, {
-        data: trib, charData: toxicChar, abodeGrade: 3, abodeArrayLevel: 2, useTalisman: true, burnLife: true,
+        data: trib, charData: toxicChar, abodeArrayLevel: 2, useTalisman: true, burnLife: true,
         isPeakRealm: true, isHeavenlyTribulation: true, bossRevealed: true,
         bossPortraitUrl: "/assets/portraits/tribulation/tk_kim_loi_ton.webp",
         phase2Preview: false, onTogglePhase2: () => undefined, ownedDefTalismans: [], phaCanhCount: 1,
@@ -500,11 +517,11 @@ describe("Wave 25c — Heavenly Tribulation Parity", () => {
     assert.equal(/\btitle="/.test(gridHtml), false, "Tribulation confirm & prep controls must have zero native title=");
 
     // Wave-by-wave result screen
-    const resPayload = buildTribulationResultPayload(trib, "success", "Cleared!", false, 1200, 400, 3, 3);
+    const resPayload = buildTribulationResultPayload(trib, "success", false);
     assert.equal(resPayload.waves.length, 3);
     const resHtml = renderToStaticMarkup(
       createElement(TribulationResultView, {
-        result: resPayload, targetRealmIndex: 3, fallbackReplayFightId: "f_trib_1", lang: "en", onContinue: () => undefined,
+        result: resPayload, targetRealmIndex: 3, lang: "en", onContinue: () => undefined, onProceedToSuccession: () => undefined,
       }),
     );
     assert.match(resHtml, /tribulation-result-view/);

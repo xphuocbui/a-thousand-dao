@@ -11,6 +11,10 @@ use crate::economy::{economy_config, market_of_region, npc_cash_max};
 
 pub(crate) use super::pool_refund::refund_person_deposit_scoped;
 pub use super::pool_refund::{PENDING_REFUND_KEY, refund_person_deposit};
+pub use super::pool_visitors::{
+    grand_venue_cfg_for_place, grand_venue_for_place, is_grand_venue_place,
+    is_grand_venue_scheduled_season,
+};
 
 /// Item owner prefix for lots held by an active auction.
 pub const AUCTION_OWNER_PREFIX: &str = "auction:";
@@ -99,55 +103,6 @@ pub fn npc_reserve_of(v_app: i64) -> i64 {
 pub fn player_reserve_max_of(v_app: i64) -> i64 {
     let max_mult = economy_config().auction.player_reserve_max_mult;
     listing_fee_of(v_app).max(gmath::floori(max_mult * (v_app.max(1) as f64)))
-}
-
-/// Looks up `(grand_venue_id, specialty_categories, sealed_screen)` for `place` from `economy.json`,
-/// matching `continent_id`, then numeric `id`, then case-insensitive `name` (`market_auctions.gd:287-333`).
-pub(crate) fn grand_venue_for_place(
-    place: &sim_data::PlaceRecord,
-) -> Option<(i64, Vec<String>, bool)> {
-    let venues = &economy_config().grand_auctions.venues;
-    if venues.is_empty() {
-        return None;
-    }
-    let mut best_idx = usize::MAX;
-    let p_cid = place.continent_id.filter(|&c| c >= 0);
-    if let Some(cid) = p_cid
-        && let Some((idx, _)) = venues.iter().enumerate().find(|(_, v)| v.place_id == cid)
-    {
-        best_idx = idx;
-    }
-    if let Some(pid_num) = place
-        .id
-        .strip_prefix('l')
-        .unwrap_or(&place.id)
-        .trim()
-        .parse::<i64>()
-        .ok()
-        .filter(|&n| n >= 0 && Some(n) != p_cid)
-        && let Some((idx, _)) = venues
-            .iter()
-            .enumerate()
-            .find(|(_, v)| v.place_id == pid_num)
-        && idx < best_idx
-    {
-        best_idx = idx;
-    }
-    if best_idx > 0 {
-        let p_name_l = place.name.trim().to_lowercase();
-        if !p_name_l.is_empty()
-            && let Some((idx, _)) = venues
-                .iter()
-                .enumerate()
-                .find(|(_, v)| v.place_name.trim().to_lowercase() == p_name_l)
-            && idx < best_idx
-        {
-            best_idx = idx;
-        }
-    }
-    let venue = venues.get(best_idx)?;
-    let sealed = venue.flagship || venue.co_host_sect == "thien_bao";
-    Some((venue.place_id, venue.specialty_categories.clone(), sealed))
 }
 
 /// Returns regions whose Great Seat currently holds an `"announced"` auction (pausing `s_spend` for realm >= 2).

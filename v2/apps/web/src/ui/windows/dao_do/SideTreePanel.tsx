@@ -4,7 +4,7 @@
  * - Dormant/inactive banner preserving allocated ranks when a tree is unequipped/inactive
  * - Interactive SVG DAG canvas (`SideTreeCanvas`) with real parent->child edges, polygon kinds,
  *   painted glyphs, rank pips, and Arrow-key spatial navigation
- * - Multi-step pending plan queue (`plan_add_rank` / `plan_remove_rank` + Apply / Reset)
+ * - The Side-Tree part of the shared plan (`use_dao_plans.ts`): queue, unqueue, Apply, Reset
  * - Live `build_delta` preview ribbon, decorated `mod_lines_per_rank` & `mod_lines_active`
  * - BFS leaf-connectivity guard before unallocate + 2-step inline refund confirm (LT vs Tẩy Mạch Đan)
  *
@@ -25,9 +25,11 @@ import { InlineSymbol } from "../../components/InlineSymbol.js";
 import { getWindowL10n, useWindowLocale } from "../../components/window_runtime.js";
 import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
 import { formatElementName } from "./dao_card_format.js";
-import { resolveSideTreeRespecCostLt } from "./dao_catalog_extras.js";
 import type { SideTreeCatalogEntry } from "./dao_data_client.js";
 import { formatSideTreeKind } from "./dao_filters.js";
+import type { SideTreePlan } from "./dao_plan_store.js";
+import { describeTabPlan, formatPlanPoints, type DaoTabPlan } from "./dao_plan_summary.js";
+import { resolveDaoRespecCosts, resolveTreeRespecCostLt, withRespecCost } from "./dao_respec_costs.js";
 import {
   buildDecoratedSideNodeModLines,
   canPlanSideTreeNode,
@@ -41,32 +43,34 @@ import { SideTreeCanvas } from "./SideTreeCanvas.js";
 export interface SideTreePanelProps {
   readonly state: DaoDoView;
   readonly catalog: readonly SideTreeCatalogEntry[];
-  readonly respecCostsByRealm?: readonly number[];
+  /** Pending Side-Tree plan; it may belong to a tree other than the one on screen. */
+  readonly sidePlan?: SideTreePlan | null;
+  readonly plan?: DaoTabPlan | null;
   readonly payWithPill: boolean;
   readonly respecPills?: number;
   readonly busy: boolean;
   readonly readOnly?: boolean;
   readonly onApply: (treeId: string, nodeId: string) => void;
-  readonly onApplyBatch?: (treeId: string, nodeIds: readonly string[]) => void;
+  /** Replaces the plan with `nodeIds` of `treeId`; an empty list resets it. */
+  readonly onPlanChange?: (treeId: string, nodeIds: readonly string[]) => void;
+  /** Opens the shared Apply confirm in the toolbar. */
+  readonly onRequestApplyPlan?: () => void;
   readonly onUnallocate: (treeId: string, nodeId: string, usePill?: boolean) => void;
   readonly onTogglePill: (val: boolean) => void;
-  readonly onPlanCountChange?: (count: number, lines: readonly string[]) => void;
 }
 
 export function SideTreePanel({
-  state, catalog, respecCostsByRealm, payWithPill, respecPills, busy, readOnly = false,
-  onApply, onApplyBatch, onUnallocate, onTogglePill, onPlanCountChange,
+  state, catalog, sidePlan = null, plan = null, payWithPill, respecPills, busy, readOnly = false,
+  onApply, onPlanChange, onRequestApplyPlan, onUnallocate, onTogglePill,
 }: SideTreePanelProps) {
   const locale = useWindowLocale();
   const l10n = getWindowL10n();
   const [foldedQuery, setFoldedQuery] = useState("");
   const [selectedTreeId, setSelectedTreeId] = useState<string | null>(
-    state.side_trees[0]?.tree_id ?? null,
+    sidePlan?.treeId ?? state.side_trees[0]?.tree_id ?? null,
   );
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
-  const [planQueue, setPlanQueue] = useState<string[]>([]);
-  const [planTreeId, setPlanTreeId] = useState<string | null>(null);
   const [armedRefundNode, setArmedRefundNode] = useState<string | null>(null);
   const useCb = isDocumentColorblind();
 
@@ -97,50 +101,31 @@ export function SideTreePanel({
     activeTree?.nodes[0] ??
     null;
 
-  const activePlan = activeTree !== null && planTreeId === activeTree.tree_id ? planQueue : [];
-
-  const emitPlan = (tid: string | null, next: string[]): void => {
-    setPlanTreeId(next.length > 0 ? tid : null);
-    setPlanQueue(next);
-    if (onPlanCountChange) {
-      const tree = tid !== null ? state.side_trees.find((t) => t.tree_id === tid) : undefined;
-      onPlanCountChange(next.length, tree ? computeSideTreePlanDeltaLines(tree, next) : []);
-    }
+  const planTree = sidePlan !== null ? (state.side_trees.find((t) => t.tree_id === sidePlan.treeId) ?? null) : null;
+  const planCount = sidePlan?.nodeIds.length ?? 0;
+  const isPlanElsewhere = sidePlan !== null && planCount > 0 && sidePlan.treeId !== activeTree?.tree_id;
+  const selectTree = (treeId: string, nodeId: string | null): void => {
+    setSelectedTreeId(treeId);
+    setSelectedNodeId(nodeId);
+    setArmedRefundNode(null);
   };
+  const activePlan = activeTree !== null && sidePlan?.treeId === activeTree.tree_id ? sidePlan.nodeIds : [];
 
   const handleQueueAdd = (nodeId: string): void => {
     if (!activeTree || readOnly || busy) return;
-    const baseQueue = planTreeId === activeTree.tree_id ? planQueue : [];
-    const check = canPlanSideTreeNode(activeTree, baseQueue, nodeId, state.budget.unspent, locale);
-    if (!check.ok) return;
-    emitPlan(activeTree.tree_id, [...baseQueue, nodeId]);
+    if (!canPlanSideTreeNode(activeTree, activePlan, nodeId, state.budget.unspent, locale).ok) return;
+    onPlanChange?.(activeTree.tree_id, [...activePlan, nodeId]);
   };
 
+  /** Ranks that needed the removed one leave with it: the shared plan is revalidated on every change. */
   const handleQueueRemove = (nodeId: string): void => {
-    if (!activeTree || planTreeId !== activeTree.tree_id) return;
-    const idx = planQueue.lastIndexOf(nodeId);
-    if (idx < 0) return;
-    const next = [...planQueue];
-    next.splice(idx, 1);
-    emitPlan(activeTree.tree_id, next);
+    const idx = activePlan.lastIndexOf(nodeId);
+    if (!activeTree || idx < 0) return;
+    onPlanChange?.(activeTree.tree_id, activePlan.filter((_, i) => i !== idx));
   };
 
-  const handleCommitPlan = (): void => {
-    if (!activeTree || activePlan.length === 0 || readOnly || busy) return;
-    const tid = activeTree.tree_id;
-    const batch = [...activePlan];
-    emitPlan(null, []);
-    if (onApplyBatch) {
-      onApplyBatch(tid, batch);
-    } else {
-      for (const nid of batch) onApply(tid, nid);
-    }
-  };
-
-  const baseRespecCostLt =
-    activeTree !== null && typeof activeTree.respec_cost_lt === "number" && Number.isFinite(activeTree.respec_cost_lt)
-      ? activeTree.respec_cost_lt
-      : resolveSideTreeRespecCostLt(respecCostsByRealm, state.budget.total);
+  const baseRespecCostLt = resolveTreeRespecCostLt(activeTree, resolveDaoRespecCosts(state));
+  const blockReason = plan?.blockReason ?? "";
   const effectiveRespecPills = Math.max(0, respecPills ?? state.respec_pills ?? 0);
   const effRanks = activeTree ? computeEffectiveSideRanks(activeTree.nodes, activePlan) : new Map<string, number>();
   const deltaLines = activeTree ? computeSideTreePlanDeltaLines(activeTree, activePlan, hoveredNodeId) : [];
@@ -149,6 +134,30 @@ export function SideTreePanel({
   const isDormant = activeTree !== null && (
     (activeTree as { readonly active?: boolean }).active === false ||
     (activeTree as { readonly dormant?: boolean }).dormant === true
+  );
+
+  const planButtons = sidePlan !== null && planCount > 0 && (
+    <>
+      <button
+        type="button"
+        className="ttd-btn ttd-btn-compact ttd-btn-commit"
+        disabled={busy || readOnly || blockReason.length > 0}
+        title={blockReason || undefined}
+        data-testid="btn-sidetree-apply-plan"
+        onClick={onRequestApplyPlan}
+      >
+        {trUiText(locale, `Apply Plan (${planCount})`, `Áp dụng (${planCount})`, `应用规划 (${planCount})`, l10n)}
+      </button>
+      <button
+        type="button"
+        className="ttd-btn ttd-btn-compact"
+        disabled={busy || readOnly}
+        data-testid="btn-sidetree-reset-plan"
+        onClick={() => onPlanChange?.(sidePlan.treeId, [])}
+      >
+        {trUiText(locale, "Reset Plan", "Đặt lại", "重置规划", l10n)}
+      </button>
+    </>
   );
 
   return (
@@ -174,28 +183,7 @@ export function SideTreePanel({
           </div>
         </div>
         <div className="dao-row">
-          {activePlan.length > 0 && activeTree !== null && (
-            <>
-              <button
-                type="button"
-                className="ttd-btn ttd-btn-compact ttd-btn-commit"
-                disabled={busy || readOnly}
-                data-testid="btn-sidetree-apply-plan"
-                onClick={handleCommitPlan}
-              >
-                {trUiText(locale, `Apply Plan (${activePlan.length})`, `Áp dụng (${activePlan.length})`, `应用规划 (${activePlan.length})`, l10n)}
-              </button>
-              <button
-                type="button"
-                className="ttd-btn ttd-btn-compact"
-                disabled={busy}
-                data-testid="btn-sidetree-reset-plan"
-                onClick={() => emitPlan(null, [])}
-              >
-                {trUiText(locale, "Reset Plan", "Đặt lại", "重置规划", l10n)}
-              </button>
-            </>
-          )}
+          {!isPlanElsewhere && planButtons}
           <label className="dao-pill-toggle dao-pill-chip">
             <input
               type="checkbox"
@@ -206,6 +194,21 @@ export function SideTreePanel({
           </label>
         </div>
       </div>
+
+      {isPlanElsewhere && (
+        <div className="dao-sidetree-delta-ribbon" style={{ justifyContent: "space-between" }} role="status" data-testid="sidetree-plan-elsewhere">
+          <span>
+            <InlineSymbol id="badge_star_dao" size={13} gapRight={4} />
+            {planTree?.title ?? sidePlan.treeId}: {plan !== null ? `${describeTabPlan(plan, locale)} · ${formatPlanPoints(plan.pointCost, locale)}` : planCount}
+          </span>
+          <div className="dao-row">
+            <button type="button" className="ttd-btn ttd-btn-compact" data-testid="btn-sidetree-show-plan" onClick={() => selectTree(sidePlan.treeId, sidePlan.nodeIds[0] ?? null)}>
+              {trUiText(locale, "Show", "Xem", "查看", l10n)}
+            </button>
+            {planButtons}
+          </div>
+        </div>
+      )}
 
       {/* 2-column v1 layout: Left switcher rail | Right interactive DAG canvas + inspector */}
       <div
@@ -244,11 +247,7 @@ export function SideTreePanel({
                     type="button"
                     className={`dao-list-item ${isSelected ? "dao-list-item-active" : ""}`}
                     data-testid={`btn-sidetree-select-${tree.tree_id}`}
-                    onClick={() => {
-                      setSelectedTreeId(tree.tree_id);
-                      setSelectedNodeId(tree.nodes[0]?.id ?? null);
-                      setArmedRefundNode(null);
-                    }}
+                    onClick={() => selectTree(tree.tree_id, tree.nodes[0]?.id ?? null)}
                   >
                     <div className="dao-row" style={{ gap: 7, flexWrap: "nowrap" }}>
                       <img
@@ -273,6 +272,9 @@ export function SideTreePanel({
                           )}
                         </div>
                       </div>
+                      {planCount > 0 && sidePlan?.treeId === tree.tree_id && (
+                        <span className="dao-tab-plan" data-testid={`sidetree-plan-badge-${tree.tree_id}`} title={trUiText(locale, "Plan not applied yet", "Kế hoạch chưa áp dụng", "规划尚未应用", l10n)}>+{planCount}</span>
+                      )}
                     </div>
                   </button>
                 );
@@ -499,9 +501,9 @@ export function SideTreePanel({
                               onUnallocate(activeTree.tree_id, activeNode.id, false);
                             }}
                           >
-                            {trUiText(locale, `Confirm (${unallocCheck.costLt} LT)`, `Xác nhận (${unallocCheck.costLt} LT)`, `确认 (${unallocCheck.costLt} 灵石)`, l10n)}
+                            {withRespecCost(trUiText(locale, "Confirm", "Xác nhận", "确认", l10n), unallocCheck.costLt, locale)}
                           </button>
-                          {unallocCheck.refundsShared && unallocCheck.costLt > 0 && effectiveRespecPills > 0 && (
+                          {unallocCheck.refundsShared && unallocCheck.costLt !== 0 && effectiveRespecPills > 0 && (
                             <button
                               type="button" className="ttd-btn ttd-btn-compact"
                               disabled={busy || readOnly} data-testid="btn-sidetree-refund-pill"

@@ -413,6 +413,12 @@
 .dao-hover-sub { color: var(--ttd-lens-rich-qi); font-size: var(--ttd-text-compact); }
 .dao-hover-sep { width: 100%; border: 0; border-top: 1px solid var(--ttd-brass-line); margin: 2px 0; }
 .dao-hover-stats, .dao-hover-block, .dao-hover-status { display: flex; flex-direction: column; gap: 3px; }
+/* At 720p a confirm row leaves the stage barely higher than a full card: give up spacing, not text. */
+@media (max-height: 800px) {
+  .dao-hover-card { gap: 3px; padding: 6px 12px; }
+  .dao-hover-medallion-wrap { padding: 0; }
+  .dao-hover-sep { margin: 0; }
+}
 .dao-hover-stat { color: var(--ttd-gold-text); font-size: var(--ttd-text-small); }
 .dao-hover-affinity { color: var(--ttd-lens-rich-qi); font-size: var(--ttd-text-small); }
 .dao-hover-effect { color: var(--ttd-foe-wood); font-weight: 600; font-size: var(--ttd-text-small); }

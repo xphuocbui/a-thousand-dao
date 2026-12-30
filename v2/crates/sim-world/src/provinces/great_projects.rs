@@ -5,20 +5,21 @@
 #[path = "great_projects_ops.rs"]
 mod ops;
 
+pub(crate) use self::ops::log_project_event;
 pub use self::ops::{
     ProvinceFlowMaps, contribute_project, on_holder_changed, pay_player_own_ground_upkeep,
     province_flow_maps, start_refinement_order, study_mastery_mult, try_insert_project,
     upkeep_player_ground,
 };
-pub(crate) use self::ops::{bill_single_non_sect_gp, log_project_event};
 pub use super::great_projects_elig::{
     init_starting_projects, project_per_stage_bonus, project_perk_value, stage_description,
 };
+pub(crate) use super::great_projects_plan::add_funds;
 pub use super::great_projects_plan::{
     ProjectAllocPlan, check_gp_access, compute_gp_use_fee, credit_sect_allocation, funding_need,
-    is_gp_complete_active, paying_sect, plan_sect_allocation, province_shock_mult,
+    is_decayed_unbuilt_idle, is_gp_complete_active, paying_sect, plan_sect_allocation,
+    province_shock_mult, rec_owner_player_id,
 };
-pub(crate) use super::great_projects_plan::{add_funds, rec_owner_player_id};
 
 use std::sync::OnceLock;
 

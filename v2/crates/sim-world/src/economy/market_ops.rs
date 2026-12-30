@@ -7,11 +7,15 @@ mod quote;
 #[path = "market_ops_telemetry.rs"]
 mod telemetry;
 
+pub(super) use self::quote::lookup_market_price;
+pub use self::quote::{
+    SellBatchSimReq, import_tariff, place_demand, raw_sell_eff_ceil, simulate_sell_batch_payouts,
+    sold_at,
+};
 use self::quote::{
     ShopUnitPriceReq, consume_sold_item, effective_shop_unit_price, grant_bought_items,
     make_bought_item, quote_sell_lots, record_sold_at,
 };
-pub(super) use self::quote::{lookup_market_price, place_demand, sold_at};
 pub(crate) use self::telemetry::market_for_place;
 use self::telemetry::{record_place_region_trade, record_sold_good};
 pub use self::telemetry::{record_player_trade, record_region_player_trade};
@@ -421,6 +425,19 @@ pub fn is_tradeable_good(db: &WorldDb, place_id: &str, good_id: &str) -> bool {
 /// what the market pays before slippage). `None` when the market does not trade it.
 #[must_use]
 pub fn market_unit_price(db: &WorldDb, place_id: &str, good_id: &str, buy: bool) -> Option<f64> {
+    market_unit_price_for(db, None, place_id, good_id, buy)
+}
+
+/// Actor-adjusted price of one unit of `good_id` at `place_id`, matching [`bulk_buy`] and
+/// [`bulk_sell`] 1:1 across both raw and crafted buckets (`T-042`).
+#[must_use]
+pub fn market_unit_price_for(
+    db: &WorldDb,
+    actor_id: Option<PersonId>,
+    place_id: &str,
+    good_id: &str,
+    buy: bool,
+) -> Option<f64> {
     let (mkey, _) = market_for_place(db, place_id)?;
     let t = resolve_buy_target(db, &mkey, good_id, 0.0)?;
     if t.template_id == SPIRIT_STONE_ORE {
@@ -433,7 +450,7 @@ pub fn market_unit_price(db: &WorldDb, place_id: &str, good_id: &str, buy: bool)
     Some(effective_shop_unit_price(
         db,
         &ShopUnitPriceReq {
-            actor_id: None,
+            actor_id,
             place_id,
             mkey: &mkey,
             class_id: &t.class_id,
@@ -479,20 +496,6 @@ fn place_kind(db: &WorldDb, place_id: &str) -> String {
         .and_then(|pl| db.places.get(pl))
         .and_then(|p| p.kind.clone())
         .unwrap_or_else(|| "market".to_owned())
-}
-
-/// Base shop spread times settlement margin (Formula G).
-fn shop_mult(db: &WorldDb, place_id: &str, bucket: &str, buy: bool) -> f64 {
-    let shop = &economy_config().shop;
-    let crafted = bucket == CRAFTED;
-    let kind = place_kind(db, place_id);
-    let (spread, margin, fallback) = match (buy, crafted) {
-        (true, true) => (shop.bm_fin, &shop.mg_buy, 1.05),
-        (true, false) => (shop.bm_raw, &shop.mg_buy, 1.05),
-        (false, true) => (shop.sr_fin, &shop.mg_sell, 0.95),
-        (false, false) => (shop.sr_raw, &shop.mg_sell, 0.95),
-    };
-    spread * margin.get(&kind).copied().unwrap_or(fallback)
 }
 
 fn class_entry<'a>(

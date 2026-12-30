@@ -12,9 +12,85 @@ use sim_rules::items::slots::{
 };
 use sim_state::{WorldDb, parse_prefixed_id};
 
-use crate::economy::{market_id, reserve_by_realm};
+use crate::economy::{economy_config, market_id, reserve_by_realm};
 
-use super::pool::regional_bidder_pool;
+use super::pool::{is_scheduled_season, regional_bidder_pool};
+
+/// Looks up the authored [`crate::economy::GrandVenueCfg`] for `place` from `economy.json`.
+/// Treats a non-negative `continent_id` as authoritative; falls back to numeric `id` then
+/// case-insensitive `name` strictly when `continent_id` is absent or negative (`RC-W5AR4-05`).
+#[must_use]
+pub fn grand_venue_cfg_for_place(
+    place: &sim_data::PlaceRecord,
+) -> Option<&'static crate::economy::GrandVenueCfg> {
+    let venues = &economy_config().grand_auctions.venues;
+    if venues.is_empty() {
+        return None;
+    }
+    if let Some(cid) = place.continent_id.filter(|&c| c >= 0) {
+        return venues.iter().find(|v| v.place_id == cid);
+    }
+    if let Some(pid_num) = place
+        .id
+        .strip_prefix('l')
+        .unwrap_or(&place.id)
+        .trim()
+        .parse::<i64>()
+        .ok()
+        .filter(|&n| n >= 0)
+        && let Some(v) = venues.iter().find(|v| v.place_id == pid_num)
+    {
+        return Some(v);
+    }
+    let p_name_l = place.name.trim().to_lowercase();
+    if !p_name_l.is_empty() {
+        return venues
+            .iter()
+            .find(|v| v.place_name.trim().to_lowercase() == p_name_l);
+    }
+    None
+}
+
+/// True when `place` matches one of the 10 continental Grand Auction venues (`T-041`).
+#[must_use]
+pub fn is_grand_venue_place(place: &sim_data::PlaceRecord) -> bool {
+    grand_venue_cfg_for_place(place).is_some()
+}
+
+/// Looks up `(grand_venue_id, specialty_categories, sealed_screen)` for `place` from `economy.json`.
+#[must_use]
+pub fn grand_venue_for_place(place: &sim_data::PlaceRecord) -> Option<(i64, Vec<String>, bool)> {
+    let venue = grand_venue_cfg_for_place(place)?;
+    let sealed = venue.flagship || venue.co_host_sect == "thien_bao";
+    Some((venue.place_id, venue.specialty_categories.clone(), sealed))
+}
+
+/// True when a Grand Venue fires on `s_abs`, honoring its 4-year `(year_offset, season)` circuit
+/// at standard cadence and falling back to [`is_scheduled_season`] under modified cadences (`T-041`).
+#[must_use]
+pub fn is_grand_venue_scheduled_season(
+    place_id: &str,
+    venue: &crate::economy::GrandVenueCfg,
+    s_abs: i64,
+    stagger_mod: i64,
+) -> bool {
+    let period_years = economy_config().grand_auctions.circuit_period_years.max(1);
+    let season_idx = match venue.season.trim().to_ascii_lowercase().as_str() {
+        "spring" => Some(0_i64),
+        "summer" => Some(1_i64),
+        "autumn" => Some(2_i64),
+        "winter" => Some(3_i64),
+        _ => None,
+    };
+    if let Some(s_idx) = season_idx
+        && stagger_mod == period_years * 4
+    {
+        return gmath::posmod(s_abs.div_euclid(4), period_years)
+            == gmath::posmod(venue.year_offset, period_years)
+            && gmath::posmod(s_abs, 4) == s_idx;
+    }
+    is_scheduled_season(place_id, s_abs, stagger_mod)
+}
 
 fn is_elder_npc(p: &sim_data::PersonRecord) -> bool {
     matches!(p.sect_rank.as_deref(), Some("truong_lao" | "tong_chu"))

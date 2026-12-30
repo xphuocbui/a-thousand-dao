@@ -1,5 +1,6 @@
 //! Live read-only `SimHost` view builders backed by `WorldDb`, `GameData`, `sim-rules`, and `sim-combat`.
 
+pub(crate) mod advisor_summary;
 pub mod barter_appraisal;
 pub mod character;
 pub mod character_hud;

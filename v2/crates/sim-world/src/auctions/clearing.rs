@@ -15,9 +15,10 @@ use super::cancel_auction;
 pub use super::clearing_settle::{LotSettleCtx, settle_lot};
 use super::pool::{
     AuctionNewsSpec, auction_has_player_lot, build_region_bidder_pool_for,
-    build_region_market_sect_map, effective_stagger_mod, init_sect_auction_budgets,
-    is_scheduled_season, is_venue_closed, is_venue_closed_fast, log_auction_news,
-    log_auction_news_with_data, sweep_dead_npc_lots,
+    build_region_market_sect_map, effective_stagger_mod, grand_venue_cfg_for_place,
+    init_sect_auction_budgets, is_grand_venue_scheduled_season, is_scheduled_season,
+    is_venue_closed, is_venue_closed_fast, log_auction_news, log_auction_news_with_data,
+    sweep_dead_npc_lots,
 };
 
 /// Result of settling a single lot.
@@ -118,15 +119,25 @@ pub fn tick_world_season(
 
     let target_fire = s_abs + announce_lead;
     let region_market_sects = build_region_market_sect_map(db);
-    // Match v1: periodic auctions run at `great_seat` and `city` venues only (never `"market"`).
+    // Admit `great_seat`, `city`, and all 10 `kind: "market"` continental Grand Venues (`T-041`).
     let venue_places: Vec<String> = db
         .places
         .iter()
         .filter(|(_, p)| {
-            matches!(p.kind.as_deref(), Some("great_seat") | Some("city"))
-                && p.market == Some(true)
-                && is_scheduled_season(&p.id, target_fire, stagger_mod)
-                && !is_venue_closed_fast(db, p, &region_market_sects)
+            if is_venue_closed_fast(db, p, &region_market_sects) {
+                return false;
+            }
+            if matches!(p.kind.as_deref(), Some("great_seat") | Some("city")) {
+                return p.market == Some(true)
+                    && is_scheduled_season(&p.id, target_fire, stagger_mod);
+            }
+            if p.kind.as_deref() == Some("market")
+                && p.market != Some(false)
+                && let Some(gv) = grand_venue_cfg_for_place(p)
+            {
+                return is_grand_venue_scheduled_season(&p.id, gv, target_fire, stagger_mod);
+            }
+            false
         })
         .map(|(_, p)| p.id.clone())
         .collect();

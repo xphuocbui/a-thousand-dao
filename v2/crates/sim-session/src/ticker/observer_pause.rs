@@ -13,8 +13,11 @@ use sim_data::EventRecord;
 use sim_state::{AutoPauseState, WorldDb, parse_prefixed_id};
 
 #[path = "observer_pause_pacing.rs"]
-mod pacing;
-use self::pacing::{derive_story_pacing, filter_story_matches};
+pub(crate) mod pacing;
+use self::pacing::{
+    collect_watched_sets, derive_story_pacing, evaluate_run_until_event, filter_story_matches,
+    min_realtime_gap_ms_for_speed, target_star,
+};
 
 const DEATH_ETS: &str =
     "tick_death|tick_duel_kill|divine_death|tribulation_death|npc_agency_death|npc_death";
@@ -57,6 +60,7 @@ struct WatchedSets {
     memorial_stars: BTreeMap<String, i64>,
     sects: BTreeSet<String>,
     arcs: BTreeSet<String>,
+    all_stars: BTreeMap<String, i64>,
 }
 
 struct RawMatch {
@@ -69,6 +73,9 @@ struct RawMatch {
     entity_kind: Option<&'static str>,
     full_text: String,
     replay_id: Option<String>,
+    arc_id: Option<String>,
+    vip_star: u8,
+    followup_bypass: bool,
 }
 
 fn has_et(csv: &str, s: &str) -> bool {
@@ -92,101 +99,6 @@ fn obj_str<'a>(v: &'a Value, csv: &str) -> Option<&'a str> {
 
 fn d_str<'a>(ev: &'a EventRecord, csv: &str) -> Option<&'a str> {
     obj_str(ev.data.as_ref()?, csv)
-}
-
-fn parse_star(v: &Value) -> Option<(String, i64)> {
-    if let Some(s) = v.as_str().filter(|s| !s.is_empty()) {
-        return Some((s.to_owned(), 2));
-    }
-    let pid = obj_str(v, "pid|person_id|id|target_id")?.to_owned();
-    let st = v
-        .get("star_level")
-        .or_else(|| v.get("star"))
-        .and_then(Value::as_i64);
-    Some((pid, st.unwrap_or(2)))
-}
-
-fn push_ids_set(v: Option<&Value>, out: &mut BTreeSet<String>) {
-    match v {
-        Some(Value::Array(a)) => out.extend(
-            a.iter()
-                .filter_map(|x| x.as_str().or_else(|| obj_str(x, "id|target_id|pid")))
-                .filter(|s| !s.is_empty())
-                .map(str::to_owned),
-        ),
-        Some(Value::Object(m)) => out.extend(m.keys().filter(|k| !k.is_empty()).cloned()),
-        _ => {}
-    }
-}
-
-fn collect_watched_sets(db: &WorldDb) -> WatchedSets {
-    let mut s = WatchedSets {
-        npc_stars: BTreeMap::new(),
-        memorial_stars: BTreeMap::new(),
-        sects: BTreeSet::new(),
-        arcs: BTreeSet::new(),
-    };
-    let Some(obs) = db.world.w_observer_state.as_ref() else {
-        return s;
-    };
-    if let Some(Value::Object(wt)) = obs.get("watched_targets") {
-        for (id, kv) in wt.iter().filter(|(k, _)| !k.is_empty()) {
-            match kv.as_str().unwrap_or("") {
-                "sect" => {
-                    s.sects.insert(id.clone());
-                }
-                "arc" => {
-                    s.arcs.insert(id.clone());
-                }
-                "" if id.starts_with('s') => {
-                    s.sects.insert(id.clone());
-                }
-                "" if id.starts_with("arc") => {
-                    s.arcs.insert(id.clone());
-                }
-                _ => {
-                    s.npc_stars.entry(id.clone()).or_insert(2);
-                }
-            }
-        }
-    }
-    match obs.get("watchlist_npcs") {
-        Some(Value::Array(a)) => {
-            for item in a {
-                if let Some((pid, st)) = parse_star(item) {
-                    if item.is_object() {
-                        s.npc_stars.insert(pid, st);
-                    } else {
-                        s.npc_stars.entry(pid).or_insert(st);
-                    }
-                }
-            }
-        }
-        Some(Value::Object(m)) => {
-            s.npc_stars.extend(
-                m.iter()
-                    .filter(|(k, _)| !k.is_empty())
-                    .map(|(k, v)| (k.clone(), v.as_i64().unwrap_or(2))),
-            );
-        }
-        _ => {}
-    }
-    if let Some(Value::Array(mems)) = obs.get("memorials") {
-        s.memorial_stars.extend(mems.iter().filter_map(parse_star));
-    }
-    push_ids_set(obs.get("watchlist_sects"), &mut s.sects);
-    push_ids_set(obs.get("watchlist_arcs"), &mut s.arcs);
-    if let Some(Value::Object(stars)) = obs.get("watchlist_stars") {
-        for (k, v) in stars.iter().filter(|(k, _)| !k.is_empty()) {
-            if let Some(st) = v.as_i64() {
-                s.npc_stars.insert(k.clone(), st);
-                if s.memorial_stars.contains_key(k) {
-                    s.memorial_stars.insert(k.clone(), st);
-                }
-            }
-        }
-    }
-    s
 }
 
 fn npc_star(db: &WorldDb, w: &WatchedSets, pid_s: &str, incl_mem: bool) -> i64 {
@@ -458,11 +370,10 @@ fn match_single_event(
         .map(String::as_str);
     let w_sect = sects
         .iter()
-        .find(|s| w.sects.contains(*s))
+        .find(|s| w.sects.contains(*s) && target_star(w, s) >= 2)
         .map(String::as_str);
-    let w_arc = d_str(ev, "arc_id")
-        .or(ex_arc)
-        .is_some_and(|a| w.arcs.contains(a));
+    let ev_arc_id = d_str(ev, "arc_id").or(ex_arc);
+    let w_arc = ev_arc_id.is_some_and(|a| w.arcs.contains(a) && target_star(w, a) >= 2);
     let r_idx = ev
         .data
         .as_ref()
@@ -592,6 +503,22 @@ fn match_single_event(
             d_str(ev, "replay_id").or(ex).or_else(fb).map(str::to_owned)
         })
         .flatten();
+    let vip_star = match idx {
+        0 | 1 | 5 | 8 | 9 | 10 => eid
+            .map(|id| npc_star(db, w, id, true).clamp(0, 2) as u8)
+            .unwrap_or(0),
+        3 | 4 => eid
+            .map(|id| target_star(w, id).clamp(0, 2) as u8)
+            .unwrap_or(0),
+        7 | 11 => {
+            let n_st = eid.map_or(0, |id| npc_star(db, w, id, false).clamp(0, 2) as u8);
+            let a_st = ev_arc_id
+                .filter(|a| w.arcs.contains(*a))
+                .map_or(0, |a| target_star(w, a).clamp(0, 2) as u8);
+            n_st.max(a_st)
+        }
+        _ => 0,
+    };
     Some(RawMatch {
         ev_id: ev.id.clone(),
         trig_idx: idx,
@@ -602,6 +529,9 @@ fn match_single_event(
         entity_kind: ek,
         full_text,
         replay_id,
+        arc_id: ev_arc_id.map(str::to_owned),
+        vip_star,
+        followup_bypass: false,
     })
 }
 
@@ -612,35 +542,56 @@ pub(super) fn evaluate_observer_auto_pause(
     ap: &AutoPauseState,
     prev_event_max: u32,
 ) -> Vec<ObserverPauseEventDto> {
+    let speed = db
+        .world
+        .w_observer_state
+        .as_ref()
+        .and_then(|o| o.get("last_run_speed"))
+        .and_then(Value::as_str)
+        .unwrap_or("1x");
+    evaluate_observer_auto_pause_with_speed(db, ap, speed, prev_event_max)
+}
+
+/// Speed-aware read-only evaluator populating per-speed real-time spacing & Run Until (`T-080`).
+pub(super) fn evaluate_observer_auto_pause_with_speed(
+    db: &WorldDb,
+    ap: &AutoPauseState,
+    speed: &str,
+    prev_event_max: u32,
+) -> Vec<ObserverPauseEventDto> {
     let next_max = db.events.next_id();
-    if next_max <= prev_event_max {
-        return Vec::new();
-    }
     let w = collect_watched_sets(db);
     let is_story = ap.preset.is_empty() || ap.preset == "story";
     let (mut raw_matches, mut cur_abs) = (Vec::new(), None);
-    for raw_eid in prev_event_max..next_max {
-        let Some(ev) = EventId::from_u32(raw_eid).and_then(|eid| db.events.get(eid)) else {
-            continue;
-        };
-        cur_abs.get_or_insert(ev.year * 4 + ev.season);
-        if let Some(m) = match_single_event(db, ap, &w, ev, is_story) {
-            raw_matches.push(m);
+    if next_max > prev_event_max {
+        for raw_eid in prev_event_max..next_max {
+            let Some(ev) = EventId::from_u32(raw_eid).and_then(|eid| db.events.get(eid)) else {
+                continue;
+            };
+            cur_abs.get_or_insert(ev.year * 4 + ev.season);
+            if let Some(m) = match_single_event(db, ap, &w, ev, is_story) {
+                raw_matches.push(m);
+            }
         }
     }
-    if raw_matches.is_empty() {
-        return Vec::new();
-    }
-    let kept = if is_story {
+    let abs_s = cur_abs.unwrap_or_else(|| {
+        let c = db.world.w_clock.as_ref();
+        let y = c.and_then(|m| m.get("year")?.as_i64()).unwrap_or(1200);
+        let s = c
+            .and_then(|m| m.get("season_i").or_else(|| m.get("season"))?.as_i64())
+            .unwrap_or(0);
+        y * 4 + s
+    });
+    let kept = if is_story && !raw_matches.is_empty() {
         let wc = w.npc_stars.values().filter(|&&st| st >= 2).count();
-        let abs_s = cur_abs.unwrap_or(0);
-        let (lp, lt) = derive_story_pacing(db, ap, &w, wc, prev_event_max, abs_s);
-        filter_story_matches(raw_matches, wc, abs_s, lp, &lt)
+        let hist = derive_story_pacing(db, ap, &w, wc, prev_event_max, abs_s);
+        filter_story_matches(raw_matches, wc, abs_s, &hist)
     } else {
         raw_matches
     };
+    let run_until_ev = evaluate_run_until_event(db, ap, &w, &kept, prev_event_max, abs_s, speed);
     if kept.is_empty() {
-        return Vec::new();
+        return run_until_ev.into_iter().collect();
     }
 
     let (mut deaths, mut ordered) = (Vec::new(), Vec::new());
@@ -667,7 +618,7 @@ pub(super) fn evaluate_observer_auto_pause(
         ordered.push(first);
     }
     ordered.sort_by_key(|m| m.priority);
-    ordered.truncate(8);
+    ordered.truncate(if run_until_ev.is_some() { 7 } else { 8 });
     let tile_of = |lid: &str| -> Option<[i32; 2]> {
         let a = parse_prefixed_id::<PlaceId>("l", lid)
             .and_then(|id| db.places.get(id))?
@@ -748,7 +699,13 @@ pub(super) fn evaluate_observer_auto_pause(
                 actor_dead: person.map(|p| !p.alive),
                 tile,
                 run_until_reason,
+                followup_bypass: Some(m.followup_bypass),
+                vip_priority: Some(m.vip_star >= 2),
+                min_realtime_gap_ms: Some(min_realtime_gap_ms_for_speed(speed)),
+                arc_id: m.arc_id.clone(),
             }
         })
+        .chain(run_until_ev)
+        .take(8)
         .collect()
 }

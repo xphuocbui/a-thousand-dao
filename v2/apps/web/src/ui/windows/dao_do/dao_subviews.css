@@ -102,6 +102,31 @@
   font-weight: 600;
 }
 
+.dao-plan-shortfall {
+  border-color: var(--ttd-cinnabar-light);
+  background-color: var(--ttd-lacquer-elevated);
+}
+
+/* The sidebar scrolls; without this its cards shrink and cut off their own content instead. */
+.dao-sidebar > .dao-card {
+  flex-shrink: 0;
+}
+
+/* The Way panel is too narrow for the plan's buttons and its stat changes on one line. */
+.dao-way-plan-ribbon {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.dao-tab-plan {
+  padding: 0 4px;
+  border-radius: 3px;
+  background-color: var(--ttd-jade-dim);
+  color: var(--ttd-gold-tab);
+  font-size: var(--ttd-text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
 /* --- Side-Tree interactive SVG DAG canvas --- */
 .dao-sidetree-canvas-wrap {
   position: relative;

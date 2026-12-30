@@ -290,12 +290,13 @@ describe("Wave 25a — Lane 2 Character Window & BuildPreflightStrip parity", ()
         { slot: "main", tech_id: "cp_nine", name: "Cửu Chuyển Huyền Công", elements: ["kim"], layer: 5, layers: 9, mastery: 40, next_cost: 100, usable: false },
       ],
       breakthrough_quote: {
-        chance_pct: 62.5,
-        retry_chance_pct: 50,
-        combined_chance_pct: 81.2,
-        fail_tam_ma_gain: 18,
-        lethal_threshold: 90,
-        extras_pp: 14,
+        at_bottleneck: true, is_pill: true, condition_met: true, condition_kind: "tam_ma_max", condition_text: "heart demon 15.00, at most 60",
+        pill_id: "i9", pill_rank: 1, chance_pct: 65, chance_with_talisman_pct: 70, bare_chance_pct: 12, talisman_bonus_pp: 5, talisman_effective_pp: 5,
+        extras_pp: 14, effective_extras_pp: 10.4, soft_knee_pp: 6, ceiling_pp: 10, overflow_pp: 4, backlash_mitigation_frac: 0.1667,
+        fail_tam_ma_gain: 18, projected_fail_tam_ma: 93, backlash_after_fail_pct: 41, lethal_threshold: 90, failure_is_lethal: true, lethal_chance_pct: 14.4,
+        burn_life_available: true, burn_age_cost: 12, retry_chance_pct: 50, combined_chance_pct: 81.2, cap22_active: false,
+        pavilion_active: true, pavilion_label: "Tĩnh Thất", pavilion_fee_lt: 80, pavilion_affordable: true, pavilion_backlash_mult: 0.5,
+        protector_name: "Lâm Tố", protector_tu_vi_loss_mult: 0.7, protector_tam_ma_gain_mult: 0.7,
       },
     });
     const ovHtml = renderToStaticMarkup(createElement(CharacterOverviewTab, { data: c, lang: "en" }));

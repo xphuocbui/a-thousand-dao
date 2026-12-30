@@ -289,16 +289,24 @@ fn max_sell_total_for(gd: &GameData, is_raw: bool, unit_val: i64, p_loc: f64, qt
         .and_then(|m| m.get("city"))
         .and_then(DataVal::as_f64)
         .unwrap_or(1.0);
+    let mg_gs = shop
+        .get("mg_sell")
+        .and_then(|m| m.get("great_seat"))
+        .and_then(DataVal::as_f64)
+        .unwrap_or(mg_city);
+    let mg_max = mg_city.max(mg_gs);
     let unit_sell = if is_raw {
-        let sr_raw = shop.get("sr_raw").and_then(DataVal::as_f64).unwrap_or(0.65);
-        gmath::floori((unit_val as f64) * p_loc * sr_raw * mg_city + 1e-6).max(1)
+        let sr_raw = shop.get("sr_raw").and_then(DataVal::as_f64).unwrap_or(0.90);
+        let bm_raw = shop.get("bm_raw").and_then(DataVal::as_f64).unwrap_or(1.10);
+        let eff_ceil = crate::economy::raw_sell_eff_ceil(bm_raw, sr_raw);
+        gmath::floori((unit_val as f64) * p_loc * eff_ceil * mg_max + 1e-6).max(1)
     } else {
         let sr_fin = shop.get("sr_fin").and_then(DataVal::as_f64).unwrap_or(0.60);
         let f_sell_ceil = shop
             .get("f_sell_ceil")
             .and_then(DataVal::as_f64)
             .unwrap_or(1.32);
-        gmath::floori((unit_val as f64) * p_loc * (sr_fin * f_sell_ceil) * mg_city + 1e-6).max(1)
+        gmath::floori((unit_val as f64) * p_loc * (sr_fin * f_sell_ceil) * mg_max + 1e-6).max(1)
     };
     unit_sell * i64::from(qty)
 }

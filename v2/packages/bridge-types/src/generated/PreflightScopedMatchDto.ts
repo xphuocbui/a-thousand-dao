@@ -31,4 +31,8 @@ matched_art_count: number,
 /**
  * True when zero active combat arts match `scope`.
  */
-inactive: boolean, };
+inactive: boolean, 
+/**
+ * Humanized display labels corresponding to `scope` (never raw internal slugs, `T-012`).
+ */
+scope_labels?: Array<string> | null, };

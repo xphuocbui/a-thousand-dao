@@ -14,6 +14,8 @@ mod verb_loans;
 mod verb_lore;
 mod verb_manuals;
 mod verb_prevalidate;
+mod verb_preview;
+mod verb_scoring;
 pub mod verbs;
 
 pub use dialogue_voice::{
@@ -26,6 +28,11 @@ pub use service::{
     InteractionOutcome, InteractionVerb, S8InteractionResult, call_sworn_sibling_help,
     co_reside_dao_lu, interact_npc, interact_npc_with_locale, separate_dao_lu, tick_s8_interaction,
 };
+pub use verb_prevalidate::{
+    InteractFlagPreview, InteractLoanPreview, InteractPreviewReq, InteractVerbPreview,
+    NpcInteractPreview, preview_npc_interaction, sworn_help_realm_stipend,
+};
 pub use verbs::{
     InteractMeta, VerbExecReq, canonical_verb_id, exec_verb_from_data, interact_npc_with_gd,
+    interact_npc_with_gd_and_time,
 };

@@ -31,4 +31,16 @@ lot_count: number,
 /**
  * True for great-seat auctions.
  */
-is_great_seat: boolean, };
+is_great_seat: boolean, 
+/**
+ * Live sealed-screen (Silk Screen) anonymity flag (`T-041`).
+ */
+sealed_screen?: boolean | null, 
+/**
+ * Authoritative route-graph travel ETA in seasons from active player (`T-041`).
+ */
+route_eta_seasons?: number | null, 
+/**
+ * True when hosted at one of the 10 continental Grand Venues (`T-041`).
+ */
+is_grand_venue?: boolean | null, };

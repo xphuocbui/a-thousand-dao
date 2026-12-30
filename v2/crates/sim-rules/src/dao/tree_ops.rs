@@ -338,7 +338,12 @@ impl DaoDoGraph {
             }
             _ => 0,
         };
-        let pill_cost = subtree_respec_pill_cost(to_remove.len(), gd);
+        let cost_lt = node_cost_lt + mastery_cost_lt;
+        let pill_cost = if cost_lt <= 0 {
+            0
+        } else {
+            subtree_respec_pill_cost(to_remove.len(), gd)
+        };
         RespecPlan {
             ok: true,
             reason_code: String::new(),
@@ -353,7 +358,7 @@ impl DaoDoGraph {
             knee_cost_lt,
             node_cost_lt,
             mastery_cost_lt,
-            cost_lt: node_cost_lt + mastery_cost_lt,
+            cost_lt,
             pill_cost,
             pill_id: RESPEC_PILL_ID,
         }
@@ -361,8 +366,12 @@ impl DaoDoGraph {
 }
 
 /// Returns the unit Linh Thach respec cost per refunded Dao Do mark at `realm_index`.
+/// Qi Refining (`realm_index == 0`) respecs are free (`0 LT`, `T-036`).
 #[must_use]
 pub fn respec_unit_cost_lt(realm_index: u32, gd: Option<&GameData>) -> i64 {
+    if realm_index == 0 {
+        return 0;
+    }
     let table: &[i64] = match gd {
         Some(g) if !g.dao_do_side_trees.respec_cost_lt_by_realm.is_empty() => {
             &g.dao_do_side_trees.respec_cost_lt_by_realm

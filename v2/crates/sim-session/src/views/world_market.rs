@@ -1,11 +1,13 @@
 //! Live regional `MarketView` and Treasure Pavilion Showcase builders extracted from `world.rs`
 //! (`R3_N13 P0-5, P1-4`, `R3_N20 P0-3, P1-1`).
 
+#[path = "world_market_economy.rs"]
+pub(crate) mod world_market_economy;
 #[path = "world_market_shadow.rs"]
-mod world_market_shadow;
+pub(crate) mod world_market_shadow;
 
 use serde_json::Value;
-use sim_api::{AuctionSummaryDto, MarketPriceDto, MarketShowcaseLotDto, MarketView};
+use sim_api::{MarketPriceDto, MarketShowcaseLotDto, MarketView};
 use sim_core::{PlaceId, SectId};
 use sim_data::{DataVal, GameData};
 use sim_state::{Holder, MarketKey, SessionState, WorldDb, parse_prefixed_id};
@@ -15,13 +17,22 @@ use sim_world::economy::pavilion::showcase_owner;
 use sim_world::economy::world_economy::market_of_region;
 
 use self::world_market_shadow::{
-    MarketBuyQuoteCtx, collect_claim_box_items, count_player_consignments,
-    extract_market_disruptions, extract_showcase_item_meta, is_unbuyable_pool_good,
-    quote_market_buy_unit_lt, resolve_shadow_desk,
+    MarketBuyQuoteCtx, RouteEtaCtx, collect_claim_box_items, collect_market_auctions,
+    count_player_consignments, default_market_id, extract_market_disruptions,
+    extract_showcase_item_meta, is_unbuyable_pool_good, market_region_ids,
+    quote_market_buy_unit_lt, resolve_market_display_name, resolve_shadow_desk,
 };
-use super::super::{
-    is_item_not_lost_or_destroyed, len_u32, place_name, resolve_person_id, sect_name,
-};
+use super::super::{is_item_not_lost_or_destroyed, len_u32, place_name, resolve_person_id};
+
+/// Explicit hub-scoped market detail request (`RC-W5AR4-03`, `RC-W5AR4-04`).
+pub(crate) struct MarketPlaceViewReq<'a> {
+    pub market_id: &'a str,
+    pub hub_place_id: Option<&'a str>,
+    pub gd: Option<&'a GameData>,
+    pub locale: &'a str,
+    pub is_observer: bool,
+    pub include_auctions: bool,
+}
 
 /// Legacy signature delegating to [`build_market_detail_for`] with empty session and no `GameData`.
 #[must_use]
@@ -53,31 +64,36 @@ pub fn build_market_detail_for_locale(
     gd: Option<&GameData>,
     locale: &str,
 ) -> MarketView {
+    build_market_detail_for_host(
+        requested_market_id,
+        session,
+        db,
+        gd,
+        locale,
+        session.player_id.is_empty(),
+    )
+}
+
+/// Host entrypoint for [`MarketView`] threading explicit `is_observer` into FoW auction filtering
+/// and canonical route-graph ETA calculation (`RC-W5AR4-02`, `RC-W5AR4-03`).
+#[must_use]
+pub fn build_market_detail_for_host(
+    requested_market_id: Option<&str>,
+    session: &SessionState,
+    db: &WorldDb,
+    gd: Option<&GameData>,
+    locale: &str,
+    is_observer: bool,
+) -> MarketView {
     let req_trimmed = requested_market_id.map(str::trim).filter(|s| !s.is_empty());
     let req_place = req_trimmed
         .filter(|s| parse_prefixed_id::<PlaceId>("l", s).is_some())
         .filter(|s| {
             parse_prefixed_id::<PlaceId>("l", s).is_some_and(|id| db.places.get(id).is_some())
         });
-
-    let player_loc = resolve_person_id(None, session, db)
-        .and_then(|pid| db.people.get(pid))
-        .and_then(|p| p.location_id.clone())
-        .filter(|loc| {
-            parse_prefixed_id::<PlaceId>("l", loc)
-                .and_then(|id| db.places.get(id))
-                .is_some_and(|pl| pl.market == Some(true))
-        });
-
-    let market_of_place_id = |place_id: &str| -> Option<String> {
-        let lid = parse_prefixed_id::<PlaceId>("l", place_id)?;
-        let rid = db.places.get(lid)?.region_id.as_deref()?;
-        let mk = market_of_region(db, rid);
-        (!mk.is_empty() && db.markets.contains_key(&mk)).then_some(mk)
-    };
-
+    let player_loc = resolve_player_market_loc(session, db);
     let (market_id, preferred_place_id) = if let Some(pl) = req_place {
-        let mk = market_of_place_id(pl)
+        let mk = market_of_place_id(db, pl)
             .or_else(|| default_market_id(db))
             .unwrap_or_else(|| "mk:default".to_owned());
         (mk, Some(pl.to_owned()))
@@ -86,11 +102,11 @@ pub fn build_market_detail_for_locale(
             req.to_owned(),
             player_loc
                 .as_deref()
-                .filter(|pl| market_of_place_id(pl).as_deref() == Some(req))
+                .filter(|pl| market_of_place_id(db, pl).as_deref() == Some(req))
                 .map(str::to_owned),
         )
-    } else if let Some(pl) = player_loc.clone() {
-        let mk = market_of_place_id(&pl)
+    } else if let Some(pl) = player_loc {
+        let mk = market_of_place_id(db, &pl)
             .or_else(|| default_market_id(db))
             .unwrap_or_else(|| "mk:default".to_owned());
         (mk, Some(pl))
@@ -100,6 +116,50 @@ pub fn build_market_detail_for_locale(
             None,
         )
     };
+    build_market_detail_for_place(
+        session,
+        db,
+        &MarketPlaceViewReq {
+            market_id: &market_id,
+            hub_place_id: preferred_place_id.as_deref(),
+            gd,
+            locale,
+            is_observer,
+            include_auctions: true,
+        },
+    )
+}
+
+fn resolve_player_market_loc(session: &SessionState, db: &WorldDb) -> Option<String> {
+    resolve_person_id(None, session, db)
+        .and_then(|pid| db.people.get(pid))
+        .and_then(|p| p.location_id.clone())
+        .filter(|loc| {
+            parse_prefixed_id::<PlaceId>("l", loc)
+                .and_then(|id| db.places.get(id))
+                .is_some_and(|pl| pl.market == Some(true))
+        })
+}
+
+fn market_of_place_id(db: &WorldDb, place_id: &str) -> Option<String> {
+    let lid = parse_prefixed_id::<PlaceId>("l", place_id)?;
+    let rid = db.places.get(lid)?.region_id.as_deref()?;
+    let mk = market_of_region(db, rid);
+    (!mk.is_empty() && db.markets.contains_key(&mk)).then_some(mk)
+}
+
+/// Builds a [`MarketView`] pinned to an explicit `(market_id, hub_place_id)` without overwriting
+/// the hub with the player's current location or redundantly building auctions (`RC-W5AR4-04`).
+#[must_use]
+pub(crate) fn build_market_detail_for_place(
+    session: &SessionState,
+    db: &WorldDb,
+    req: &MarketPlaceViewReq<'_>,
+) -> MarketView {
+    let market_id = req.market_id.to_owned();
+    let gd = req.gd;
+    let locale = req.locale;
+    let player_loc = resolve_player_market_loc(session, db);
 
     let mk_rec = db.markets.get(&market_id);
     let sid_str = mk_rec
@@ -108,7 +168,11 @@ pub fn build_market_detail_for_locale(
         .filter(|s| !s.is_empty())
         .map(str::to_owned)
         .or_else(|| market_id.strip_prefix("mk:").map(str::to_owned));
-    let hub_place_id = preferred_place_id
+    let hub_place_id = req
+        .hub_place_id
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned)
         .or_else(|| {
             mk_rec
                 .and_then(|r| r.fields.get("hub_place_id"))
@@ -135,44 +199,29 @@ pub fn build_market_detail_for_locale(
     let quote_ctx = MarketBuyQuoteCtx {
         db,
         place_id: hub_place_id.as_deref(),
-        market_id: &market_id,
         player_pid,
         gd,
     };
     let prices = collect_market_prices(mk_rec, &quote_ctx, locale);
     let showcase_lots = collect_showcase_lots(mk_rec, hub_place_id.as_deref(), db, gd, locale);
 
-    // RC16-5C-09: sort auctions by status priority (`open`/`live` -> `announced` -> settled/other)
-    // then `fire_season` ascending so active auctions are never buried past index 18.
-    let mut auctions: Vec<AuctionSummaryDto> = db
-        .auctions
-        .iter()
-        .map(|(_, a)| AuctionSummaryDto {
-            auction_id: a.id.clone(),
-            place_id: a.place_id.clone(),
-            place_name: a.place_name.clone(),
-            status: a.status.clone(),
-            fire_season: a.fire_season as i32,
-            lot_count: len_u32(a.lots.len()),
-            is_great_seat: a.is_great_seat,
-        })
-        .collect();
-    let auc_status_prio = |st: &str| match st {
-        "open" | "live" => 0_u8,
-        "announced" => 1_u8,
-        _ => 2_u8,
+    let player_rec = player_pid.and_then(|pid| db.people.get(pid));
+    let auctions = if req.include_auctions {
+        let mut eta_ctx = RouteEtaCtx::new(session, db, gd, req.is_observer);
+        collect_market_auctions(
+            session,
+            db,
+            req.is_observer,
+            &mut eta_ctx,
+            player_rec.and_then(|p| p.location_id.as_deref()),
+        )
+    } else {
+        Vec::new()
     };
-    auctions.sort_by(|a, b| {
-        auc_status_prio(&a.status)
-            .cmp(&auc_status_prio(&b.status))
-            .then_with(|| a.fire_season.cmp(&b.fire_season))
-            .then_with(|| a.auction_id.cmp(&b.auction_id))
-    });
 
     let is_local_market = player_loc
         .as_deref()
-        .is_some_and(|pl| market_of_place_id(pl).as_deref() == Some(market_id.as_str()));
-    let player_rec = player_pid.and_then(|pid| db.people.get(pid));
+        .is_some_and(|pl| market_of_place_id(db, pl).as_deref() == Some(market_id.as_str()));
     let active_place_id = hub_place_id
         .as_deref()
         .or_else(|| player_rec.and_then(|p| p.location_id.as_deref()));
@@ -202,9 +251,12 @@ pub fn build_market_detail_for_locale(
             .unwrap_or_else(|| market_id.trim_start_matches("mk:"))
             .to_owned(),
     );
+    let pool_balance_lt = db.ledger.balance(&Holder::Pool(pool_key.clone()));
+    let pool_reserve_floor_lt = db.ledger.pool_reserve_floor(&pool_key).max(0.0);
+    let pool_spendable_lt = (pool_balance_lt - pool_reserve_floor_lt).max(0.0);
     MarketView {
         name: display_name,
-        pool_balance_lt: db.ledger.balance(&Holder::Pool(pool_key.clone())),
+        pool_balance_lt,
         stash_balance_lt: db.ledger.balance(&Holder::Stash(pool_key)),
         market_id,
         prices,
@@ -224,81 +276,8 @@ pub fn build_market_detail_for_locale(
         war_severed_links,
         consign_count,
         consign_max_lots,
-    }
-}
-
-fn default_market_id(db: &WorldDb) -> Option<String> {
-    db.markets
-        .keys()
-        .find(|k| k.as_str() == "mk:s1")
-        .cloned()
-        .or_else(|| {
-            db.markets
-                .iter()
-                .find(|(k, r)| {
-                    k.starts_with("mk:s")
-                        && r.fields
-                            .get("classes")
-                            .and_then(Value::as_object)
-                            .is_some_and(|c| !c.is_empty())
-                })
-                .map(|(k, _)| k.clone())
-        })
-        .or_else(|| db.markets.keys().find(|k| k.starts_with("mk:")).cloned())
-}
-
-fn resolve_market_display_name(
-    mk_rec: Option<&sim_data::MarketRecord>,
-    sid_str: Option<&str>,
-    hub_place_id: Option<&str>,
-    db: &WorldDb,
-    locale: &str,
-) -> String {
-    if let Some(explicit) = mk_rec
-        .and_then(|r| r.fields.get("name"))
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .filter(|s| !s.is_empty() && !s.starts_with("mk:"))
-    {
-        return explicit.to_owned();
-    }
-    let sect_mkt_lbl = if locale.starts_with("vi") {
-        "Chợ Tông Môn"
-    } else if locale.starts_with("zh") {
-        "宗门坊市"
-    } else {
-        "Sect Market"
-    };
-    let town_mkt_lbl = if locale.starts_with("vi") {
-        "Phường Thị"
-    } else if locale.starts_with("zh") {
-        "坊市"
-    } else {
-        "Market"
-    };
-    let s_name = sect_name(db, sid_str);
-    let p_name = place_name(db, hub_place_id);
-    match (s_name, p_name) {
-        (Some(sn), Some(pn)) if pn != sn => format!("{sn} · {pn}"),
-        (Some(sn), _) => format!("{sn} · {sect_mkt_lbl}"),
-        (None, Some(pn)) => format!("{pn} · {town_mkt_lbl}"),
-        (None, None) => {
-            if let Some(rid) = market_region_ids(mk_rec)
-                .into_iter()
-                .next()
-                .and_then(|rs| rs.parse().ok())
-                .and_then(|rid| db.regions.get(rid))
-            {
-                return format!("{} · {town_mkt_lbl}", rid.name);
-            }
-            if locale.starts_with("vi") {
-                "Phường Thị Trung Tâm".to_owned()
-            } else if locale.starts_with("zh") {
-                "中央坊市".to_owned()
-            } else {
-                "Central Market".to_owned()
-            }
-        }
+        pool_reserve_floor_lt: Some(pool_reserve_floor_lt),
+        pool_spendable_lt: Some(pool_spendable_lt),
     }
 }
 
@@ -444,33 +423,6 @@ fn collect_market_prices(
     }
     prices.sort_by(|a, b| a.good_id.cmp(&b.good_id));
     prices
-}
-
-/// Extracts sorted region IDs from a `MarketRecord::fields["regions"]` entry, handling both
-/// the live-save object shape (`{"r6": {...}, ...}`) and test array shape (`["r13"]`).
-fn market_region_ids(mk_rec: Option<&sim_data::MarketRecord>) -> Vec<&str> {
-    let Some(val) = mk_rec.and_then(|r| r.fields.get("regions")) else {
-        return Vec::new();
-    };
-    let mut set = std::collections::BTreeSet::new();
-    match val {
-        Value::Array(arr) => {
-            for item in arr {
-                if let Some(s) = item.as_str().filter(|s| !s.is_empty()) {
-                    set.insert(s);
-                }
-            }
-        }
-        Value::Object(map) => {
-            for k in map.keys() {
-                if !k.is_empty() {
-                    set.insert(k.as_str());
-                }
-            }
-        }
-        _ => {}
-    }
-    set.into_iter().collect()
 }
 
 fn resolve_showcase_lot_name(

@@ -1,12 +1,14 @@
 //! Travel blink/teleport and great-project commissioning/access ops split from `world_misc_ops.rs`.
 
-use serde_json::{Value, json};
+use serde_json::Value;
 use sim_api::Reply;
 use sim_core::{IdKey, PersonId};
 use sim_data::DataVal;
 use sim_state::{Holder, MoneyCause};
 use sim_world::provinces::cave_abode::home_array_density;
-use sim_world::provinces::great_projects::{STANDING_INTACT, paying_sect, stage_upgrade_cost};
+use sim_world::provinces::great_projects::{
+    STANDING_UNBUILT, is_decayed_unbuilt_idle, paying_sect, rec_owner_player_id, stage_upgrade_cost,
+};
 
 use crate::actions::{
     ActionCtx, ack, check_season_budget, commit_season_budget, err, parse_place_id, parse_sect_id,
@@ -313,26 +315,31 @@ pub(super) fn op_commission_gp(
                 .unwrap_or(1.5),
         )
     });
-    let Some((abode_grade, home_id, cur_loc)) = ctx.db.people.get(pid).map(|p| {
+    let Some((person_grade, home_id, cur_loc)) = ctx.db.people.get(pid).map(|p| {
         (
-            p.abode_grade.unwrap_or(0),
+            p.abode_grade,
             p.home_id.clone().unwrap_or_default(),
             p.location_id.clone().unwrap_or_default(),
         )
     }) else {
         return err("no_player", "character missing");
     };
+    let place_id = target_id
+        .map(str::trim)
+        .filter(|s| parse_place_id(s).is_some())
+        .map(str::to_owned)
+        .unwrap_or_else(|| home_id.clone());
+    let home_place_opt = parse_place_id(&home_id).and_then(|l| ctx.db.places.get(l));
+    let abode_grade = home_place_opt
+        .and_then(|pl| pl.qi.as_ref()?.get("abode")?.get("grade")?.as_i64())
+        .unwrap_or(0)
+        .max(person_grade.unwrap_or(0));
     if abode_grade < min_grade || home_id.is_empty() {
         return err(
             "abode_requirements_not_met",
             format!("Requires Cave Abode grade >= {min_grade}."),
         );
     }
-    let place_id = target_id
-        .map(str::trim)
-        .filter(|s| parse_place_id(s).is_some())
-        .map(str::to_owned)
-        .unwrap_or_else(|| home_id.clone());
     if place_id != home_id || cur_loc != home_id {
         return err(
             "not_at_home",
@@ -345,6 +352,29 @@ pub(super) fn op_commission_gp(
             "Valid place_id required for a great project.",
         );
     };
+    // T-046: personal monuments may only be commissioned on an owned cave abode, never a rented residence.
+    if home_place
+        .kind
+        .as_deref()
+        .is_some_and(|k| !k.is_empty() && k != "abode")
+    {
+        return err(
+            "abode_requirements_not_met",
+            "Personal great projects can only be commissioned at your own Cave Abode.",
+        );
+    }
+    let pid_str = pid.to_string();
+    // RC-W5AR5-07: scope active personal monument check to `home_id` and ignore decayed unbuilt idle shells.
+    if ctx.db.great_projects.values().any(|rec| {
+        rec_owner_player_id(rec) == Some(pid_str.as_str())
+            && !is_decayed_unbuilt_idle(rec)
+            && (rec.place_id == home_id || rec.id == home_id)
+    }) {
+        return err(
+            "project_exists",
+            "You already own a personal great project.",
+        );
+    }
     let site_density = home_place
         .qi
         .as_ref()
@@ -361,7 +391,12 @@ pub(super) fn op_commission_gp(
     }
     let province_id = home_place.province_id.clone().unwrap_or_default();
     let continent_id = home_place.continent_id.unwrap_or(-1);
-    if ctx.db.great_projects.contains_key(&place_id) {
+    if ctx
+        .db
+        .great_projects
+        .get(&place_id)
+        .is_some_and(|r| !is_decayed_unbuilt_idle(r))
+    {
         return err(
             "project_exists",
             "A great project already occupies this site.",
@@ -403,6 +438,9 @@ pub(super) fn op_commission_gp(
     {
         return err("ledger_error", e.to_string());
     }
+    let mut gp_extras = sim_core::OrdMap::new();
+    gp_extras.insert("public_access".to_owned(), Value::Bool(false));
+    gp_extras.insert("access_open".to_owned(), Value::Bool(false));
     ctx.db.great_projects.insert(
         place_id.clone(),
         sim_data::GreatProjectRecord {
@@ -414,14 +452,14 @@ pub(super) fn op_commission_gp(
             stage: 0,
             damaged_stage: 0,
             refinement: 0,
-            standing_state: STANDING_INTACT.to_owned(),
+            standing_state: STANDING_UNBUILT.to_owned(),
             work_phase: "funding".to_owned(),
             work_mode: "stage".to_owned(),
             founder_sect_id: None,
             owner_player_id: Some(pid.to_string()),
             target_cost: cost,
             pool_lt: down,
-            extras: sim_core::OrdMap::new(),
+            extras: gp_extras,
             ..sim_data::GreatProjectRecord::default()
         },
     );
@@ -459,7 +497,7 @@ pub(super) fn op_toggle_gp_access(
     // `open == true` AND `open == false` (never return fake `ack` on unauthorized `open == false`!).
     let Some((is_founder, is_sect_auth)) =
         ctx.db.great_projects.get(&gp_key.to_owned()).map(|rec| {
-            let founder = rec.owner_player_id.as_deref() == Some(p_str.as_str())
+            let founder = rec_owner_player_id(rec) == Some(p_str.as_str())
                 || rec.extras.get("founder_person_id").and_then(Value::as_str)
                     == Some(p_str.as_str());
             let holder_sid = paying_sect(ctx.db, rec);
@@ -469,7 +507,11 @@ pub(super) fn op_toggle_gp_access(
                 .filter(|s| !s.is_empty())
                 .is_some_and(|fs| p_sect.as_deref().filter(|s| !s.is_empty()) == Some(fs));
             let sect_auth = is_sect_leader
-                && (founder_sect_match || (holder_sid.is_some() && holder_sid == p_sid));
+                && if let Some(h) = holder_sid {
+                    Some(h) == p_sid
+                } else {
+                    founder_sect_match && rec_owner_player_id(rec).is_none()
+                };
             (founder, sect_auth)
         })
     else {
@@ -489,23 +531,6 @@ pub(super) fn op_toggle_gp_access(
             .insert("public_access".to_owned(), Value::Bool(open));
         rec.extras
             .insert("access_open".to_owned(), Value::Bool(open));
-    }
-    let abs_s = ctx.abs_season();
-    if let Some(p) = ctx.db.people.get_mut(pid) {
-        let mut toggles = p
-            .gp_access_toggles
-            .as_ref()
-            .or_else(|| p.extras.get("gp_access_toggles"))
-            .and_then(Value::as_object)
-            .cloned()
-            .unwrap_or_default();
-        if open {
-            toggles.insert(gp_key.to_owned(), json!(abs_s));
-        } else {
-            toggles.remove(gp_key);
-        }
-        p.gp_access_toggles = (!toggles.is_empty()).then_some(Value::Object(toggles));
-        p.extras.shift_remove("gp_access_toggles");
     }
     ack(
         "toggle_great_project_access",

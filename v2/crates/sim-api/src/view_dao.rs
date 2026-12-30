@@ -103,6 +103,10 @@ pub struct DaoSideTreeDto {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub respec_cost_lt: Option<u32>,
+    /// True when this item side-tree belongs to the character's attuned Natal artifact (`T-036`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub is_natal: Option<bool>,
 }
 
 /// Unlocked Dao Way summary entry.
@@ -121,6 +125,18 @@ pub struct DaoWaySummaryDto {
     pub open_nodes: Vec<u32>,
     /// Total nodes in this Way graph.
     pub node_count: u32,
+    /// Free Way Glimpse Insight subsidy points granted for this Way (`T-036`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub free_available: Option<u32>,
+    /// Free Way Glimpse Insight subsidy points currently spent in this Way (`T-036`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub free_spent: Option<u32>,
+    /// Remaining free Way Glimpse Insight subsidy points for this Way (`T-036`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub free_remaining: Option<u32>,
 }
 
 /// Glimpse offer card for discovering a new Dao Way.
@@ -258,6 +274,18 @@ pub struct DaoDoView {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub mastery_reallocate_cost_lt: Option<u32>,
+    /// Free respec tokens earned from major breakthroughs (`T-036`; each waives LT fee on one paid respec).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub free_respec_tokens: Option<u32>,
+    /// Unspent shared Dao Do points mirrored from `budget.unspent` (`T-036`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub unspent_dao_points: Option<u32>,
+    /// Remaining Way Glimpse Insight subsidy points across unlocked Ways (`T-036`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub way_insight_subsidy_remaining: Option<u32>,
 }
 
 /// Columnar static topology for all 8,066 Dao Do v5 nodes, 8,933 edges, and cluster hulls.

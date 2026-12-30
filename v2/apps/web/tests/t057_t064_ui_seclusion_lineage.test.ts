@@ -180,7 +180,11 @@ describe("T-057 wake edits are kept only once applied", () => {
   it("writes the device copy from Apply and Confirm, never from a toggle", () => {
     const section = src("settings/SettingsRetreatSection.tsx");
     const modal = src("overlays/FocusComparisonModal.tsx");
-    for (const text of [section, modal]) assert.equal(text.match(/saveGranularWakePrefs\(/g)?.length, 1);
+    assert.equal(section.match(/saveGranularWakePrefs\(/g)?.length, 1);
+    // FocusComparisonModal writes wake prefs only on Confirm (closed_door confirm + T-058 cultivate loop confirm), never on toggle.
+    assert.equal(modal.match(/saveGranularWakePrefs\(/g)?.length, 2);
+    const toggleBody = modal.slice(modal.indexOf("const toggleWakePref"), modal.indexOf("const stagePlan"));
+    assert.doesNotMatch(toggleBody, /saveGranularWakePrefs\(/);
     assert.match(section, /saveGranularWakePrefs\(granularWake\);\s*onApply\(\);/);
     assert.match(modal, /=== "closed_door"\) \{\s*saveGranularWakePrefs\(wakePrefs\);/);
   });

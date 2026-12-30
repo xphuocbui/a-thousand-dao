@@ -161,7 +161,10 @@ fn abode_detail_applies_price_mult_is_rented_can_leave_and_valid_works() {
         .iter()
         .find(|w| w.work_id == "tended_abode")
         .expect("valid map_works fallback work id");
-    assert!((tended.cost_lt - 600.0).abs() < 1e-6);
+    // Level 3 -> next_lv 4: base_cost = 300 * 2^(4-1) = 2400 LT, price_mult(1, 4) = 2.0 -> 4800 LT (`T-046`).
+    assert!((tended.base_cost_lt - 2400.0).abs() < 1e-6);
+    assert!((tended.surcharge_mult - 2.0).abs() < 1e-6);
+    assert!((tended.cost_lt - 4800.0).abs() < 1e-6);
     assert!((tended.saved_lt - 75.0).abs() < 1e-6);
     assert!(
         !owned_view

@@ -56,4 +56,8 @@ element?: string | null,
 /**
  * Linh Thach cost per rank to respec this side-tree at the character's current realm.
  */
-respec_cost_lt?: number | null, };
+respec_cost_lt?: number | null, 
+/**
+ * True when this item side-tree belongs to the character's attuned Natal artifact (`T-036`).
+ */
+is_natal?: boolean | null, };

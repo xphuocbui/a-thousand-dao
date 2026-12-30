@@ -385,6 +385,9 @@ fn op_transfer_artifact(
     host.db
         .set_item_owner(iid, Some(pid_s))
         .map_err(|e| ("transfer_failed", e.to_string()))?;
+    if let Some(old_pid) = old_pid_opt {
+        sim_world::economy::outbound::refund_departed_item_tree(&mut host.db, old_pid, iid);
+    }
     mark_item_divine_touched(host, iid);
     mark_person_divine_touched(host, pid);
     if let Some(gd) = host.game_data.clone() {

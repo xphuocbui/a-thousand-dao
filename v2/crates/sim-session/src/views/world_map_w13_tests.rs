@@ -307,8 +307,8 @@ fn map_snapshot_normalizes_all_10_canonical_lenses_and_metadata() {
 
     let (p1_id, mut p1) = mk_person(1, "Player");
     p1.sect_id = Some("s1".to_owned());
-    host.db.upsert_person(p1_id, p1);
-    host.session.player_id = "p1".to_owned();
+    host.db_mut().upsert_person(p1_id, p1);
+    host.session_mut().player_id = "p1".to_owned();
     assert!(!host.world_summary().player_at_war);
 }
 
