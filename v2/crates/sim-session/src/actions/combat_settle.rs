@@ -10,9 +10,9 @@ use sim_combat::tribulation::{
     TalismanSettleInput, TalismanUsage, settle_talismans_with_free_uses,
 };
 use sim_combat::types::{FightOptions, FightResult, LogKind, LogRow, Setup, TAG_NONE};
-use sim_core::{ItemId, PersonId, fnv1a_64_str, gmath};
+use sim_core::{ItemId, PersonId, fnv1a_64_str};
 use sim_data::{DataVal, GameData, ItemRecord, PersonRecord};
-use sim_rules::character::rules::{add_dan_doc, vitality_floor};
+use sim_rules::character::rules::add_dan_doc;
 use sim_rules::character::stat_sheet::StatSheet;
 use sim_state::WorldDb;
 
@@ -28,8 +28,6 @@ const BELT_PILL_KEY: &str = "combat_belt_pill";
 const BELT_PILLS_KEY: &str = "combat_belt_pills";
 /// Prefix of the compiled belt-pill effect IDs (`combat_belt:{recipe}` / `combat_belt:{recipe}#{n}`).
 const BELT_EFFECT_PREFIX: &str = "combat_belt:";
-/// Share of the normal injury vitality loss taken by a spar's loser (`interaction_service.gd`).
-const SPAR_LOSS_SHARE: f64 = 0.50;
 
 /// `true` when `it` is in `owner`'s free inventory: owned, stocked, and neither reserved,
 /// consigned, lost, nor destroyed.
@@ -117,36 +115,11 @@ pub(super) fn has_slotted_shield_ward(person: &PersonRecord, db: &WorldDb, gd: &
     })
 }
 
+pub(crate) use crate::ticker::turn_verbs::turn_leads::exec::apply_spar_loss;
+
 /// Combat pill-belt capacity: `1 + free_slots.pill` from the sheet, held effects, and worn named items.
 fn belt_capacity(person: &PersonRecord, db: &WorldDb, gd: &GameData, sheet: &StatSheet) -> usize {
-    let mut names: Vec<&str> = sheet.held_effects().iter().map(String::as_str).collect();
-    for raw in equipped_slot_map(person).values() {
-        let effects = parse_item_id(raw)
-            .and_then(|iid| db.items.get(iid))
-            .filter(|it| is_free_stock(it, &person.id))
-            .and_then(|it| gd.combat_items.get_by_key(it.named.as_deref()?));
-        if let Some(cit) = effects {
-            names.extend(cit.effects.iter().filter_map(DataVal::as_str));
-        }
-    }
-    let mut seen: Vec<&str> = Vec::new();
-    let mut extra = gmath::floori(sheet.total("free_slots_pill")).max(0);
-    for raw in names {
-        let short = raw.split(" (").next().unwrap_or(raw);
-        if seen.contains(&short) {
-            continue;
-        }
-        seen.push(short);
-        if let Some(ed) = gd.combat_effects.get_by_key(short).filter(|e| !e.not_run) {
-            extra += ed
-                .free_slots
-                .iter()
-                .filter(|(k, _)| k.as_str() == "pill")
-                .map(|(_, &n)| (n as i64).max(0))
-                .sum::<i64>();
-        }
-    }
-    1 + usize::try_from(extra).unwrap_or(0)
+    crate::ticker::turn_verbs::turn_leads::exec::belt_capacity_for_person(person, db, gd, sheet)
 }
 
 /// Arms (or, with an empty selection, clears) the combat pill belt (`RC15-5A-66`, `RC16-5A-13`).
@@ -419,7 +392,7 @@ pub(super) fn apply_combat_life_cost(db: &mut WorldDb, pid: PersonId, life_cost_
 }
 
 /// Parameters for a live compiled 1v1 player combat encounter (`RC16-5A-13`, `IC-W16-M2-01/10`).
-pub(super) struct PlayerDuelSpec<'a> {
+pub(crate) struct PlayerDuelSpec<'a> {
     pub player_pid: PersonId,
     pub opponent_pid: PersonId,
     pub situation: &'a str,
@@ -432,12 +405,16 @@ pub(super) struct PlayerDuelSpec<'a> {
 }
 
 /// Pure execution output of a compiled 1v1 duel before world-state settlement.
-pub(super) struct ExecutedDuel {
+pub(crate) struct ExecutedDuel {
     pub player_won: bool,
     pub result: FightResult,
     pub player_diagram_always: bool,
     pub opponent_diagram_always: bool,
     pub seed: u64,
+    /// Deterministic replay identifier (`<seed_tag>_<player>_<opp>_<abs_season>`, `T-060`).
+    pub fight_id: String,
+    /// Full live replay payload captured when `!pure_arena` (`T-060`).
+    pub playback: Option<sim_api::FightPlaybackView>,
 }
 
 /// Compiles and executes a 1v1 duel against an immutable [`WorldDb`] (usable directly inside
@@ -488,7 +465,7 @@ pub(super) fn execute_compiled_duel(
         &FightOptions {
             fixed_order: true,
             log_enabled: !spec.pure_arena,
-            track_telemetry: false,
+            track_telemetry: !spec.pure_arena,
             setup: Setup {
                 no_heal: spec.no_heal,
                 tags,
@@ -496,6 +473,26 @@ pub(super) fn execute_compiled_duel(
             },
         },
     );
+    let fight_id = format!(
+        "{}_{}_{}_{}",
+        spec.seed_tag, spec.player_pid, spec.opponent_pid, abs_season
+    );
+    let playback = (!spec.pure_arena).then(|| {
+        crate::ticker::turn_verbs::turn_leads::exec::capture_live_duel_playback(
+            crate::ticker::turn_verbs::turn_leads::exec::LiveDuelCaptureArgs {
+                fight_id: &fight_id,
+                seed,
+                res: &result,
+                a_rec: p_rec,
+                b_rec: o_rec,
+                pa: &pa,
+                pb: &pb,
+                k: &k,
+                db,
+                gd,
+            },
+        )
+    });
     let player_won = result.win_code() == "A";
     Some(ExecutedDuel {
         player_won,
@@ -503,6 +500,8 @@ pub(super) fn execute_compiled_duel(
         player_diagram_always: p_sheet.has_flag("diagram_always"),
         opponent_diagram_always: o_sheet.has_flag("diagram_always"),
         seed,
+        fight_id,
+        playback,
     })
 }
 
@@ -731,7 +730,7 @@ fn settle_single_fight_talismans(
 }
 
 /// Runs and settles a compiled 1v1 player duel atomically (`RC16-5A-13`).
-pub(super) fn run_and_settle_player_duel(
+pub(crate) fn run_and_settle_player_duel(
     db: &mut WorldDb,
     gd: &GameData,
     graphs: CompileGraphs<'_>,
@@ -746,7 +745,7 @@ pub(super) fn run_and_settle_player_duel(
 
 /// Runs and settles a friendly spar (`RC17-5A-03`): preserves diagram lay fuel and combat belt
 /// pill settlement while exempting slotted combat talismans, fight-prep talismans, and Phù Bảo.
-pub(super) fn run_and_settle_friendly_spar(
+pub(crate) fn run_and_settle_friendly_spar(
     db: &mut WorldDb,
     gd: &GameData,
     graphs: CompileGraphs<'_>,
@@ -757,19 +756,4 @@ pub(super) fn run_and_settle_friendly_spar(
     let duel = execute_compiled_duel(db, gd, graphs, world_seed, abs_season, spec)?;
     settle_executed_duel_opts(db, gd, graphs, world_seed, spec, &duel, false);
     Some(duel)
-}
-
-/// Non-lethal spar loss (`RC15-5A-51`, AC-NI-17): the loser drops half the normal injury share of
-/// vitality, never below the vitality floor.
-pub(super) fn apply_spar_loss(db: &mut WorldDb, gd: &GameData, loser: PersonId) {
-    let loss_pct = gd
-        .session_actions
-        .sections
-        .get("mission")
-        .and_then(|m| m.get("injury_khi_huyet_loss_pct")?.as_f64())
-        .unwrap_or(20.0);
-    if let Some(p) = db.people.get_mut(loser) {
-        let floor = vitality_floor(gd).min(p.vitality);
-        p.vitality = (p.vitality - loss_pct / 100.0 * SPAR_LOSS_SHARE).max(floor);
-    }
 }

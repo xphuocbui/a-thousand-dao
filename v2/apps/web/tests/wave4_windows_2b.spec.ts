@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
+import { waitForLocaleApplied, waitForRenderSettle } from "./helpers/wait_helpers.js";
 import { installWave4DTestHost } from "./wave4_windows_2b_harness.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -185,7 +186,7 @@ test("Wave 4 Lane 4D: 6 windows + 5 overlays + 5 shared components + non_combat_
         (await page.getByTestId("character-finder-virtual-list").getAttribute("data-total-rows")) ?? "0",
       );
       expect(totalRows).toBeGreaterThanOrEqual(5_000);
-      await page.waitForTimeout(250);
+      await waitForRenderSettle(page);
       await page.screenshot({ path: PNG_FINDER, fullPage: false, timeout: 20_000 });
 
       // Test Vietnamese-safe UncontrolledTextInput filter + deterministic loading/query attrs (`W13-E2E-03`).
@@ -244,7 +245,7 @@ test("Wave 4 Lane 4D: 6 windows + 5 overlays + 5 shared components + non_combat_
       // Wave 20 replaced `legends-eras-svg`/`legends-powers-svg` with `legends-century-sparkline`
       // and moved Immortals under `legends-tab-dynasties`.
       await expect(page.getByTestId("legends-century-sparkline")).toBeVisible({ timeout: 15_000 });
-      await page.waitForTimeout(250);
+      await waitForRenderSettle(page);
       await page.screenshot({ path: PNG_LEGENDS, fullPage: false, timeout: 20_000 });
       await page.getByTestId("legends-tab-wars").click();
       await page.getByTestId("legends-tab-dynasties").click();
@@ -266,7 +267,7 @@ test("Wave 4 Lane 4D: 6 windows + 5 overlays + 5 shared components + non_combat_
         await page.getByTestId(`god-tab-${tab}`).click();
       }
       await page.getByTestId("god-tab-sculpt").click();
-      await page.waitForTimeout(200);
+      await waitForRenderSettle(page);
       await page.screenshot({ path: PNG_GOD_MODE, fullPage: false, timeout: 20_000 });
       // Verify live command dispatch reaches SimHost (honest ack or pending_lane_4b seam message).
       // Enable Sandbox Mode before dispatching divine ops (`god-op-*` stays disabled otherwise).
@@ -279,7 +280,7 @@ test("Wave 4 Lane 4D: 6 windows + 5 overlays + 5 shared components + non_combat_
       await expect(page.getByTestId("observer-mode-status")).toBeVisible({ timeout: 15_000 });
       await page.getByTestId("observer-preset-standard").click();
       await expect(page.getByTestId("observer-command-status")).toBeVisible({ timeout: 10_000 });
-      await page.waitForTimeout(250);
+      await waitForRenderSettle(page);
       await page.screenshot({ path: PNG_OBSERVER, fullPage: false, timeout: 20_000 });
     } else if (id === "perk_picker") {
       await expect(page.getByTestId("perk-empty-state")).toBeVisible({ timeout: 10_000 });
@@ -301,7 +302,7 @@ test("Wave 4 Lane 4D: 6 windows + 5 overlays + 5 shared components + non_combat_
   await page.getByTestId("btn-open-settings").click();
   await expect(page.getByTestId("settings-modal")).toBeVisible();
   await page.getByTestId("btn-locale-vi").click();
-  await page.waitForTimeout(250);
+  await waitForLocaleApplied(page, "vi");
   await page.getByTestId("btn-close-settings").click();
   await expect(page.getByTestId("settings-modal")).toHaveCount(0);
 
@@ -311,7 +312,7 @@ test("Wave 4 Lane 4D: 6 windows + 5 overlays + 5 shared components + non_combat_
       win,
     );
     await expect(page.getByTestId(`window-${win.kind}`)).toBeVisible({ timeout: 15_000 });
-    await page.waitForTimeout(150);
+    await waitForRenderSettle(page);
     await assertCleanText(page, `window-${win.kind}`, `vi/${win.kind}`);
   }
   await page.evaluate(() => window.__ttdTestHost4D?.closeWindow());
@@ -319,7 +320,7 @@ test("Wave 4 Lane 4D: 6 windows + 5 overlays + 5 shared components + non_combat_
   for (const id of WAVE4B_OVERLAYS) {
     await page.evaluate((overlayId) => window.__ttdTestHost4D?.openOverlay(overlayId), id);
     await expect(page.getByTestId(`overlay-${id}`)).toBeVisible({ timeout: 15_000 });
-    await page.waitForTimeout(120);
+    await waitForRenderSettle(page);
     await assertCleanText(page, `overlay-${id}`, `vi/overlay/${id}`);
     await page.evaluate((overlayId) => window.__ttdTestHost4D?.closeOverlay(overlayId), id);
   }
@@ -328,7 +329,7 @@ test("Wave 4 Lane 4D: 6 windows + 5 overlays + 5 shared components + non_combat_
   await page.getByTestId("btn-open-settings").click();
   await expect(page.getByTestId("settings-modal")).toBeVisible();
   await page.getByTestId("btn-locale-zh_CN").click();
-  await page.waitForTimeout(250);
+  await waitForLocaleApplied(page, "zh_CN");
   await page.getByTestId("btn-close-settings").click();
   await expect(page.getByTestId("settings-modal")).toHaveCount(0);
 
@@ -338,7 +339,7 @@ test("Wave 4 Lane 4D: 6 windows + 5 overlays + 5 shared components + non_combat_
       win,
     );
     await expect(page.getByTestId(`window-${win.kind}`)).toBeVisible({ timeout: 15_000 });
-    await page.waitForTimeout(120);
+    await waitForRenderSettle(page);
     await assertCleanText(page, `window-${win.kind}`, `zh_CN/${win.kind}`);
   }
   await page.evaluate(() => window.__ttdTestHost4D?.closeWindow());

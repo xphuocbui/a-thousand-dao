@@ -271,18 +271,22 @@ fn exec_free_hit(
         }
         return;
     }
-    let budget = f.k.trig_budget * direct_dmg.max(f.k.trig_floor_u * u_att) - trig_dmg;
-    if budget <= 0.0 {
-        if f.track_telemetry {
-            let s = f.side_mut(side_idx);
-            let k_tb = "trig_budget".to_owned();
-            let cur = s.clipped.get(&k_tb).copied().unwrap_or(0);
-            s.clipped.insert(k_tb, cur + 1);
+    let max_hp_damage = if a.outside_budget {
+        None
+    } else {
+        let budget = f.k.trig_budget * direct_dmg.max(f.k.trig_floor_u * u_att) - trig_dmg;
+        if budget <= 0.0 {
+            if f.track_telemetry {
+                let s = f.side_mut(side_idx);
+                let k_tb = "trig_budget".to_owned();
+                let cur = s.clipped.get(&k_tb).copied().unwrap_or(0);
+                s.clipped.insert(k_tb, cur + 1);
+            }
+            return;
         }
-        return;
-    }
+        Some(budget)
+    };
     f.side_mut(side_idx).trig_count += 1;
-    let before = f.side(foe_idx).hp;
     let dt = if a.dtype_same {
         if ev.dtype >= 0 && (ev.dtype as usize) < f.k.ndt {
             ev.dtype
@@ -292,30 +296,27 @@ fn exec_free_hit(
     } else {
         a.dtype
     };
-    f.hit(crate::engine::hit::HitSpec {
-        att_idx: side_idx,
-        dfn_idx: foe_idx,
-        c: a.c * n,
-        dtype: dt,
-        art: None,
-        kind: HitKind::Trigger,
-        trig: true,
-        comp_id: None,
-        pass_shields: a.pass_shields,
-        ctags: None,
-    });
-    let over = (before - f.side(foe_idx).hp) - budget;
-    if over > 0.0 && !a.outside_budget {
-        let track = f.track_telemetry;
-        f.side_mut(foe_idx).hp += over;
+    let (_, clipped) = f.hit_free(
+        crate::engine::hit::HitSpec {
+            att_idx: side_idx,
+            dfn_idx: foe_idx,
+            c: a.c * n,
+            dtype: dt,
+            art: None,
+            kind: HitKind::Trigger,
+            trig: true,
+            comp_id: None,
+            pass_shields: a.pass_shields,
+            ctags: None,
+        },
+        max_hp_damage,
+        !a.outside_budget,
+    );
+    if clipped && f.track_telemetry {
         let s = f.side_mut(side_idx);
-        s.dealt -= over;
-        s.trig_dmg -= over;
-        if track {
-            let k_tb = "trig_budget".to_owned();
-            let cur = s.clipped.get(&k_tb).copied().unwrap_or(0);
-            s.clipped.insert(k_tb, cur + 1);
-        }
+        let k_tb = "trig_budget".to_owned();
+        let cur = s.clipped.get(&k_tb).copied().unwrap_or(0);
+        s.clipped.insert(k_tb, cur + 1);
     }
 }
 

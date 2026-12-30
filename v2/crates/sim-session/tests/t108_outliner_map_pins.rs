@@ -391,19 +391,21 @@ fn t108_outliner_resolves_beast_colony_work_quest_pips_and_fow() -> TestRes {
         },
     );
 
-    let mut frontend = FrontendBlock::default();
-    frontend.outliner_pins = vec![
-        "beast:p10".to_owned(),
-        "p11".to_owned(),
-        "colony:col_iron".to_owned(),
-        "abode_work:focus_array".to_owned(),
-        "gp:gp_jade".to_owned(),
-        "v1:talisman_hall:0".to_owned(),
-        "q1".to_owned(),
-        "p12".to_owned(),
-        "p13".to_owned(),
-        "l99".to_owned(),
-    ];
+    let frontend = FrontendBlock {
+        outliner_pins: vec![
+            "beast:p10".to_owned(),
+            "p11".to_owned(),
+            "colony:col_iron".to_owned(),
+            "abode_work:focus_array".to_owned(),
+            "gp:gp_jade".to_owned(),
+            "v1:talisman_hall:0".to_owned(),
+            "q1".to_owned(),
+            "p12".to_owned(),
+            "p13".to_owned(),
+            "l99".to_owned(),
+        ],
+        ..FrontendBlock::default()
+    };
     let watched = sim_core::OrdMap::new();
     let snap = build_map_snapshot_with_watched(&MapSnapshotParams {
         year: 200,
@@ -681,8 +683,10 @@ fn t108_mortal_fow_blocks_beast_sect_seat_and_dijkstra_shortcut_leaks() -> TestR
         .knowledge
         .insert("places".to_owned(), json!(["l1", "l2", "l4"]));
 
-    let mut frontend = FrontendBlock::default();
-    frontend.outliner_pins = vec!["beast:p10".to_owned(), "l4".to_owned()];
+    let frontend = FrontendBlock {
+        outliner_pins: vec!["beast:p10".to_owned(), "l4".to_owned()],
+        ..FrontendBlock::default()
+    };
     let watched = sim_core::OrdMap::new();
 
     // Mortal mode: undiscovered HQ `l98` + hidden beast `l99` + hidden shortcut `l99`.
@@ -832,12 +836,14 @@ fn t108_quest_pin_handles_empty_stage_place_id_terminal_status_l10n_and_ownershi
         },
     );
 
-    let mut frontend = FrontendBlock::default();
-    frontend.outliner_pins = vec![
-        "q_real".to_owned(),
-        "q_done".to_owned(),
-        "q_foreign".to_owned(),
-    ];
+    let frontend = FrontendBlock {
+        outliner_pins: vec![
+            "q_real".to_owned(),
+            "q_done".to_owned(),
+            "q_foreign".to_owned(),
+        ],
+        ..FrontendBlock::default()
+    };
     let watched = sim_core::OrdMap::new();
     let snap = build_map_snapshot_with_watched(&MapSnapshotParams {
         year: 200,
@@ -941,14 +947,16 @@ fn t108_outliner_pins_read_real_beast_colony_and_abode_work_runtime_state() -> T
         .mint(&Holder::Player, 500.0, &MoneyCause::Custom("seed".into()))
         .map_err(|e| e.to_string())?;
 
-    let mut frontend = FrontendBlock::default();
-    frontend.outliner_pins = vec![
-        "beast:p10".to_owned(),
-        "colony:col_obj".to_owned(),
-        "abode_work:focus_array".to_owned(),
-        "abode_work:tended_abode".to_owned(),
-        "abode_work:tu_linh".to_owned(),
-    ];
+    let frontend = FrontendBlock {
+        outliner_pins: vec![
+            "beast:p10".to_owned(),
+            "colony:col_obj".to_owned(),
+            "abode_work:focus_array".to_owned(),
+            "abode_work:tended_abode".to_owned(),
+            "abode_work:tu_linh".to_owned(),
+        ],
+        ..FrontendBlock::default()
+    };
     let watched = sim_core::OrdMap::new();
     let snap = build_map_snapshot_with_watched(&MapSnapshotParams {
         year: 200,
@@ -1183,8 +1191,10 @@ fn t108_route_eta_matches_turn_verbs_flight_speed_and_disconnected_cave_abode() 
         json!(["l1", "l2", "l3", "l4", "l5", "l10"]),
     );
 
-    let mut frontend = FrontendBlock::default();
-    frontend.outliner_pins = vec!["l4".to_owned(), "l5".to_owned()];
+    let frontend = FrontendBlock {
+        outliner_pins: vec!["l4".to_owned(), "l5".to_owned()],
+        ..FrontendBlock::default()
+    };
     let watched = sim_core::OrdMap::new();
     let run_snap = |db: &WorldDb| {
         build_map_snapshot_with_watched(&MapSnapshotParams {
@@ -1297,14 +1307,16 @@ fn t108_gp_real_stage_counts_uncapped_works_and_multi_building_per_kind_ordinal(
         sv.works
     );
 
-    let mut frontend = FrontendBlock::default();
-    frontend.outliner_pins = vec![
-        "gp:gp_tu_linh".to_owned(),
-        "gp:gp_tinh".to_owned(),
-        "v1|road".to_owned(),
-        "v1:market_hall:0".to_owned(),
-        "v1:market_hall:1".to_owned(),
-    ];
+    let frontend = FrontendBlock {
+        outliner_pins: vec![
+            "gp:gp_tu_linh".to_owned(),
+            "gp:gp_tinh".to_owned(),
+            "v1|road".to_owned(),
+            "v1:market_hall:0".to_owned(),
+            "v1:market_hall:1".to_owned(),
+        ],
+        ..FrontendBlock::default()
+    };
     let watched = sim_core::OrdMap::new();
     let snap = build_map_snapshot_with_watched(&MapSnapshotParams {
         year: 200,

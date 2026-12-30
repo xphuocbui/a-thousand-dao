@@ -167,7 +167,9 @@ impl Fight {
             let att = &mut self.sides[args.att_idx & 1];
             att.dealt += dealt;
             if args.trig {
-                att.trig_dmg += dealt;
+                if args.count_in_trig_budget {
+                    att.trig_dmg += dealt;
+                }
             } else {
                 att.direct_dmg += dealt;
             }

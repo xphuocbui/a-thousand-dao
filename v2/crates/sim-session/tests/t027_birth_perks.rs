@@ -92,6 +92,7 @@ fn t027_custom_birth_drives_start_node_manual_and_sect_pre_spawn() -> TestRes {
             custom_talents: Some(Box::new(talents)),
             custom_purities: Some(Box::new(purities)),
             custom_variants: None,
+            starting_sect_id: None,
         },
     )?;
     assert!(matches!(rep, Reply::WorldSummary(_)), "got {rep:?}");
@@ -187,6 +188,7 @@ fn t027_custom_birth_drives_start_node_manual_and_sect_pre_spawn() -> TestRes {
             custom_talents: None,
             custom_purities: Some(Box::new(loi_purities)),
             custom_variants: Some(Box::new(vec!["loi".to_owned()])),
+            starting_sect_id: None,
         },
     )?;
     assert!(matches!(rep_loi, Reply::WorldSummary(_)));
@@ -256,6 +258,7 @@ fn t027_custom_birth_drives_start_node_manual_and_sect_pre_spawn() -> TestRes {
             custom_talents: None,
             custom_purities: Some(Box::new(ice_purities)),
             custom_variants: Some(Box::new(vec!["bang".to_owned()])),
+            starting_sect_id: None,
         },
     )?;
     let p_ice = host_ice
@@ -317,6 +320,7 @@ fn t027_fated_birth_rolls_true_deterministic_random_roots_across_seeds() -> Test
                 custom_talents: None,
                 custom_purities: None,
                 custom_variants: None,
+                starting_sect_id: None,
             },
         )?;
         assert!(
@@ -406,6 +410,7 @@ fn t027_fated_birth_rolls_true_deterministic_random_roots_across_seeds() -> Test
             custom_talents: None,
             custom_purities: None,
             custom_variants: None,
+            starting_sect_id: None,
         },
     )?;
     let replay_lc = replay
@@ -479,6 +484,7 @@ fn t027_new_game_seeds_turn1_birth_perk_ceremony_and_skips_observer() -> TestRes
             custom_talents: None,
             custom_purities: None,
             custom_variants: None,
+            starting_sect_id: None,
         },
     )?;
     assert!(matches!(rep, Reply::WorldSummary(_)));
@@ -580,6 +586,7 @@ fn t027_new_game_seeds_turn1_birth_perk_ceremony_and_skips_observer() -> TestRes
             custom_talents: None,
             custom_purities: Some(Box::new(pur)),
             custom_variants: None,
+            starting_sect_id: None,
         },
     )?;
     match post_view_loc(&mut host_custom, ViewReq::PendingModal, "en")? {
@@ -641,6 +648,7 @@ fn t027_new_game_seeds_turn1_birth_perk_ceremony_and_skips_observer() -> TestRes
             custom_talents: None,
             custom_purities: None,
             custom_variants: None,
+            starting_sect_id: None,
         },
     )?;
     assert!(matches!(rep_obs, Reply::WorldSummary(_)));
@@ -692,6 +700,7 @@ fn t027_rc_w1e_02_fated_birth_and_rebirth_ignore_custom_payloads() -> TestRes {
             custom_talents: None,
             custom_purities: None,
             custom_variants: None,
+            starting_sect_id: None,
         },
     )?;
 
@@ -715,6 +724,7 @@ fn t027_rc_w1e_02_fated_birth_and_rebirth_ignore_custom_payloads() -> TestRes {
             custom_talents: Some(Box::new(rigged_talents.clone())),
             custom_purities: Some(Box::new(rigged_purities.clone())),
             custom_variants: Some(Box::new(rigged_variants.clone())),
+            starting_sect_id: None,
         },
     )?;
     assert_eq!(
@@ -750,6 +760,7 @@ fn t027_rc_w1e_02_fated_birth_and_rebirth_ignore_custom_payloads() -> TestRes {
             custom_talents: Some(Box::new(rigged_talents.clone())),
             custom_purities: Some(Box::new(rigged_purities.clone())),
             custom_variants: Some(Box::new(rigged_variants.clone())),
+            starting_sect_id: None,
         },
     )?;
     let np = none_mode
@@ -792,6 +803,7 @@ fn t027_rc_w1e_02_fated_birth_and_rebirth_ignore_custom_payloads() -> TestRes {
                 custom_talents: None,
                 custom_purities: None,
                 custom_variants: None,
+                starting_sect_id: None,
             },
         )?;
         let old_pid = player_id(&h)?;
@@ -879,6 +891,7 @@ fn t027_rc_w1e_03_validates_variants_clamps_purity_and_stamps_rolled_declined() 
             custom_talents: None,
             custom_purities: Some(Box::new(low_fire)),
             custom_variants: Some(Box::new(vec!["bang".to_owned(), "bogus".to_owned()])),
+            starting_sect_id: None,
         },
     )?;
     let p1 = h1.db().people.get(player_id(&h1)?).ok_or("p1 missing")?;
@@ -923,6 +936,7 @@ fn t027_rc_w1e_03_validates_variants_clamps_purity_and_stamps_rolled_declined() 
             custom_talents: None,
             custom_purities: Some(Box::new(three_els)),
             custom_variants: Some(Box::new(vec!["hu_khong".to_owned()])),
+            starting_sect_id: None,
         },
     )?;
     let v3 = h_void3
@@ -956,6 +970,7 @@ fn t027_rc_w1e_03_validates_variants_clamps_purity_and_stamps_rolled_declined() 
             custom_talents: None,
             custom_purities: Some(Box::new(two_els)),
             custom_variants: Some(Box::new(vec!["hu_khong".to_owned()])),
+            starting_sect_id: None,
         },
     )?;
     let v2 = h_void2.db().people.get(player_id(&h_void2)?).and_then(|p| {
@@ -995,6 +1010,7 @@ fn t027_rc_w1e_03_validates_variants_clamps_purity_and_stamps_rolled_declined() 
             custom_talents: None,
             custom_purities: Some(Box::new(fire_metal)),
             custom_variants: None,
+            starting_sect_id: None,
         },
     )?;
     let p_dec = h_dec
@@ -1089,6 +1105,7 @@ fn t027_rc_w1e_04_custom_variants_prioritize_own_start_and_manual() -> TestRes {
                 custom_talents: None,
                 custom_purities: Some(Box::new(pur)),
                 custom_variants: Some(Box::new(vec![var_id.to_owned()])),
+                starting_sect_id: None,
             },
         )?;
         assert!(matches!(rep, Reply::WorldSummary(_)), "{var_id}: {rep:?}");
@@ -1167,6 +1184,7 @@ fn t027_rc_w1e_05_custom_birth_preserves_tan_tu_fortune_bonus() -> TestRes {
                 custom_talents: Some(Box::new(talents)),
                 custom_purities: Some(Box::new(pur)),
                 custom_variants: None,
+                starting_sect_id: None,
             },
         )?;
         let kv = host
@@ -1207,6 +1225,7 @@ fn t027_rc_w1e_07_reload_sets_resumed_true_hash_purely_and_localizes_heir_slug()
             custom_talents: None,
             custom_purities: None,
             custom_variants: None,
+            starting_sect_id: None,
         },
     )?;
 

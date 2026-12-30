@@ -212,7 +212,6 @@ function EventDialogueModal({ payload, onClose }: OverlayProps) {
           window.dispatchEvent(new CustomEvent("ttd:toast", { detail: { kind: "notice", title: cleanToast } }));
         }
         onClose();
-      } else {
       }
     } else {
       playUiCue("refusal");

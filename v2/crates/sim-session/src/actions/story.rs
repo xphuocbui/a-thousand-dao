@@ -177,6 +177,7 @@ pub fn resolve_event_choice_cmd_ex(
         .filter(|s| !s.is_empty())
         .map(str::to_owned);
     let mut duel_killer_id: Option<String> = None;
+    let mut duel_replay_meta: Option<(String, sim_core::PersonId, bool, i32)> = None;
     let mut combat_cb = |db: &mut sim_state::WorldDb,
                          req: &CombatCheckRequest<'_>,
                          _rng: &mut sim_core::GodotPcg32|
@@ -217,6 +218,12 @@ pub fn resolve_event_choice_cmd_ex(
             req.abs_season,
             &spec,
         )?;
+        duel_replay_meta = Some((
+            duel.fight_id.clone(),
+            enemy_pid,
+            duel.player_won,
+            duel.result.t_ms as i32,
+        ));
         if !duel.player_won {
             duel_killer_id = Some(enemy_pid.to_string());
         }
@@ -249,9 +256,24 @@ pub fn resolve_event_choice_cmd_ex(
             .and_then(|id| ctx.db.people.get(id))
             .is_some_and(|p| !p.alive);
 
-    // Surface pending mercy, perk, Dao glimpse, unseal, lethal, and ascension outcomes (`RC505-P0-05`).
+    let duel_fid = duel_replay_meta.map(|(fid, opp, won, ms)| {
+        let _ = crate::ticker::turn_verbs::turn_leads::make_and_record_duel_meta(
+            ctx.db,
+            ctx.session,
+            &fid,
+            opp,
+            won,
+            ms,
+            "event_combat",
+        );
+        fid
+    });
     if !root_dead && let Some(ref mercy) = out.mercy_offer {
-        ctx.session.pending_mercy = serde_json::to_value(mercy).unwrap_or(Value::Null);
+        let mut mv = serde_json::to_value(mercy).unwrap_or(Value::Null);
+        if let Some(ref fid) = duel_fid {
+            crate::ticker::turn_verbs::turn_leads::stamp_replay_fields(&mut mv, "fight_id", fid);
+        }
+        ctx.session.pending_mercy = mv;
     }
     if !root_dead
         && let Some(ref perk) = out.perk_offer
@@ -282,7 +304,7 @@ pub fn resolve_event_choice_cmd_ex(
     };
 
     // Record world chronicle event & player memory (ADR-0007 deterministic bilingual metadata).
-    let loc_out = build_localized_story_outcome(
+    let mut loc_out = build_localized_story_outcome(
         &live,
         ctx.game_data,
         ctx.locale,
@@ -290,6 +312,13 @@ pub fn resolve_event_choice_cmd_ex(
         &out,
         unseal_note,
     );
+    if let Some(ref fid) = duel_fid {
+        crate::ticker::turn_verbs::turn_leads::stamp_replay_fields(
+            &mut loc_out.data,
+            "duel_fight_id",
+            fid,
+        );
+    }
     let mut people = vec![Value::String(root_id.clone())];
     if !npc_id.is_empty() {
         people.push(Value::String(npc_id.clone()));
@@ -430,8 +459,15 @@ pub fn resolve_event_choice_cmd_ex(
                 !higher_modal_open,
             ) {
                 sim_story::events::pulse::store_pending_event(ctx.db, &next_live);
-                ctx.session.pending_event =
-                    sim_story::events::live_event_to_pending_json(&next_live);
+                let mut next_json = sim_story::events::live_event_to_pending_json(&next_live);
+                if let Some(ref fid) = duel_fid {
+                    crate::ticker::turn_verbs::turn_leads::stamp_replay_fields(
+                        &mut next_json,
+                        "last_duel_fight_id",
+                        fid,
+                    );
+                }
+                ctx.session.pending_event = next_json;
             }
         } else if !story_instance_id.is_empty() {
             if out.free_exit && out.advance_stages.is_empty() && out.end_story_status.is_none() {

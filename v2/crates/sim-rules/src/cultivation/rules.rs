@@ -15,7 +15,7 @@ pub const EXTRAS_SOFT_KNEE_FRAC: f64 = 0.6;
 pub const OVERFLOW_MITIGATION_K: f64 = 10.0;
 
 const DEFAULT_BASE_CHANCES: [f64; 4] = [0.004, 0.0037, 0.0037, 0.003];
-const DEFAULT_PILL_CHANCES: [f64; 4] = [0.04, 0.045, 0.02, 0.0225];
+const DEFAULT_PILL_CHANCES: [f64; 4] = [0.032, 0.037, 0.016, 0.018];
 const DEFAULT_GATE_FACTORS: [f64; 4] = [1.0, 1.0, 0.32, 0.2];
 const DEFAULT_BASE_RATES: [f64; 5] = [10.0, 25.0, 60.0, 150.0, 400.0];
 
@@ -144,12 +144,49 @@ pub fn overflow_backlash_mitigation(overflow_pp: f64, k: f64) -> f64 {
     ov / (ov + eff_k)
 }
 
-/// Failure insight fraction accumulated after `failed_pills` failed pill attempts.
+/// Persistent escalating bottleneck cracking (`failure_insight`) fraction accumulated after
+/// `failed_pills` serious pill attempts (`T-025`).
+///
+/// Each serious failure `k >= 0` cracks the bottleneck by
+/// `failure_insight_pp + k * failure_insight_escalation_pp` percentage points, summed over
+/// `0..failed_pills` and bounded by `failure_insight_cap`.
 #[must_use]
 pub fn failure_insight(gd: &GameData, failed_pills: i64) -> f64 {
-    let per = bt_f64(gd, "failure_insight_pp", 2.0);
-    let cap = bt_f64(gd, "failure_insight_cap", 4.0);
-    (((failed_pills.max(0) as f64) * per).min(cap)) / 100.0
+    let n = failed_pills.max(0) as f64;
+    if n <= 0.0 {
+        return 0.0;
+    }
+    let per = bt_f64(gd, "failure_insight_pp", 3.0).max(0.0);
+    let esc = bt_opt_f64(gd, "failure_insight_escalation_pp")
+        .unwrap_or_else(|| {
+            if gd
+                .cultivation_realms_meta
+                .sections
+                .contains_key("breakthrough")
+            {
+                0.0
+            } else {
+                2.0
+            }
+        })
+        .max(0.0);
+    let cap = bt_f64(gd, "failure_insight_cap", 36.0).max(0.0);
+    let raw_pp = n * per + esc * n * (n - 1.0) * 0.5;
+    raw_pp.min(cap) / 100.0
+}
+
+/// Marginal bottleneck cracking bonus (percentage points, pre-suppression) earned if the next
+/// serious pill attempt fails (`T-025`).
+#[must_use]
+pub fn failure_insight_next_step_pp(gd: &GameData, failed_pills: i64) -> f64 {
+    let n = failed_pills.max(0);
+    ((failure_insight(gd, n + 1) - failure_insight(gd, n)) * 100.0).max(0.0)
+}
+
+/// Maximum persistent bottleneck cracking ceiling in percentage points (`T-025`).
+#[must_use]
+pub fn failure_insight_cap_pp(gd: &GameData) -> f64 {
+    bt_f64(gd, "failure_insight_cap", 36.0).max(0.0)
 }
 
 /// Heavenly suppression factor for attempting the next great breakthrough from `realm_index`.
@@ -494,13 +531,16 @@ fn realm_base_rate(gd: &GameData, realm_index: i64) -> f64 {
     DEFAULT_BASE_RATES[idx.min(DEFAULT_BASE_RATES.len() - 1)]
 }
 
-pub(super) fn bt_f64(gd: &GameData, key: &str, default: f64) -> f64 {
+pub(super) fn bt_opt_f64(gd: &GameData, key: &str) -> Option<f64> {
     gd.cultivation_realms_meta
         .sections
         .get("breakthrough")
         .and_then(|s| s.get(key))
         .and_then(DataVal::as_f64)
-        .unwrap_or(default)
+}
+
+pub(super) fn bt_f64(gd: &GameData, key: &str, default: f64) -> f64 {
+    bt_opt_f64(gd, key).unwrap_or(default)
 }
 
 fn cult_f64(gd: &GameData, key: &str, default: f64) -> f64 {

@@ -696,6 +696,7 @@ fn rc14_5b_32_33_custom_preset_and_decode_ttd2_strict_validation() -> TestRes {
             custom_talents: None,
             custom_purities: None,
             custom_variants: None,
+            starting_sect_id: None,
         },
     )?;
     assert!(

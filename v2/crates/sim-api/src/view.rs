@@ -223,7 +223,9 @@ pub enum ViewReq {
     WikiIndex {
         /// Optional folded text search query.
         query: Option<String>,
-        /// Optional category filter (`"glossary"`, `"trait"`, `"realm"`, `"art"`, `"effect"`).
+        /// Optional category filter (`"glossary"`, `"trait"`, `"realm"`, `"art"`, `"effect"`,
+        /// `"dao_node"`, `"dao_way"`, `"item"`, `"sect"`, `"formation"`, `"element"`, `"tie"`,
+        /// `"guide"`, or `"all"`).
         category: Option<String>,
         /// Number of matching entries to skip.
         #[serde(default)]
@@ -233,6 +235,11 @@ pub enum ViewReq {
         #[serde(default)]
         #[ts(optional = nullable)]
         limit: Option<u32>,
+        /// Optional server-side sub-category filter (`T-086`, e.g. one of the 10 canonical
+        /// `traits.json` categories or an item sub-group).
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        sub_category: Option<String>,
     },
 
     // --- Wave 4 Lifecycle / Craft / Abode / Directory / Observer / God Mode ---

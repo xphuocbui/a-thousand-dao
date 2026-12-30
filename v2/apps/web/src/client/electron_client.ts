@@ -62,6 +62,7 @@ const portWaitersByNonce = new Map<string, PortWaiter>();
 const claimedHandshakePorts = new WeakSet<MessagePort>();
 const handshakeReconnectMeta = new WeakMap<MessagePort, SimReconnectInfo>();
 const handshakeArrivalSeq = new WeakMap<MessagePort, number>();
+const handshakeNonceSeq = new WeakMap<MessagePort, number>();
 let activeRebindListeners = 0;
 let activeConnectInFlight = 0;
 let pendingConnectRestartPort: {
@@ -69,7 +70,51 @@ let pendingConnectRestartPort: {
   readonly meta: SimReconnectInfo;
   readonly arrivalSeq: number;
 } | null = null;
-let dispatcherInstalled = false;
+let installedPortWindow: Window | null = null;
+
+type CrashBridgeLike = { readonly onSimCrashed?: (cb: (info: SimCrashInfo) => void) => () => void };
+const crashSubscribers = new Set<(info: SimCrashInfo) => void>();
+let installedCrashBridge: CrashBridgeLike | null = null;
+let installedCrashUnsub: (() => void) | null = null;
+
+function closePortQuietly(port: MessagePort): void {
+  try { port.close(); } catch { /* Port already closed. */ }
+}
+
+/**
+ * Multiplexes `window.ttdDesktop.onSimCrashed` across `connect()`, `acquireElectronSimPort()`,
+ * and active `ElectronGameClient` instances so handoffs have ZERO microtask crash gap (`T-133`)
+ * without clobbering single-slot test mocks.
+ */
+function subscribeSimCrashed(
+  bridge: CrashBridgeLike | null | undefined,
+  listener: (info: SimCrashInfo) => void,
+): (() => void) | null {
+  if (bridge === null || bridge === undefined || typeof bridge.onSimCrashed !== "function") {
+    return null;
+  }
+  if (installedCrashBridge !== bridge) {
+    installedCrashUnsub?.();
+    installedCrashUnsub = null;
+    installedCrashBridge = bridge;
+    installedCrashUnsub = bridge.onSimCrashed((info) => {
+      for (const fn of Array.from(crashSubscribers)) fn(info);
+    });
+  }
+  crashSubscribers.add(listener);
+  let active = true;
+  return () => {
+    if (!active) return;
+    active = false;
+    crashSubscribers.delete(listener);
+    if (crashSubscribers.size === 0) {
+      const unsub = installedCrashUnsub;
+      installedCrashUnsub = null;
+      installedCrashBridge = null;
+      unsub?.();
+    }
+  };
+}
 
 function bufferConnectRestartPort(
   transferred: MessagePort,
@@ -77,12 +122,11 @@ function bufferConnectRestartPort(
   nonce: string | null,
   arrivalSeq: number,
 ): void {
-  if (activeRebindListeners > 0) return;
+  const addressedToInFlightConnect = activeConnectInFlight > 0 && nonce !== null && nonce === latestIssuedNonce;
+  if (activeRebindListeners > 0 && !addressedToInFlightConnect) return;
+  claimedHandshakePorts.add(transferred);
   if (activeConnectInFlight > 0) {
-    if (pendingConnectRestartPort !== null) {
-      pendingConnectRestartPort.port.close();
-    }
-    claimedHandshakePorts.add(transferred);
+    if (pendingConnectRestartPort !== null) closePortQuietly(pendingConnectRestartPort.port);
     pendingConnectRestartPort = {
       port: transferred,
       arrivalSeq,
@@ -94,44 +138,29 @@ function bufferConnectRestartPort(
       },
     };
   } else {
-    claimedHandshakePorts.add(transferred);
-    transferred.close();
+    closePortQuietly(transferred);
   }
 }
 
 function parseHandshakeNonceSeq(nonce: string | null): number | null {
-  if (nonce === null || !nonce.startsWith(HANDSHAKE_NONCE_PREFIX)) {
-    return null;
-  }
+  if (nonce === null || !nonce.startsWith(HANDSHAKE_NONCE_PREFIX)) return null;
   const seq = Number.parseInt(nonce.slice(HANDSHAKE_NONCE_PREFIX.length), 10);
   return Number.isInteger(seq) && seq > 0 ? seq : null;
 }
 
 function isAllowedOrigin(origin: string): boolean {
-  if (typeof window === "undefined") {
-    return true;
-  }
+  if (typeof window === "undefined") return true;
   const winOrigin = window.location.origin;
-  if (origin === "null") {
-    return false;
-  }
-  if (winOrigin === "null" || winOrigin.length === 0) {
-    return origin.length === 0;
-  }
+  if (origin === "null") return false;
+  if (winOrigin === "null" || winOrigin.length === 0) return origin.length === 0;
   return origin === winOrigin;
 }
 
 function handleSharedSimPortMessage(event: MessageEvent<unknown>): void {
-  if (event.source !== window || !isAllowedOrigin(event.origin) || !isObjectRecord(event.data)) {
-    return;
-  }
-  if (event.data["type"] !== SIM_PORT_CHANNEL) {
-    return;
-  }
+  if (event.source !== window || !isAllowedOrigin(event.origin) || !isObjectRecord(event.data)) return;
+  if (event.data["type"] !== SIM_PORT_CHANNEL) return;
   const transferred = event.ports[0];
-  if (!(transferred instanceof MessagePort) || claimedHandshakePorts.has(transferred)) {
-    return;
-  }
+  if (!(transferred instanceof MessagePort) || claimedHandshakePorts.has(transferred)) return;
   const arrivalSeq = ++nextPortArrivalSeq;
   const msgNonce = typeof event.data["nonce"] === "string" ? event.data["nonce"] : null;
   const restarted = event.data["restarted"] === true;
@@ -146,19 +175,19 @@ function handleSharedSimPortMessage(event: MessageEvent<unknown>): void {
         matched.cleanup();
         matched.reject(new DOMException("Superseded Electron sim port handshake", "AbortError"));
         claimedHandshakePorts.add(transferred);
-        transferred.close();
+        closePortQuietly(transferred);
         return;
       }
       if (restarted) {
         handshakeReconnectMeta.set(transferred, {
           restarted: true,
           worldRestored: event.data["worldRestored"] === true,
-          restoreError:
-            typeof event.data["restoreError"] === "string" ? event.data["restoreError"] : null,
+          restoreError: typeof event.data["restoreError"] === "string" ? event.data["restoreError"] : null,
           nonce: msgNonce,
         });
       }
       handshakeArrivalSeq.set(transferred, arrivalSeq);
+      handshakeNonceSeq.set(transferred, matched.seq);
       claimedHandshakePorts.add(transferred);
       matched.cleanup();
       matched.resolve(transferred);
@@ -172,15 +201,13 @@ function handleSharedSimPortMessage(event: MessageEvent<unknown>): void {
     const msgSeq = parseHandshakeNonceSeq(msgNonce);
     if (msgSeq !== null && msgSeq < latestIssuedNonceSeq) {
       claimedHandshakePorts.add(transferred);
-      transferred.close();
+      closePortQuietly(transferred);
       return;
     }
     // Preserve unmatched `!restarted` rebind frames when an active client listener is attached (`RC15-8A-P1-05`).
-    if (activeRebindListeners > 0 && portWaitersByNonce.size === 0) {
-      return;
-    }
+    if (activeRebindListeners > 0 && portWaitersByNonce.size === 0) return;
     claimedHandshakePorts.add(transferred);
-    transferred.close();
+    closePortQuietly(transferred);
     return;
   }
   if (restarted) {
@@ -188,33 +215,31 @@ function handleSharedSimPortMessage(event: MessageEvent<unknown>): void {
     return;
   }
   // Legacy preload fallback (no nonce): leave for `onPortRebind` when connected with no handshake waiter (`RC15-8A-P1-05`).
-  if (portWaitersByNonce.size === 0 && activeRebindListeners > 0) {
-    return;
-  }
+  if (portWaitersByNonce.size === 0 && activeRebindListeners > 0) return;
   if (portWaitersByNonce.size !== 1) {
     claimedHandshakePorts.add(transferred);
-    transferred.close();
+    closePortQuietly(transferred);
     return;
   }
   const first = portWaitersByNonce.entries().next();
   if (first.done) {
     claimedHandshakePorts.add(transferred);
-    transferred.close();
+    closePortQuietly(transferred);
     return;
   }
   const [key, entry] = first.value;
   portWaitersByNonce.delete(key);
   handshakeArrivalSeq.set(transferred, arrivalSeq);
+  handshakeNonceSeq.set(transferred, entry.seq);
   claimedHandshakePorts.add(transferred);
   entry.cleanup();
   entry.resolve(transferred);
 }
 
 function ensurePortDispatcher(): void {
-  if (dispatcherInstalled || typeof window === "undefined") {
-    return;
-  }
-  dispatcherInstalled = true;
+  if (typeof window === "undefined" || installedPortWindow === window) return;
+  installedPortWindow?.removeEventListener("message", handleSharedSimPortMessage);
+  installedPortWindow = window;
   window.addEventListener("message", handleSharedSimPortMessage);
 }
 
@@ -274,7 +299,7 @@ export function acquireElectronSimPort(
       resolve: (port: MessagePort) => {
         if (settled) {
           claimedHandshakePorts.add(port);
-          port.close();
+          closePortQuietly(port);
           return;
         }
         settled = true;
@@ -286,25 +311,15 @@ export function acquireElectronSimPort(
 
     portWaitersByNonce.set(nonce, waiter);
     signal?.addEventListener("abort", onAbort, { once: true });
-    if (typeof bridge.onSimCrashed === "function") {
-      unsubCrash = bridge.onSimCrashed((info) => {
-        fail(new Error(`Simulation crashed during startup: ${info.error}`));
-      });
-    }
-    timer = setTimeout(() => {
-      fail(new Error(`Timed out waiting for ${SIM_PORT_CHANNEL} MessagePort after ${handshakeTimeoutMs}ms`));
-    }, handshakeTimeoutMs);
+    unsubCrash = subscribeSimCrashed(bridge, (info) => fail(new Error(`Simulation crashed during startup: ${info.error}`)));
+    timer = setTimeout(
+      () => fail(new Error(`Timed out waiting for ${SIM_PORT_CHANNEL} MessagePort after ${handshakeTimeoutMs}ms`)),
+      handshakeTimeoutMs,
+    );
 
     void bridge.requestSimPort(nonce).then(
-      (ok) => {
-        if (!ok) {
-          fail(new Error("Electron main refused ttd:request-sim-port handshake"));
-        }
-      },
-      (err: unknown) => {
-        const message = err instanceof Error ? err.message : String(err);
-        fail(new Error(`ttd:request-sim-port failed: ${message}`));
-      },
+      (ok) => { if (!ok) fail(new Error("Electron main refused ttd:request-sim-port handshake")); },
+      (err: unknown) => fail(new Error(`ttd:request-sim-port failed: ${err instanceof Error ? err.message : String(err)}`)),
     );
   });
 }
@@ -323,12 +338,13 @@ export class ElectronGameClient implements PortGameClient {
   private readonly listenForRebind: boolean;
   private rebindListenerActive = false;
   private readonly onPortRebind: (event: MessageEvent<unknown>) => void;
-  private readonly unsubCrash: (() => void) | null;
+  private unsubCrash: (() => void) | null = null;
   private onReconnect: ((info?: SimReconnectInfo) => void) | null;
   private onSimCrashed: ((info: SimCrashInfo) => void) | null;
-  private pendingInitialReconnectMeta: SimReconnectInfo | null = null;
+  private pendingInitialReconnectMeta: SimReconnectInfo | null;
   private pendingCrashInfo: SimCrashInfo | null = null;
   private clientDisposed = false;
+  private disposePromise: Promise<void> | null = null;
 
   private constructor(
     port: MessagePort,
@@ -336,81 +352,52 @@ export class ElectronGameClient implements PortGameClient {
     listenForRebind: boolean,
     onReconnect?: (info?: SimReconnectInfo) => void,
     onSimCrashed?: (info: SimCrashInfo) => void,
+    initialReconnectMeta?: SimReconnectInfo,
   ) {
     this.currentPort = port;
     this.requestTimeoutMs = requestTimeoutMs;
     this.listenForRebind = listenForRebind && typeof window !== "undefined";
     this.onReconnect = onReconnect ?? null;
     this.onSimCrashed = onSimCrashed ?? null;
+    this.pendingInitialReconnectMeta = initialReconnectMeta ?? null;
     // Electron 45 `MessagePort` -> `utilityProcess` `MessagePortMain` delivers
     // `event.data === null` if an `ArrayBuffer` is listed in `transfer`.
     // Keep `wireCmd.payloadJson = ""` deduplication in `PortRpcSession`, but disable transferables here.
-    this.rpc = new PortRpcSession(port, {
-      defaultTimeoutMs: requestTimeoutMs,
-      allowTransfer: false,
-    });
+    this.rpc = new PortRpcSession(port, { defaultTimeoutMs: requestTimeoutMs, allowTransfer: false });
     this.onPortRebind = (event: MessageEvent<unknown>): void => {
-      if (event.source !== window || !isAllowedOrigin(event.origin) || !isObjectRecord(event.data)) {
-        return;
-      }
-      if (event.data["type"] !== SIM_PORT_CHANNEL) {
-        return;
-      }
+      if (event.source !== window || !isAllowedOrigin(event.origin) || !isObjectRecord(event.data)) return;
+      if (event.data["type"] !== SIM_PORT_CHANNEL) return;
       const nextPort = event.ports[0];
-      if (!(nextPort instanceof MessagePort)) {
-        return;
-      }
-      if (this.clientDisposed) {
-        nextPort.close();
-        return;
-      }
-      if (nextPort === this.currentPort) {
-        return;
-      }
-      // Hoist claimed-port check unconditionally before `if (!restarted)` so coalesced/adopted ports never double-bind (`RC608-P1-02`).
-      if (claimedHandshakePorts.has(nextPort)) {
-        return;
-      }
+      if (!(nextPort instanceof MessagePort)) return;
+      if (this.clientDisposed) { closePortQuietly(nextPort); return; }
+      if (nextPort === this.currentPort || claimedHandshakePorts.has(nextPort)) return;
       const restarted = event.data["restarted"] === true;
       const msgNonce = typeof event.data["nonce"] === "string" ? event.data["nonce"] : null;
       // Ignore handshake ports targeted at an active `acquireElectronSimPort` waiter.
       if (!restarted) {
-        if (portWaitersByNonce.size > 0) {
-          return;
-        }
+        if (portWaitersByNonce.size > 0) return;
         const msgSeq = parseHandshakeNonceSeq(msgNonce);
         if (
           msgNonce !== null &&
           msgNonce !== latestIssuedNonce &&
-          ((latestIssuedNonceSeq > 0 && msgSeq === null) ||
-            (msgSeq !== null && msgSeq < latestIssuedNonceSeq))
+          ((latestIssuedNonceSeq > 0 && msgSeq === null) || (msgSeq !== null && msgSeq < latestIssuedNonceSeq))
         ) {
           claimedHandshakePorts.add(nextPort);
-          nextPort.close();
+          closePortQuietly(nextPort);
           return;
         }
       }
       claimedHandshakePorts.add(nextPort);
       const worldRestored = event.data["worldRestored"] === true;
-      const restoreError =
-        typeof event.data["restoreError"] === "string" ? event.data["restoreError"] : null;
+      const restoreError = typeof event.data["restoreError"] === "string" ? event.data["restoreError"] : null;
       const previous = this.rpc;
       this.currentPort = nextPort;
-      this.rpc = new PortRpcSession(nextPort, {
-        defaultTimeoutMs: this.requestTimeoutMs,
-        allowTransfer: false,
-      });
-      previous.failAll(
-        "transport_closed",
-        restarted ? "simulation utility process restarted" : "simulation port rebound",
-      );
+      this.rpc = new PortRpcSession(nextPort, { defaultTimeoutMs: this.requestTimeoutMs, allowTransfer: false });
+      previous.failAll("transport_closed", restarted ? "simulation utility process restarted" : "simulation port rebound");
       previous.closeImmediately();
       const reconnectInfo: SimReconnectInfo = { restarted, worldRestored, restoreError, nonce: msgNonce };
-      if (this.onReconnect !== null) {
-        this.onReconnect(reconnectInfo);
-      } else {
-        this.pendingInitialReconnectMeta = reconnectInfo;
-      }
+      if (this.onReconnect !== null) this.onReconnect(reconnectInfo);
+      else this.pendingInitialReconnectMeta = reconnectInfo;
     };
     if (this.listenForRebind) {
       window.addEventListener("message", this.onPortRebind);
@@ -418,104 +405,106 @@ export class ElectronGameClient implements PortGameClient {
       activeRebindListeners += 1;
     }
     const bridge = this.listenForRebind ? (window.ttdDesktop ?? null) : null;
-    if (bridge !== null && typeof bridge.onSimCrashed === "function") {
-      this.unsubCrash = bridge.onSimCrashed((info) => {
-        if (this.clientDisposed) {
-          return;
-        }
-        this.clientDisposed = true;
-        this.detachRebindListener();
-        this.rpc.failAll("transport_closed", info.error || "simulation process crashed");
-        this.rpc.closeImmediately();
-        try {
-          this.currentPort.close();
-        } catch {
-          // Port already closed.
-        }
-        if (this.onSimCrashed !== null) {
-          this.onSimCrashed(info);
-        } else {
-          this.pendingCrashInfo = info;
-        }
-      });
-    } else {
-      this.unsubCrash = null;
+    this.unsubCrash = subscribeSimCrashed(bridge, (info) => {
+      if (this.clientDisposed) return;
+      this.clientDisposed = true;
+      this.pendingInitialReconnectMeta = null;
+      this.detachRebindListener();
+      this.detachCrashListener();
+      this.rpc.failAll("transport_closed", info.error || "simulation process crashed");
+      this.rpc.closeImmediately();
+      closePortQuietly(this.currentPort);
+      if (this.onSimCrashed !== null) this.onSimCrashed(info);
+      else this.pendingCrashInfo = info;
+    });
+    if (this.pendingInitialReconnectMeta !== null && this.onReconnect !== null && !this.clientDisposed) {
+      const initialMeta = this.pendingInitialReconnectMeta;
+      this.pendingInitialReconnectMeta = null;
+      this.onReconnect(initialMeta);
     }
   }
 
   private detachRebindListener(): void {
-    if (this.rebindListenerActive) {
-      this.rebindListenerActive = false;
-      activeRebindListeners = Math.max(0, activeRebindListeners - 1);
-      window.removeEventListener("message", this.onPortRebind);
-    }
+    if (!this.rebindListenerActive) return;
+    this.rebindListenerActive = false;
+    activeRebindListeners = Math.max(0, activeRebindListeners - 1);
+    window.removeEventListener("message", this.onPortRebind);
+  }
+
+  private detachCrashListener(): void {
+    if (this.unsubCrash === null) return;
+    const unsub = this.unsubCrash;
+    this.unsubCrash = null;
+    unsub();
   }
 
   /** Connects via Electron preload's `window.ttdDesktop.requestSimPort(nonce)` handshake. */
   static async connect(options?: ElectronClientOptions): Promise<ElectronGameClient> {
     activeConnectInFlight += 1;
+    let crashDuringConnect: SimCrashInfo | null = null;
+    const bridge = typeof window !== "undefined" ? (window.ttdDesktop ?? null) : null;
+    const unsubGapCrash = subscribeSimCrashed(bridge, (info) => {
+      if (crashDuringConnect === null) crashDuringConnect = info;
+    });
     try {
       let port = await acquireElectronSimPort(
         options?.handshakeTimeoutMs ?? DEFAULT_HANDSHAKE_TIMEOUT_MS,
         options?.signal,
       );
-      if (options?.signal?.aborted) {
-        claimedHandshakePorts.add(port);
-        port.close();
-        throw new DOMException("Electron sim port handshake aborted", "AbortError");
-      }
-      let meta = handshakeReconnectMeta.get(port);
-      if (meta !== undefined) {
-        handshakeReconnectMeta.delete(port);
-      }
+      const matchedSeq = handshakeNonceSeq.get(port) ?? 0;
+      handshakeNonceSeq.delete(port);
       const matchedArrivalSeq = handshakeArrivalSeq.get(port) ?? 0;
       handshakeArrivalSeq.delete(port);
+      let meta = handshakeReconnectMeta.get(port);
+      if (meta !== undefined) handshakeReconnectMeta.delete(port);
+      if (options?.signal?.aborted) {
+        claimedHandshakePorts.add(port);
+        closePortQuietly(port);
+        throw new DOMException("Electron sim port handshake aborted", "AbortError");
+      }
+      if (matchedSeq > 0 && matchedSeq < latestIssuedNonceSeq) {
+        claimedHandshakePorts.add(port);
+        closePortQuietly(port);
+        throw new DOMException("Superseded Electron sim port handshake", "AbortError");
+      }
+      if (crashDuringConnect !== null) {
+        claimedHandshakePorts.add(port);
+        closePortQuietly(port);
+        throw new Error(`Simulation crashed during startup: ${(crashDuringConnect as SimCrashInfo).error}`);
+      }
       if (pendingConnectRestartPort !== null) {
         const buffered = pendingConnectRestartPort;
         pendingConnectRestartPort = null;
         if (buffered.arrivalSeq > matchedArrivalSeq) {
           claimedHandshakePorts.add(port);
-          port.close();
+          closePortQuietly(port);
           port = buffered.port;
           meta = buffered.meta;
         } else {
-          buffered.port.close();
+          closePortQuietly(buffered.port);
         }
       }
-      const client = new ElectronGameClient(
+      return new ElectronGameClient(
         port,
         options?.requestTimeoutMs ?? DEFAULT_RPC_TIMEOUT_MS,
         true,
         options?.onReconnect,
         options?.onSimCrashed,
+        meta,
       );
-      if (meta !== undefined) {
-        if (options?.onReconnect !== undefined) {
-          options.onReconnect(meta);
-        } else {
-          client.pendingInitialReconnectMeta = meta;
-        }
-      }
-      return client;
     } finally {
+      unsubGapCrash?.();
       activeConnectInFlight = Math.max(0, activeConnectInFlight - 1);
       if (activeConnectInFlight === 0 && pendingConnectRestartPort !== null) {
-        pendingConnectRestartPort.port.close();
+        closePortQuietly(pendingConnectRestartPort.port);
         pendingConnectRestartPort = null;
       }
     }
   }
 
   /** Wraps an already-acquired `MessagePort` (useful for unit tests and custom hosts). */
-  static fromPort(
-    port: MessagePort,
-    options?: Pick<ElectronClientOptions, "requestTimeoutMs">,
-  ): ElectronGameClient {
-    return new ElectronGameClient(
-      port,
-      options?.requestTimeoutMs ?? DEFAULT_RPC_TIMEOUT_MS,
-      false,
-    );
+  static fromPort(port: MessagePort, options?: Pick<ElectronClientOptions, "requestTimeoutMs">): ElectronGameClient {
+    return new ElectronGameClient(port, options?.requestTimeoutMs ?? DEFAULT_RPC_TIMEOUT_MS, false);
   }
 
   /** Registers or clears a callback invoked after a post-crash `MessagePort` rebind. */
@@ -544,33 +533,35 @@ export class ElectronGameClient implements PortGameClient {
 
   post(cmd: CommandEnvelope, options?: PostOptions): Promise<Reply> {
     if (this.clientDisposed) {
-      return Promise.resolve({
-        ok: false,
-        error: { code: "transport_closed", message: "simulation client is disposed" },
-      });
+      return Promise.resolve({ ok: false, error: { code: "transport_closed", message: "simulation client is disposed" } });
     }
     return this.rpc.post(cmd, options);
   }
 
   step(options?: StepOptions): Promise<StepReply> {
     if (this.clientDisposed) {
-      return Promise.resolve({
-        ok: false,
-        error: { code: "transport_closed", message: "simulation client is disposed" },
-      });
+      return Promise.resolve({ ok: false, error: { code: "transport_closed", message: "simulation client is disposed" } });
     }
     return this.rpc.step(options);
   }
 
   cancel(targetReqId?: number): Promise<CancelReplyPayload> {
+    if (this.clientDisposed) return Promise.resolve({ ok: true, cancelled: false, completedSteps: 0, elapsedMs: 0 });
     return this.rpc.cancel(targetReqId);
   }
 
   dispose(): Promise<void> {
+    if (this.disposePromise !== null) return this.disposePromise;
     this.clientDisposed = true;
     this.pendingInitialReconnectMeta = null;
+    this.pendingCrashInfo = null;
+    this.onReconnect = null;
+    this.onSimCrashed = null;
     this.detachRebindListener();
-    this.unsubCrash?.();
-    return this.rpc.dispose();
+    this.detachCrashListener();
+    const rpcToDispose = this.rpc;
+    const portToClose = this.currentPort;
+    this.disposePromise = rpcToDispose.dispose().finally(() => closePortQuietly(portToClose));
+    return this.disposePromise;
   }
 }

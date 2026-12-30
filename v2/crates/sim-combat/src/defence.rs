@@ -226,8 +226,20 @@ pub fn defend(
     f: &mut Fight,
     call: DefendCall<'_>,
     ctx: &mut Context,
-    mut tel: Option<&mut HitDefendTelemetry>,
+    tel: Option<&mut HitDefendTelemetry>,
 ) -> f64 {
+    defend_with_cap(f, call, ctx, tel, None).0
+}
+
+/// Resolves one hit or tick through all defence layers, optionally capping HP damage
+/// pre-subtraction against `max_hp_damage`. Returns `(dealt, was_clipped)`.
+pub fn defend_with_cap(
+    f: &mut Fight,
+    call: DefendCall<'_>,
+    ctx: &mut Context,
+    mut tel: Option<&mut HitDefendTelemetry>,
+    max_hp_damage: Option<f64>,
+) -> (f64, bool) {
     let DefendCall {
         att_idx,
         dfn_idx,
@@ -264,8 +276,16 @@ pub fn defend(
         if let Some(t) = tel.as_deref_mut() {
             t.body_sh += bsoak_s;
         }
+        let mut clipped = false;
+        if let Some(cap) = max_hp_damage {
+            let cap_nn = cap.max(0.0);
+            if amount > cap_nn {
+                amount = cap_nn;
+                clipped = true;
+            }
+        }
         f.side_mut(dfn_idx).hp -= amount;
-        return amount;
+        return (amount, clipped);
     }
 
     let dm = f.has_mods(dfn_idx);
@@ -650,7 +670,7 @@ pub fn defend(
         }
     }
 
-    let dealt = if av <= 1e-12 {
+    let mut dealt = if av <= 1e-12 {
         0.0
     } else if is_tick {
         av
@@ -659,6 +679,14 @@ pub fn defend(
     };
     if dealt > 0.0 {
         reached = true;
+    }
+    let mut clipped = false;
+    if let Some(cap) = max_hp_damage {
+        let cap_nn = cap.max(0.0);
+        if dealt > cap_nn {
+            dealt = cap_nn;
+            clipped = true;
+        }
     }
     if ward_took > 0.0 && !is_tick && f.listens(dfn_idx, EventId::WardAbsorbed) {
         let mut wev = *ctx;
@@ -670,5 +698,5 @@ pub fn defend(
     if !reached && !is_tick && amount > 0.0 {
         ctx.stopped = true;
     }
-    dealt
+    (dealt, clipped)
 }

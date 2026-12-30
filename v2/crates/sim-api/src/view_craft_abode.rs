@@ -349,6 +349,12 @@ pub struct RefiningDetailView {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub dual_furnace_unlocked: bool,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub dual_furnace_available: Option<bool>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub max_brews: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional = nullable)]
     pub venue_quote: Option<CrafterVenueQuoteDto>,
@@ -597,6 +603,48 @@ pub struct BeastDto {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub is_unique: bool,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub nickname: Option<String>,
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub evolution_odds_pct: Option<f64>,
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub evolve_fuel_lt: Option<f64>,
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub evolve_value_req: Option<f64>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub evolve_min_rarity: Option<i32>,
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub advance_insight_pp: Option<f64>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub injured_seasons: Option<i32>,
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub tu_vi_req: Option<f64>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub diet_feed_item_ids: Option<Vec<String>>,
 }
 
 /// Insect colony / swarm row.
@@ -628,6 +676,42 @@ pub struct InsectColonyDto {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub element: Option<String>,
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub evolution_odds_pct: Option<f64>,
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub p_sovereign: Option<f64>,
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub evolve_fuel_lt: Option<f64>,
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub evolve_value_req: Option<f64>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub evolve_min_rarity: Option<i32>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub sovereign: Option<bool>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub heirloom_locked: Option<bool>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub diet_feed_item_ids: Option<Vec<String>>,
 }
 
 /// Live Spirit Beasts & Insect Colonies detail view.
@@ -658,4 +742,7 @@ pub struct BeastsDetailView {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub colony_cap: u32,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub has_cap17: Option<bool>,
 }

@@ -8,6 +8,7 @@ use sim_data::GameData;
 use sim_state::{SessionState, WorldDb};
 
 use super::super::{Lang, json_str};
+use super::{StoredReplays, is_replay_live};
 
 /// Builds `PendingModalView` for a pending narrative event including dynamic non-player
 /// `speaker_id` / `speaker_name` and owned check-talisman eligibility (`T-109`).
@@ -18,6 +19,7 @@ pub(super) fn build_event_modal_view(
     db: &WorldDb,
     gd: Option<&GameData>,
     lang: Lang,
+    stored_replays: Option<StoredReplays<'_>>,
 ) -> PendingModalView {
     let event_id = ["template_id", "id", "event_id"]
         .iter()
@@ -78,6 +80,16 @@ pub(super) fn build_event_modal_view(
         .filter(|s| !s.is_empty())
         .map(str::to_owned);
     let sp = resolve_event_speaker_and_talisman(localized, session, db, gd, lang);
+    let last_duel_fight_id = localized
+        .get("last_duel_fight_id")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| is_replay_live(s, stored_replays))
+        .map(str::to_owned);
+    let last_duel_replay = last_duel_fight_id.as_deref().and_then(|fid| {
+        crate::ticker::turn_verbs::turn_leads::read_last_event_duel_replay(session)
+            .filter(|m| m.fight_id == fid && is_replay_live(&m.fight_id, stored_replays))
+    });
     PendingModalView {
         has_pending: true,
         payload: PendingModalPayload::Event {
@@ -91,7 +103,9 @@ pub(super) fn build_event_modal_view(
             check_talisman_available: sp.check_talisman_available,
             check_talisman_name: sp.check_talisman_name,
             check_talisman_bonus: sp.check_talisman_bonus,
+            last_duel_fight_id,
         },
+        last_duel_replay,
     }
 }
 

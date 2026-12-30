@@ -2,6 +2,7 @@
 import type { AchievementEligibilityDto } from "./AchievementEligibilityDto.js";
 import type { CodexAchievementDto } from "./CodexAchievementDto.js";
 import type { CodexEntryDto } from "./CodexEntryDto.js";
+import type { OneLifeMilestoneDto } from "./OneLifeMilestoneDto.js";
 import type { PastLifeDto } from "./PastLifeDto.js";
 
 /**
@@ -67,4 +68,8 @@ eligibility?: AchievementEligibilityDto | null,
 /**
  * Sorted unique Hoa Than spirit-root tiers (`1..=5`) recorded across lives (`T-087`).
  */
-hoa_than_root_tiers?: Array<number> | null, };
+hoa_than_root_tiers?: Array<number> | null, 
+/**
+ * Early One-Life Ironman Codex/Karma milestones from `meta_codex.json` (`T-029`).
+ */
+one_life_milestones?: Array<OneLifeMilestoneDto> | null, };

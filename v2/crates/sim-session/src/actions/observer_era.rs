@@ -568,6 +568,7 @@ pub(crate) fn birth_into_evolved_era(
         gender: Some(gender),
         fighter_preset: req.fighter_preset.map(str::to_owned),
         portrait_key: req.portrait_key.map(str::to_owned),
+        starting_sect_id: None,
     };
     apply_player_preset_to_person(&mut person, &preset_opts);
     ctx.db.upsert_person(new_pid, person);

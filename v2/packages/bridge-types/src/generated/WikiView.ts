@@ -14,10 +14,30 @@ query: string | null,
  */
 category: string | null, 
 /**
- * Total matching entries.
+ * Total matching entries before pagination slicing.
  */
 total: number, 
 /**
- * Matching wiki entries.
+ * Matching wiki entries for the requested page.
  */
-entries: Array<WikiEntryDto>, };
+entries: Array<WikiEntryDto>, 
+/**
+ * Applied sub-category filter echoed back (`T-086`).
+ */
+sub_category?: string | null, 
+/**
+ * Applied zero-based pagination offset (`T-086`).
+ */
+offset?: number | null, 
+/**
+ * Applied page size limit when paginated (`T-086`).
+ */
+limit?: number | null, 
+/**
+ * Per-category total counts across all 13 canonical categories in one RPC (`T-086`).
+ */
+category_counts?: { [key in string]: number } | null, 
+/**
+ * Sum of entries across all 13 canonical categories (`T-086`).
+ */
+grand_total?: number | null, };

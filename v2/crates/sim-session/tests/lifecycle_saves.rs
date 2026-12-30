@@ -134,6 +134,7 @@ fn lifecycle_possess_sandbox_end_playthrough_and_new_game_seam()
             custom_talents: None,
             custom_purities: None,
             custom_variants: None,
+            starting_sect_id: None,
         },
     )?;
     assert!(

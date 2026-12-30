@@ -619,7 +619,10 @@ pub(crate) fn credit_player_death_karma_checked(
     }
     let fresh =
         crate::views::lifecycle::compute_fresh_karma_award(db, gd, session, person, ascended);
-    let earned = credit_player_death_karma_with_fresh(gd, session, person, ascended, fresh.total);
+    use crate::views::lifecycle::lifecycle_achievements::lifecycle_one_life as ol;
+    let ol_earned = ol::credit_one_life_milestones_into_session(db, gd, session, person);
+    let earned = credit_player_death_karma_with_fresh(gd, session, person, ascended, fresh.total)
+        .saturating_add(ol_earned);
     if !fresh.newly_credited.is_empty() {
         let mut cred_map = session
             .knowledge

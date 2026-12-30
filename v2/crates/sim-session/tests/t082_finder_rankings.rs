@@ -14,19 +14,19 @@ use sim_state::{Holder, MoneyCause, SessionState, WorldDb};
 type TestRes = Result<(), String>;
 
 fn pid(n: u32) -> PersonId {
-    PersonId::from_u32(n).unwrap_or_else(|| PersonId::from_u32(1).unwrap_or_else(|| loop {}))
+    PersonId::from_u32(n).unwrap_or(PersonId::new(std::num::NonZeroU32::MIN))
 }
 
 fn sid(n: u32) -> SectId {
-    SectId::from_u32(n).unwrap_or_else(|| SectId::from_u32(1).unwrap_or_else(|| loop {}))
+    SectId::from_u32(n).unwrap_or(SectId::new(std::num::NonZeroU32::MIN))
 }
 
 fn lid(n: u32) -> PlaceId {
-    PlaceId::from_u32(n).unwrap_or_else(|| PlaceId::from_u32(1).unwrap_or_else(|| loop {}))
+    PlaceId::from_u32(n).unwrap_or(PlaceId::new(std::num::NonZeroU32::MIN))
 }
 
 fn vid(n: u32) -> ProvinceId {
-    ProvinceId::from_u32(n).unwrap_or_else(|| ProvinceId::from_u32(1).unwrap_or_else(|| loop {}))
+    ProvinceId::from_u32(n).unwrap_or(ProvinceId::new(std::num::NonZeroU32::MIN))
 }
 
 fn make_cultivator(

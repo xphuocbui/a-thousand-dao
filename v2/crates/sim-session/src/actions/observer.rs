@@ -5,7 +5,6 @@
 use serde_json::{Value, json};
 use sim_api::Reply;
 use sim_data::DataVal;
-use sim_world::auctions::cleanup_for_detach;
 
 use crate::actions::{ActionCtx, ack, err, parse_person_id, parse_place_id, parse_sect_id};
 use crate::views::resolve_person_id;
@@ -16,6 +15,8 @@ mod observer_diagrams;
 pub(crate) mod observer_era;
 #[path = "observer_fuel.rs"]
 mod observer_fuel;
+#[path = "observer_reclaim.rs"]
+pub(crate) mod observer_reclaim;
 #[path = "observer_refill.rs"]
 pub(crate) mod observer_refill;
 pub use observer_diagrams::{
@@ -27,6 +28,13 @@ pub(crate) use observer_era::{
 };
 pub use observer_fuel::charge_formation_lay_fuel;
 pub(crate) use observer_fuel::charge_formation_lay_fuel_with_sheet;
+pub(crate) use observer_reclaim::{
+    clear_deferred_continue_succession, compute_observer_reclaim_status,
+    deferred_continue_succession_pid, enable_sandbox_after_deferred_settlement,
+    finalize_detach_session_state, handle_observer_reclaim_misc_op, has_detached_original_body,
+    possess_npc_after_deferred_settlement, prepare_living_detach_host,
+    record_deferred_continue_succession,
+};
 pub(crate) use observer_refill::{collect_watchlist_refill_views, handle_observer_pacing_misc_op};
 
 const VALID_GUARD_MODES: &[&str] = &[
@@ -148,6 +156,9 @@ fn observer_cap(ctx: &ActionCtx<'_>, key: &str, fallback: usize) -> usize {
 
 pub fn set_observer_mode(enabled: bool, detach: bool, ctx: &mut ActionCtx<'_>) -> Reply {
     if !enabled && !detach {
+        if ctx.session.player_id.is_empty() && has_detached_original_body(ctx.db) {
+            return observer_reclaim::reclaim_original_body(ctx);
+        }
         let alive = parse_person_id(&ctx.session.player_id)
             .and_then(|pid| ctx.db.people.get(pid))
             .is_some_and(|p| p.alive);
@@ -249,13 +260,19 @@ pub fn set_observer_mode(enabled: bool, detach: bool, ctx: &mut ActionCtx<'_>) -
             ctx.session.pending_way_glimpse = Value::Null;
             ctx.session.pending_tribulation_reward = Value::Null;
         }
+        let mut keep_continue_estate = false;
         if let Some(prev) = prev_opt_pre {
             let is_dead =
                 ctx.session.life_over || ctx.db.people.get(prev).is_some_and(|p| !p.alive);
             let pre_death_targets =
                 is_dead.then(|| collect_post_death_seed_targets(ctx.db, ctx.session, prev));
+            keep_continue_estate = is_dead
+                && ctx.session.playthrough_mode == "continue"
+                && (ctx.session.playthrough_status == "succession"
+                    || deferred_continue_succession_pid(ctx.session, ctx.db) == Some(prev));
             if is_dead {
-                // RC5A-P0-11: settle death & Formula H purse before detaching player.
+                // RC5A-P0-11 & T-101: settle death idempotently, deferring estate/abode/beasts
+                // when Continue mode chooses "Watch First, Succeed Later".
                 crate::actions::turn_cult::settle_player_death_world_effects(
                     crate::actions::turn_cult::PlayerDeathSettlement {
                         db: ctx.db,
@@ -265,11 +282,14 @@ pub fn set_observer_mode(enabled: bool, detach: bool, ctx: &mut ActionCtx<'_>) -
                         season: ctx.season,
                         cause: "detached_after_death",
                         killer_id: None,
-                        defer_for_continue_heir: false,
+                        defer_for_continue_heir: keep_continue_estate,
                         ties_cfg: None,
                         econ_cfg: None,
                     },
                 );
+                if keep_continue_estate {
+                    record_deferred_continue_succession(ctx.db, prev);
+                }
                 if let Some(ref targets) = pre_death_targets {
                     let npc_cap = observer_cap(ctx, "watchlist_npcs", 32);
                     let sect_cap = observer_cap(ctx, "watchlist_sects", 8);
@@ -284,20 +304,7 @@ pub fn set_observer_mode(enabled: bool, detach: bool, ctx: &mut ActionCtx<'_>) -
                     );
                 }
             } else {
-                let _ = crate::actions::refining::cancel_sealing_job_inner(ctx.db, prev);
-                let _ = cleanup_for_detach(ctx.db, prev);
-                // RC16-5A-32 (`game_session.gd:15230-15241`): re-anchor nourished Natal Treasure.
-                let abs_s = ctx.abs_season();
-                if let Some(p) = ctx.db.people.get_mut(prev)
-                    && p.natal_item_id.as_deref().is_some_and(|s| !s.is_empty())
-                {
-                    let cur_seasons = p.natal_seasons.unwrap_or(0.0).round().max(0.0) as i64;
-                    let paused = p.natal_paused.unwrap_or(false)
-                        || p.extras.get("natal_paused").and_then(Value::as_bool) == Some(true);
-                    p.natal_base_seasons = Some(cur_seasons);
-                    p.natal_anchor_season = Some(if paused { -1 } else { abs_s });
-                    p.natal_seasons = Some(0.0);
-                }
+                prepare_living_detach_host(ctx.db, ctx.session, prev, ctx.abs_season(), ctx.year);
             }
             ctx.watched_targets
                 .insert(prev.to_string(), "person".to_owned());
@@ -305,7 +312,8 @@ pub fn set_observer_mode(enabled: bool, detach: bool, ctx: &mut ActionCtx<'_>) -
                 p.observer_watched = Some(true);
             }
             sync_observer_state_to_db(ctx);
-            if ctx.db.ledger.player_id().is_some()
+            if !keep_continue_estate
+                && ctx.db.ledger.player_id().is_some()
                 && let Err(e) = ctx.db.try_switch_player(None)
             {
                 (
@@ -317,24 +325,7 @@ pub fn set_observer_mode(enabled: bool, detach: bool, ctx: &mut ActionCtx<'_>) -
                 return detach_err(e);
             }
         }
-        ctx.session.player_id.clear();
-        // RC16-5A-04 (`IC-W16-M4-01`): clear `life_over` & `epitaph` on detach so Observer mode
-        // is never trapped behind a permanent `LifeOver` modal.
-        ctx.session.life_over = false;
-        ctx.session.epitaph.clear();
-        // Preserve original `playthrough_mode` (`one_life` / `continue` / `sandbox`).
-        ctx.session.playthrough_status = "observer".to_owned();
-        let origin_str = if was_dead { "post_death" } else { "living" };
-        ctx.db
-            .world
-            .w_observer_state
-            .get_or_insert_with(Default::default)
-            .insert(
-                "detached_origin".to_owned(),
-                Value::String(origin_str.to_owned()),
-            );
-        crate::lifecycle::sync_observer_session_mode(ctx.db, ctx.session, true);
-        crate::ticker::helpers::bump_state_revision(ctx.db);
+        finalize_detach_session_state(ctx.db, ctx.session, was_dead, keep_continue_estate);
     } else {
         *ctx.observer_mode = eff_enabled;
         // Preserve `one_life` / `continue` / `sandbox` instead of overwriting with `"mortal"`.

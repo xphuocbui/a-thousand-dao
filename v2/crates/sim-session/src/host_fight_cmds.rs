@@ -12,7 +12,33 @@ use crate::views::fight::fight_sample_spar::{SampleSparArgs, run_sample_spar_wit
 const MAX_PRACTICE_FIGHTS: usize = 32;
 
 impl SimHost {
-    pub(crate) fn store_fight_playback(&mut self, playback: FightPlaybackView) {
+    pub(crate) fn store_fight_playback(&mut self, mut playback: FightPlaybackView) {
+        if !playback.fight_id.starts_with("practice_") {
+            use crate::views::lifecycle::lifecycle_achievements::lifecycle_one_life::{
+                compute_realm_gap_omen, is_ironman_one_life_intact,
+            };
+            let is_nonlethal_spar = playback.fight_id.starts_with("spar_")
+                || playback.fight_id.starts_with("rank_challenge_");
+            let a_is_player = !self.session.player_id.is_empty()
+                && playback.side_a.person_id.as_deref() == Some(self.session.player_id.as_str());
+            let ironman_lethal = !is_nonlethal_spar
+                && a_is_player
+                && self
+                    .session
+                    .player_id
+                    .parse::<PersonId>()
+                    .ok()
+                    .and_then(|pid| self.db.people.get(pid))
+                    .is_some_and(|p| is_ironman_one_life_intact(p, &self.session, &self.db));
+            playback.realm_gap_omen = Some(compute_realm_gap_omen(
+                i64::from(playback.side_a.realm_index),
+                i64::from(playback.side_b.realm_index),
+                playback.side_a.combat_power,
+                playback.side_b.combat_power,
+                ironman_lethal,
+                crate::views::Lang::of(&self.settings.locale),
+            ));
+        }
         let fight_id = playback.fight_id.clone();
         while self.practice_fights.len() >= MAX_PRACTICE_FIGHTS {
             let Some(oldest) = self.practice_fights.keys().next().cloned() else {
@@ -95,6 +121,7 @@ impl SimHost {
                 db: &self.db,
                 gd,
                 graphs,
+                locale: &self.settings.locale,
             }) {
                 Ok(playback) => {
                     self.next_fight_seq = self.next_fight_seq.saturating_add(1);
@@ -132,6 +159,7 @@ impl SimHost {
             db: &self.db,
             gd,
             graphs,
+            locale: &self.settings.locale,
         }) {
             Ok(playback) => {
                 self.next_fight_seq = self.next_fight_seq.saturating_add(1);

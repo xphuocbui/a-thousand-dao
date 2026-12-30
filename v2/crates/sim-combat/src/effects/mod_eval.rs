@@ -225,25 +225,33 @@ pub fn bank(f: &mut Fight, side_idx: usize, eff_idx: usize, e: &EffectDef, ev: &
     });
 }
 
-/// Spends all banked effects whose `held_until == ev_id` using live indexed iteration.
+/// Spends all banked effects whose `held_until == ev_id`, committing the remaining
+/// `s.banked` list before nested `run` calls to eliminate re-entrancy double-spend.
 pub fn spend_banked(f: &mut Fight, side_idx: usize, ev_id: EventId, ev: &Context) {
     if f.side(side_idx).banked.is_empty() {
         return;
     }
     let profile = Arc::clone(&f.side(side_idx).profile);
-    let mut keep = Vec::with_capacity(f.side(side_idx).banked.len());
-    let mut i = 0usize;
-    while i < f.side(side_idx).banked.len() {
-        let x = f.side(side_idx).banked[i];
+    let prev = std::mem::take(&mut f.side_mut(side_idx).banked);
+    let mut to_spend = Vec::new();
+    let mut keep = Vec::with_capacity(prev.len());
+    for x in prev {
         let e = &profile.effects[x.eff_idx];
         if e.held_until == ev_id {
-            super::run(f, side_idx, e, &e.actions, x.n, ev, true);
+            to_spend.push(x);
         } else {
             keep.push(x);
         }
-        i += 1;
     }
-    let s = f.side_mut(side_idx);
-    s.banked = keep;
-    s.mods_ver += 1;
+    {
+        let s = f.side_mut(side_idx);
+        s.banked = keep;
+        if !to_spend.is_empty() {
+            s.mods_ver += 1;
+        }
+    }
+    for x in to_spend {
+        let e = &profile.effects[x.eff_idx];
+        super::run(f, side_idx, e, &e.actions, x.n, ev, true);
+    }
 }

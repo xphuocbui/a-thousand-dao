@@ -519,6 +519,7 @@ fn rc16_5b_04_new_game_blocks_sandbox_carryover_and_applies_parity_opts() -> Tes
             custom_talents: None,
             custom_purities: None,
             custom_variants: None,
+            starting_sect_id: None,
         },
     )?;
 
@@ -566,6 +567,7 @@ fn rc16_5b_04_new_game_blocks_sandbox_carryover_and_applies_parity_opts() -> Tes
             custom_talents: None,
             custom_purities: None,
             custom_variants: None,
+            starting_sect_id: None,
         },
     )?;
     assert_eq!(

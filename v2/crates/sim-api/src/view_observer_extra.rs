@@ -4,7 +4,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::EraModifierDto;
+use super::{EraModifierDto, GodModeCatalogDto};
 
 /// Watchlist entry displayed inside Observer Dashboard.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -465,6 +465,35 @@ pub struct ObserverDashboardView {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub birth_into_era_reason: Option<String>,
+    /// True when an embodied Sandbox temporary incarnation can return to God View cleanly (`T-101`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub can_return_to_god_view: Option<bool>,
+    /// True when the active embodied player is a temporary Sandbox incarnation (`T-101`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub temporary_incarnation: Option<bool>,
+    /// True when a living detached player with 0 decrees and no sandbox/storyteller taint can
+    /// reclaim their original body cleanly without Sandbox taint (`T-101`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub can_clean_reclaim: Option<bool>,
+    /// Canonical person ID of the living original body eligible for clean reclaim (`T-101`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub reclaim_person_id: Option<String>,
+    /// Explicit refusal code when a prior detached body cannot be cleanly reclaimed (`T-101`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub clean_reclaim_reason: Option<String>,
+    /// True when watching post-death in Continue mode with deferred estate/rebirth open (`T-101`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub deferred_succession_open: Option<bool>,
+    /// Dead Continue predecessor person ID whose estate/rebirth remains open while watching (`T-101`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub deferred_succession_pid: Option<String>,
 }
 
 /// Per-speed real-time minimum pause spacing entry (`T-080`).
@@ -652,4 +681,8 @@ pub struct GodModeStateView {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub checkpoint_min_interval_seasons: Option<u32>,
+    /// Typed searchable picker catalogs (sects, places, items, techniques, traits, owned artifacts) (`T-077`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub catalog: Option<GodModeCatalogDto>,
 }

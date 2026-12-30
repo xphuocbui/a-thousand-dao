@@ -471,6 +471,11 @@ def write_report(
             )
             + f" (exact match `{perf.get('v2_fight_ser_par_exact_matches')}/200`)"
         )
+        headless_rss_cell = (
+            f"`{_fmt_opt_num(pr.get('peak_rss_mib'), '.1f', ' MiB')}` (peak)"
+            if pr.get("rss_40s_mib") is None and pr.get("peak_rss_mib") is not None
+            else f"`{_fmt_opt_num(pr.get('rss_40s_mib'), '.1f', ' MiB')}` (40s live) / `{_fmt_opt_num(pr.get('rss_end_mib'), '.1f', ' MiB')}` (end)"
+        )
         lines += [
             "## 1. Measured Performance Comparison (v1 vs v2)",
             "",
@@ -493,7 +498,7 @@ def write_report(
             f"| Y200 save size | `{v1['y200_ttdb_stored_mib']:.3f} MiB` (`zstd`) | `{v1['source']}` (`Y200_s800`, `{v1['y200_utf8_mib']:.1f} MiB` UTF-8) | {size_cell} | {size_delta} |",
             f"| 88-JSON data load (`validate-data`) | `{v1['worldgen_s']:.2f} s` (full worldgen) | `{v1['source']}` | `{_fmt_opt_num(vd.get('wall_ms'), '.1f', ' ms')}` (`{vd.get('active_json_count')}` stems, 0 dupes) | — |",
             f"| 200-fight batch (core engine, warm) | `{_fmt_opt_num(v1f.get('run_ms'), '.2f', ' ms')}` (`{_fmt_opt_num(v1f.get('fights_per_sec_run'), '.0f', ' f/s')}`, pack `{_fmt_opt_num(v1f.get('pack_ms'), '.1f', ' ms')}`, total `{_fmt_opt_num(v1f.get('total_ms'), '.2f', ' ms')}`) | Live `fight_core_py.dll` (`ctypes`, 1T) | {v2_fight_cell} | {_fmt_speedup(v1_cmp_ms, fbp_cmp_ms)} (par {fbp_cmp_lbl}) |",
-            f"| Headless peak RSS (`sim-cli` / `perf_ratchet`) | `—` | Not logged in `rebench_w10_clean_800s.json` | `{_fmt_opt_num(pr.get('rss_40s_mib'), '.1f', ' MiB')}` (40s live) / `{_fmt_opt_num(pr.get('rss_end_mib'), '.1f', ' MiB')}` (end) | — |",
+            f"| Headless peak RSS (`sim-cli` / `perf_ratchet`) | `—` | Not logged in `rebench_w10_clean_800s.json` | {headless_rss_cell} | — |",
             f"| Desktop tree RSS (real GPU) | `{v1['desktop_rss_mib_doc']:.2f} MiB` | `{v1['desktop_rss_source']}` | {rss_cell} | {rss_delta} |",
             f"| Full test suite wall time | `{v1['fast_suite_s_doc']:.1f} s` | `{v1['fast_suite_source']}` | `{_fmt_opt_num(nx_s, '.2f', ' s')}` (`{nx.get('passed')}/{nx.get('tests_run')}` `cargo nextest` warm, ok=`{nx.get('ok')}`) | {_fmt_speedup(v1['fast_suite_s_doc'], nx_s)} |",
             f"| Web core bundle (gzip) | N/A (Godot desktop) | — | {bb_cell} | PASS={bb.get('ok')} |",

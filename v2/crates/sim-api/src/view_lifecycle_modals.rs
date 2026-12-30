@@ -78,6 +78,10 @@ pub enum PendingModalPayload {
         )]
         #[ts(optional = nullable)]
         check_talisman_bonus: Option<f64>,
+        /// Recorded fight replay ID when a chained event follows a live event duel (`T-060`).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional = nullable)]
+        last_duel_fight_id: Option<String>,
     },
     /// Post-fight mercy / rob / execute prompt.
     Mercy {
@@ -101,6 +105,10 @@ pub enum PendingModalPayload {
         #[serde(default)]
         #[ts(optional = nullable)]
         speaker_id: Option<String>,
+        /// True when `fight_id` maps to a recorded live replay fetchable via `ViewReq::FightPlayback` (`T-060`).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional = nullable)]
+        has_replay: Option<bool>,
     },
     /// Pending destiny perk offers.
     PerkPicker {
@@ -149,4 +157,8 @@ pub struct PendingModalView {
     pub has_pending: bool,
     /// Structured modal payload.
     pub payload: PendingModalPayload,
+    /// Live duel replay routing metadata from the most recent event combat outcome (`T-060`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional = nullable)]
+    pub last_duel_replay: Option<crate::view_turn_leads::EventDuelReplayMetaDto>,
 }

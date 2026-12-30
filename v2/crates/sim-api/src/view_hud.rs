@@ -112,4 +112,12 @@ pub struct PlayerHudSummaryView {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub free_respec_tokens: Option<u32>,
+    /// True when the active player is in an unbroken One-Life Ironman run (`T-029`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub ironman_one_life: Option<bool>,
+    /// Active world storyteller/difficulty preset slug (`"standard"`, `"turbulent_jianghu"`, `"cataclysmic_chaos"`, ..., `T-029`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub storyteller_preset: Option<String>,
 }

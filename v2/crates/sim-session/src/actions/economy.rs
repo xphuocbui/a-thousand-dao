@@ -18,12 +18,15 @@ use crate::views::{Lang, resolve_person_id};
 mod economy_craft;
 #[path = "economy_herbs.rs"]
 mod economy_herbs;
+#[path = "economy_pawn.rs"]
+mod economy_pawn;
 #[path = "economy_talisman.rs"]
 mod economy_talisman;
 use economy_craft::{handle_craft, handle_tier_raise};
 use economy_herbs::{
     handle_harvest_herb, handle_plant_herb, handle_set_beast_active, is_player_at,
 };
+pub use economy_pawn::pawn_junk_bulk;
 pub(crate) use economy_talisman::handle_slot_talisman;
 
 pub fn market_trade(
@@ -40,8 +43,9 @@ pub fn market_trade(
     let Some(place_id) = place_id else {
         return err("no_market", format!("market '{market_id}' not found"));
     };
-    if !is_player_at(ctx, pid, &place_id) {
-        return err("not_at_market", "You must be at this market to trade.");
+    let at = is_player_at(ctx, pid, &place_id);
+    if let Err(r) = crate::actions::dao::check_market_access(pid, &place_id, at, 0, ctx) {
+        return *r;
     }
     let trade_ok = if side == "sell" {
         if let Some(iid) = parse_item_id(good_id) {
@@ -173,11 +177,9 @@ pub fn market_buy_showcase(market_id: &str, item_id: &str, ctx: &mut ActionCtx<'
     let Some(place_id) = resolve_market_place(ctx, pid, market_id) else {
         return err("no_market", "no_market");
     };
-    if !is_player_at(ctx, pid, &place_id) {
-        return err(
-            "not_at_market",
-            "You must be at this market to buy from its showcase.",
-        );
+    let at = is_player_at(ctx, pid, &place_id);
+    if let Err(r) = crate::actions::dao::check_market_access(pid, &place_id, at, 1, ctx) {
+        return *r;
     }
     let out = buy_showcase(ctx.db, pid, &place_id, iid);
     if out.ok {
@@ -201,11 +203,9 @@ pub fn pawn_item(market_id: &str, item_id: &str, ctx: &mut ActionCtx<'_>) -> Rep
     let Some(place_id) = resolve_market_place(ctx, pid, market_id) else {
         return err("no_market", "no_market");
     };
-    if !is_player_at(ctx, pid, &place_id) {
-        return err(
-            "not_at_market",
-            "You must be at the Pavilion Desk here to pawn an item.",
-        );
+    let at = is_player_at(ctx, pid, &place_id);
+    if let Err(r) = crate::actions::dao::check_market_access(pid, &place_id, at, 2, ctx) {
+        return *r;
     }
     if let Some(it) = ctx.db.items.get(iid) {
         if it.lost == Some(true) {
@@ -640,6 +640,7 @@ pub fn craft_action_cmd(
     recipe_id: &str,
     qty: u32,
     target_item_id: Option<&str>,
+    herb_picks: Option<&[String]>,
     ctx: &mut ActionCtx<'_>,
 ) -> Reply {
     let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
@@ -650,7 +651,7 @@ pub fn craft_action_cmd(
             if qty == 0 {
                 return err("invalid_qty", "Craft quantity must be at least 1.");
             }
-            handle_craft(pid, recipe_id, qty, ctx)
+            handle_craft(pid, recipe_id, qty, herb_picks, ctx)
         }
         "slot_talisman" => handle_slot_talisman(pid, recipe_id, target_item_id, ctx),
         "tier_raise" => handle_tier_raise(pid, target_item_id.unwrap_or(recipe_id), ctx),

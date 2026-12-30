@@ -21,7 +21,7 @@ pub mod engine;
 mod engine_queue;
 pub mod gates;
 mod housekeeping;
-pub(crate) mod l10n_chronicle;
+pub mod l10n_chronicle;
 pub mod l10n_overlay;
 pub mod materialize;
 pub mod mercy_perk;
@@ -42,6 +42,10 @@ pub use engine::{
     is_followup_other_dead, tick_s8_claims_prepass, tick_s8_event_engine,
 };
 pub use gates::HookGatePayload;
+pub use l10n_chronicle::{
+    ChronicleHooks, extract_chronicle_hooks, format_fact_first_chronicle,
+    resolve_event_l10n_text_with_context, sanitize_chronicle_placeholders,
+};
 pub use l10n_overlay::{
     event_l10n_domain, localize_live_event, localize_pending_event_json, localized_free_exit_choice,
 };

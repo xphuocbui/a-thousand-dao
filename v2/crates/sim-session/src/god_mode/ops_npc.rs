@@ -17,8 +17,8 @@ use crate::worldgen::worldgen_cast_builds::{
 mod ops_npc_trib;
 
 use super::{
-    GodModeArgs, GodOpOutcome, abs_season, holder_of, log_divine_event, mark_item_divine_touched,
-    mark_person_divine_touched, parse_living_person,
+    GodModeArgs, GodOpOutcome, abs_season, display, holder_of, log_divine_event,
+    mark_item_divine_touched, mark_person_divine_touched, parse_living_person,
 };
 
 const MAX_STONES_OP: f64 = 1_000_000.0;
@@ -79,14 +79,15 @@ fn op_grant_stones(
         .mint(&holder, amt, &MoneyCause::Custom("god_mode".to_owned()))
         .map_err(|e| ("ledger_error", e.to_string()))?;
     mark_person_divine_touched(host, pid);
+    let p_name = display::person_label(&host.db, pid);
     log_divine_event(
         host,
         "divine_grant_stones",
         vec![pid.to_string()],
-        format!("Divine decree granted {minted:.0} spirit stones to {pid}."),
+        format!("Divine decree granted {minted:.0} spirit stones to {p_name}."),
         host.db.people.get(pid).and_then(|p| p.location_id.clone()),
     );
-    Ok(format!("granted {minted:.0} LT to {pid}"))
+    Ok(format!("Granted {minted:.0} spirit stones to {p_name}."))
 }
 
 fn op_drain_stones(
@@ -101,9 +102,10 @@ fn op_drain_stones(
     let holder = holder_of(host, pid);
     let bal = host.db.ledger.balance(&holder).max(0.0);
     let amt = req_amt.min(bal);
+    let p_name = display::person_label(&host.db, pid);
     if amt <= 0.0 {
         return Ok(GodOpOutcome::NoOp(format!(
-            "{pid} already has 0 LT (no-op)"
+            "{p_name} already has 0 spirit stones (no change)."
         )));
     }
     let burned = host
@@ -116,11 +118,11 @@ fn op_drain_stones(
         host,
         "divine_drain_stones",
         vec![pid.to_string()],
-        format!("Divine decree drained {burned:.0} spirit stones from {pid}."),
+        format!("Divine decree drained {burned:.0} spirit stones from {p_name}."),
         host.db.people.get(pid).and_then(|p| p.location_id.clone()),
     );
     Ok(GodOpOutcome::Applied(format!(
-        "drained {burned:.0} LT from {pid}"
+        "Drained {burned:.0} spirit stones from {p_name}."
     )))
 }
 
@@ -205,7 +207,11 @@ fn op_spawn_item(
         rec.qty = Some(1.0);
     }
     let eff_qty = rec.qty.unwrap_or(1.0);
-    let item_name = rec.name.clone().unwrap_or_else(|| template.to_owned());
+    let item_name = rec
+        .name
+        .clone()
+        .unwrap_or_else(|| display::template_item_label(Some(&gd), template));
+    let p_name = display::person_label(&host.db, pid);
     host.db.upsert_item(iid, rec);
     mark_item_divine_touched(host, iid);
     mark_person_divine_touched(host, pid);
@@ -213,11 +219,11 @@ fn op_spawn_item(
         host,
         "divine_spawn_item",
         vec![pid.to_string()],
-        format!("Divine decree manifested {eff_qty:.0}x {item_name} for {pid}."),
+        format!("Divine decree manifested {eff_qty:.0}x {item_name} for {p_name}."),
         host.db.people.get(pid).and_then(|p| p.location_id.clone()),
     );
     Ok(format!(
-        "spawned {iid} ({template} x{eff_qty:.0}) for {pid}"
+        "Manifested {eff_qty:.0}x {item_name} for {p_name}."
     ))
 }
 
@@ -400,14 +406,16 @@ fn op_transfer_artifact(
         host.db.mark_hook_dirty(old_pid);
     }
     host.db.mark_hook_dirty(pid);
+    let p_name = display::person_label(&host.db, pid);
+    let it_name = display::item_label(&host.db, host.game_data.as_deref(), iid);
     log_divine_event(
         host,
         "divine_transfer_artifact",
         vec![pid.to_string()],
-        format!("Divine decree transferred {iid} to {pid}."),
+        format!("Divine decree transferred {it_name} to {p_name}."),
         host.db.people.get(pid).and_then(|p| p.location_id.clone()),
     );
-    Ok(format!("transferred {iid} to {pid}"))
+    Ok(format!("Transferred {it_name} to {p_name}."))
 }
 
 fn parse_god_stage(text: Option<&str>) -> Option<i64> {
@@ -446,17 +454,20 @@ fn op_advance_realm(
     });
     let parsed_stage = parse_god_stage(args.text);
     let target_stage = parsed_stage.unwrap_or(0);
+    let p_name = display::person_label(&host.db, pid);
+    let cur_realm_lbl = display::realm_label(host.game_data.as_deref(), cur_realm);
+    let tgt_realm_lbl = display::realm_label(host.game_data.as_deref(), target_realm);
     if target_realm < cur_realm && args.flag != Some(true) {
         return Err((
             "realm_downgrade_not_allowed",
             format!(
-                "Cannot downgrade {pid} from realm {cur_realm} to {target_realm} without allow_downgrade."
+                "Cannot downgrade {p_name} from {cur_realm_lbl} to {tgt_realm_lbl} without allow downgrade enabled."
             ),
         ));
     }
     if target_realm == cur_realm && (parsed_stage.is_none() || target_stage == cur_stage) {
         return Ok(GodOpOutcome::NoOp(format!(
-            "{pid} is already at realm {cur_realm} (no-op)"
+            "{p_name} is already at {cur_realm_lbl} (no change)."
         )));
     }
     let first_lvl = host
@@ -563,11 +574,11 @@ fn op_advance_realm(
         host,
         "divine_advance_realm",
         vec![pid.to_string()],
-        format!("Divine decree elevated {pid} to realm {target_realm}."),
+        format!("Divine decree elevated {p_name} to {tgt_realm_lbl}."),
         host.db.people.get(pid).and_then(|p| p.location_id.clone()),
     );
     Ok(GodOpOutcome::Applied(format!(
-        "advanced {pid} to realm {target_realm}"
+        "Elevated {p_name} to {tgt_realm_lbl}."
     )))
 }
 
@@ -600,6 +611,8 @@ fn op_grant_technique(
             format!("Unknown cong_phap technique '{tech_id}'."),
         ));
     };
+    let p_name = display::person_label(&host.db, pid);
+    let tech_name = display::technique_label(Some(&gd), tech_id);
     // RC14-5B-14 & RC16-5B-11: no-op if already owned (never wipe mastered level or evict checkpoint).
     if host
         .db
@@ -608,7 +621,7 @@ fn op_grant_technique(
         .is_some_and(|p| p.techniques.contains_key(tech_id))
     {
         return Ok(GodOpOutcome::NoOp(format!(
-            "{pid} already owns technique {tech_id} (no-op)"
+            "{p_name} already knows {tech_name} (no change)."
         )));
     }
     if let Some(p) = host.db.people.get_mut(pid) {
@@ -636,10 +649,10 @@ fn op_grant_technique(
         host,
         "divine_grant_technique",
         vec![pid.to_string()],
-        format!("Divine decree bestowed technique {tech_id} upon {pid}."),
+        format!("Divine decree bestowed {tech_name} upon {p_name}."),
         host.db.people.get(pid).and_then(|p| p.location_id.clone()),
     );
     Ok(GodOpOutcome::Applied(format!(
-        "granted technique {tech_id} to {pid}"
+        "Bestowed {tech_name} upon {p_name}."
     )))
 }

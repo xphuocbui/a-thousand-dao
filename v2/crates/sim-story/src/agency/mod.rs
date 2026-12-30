@@ -11,6 +11,7 @@ pub mod colocation;
 pub mod config_loader;
 pub mod dao_lineages;
 pub mod dynamic_ages;
+pub(crate) mod dynamic_ages_series;
 pub mod milestones;
 pub mod tier_cadence;
 mod tier_sync;
@@ -313,7 +314,7 @@ pub fn tick_s8_3_agency_with_matrix(
     let mut sorted_ambitions: Vec<&AmbitionDef> = active_cfg.ambitions.iter().collect();
     sorted_ambitions.sort_by(|a, b| a.id.cmp(&b.id));
 
-    let mut arrivals: Vec<(PersonId, String)> = Vec::new();
+    let mut arrivals: Vec<(PersonId, String, String)> = Vec::new();
     let mut legacy_travel_norms: Vec<(PersonId, String, i64)> = Vec::new();
     let mut forced_arcs: Vec<(PersonId, String)> = Vec::new();
     let mut eligible_arc_pool: Vec<PersonId> = Vec::with_capacity(living.len());
@@ -351,7 +352,12 @@ pub fn tick_s8_3_agency_with_matrix(
             let (dest, arrive, needs_norm) =
                 travel::read_travel_dest_and_arrive(travel, ctx.abs_season);
             if arrive <= ctx.abs_season {
-                arrivals.push((pid, dest));
+                let goal_id = travel
+                    .get("goal_id")
+                    .and_then(serde_json::Value::as_str)
+                    .unwrap_or("")
+                    .to_owned();
+                arrivals.push((pid, dest, goal_id));
                 arriving_now = true;
             } else {
                 if needs_norm {
@@ -503,15 +509,28 @@ pub fn tick_s8_3_agency_with_matrix(
         travel::normalize_legacy_travel_in_place(db, pid, &dest, arrive);
     }
     res.arrived_count = arrivals.len();
-    for (pid, dest) in arrivals {
+    for (pid, dest, goal_id) in arrivals {
+        let mut arrived_sr_delve = false;
         if let Some(pl_id) = dest
             .strip_prefix("pl")
             .or_else(|| dest.strip_prefix('l'))
             .and_then(|s| s.parse::<u32>().ok())
             .and_then(sim_core::PlaceId::from_u32)
-            && db.places.get(pl_id).is_some()
+            && let Some(pl) = db.places.get(pl_id)
         {
+            arrived_sr_delve =
+                pl.kind.as_deref() == Some("secret_realm") && goal_id == "explore_secret_realm";
             let _ = db.set_person_location(pid, Some(pl_id));
+        }
+        if arrived_sr_delve {
+            let _ = sim_world::demographics::grant_breakthrough_catalyst(
+                db,
+                pid,
+                0.08,
+                10.0,
+                10,
+                "secret_realm_delve",
+            );
         }
         clear_travel(db, pid);
     }

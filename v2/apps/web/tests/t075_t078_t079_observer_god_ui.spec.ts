@@ -2,6 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { attachErrorCollectors } from "./helpers/l6_matrix_helpers.js";
+import { waitForRenderSettle } from "./helpers/wait_helpers.js";
 
 const EVIDENCE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../production/qa/evidence/v2");
 const SIZES = [
@@ -14,7 +15,7 @@ test.use({ actionTimeout: 15_000 });
 interface Box { readonly id: string; readonly l: number; readonly t: number; readonly r: number; readonly b: number }
 
 async function shot(page: Page, name: string): Promise<void> {
-  await page.waitForTimeout(350);
+  await waitForRenderSettle(page);
   await page.screenshot({ path: path.join(EVIDENCE, name), fullPage: false, timeout: 20_000 });
 }
 
@@ -175,7 +176,7 @@ for (const { tag, width, height } of SIZES) {
     expect(await dramaLinkContrast(page), "resting link").toBeGreaterThanOrEqual(4.5);
     await link.hover();
     await expect.poll(() => link.evaluate((el) => el.matches(":hover"))).toBe(true);
-    await page.waitForTimeout(250);
+    await waitForRenderSettle(page);
     expect(await dramaLinkContrast(page), "hovered link").toBeGreaterThanOrEqual(4.5);
     await parkPointer(page);
 
@@ -242,7 +243,8 @@ for (const { tag, width, height } of SIZES) {
     const status = page.getByTestId("god-command-status");
     await page.getByTestId("btn-god-branch-save").dblclick();
     await expect(status).toContainText("branch_y1202_s1_1", { timeout: 30_000 });
-    await page.waitForTimeout(500);
+    await expect(page.getByTestId("btn-god-branch-save")).toBeEnabled({ timeout: 15_000 });
+    await waitForRenderSettle(page);
     await page.getByTestId("btn-god-branch-save").click();
     await expect(status).toContainText("branch_y1202_s1_2", { timeout: 30_000 });
 
@@ -251,7 +253,8 @@ for (const { tag, width, height } of SIZES) {
     await expect(page.getByTestId("god-sandbox-required-notice")).toHaveCount(0, { timeout: 15_000 });
     await page.getByTestId("god-op-grant_stones").click();
     await drawer.locator("#god-target-input").fill(lead);
-    await page.waitForTimeout(200);
+    await expect(drawer.locator("#god-target-input")).toHaveValue(lead);
+    await waitForRenderSettle(page);
     const seal = page.getByTestId("btn-observer-sandbox-seal");
     const invoke = async (nth: number): Promise<void> => {
       await page.getByTestId("btn-god-invoke-decree").click();
@@ -266,12 +269,14 @@ for (const { tag, width, height } of SIZES) {
     await page.getByTestId("god-op-shift_land_qi").click();
     await drawer.locator("#god-target-input").fill("l1");
     await drawer.locator("#god-amount-input").fill("1.5");
-    await page.waitForTimeout(200);
+    await expect(drawer.locator("#god-amount-input")).toHaveValue("1.5");
+    await waitForRenderSettle(page);
     await invoke(3);
     await page.getByTestId("god-op-trigger_world_cycle").click();
     await drawer.locator("#god-target-input").fill("");
     await drawer.locator("#god-text-input").fill("secret_realm");
-    await page.waitForTimeout(200);
+    await expect(drawer.locator("#god-text-input")).toHaveValue("secret_realm");
+    await waitForRenderSettle(page);
     await invoke(4);
 
     for (const tab of ["incarnate", "ripples"]) {

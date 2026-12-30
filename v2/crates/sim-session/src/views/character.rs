@@ -21,11 +21,11 @@ use character_extra::{
     compute_natal_info, resolve_character_profile_extras,
 };
 
-pub(crate) use character_inventory::format_item_stat_labels;
 pub use character_inventory::{
     InventoryQuery, build_inventory, build_inventory_with_graphs,
     build_inventory_with_graphs_for_locale,
 };
+pub(crate) use character_inventory::{format_item_stat_labels, market_for_place_readonly};
 pub(crate) use character_sheet::build_full_character_sheet_with_graphs;
 use character_sheet::{build_known_manuals, build_traits, compute_cultivation_land_factors};
 
@@ -386,6 +386,13 @@ pub fn build_character_detail_for_host(
         locale,
         abs_season,
     )));
+    let ironman_ledger =
+        super::lifecycle::lifecycle_achievements::lifecycle_one_life::collect_character_ironman_ledger(
+            person,
+            session,
+            db,
+            super::Lang::of(locale),
+        );
 
     Some(CharacterView {
         person_id: person.id.clone(),
@@ -457,6 +464,12 @@ pub fn build_character_detail_for_host(
         biography_events: Some(bio_events),
         biography_total: Some(bio_total),
         ambition,
+        ironman_one_life: Some(ironman_ledger.ironman_one_life),
+        duel_win_streak: Some(ironman_ledger.duel_win_streak),
+        duel_best_streak: Some(ironman_ledger.duel_best_streak),
+        duel_wins: Some(ironman_ledger.duel_wins),
+        duel_losses: Some(ironman_ledger.duel_losses),
+        scars: Some(ironman_ledger.scars),
     })
 }
 

@@ -8,7 +8,10 @@ mod story_ties_helpers;
 mod story_wiki;
 
 pub(crate) use story_wiki::glossary_player_body;
-pub use story_wiki::{build_wiki_index, build_wiki_index_paged, wiki_category_counts};
+pub use story_wiki::{
+    CANONICAL_TRAIT_CATEGORIES, build_wiki_index, build_wiki_index_filtered,
+    build_wiki_index_paged, wiki_category_counts,
+};
 
 use serde_json::Value;
 use sim_api::{QuestBoardSlotDto, QuestSummaryDto, QuestsView, RelationshipsView, TieRowDto};

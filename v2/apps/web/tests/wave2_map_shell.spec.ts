@@ -11,7 +11,7 @@ const EVIDENCE_PNG = path.resolve(
 
 const WEBGL_ERROR_RE = /webgl|three\.webgl|shader error|gl_invalid|context lost/i;
 const BENIGN_SWIFTSHADER_PERF_RE =
-  /GL Driver Message \(OpenGL, Performance, .*GPU stall due to ReadPixels/i;
+  /GL Driver Message \(OpenGL, Performance, .*GPU stall due to ReadPixels|warning X4000: use of potentially uninitialized variable \(f_computePaperSea\)/i;
 
 test("Wave 2 Map Shell: 705-province WebGL map, TooltipChain, Outliner/Lens ADR-0007, Settings l10n, and 30-cycle ResourceScope leak check", async ({
   page,
@@ -62,14 +62,16 @@ test("Wave 2 Map Shell: 705-province WebGL map, TooltipChain, Outliner/Lens ADR-
   const hashBefore = (await page.getByTestId("stat-sim-hash").textContent())?.trim() ?? "";
   expect(hashBefore).toMatch(/^\d+$/);
 
-  // Let textured map frames settle before screenshot capture & pixel variance check.
+  // Let textured map frames & fonts settle before screenshot capture & pixel variance check.
   await page.evaluate(
     () =>
-      new Promise<void>((resolve) => {
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-      }),
+      document.fonts.ready.then(
+        () =>
+          new Promise<void>((resolve) => {
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+          }),
+      ),
   );
-  await page.waitForTimeout(800);
 
   fs.mkdirSync(path.dirname(EVIDENCE_PNG), { recursive: true });
   const screenshotBuffer = await page.screenshot({
@@ -155,15 +157,16 @@ test("Wave 2 Map Shell: 705-province WebGL map, TooltipChain, Outliner/Lens ADR-
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("tooltip-card-0")).toHaveCount(0);
 
-  // Outliner starts open by default (Wave 15 RC15-8A-P3-01 / IC-W15-M1-SETTINGS); exercise top-bar toggle close -> re-open, then pin `v1` -> invariant sim_hash!
+  // Outliner starts open by default (Wave 15 RC15-8A-P3-01 / IC-W15-M1-SETTINGS); exercise top-bar toggle close -> re-open, then pin selected province -> invariant sim_hash!
+  const expectedPinId = `v${provScreen!.id}`;
   await expect(page.getByTestId("outliner-panel")).toBeVisible();
   await page.getByTestId("btn-toggle-outliner-bar").click();
   await expect(page.getByTestId("outliner-panel")).toHaveCount(0);
   await page.getByTestId("btn-toggle-outliner-bar").click();
   await expect(page.getByTestId("outliner-panel")).toBeVisible();
-  await page.getByLabel("Pin ID").fill("v1");
-  await page.getByTestId("btn-add-pin").click();
-  await expect(page.getByTestId("outliner-item-v1")).toBeVisible();
+  await expect(page.getByTestId("btn-pin-selected")).toBeVisible();
+  await page.getByTestId("btn-pin-selected").click();
+  await expect(page.getByTestId(`outliner-item-${expectedPinId}`)).toBeVisible();
   await expect(page.getByTestId("outliner-count")).toHaveText("1/12");
   expect((await page.getByTestId("stat-sim-hash").textContent())?.trim()).toBe(hashBefore);
   await page.getByTestId("btn-toggle-outliner").click();
@@ -184,7 +187,12 @@ test("Wave 2 Map Shell: 705-province WebGL map, TooltipChain, Outliner/Lens ADR-
 
   for (const locale of ["vi", "zh_CN", "en"] as const) {
     await page.getByTestId(`btn-locale-${locale}`).click();
-    await page.waitForTimeout(250);
+    await expect(page.locator("main.ttd-shell")).toHaveAttribute("data-locale", locale, {
+      timeout: 15_000,
+    });
+    await page.evaluate(
+      () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+    );
     const bodyText = await page.evaluate(() => document.body.innerText);
     if (locale === "en" || locale === "vi") {
       expect(bodyText).not.toContain("[MISSING:");

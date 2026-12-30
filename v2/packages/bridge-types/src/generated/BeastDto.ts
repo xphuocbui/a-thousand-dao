@@ -3,4 +3,4 @@
 /**
  * Spirit beast row.
  */
-export type BeastDto = { entity_id: string, name: string, species: string, realm_index: number, hatched: boolean, active_in_combat: boolean, is_natal: boolean, loyalty: number, alive?: boolean, stage?: number, tu_vi?: number, age?: number, lifespan?: number, upkeep_lt?: number, element?: string | null, is_authored?: boolean, is_unique?: boolean, };
+export type BeastDto = { entity_id: string, name: string, species: string, realm_index: number, hatched: boolean, active_in_combat: boolean, is_natal: boolean, loyalty: number, alive?: boolean, stage?: number, tu_vi?: number, age?: number, lifespan?: number, upkeep_lt?: number, element?: string | null, is_authored?: boolean, is_unique?: boolean, nickname?: string | null, evolution_odds_pct?: number | null, evolve_fuel_lt?: number | null, evolve_value_req?: number | null, evolve_min_rarity?: number | null, advance_insight_pp?: number | null, injured_seasons?: number | null, tu_vi_req?: number | null, diet_feed_item_ids?: Array<string> | null, };

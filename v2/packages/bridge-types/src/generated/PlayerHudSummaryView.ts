@@ -129,4 +129,12 @@ unspent_dao_points?: number | null,
 /**
  * Free respec tokens earned from major breakthroughs (`T-036`).
  */
-free_respec_tokens?: number | null, };
+free_respec_tokens?: number | null, 
+/**
+ * True when the active player is in an unbroken One-Life Ironman run (`T-029`).
+ */
+ironman_one_life?: boolean | null, 
+/**
+ * Active world storyteller/difficulty preset slug (`"standard"`, `"turbulent_jianghu"`, `"cataclysmic_chaos"`, ..., `T-029`).
+ */
+storyteller_preset?: string | null, };

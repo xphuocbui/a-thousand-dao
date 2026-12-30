@@ -7,21 +7,44 @@ use sim_core::gmath;
 
 use super::Fight;
 use crate::types::{
-    ArtDef, ClockKind, ClockRec, LogKind, ModKeyId, TAG_NONE, TalismanUsageRecord, life_key_hash,
-    rebuild_art_ctx,
+    ArtDef, ClockKind, ClockRec, LogKind, ModKeyId, TAG_NONE, TalismanUsageRecord, WardModel,
+    life_key_hash, rebuild_art_ctx,
 };
 
 impl Fight {
     /// Formation feed reducing target cooldowns floored at `cooldown_min_ms`.
+    /// Remaps primary-loadout feed slot indices by art `id_hash` whenever live/alt arts are active.
     pub fn feed(&mut self, side_idx: usize, i: usize) {
         let profile = Arc::clone(&self.side(side_idx).profile);
         let now_t = self.t;
         let cd_min_ms = self.k.cooldown_min_ms;
+        let (use_remap, fired_hash) = {
+            let s = self.side(side_idx);
+            let remap = s.using_alt_loadout || s.use_live_arts;
+            let fh = s.arts().get(i).map_or(0, |a| a.base.id_hash);
+            (remap, fh)
+        };
         for fd in &profile.feeds {
-            if fd.from_slot != i {
+            let j_opt = if use_remap {
+                let from_h = profile.arts.get(fd.from_slot).map_or(0, |a| a.base.id_hash);
+                let to_h = profile.arts.get(fd.to_slot).map_or(0, |a| a.base.id_hash);
+                if from_h == 0 || to_h == 0 || fired_hash != from_h {
+                    None
+                } else {
+                    self.side(side_idx)
+                        .arts()
+                        .iter()
+                        .enumerate()
+                        .find_map(|(idx, a)| (idx != i && a.base.id_hash == to_h).then_some(idx))
+                }
+            } else if fd.from_slot == i {
+                Some(fd.to_slot)
+            } else {
+                None
+            };
+            let Some(j) = j_opt else {
                 continue;
-            }
-            let j = fd.to_slot;
+            };
             let info = {
                 let s = self.side(side_idx);
                 if j >= s.arts().len()
@@ -67,6 +90,11 @@ impl Fight {
 
     /// Swaps active and alternate loadouts while preserving talisman usage history.
     pub fn swap_loadout(&mut self, side_idx: usize) {
+        self.swap_loadout_with_min_cd(side_idx, 0.0);
+    }
+
+    /// Swaps active and alternate loadouts enforcing an optional `min_cd` floor on new timers.
+    pub fn swap_loadout_with_min_cd(&mut self, side_idx: usize, min_cd: f64) {
         {
             let s = &mut self.sides[side_idx & 1];
             let arts: &[ArtDef] = if s.use_live_arts {
@@ -120,11 +148,17 @@ impl Fight {
                 }
             }
             self.loadout_gen[side_idx & 1] = self.loadout_gen[side_idx & 1].wrapping_add(1);
-            s.using_alt_loadout = !s.using_alt_loadout;
-            if s.using_alt_loadout && !s.profile.alt_arts.is_empty() {
-                s.live_arts = s.profile.alt_arts.clone();
-                s.use_live_arts = true;
-            } else if !s.using_alt_loadout {
+            if !s.profile.alt_arts.is_empty() {
+                s.using_alt_loadout = !s.using_alt_loadout;
+                if s.using_alt_loadout {
+                    s.live_arts = s.profile.alt_arts.clone();
+                    s.use_live_arts = true;
+                } else {
+                    s.use_live_arts = false;
+                    s.live_arts.clear();
+                }
+            } else {
+                s.using_alt_loadout = false;
                 s.use_live_arts = false;
                 s.live_arts.clear();
             }
@@ -149,12 +183,15 @@ impl Fight {
             s.art_locked.resize(n, 0);
             s.art_copied.clear();
             s.art_copied.resize(n, 0);
-            s.art_half_first_cd.clear();
-            s.art_half_first_cd.resize(n, 0);
             s.has_talisman_cleanse = false;
         }
         let profile = Arc::clone(&self.side(side_idx).profile);
         let sl = self.slow(side_idx);
+        let cd_floor = if min_cd.is_finite() && min_cd > 0.0 {
+            self.k.cooldown_min.max(min_cd)
+        } else {
+            self.k.cooldown_min
+        };
         let n = self.side(side_idx).arts().len();
         for i in 0..n {
             let owned_art;
@@ -167,11 +204,11 @@ impl Fight {
                 &owned_art
             };
             let spd = self.art_speed(side_idx, art);
-            let mut cd = (art.base.cd / spd).max(self.k.cooldown_min) * sl;
+            let mut cd = (art.base.cd / spd).max(cd_floor) * sl;
             if art.base.is_talisman && art.base.talisman_cost_cd_mult != 1.0 {
                 cd *= art.base.talisman_cost_cd_mult;
             }
-            cd = self.maybe_snap_cd(side_idx, art, cd);
+            cd = self.maybe_snap_cd(side_idx, art, cd).max(cd_floor);
             let now_t = self.t;
             let s = &mut self.sides[side_idx & 1];
             s.charges[i] = art.base.charges;
@@ -291,6 +328,22 @@ impl Fight {
         let Some(src) = src_opt else {
             return;
         };
+        let (no_fire, no_curses) = {
+            let p = &self.side(side_idx).profile;
+            (p.no_fire, p.no_curses)
+        };
+        if no_fire && self.k.el_fire >= 0 {
+            let bit = if self.k.el_fire < 32 {
+                1_u32 << (self.k.el_fire as u32)
+            } else {
+                0_u32
+            };
+            if src.base.element == self.k.el_fire
+                || (bit != 0 && (src.base.extra_elements_mask & bit) != 0)
+            {
+                return;
+            }
+        }
         if src.base.is_talisman
             || src.base.has_talisman_tag
             || src.base.escape > 0.0
@@ -324,6 +377,22 @@ impl Fight {
             (active, locked, oldest, s.max_art_slots)
         };
         let mut cp = src.copy_for_firing();
+        if no_curses {
+            let is_curse = |sid: i32| {
+                sid >= 0
+                    && self
+                        .k
+                        .status
+                        .get(sid as usize)
+                        .is_some_and(|sd| sd.is_curse)
+            };
+            cp.base.statuses.retain(|sp| !is_curse(sp.sid));
+            for step in &mut cp.steps {
+                if let Some(sub) = step.art.as_deref_mut() {
+                    sub.base.statuses.retain(|sp| !is_curse(sp.sid));
+                }
+            }
+        }
         cp.base.m_mult *= dmg_mult;
         cp.base.free_slot_kind.clear();
         cp.base.talisman_free_slot = false;
@@ -353,7 +422,6 @@ impl Fight {
             s.art_removed.push(0);
             s.art_copied.push(1);
             s.art_locked.push(u8::from(do_lock));
-            s.art_half_first_cd.push(u8::from(half_first_cd));
         } else if let Some(uj) = oldest_copied {
             let charges = cp.base.charges;
             s.ensure_mutable_arts()[uj] = cp;
@@ -367,7 +435,6 @@ impl Fight {
             s.art_removed[uj] = 0;
             s.art_copied[uj] = 1;
             s.art_locked[uj] = u8::from(do_lock);
-            s.art_half_first_cd[uj] = u8::from(half_first_cd);
         }
         self.refresh_non_rolled_payoff(side_idx);
     }
@@ -381,6 +448,9 @@ impl Fight {
         let now_t = self.t;
         let s = &mut self.sides[idx & 1];
         for (i, r) in s.ready.iter_mut().enumerate() {
+            if s.art_removed.get(i).copied().unwrap_or(0) != 0 {
+                continue;
+            }
             *r = (*r).max(now_t) + d;
             rec.push(ClockRec {
                 kind: ClockKind::Ready,
@@ -542,9 +612,64 @@ impl Fight {
                 }
             }
         }
-        for times in &mut s.counter_times {
-            for u in times {
+        if s.pb_windup_until >= 0 {
+            s.pb_windup_until = s.pb_windup_until.max(now_t) + d;
+            rec.push(ClockRec {
+                kind: ClockKind::PbWindupUntil,
+                id: 0,
+                uid2: 0,
+                sid: -1,
+                val: s.pb_windup_until,
+            });
+        }
+        if s.channel_until >= 0 {
+            s.channel_until = s.channel_until.max(now_t) + d;
+            rec.push(ClockRec {
+                kind: ClockKind::ChannelUntil,
+                id: 0,
+                uid2: 0,
+                sid: -1,
+                val: s.channel_until,
+            });
+        }
+        for (wi, xw) in s.xwards.iter_mut().enumerate() {
+            if s.profile
+                .wards
+                .get(xw.def_idx)
+                .is_some_and(|w| w.model == WardModel::Cast)
+            {
+                if xw.up {
+                    xw.until = xw.until.max(now_t) + d;
+                    rec.push(ClockRec {
+                        kind: ClockKind::CastWardUntil,
+                        id: wi as u64,
+                        uid2: 0,
+                        sid: -1,
+                        val: xw.until,
+                    });
+                }
+                if xw.ready >= now_t || xw.up {
+                    xw.ready = xw.ready.max(now_t) + d;
+                    rec.push(ClockRec {
+                        kind: ClockKind::CastWardReady,
+                        id: wi as u64,
+                        uid2: 0,
+                        sid: -1,
+                        val: xw.ready,
+                    });
+                }
+            }
+        }
+        for (ci, times) in s.counter_times.iter_mut().enumerate() {
+            for (ti, u) in times.iter_mut().enumerate() {
                 *u += d;
+                rec.push(ClockRec {
+                    kind: ClockKind::CounterTime,
+                    id: ci as u64,
+                    uid2: ti as u64,
+                    sid: -1,
+                    val: *u,
+                });
             }
         }
         rec

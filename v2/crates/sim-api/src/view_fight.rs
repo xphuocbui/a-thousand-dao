@@ -473,6 +473,27 @@ pub struct MissedCastDto {
     pub by_reason: Option<BTreeMap<String, u32>>,
 }
 
+/// Realm-gap combat danger omen comparing Side A / player against Side B / opponent (`T-029`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct RealmGapOmenDto {
+    /// Signed major realm gap (`opponent_realm - actor_realm`; positive means opponent is higher realm).
+    pub realm_gap: i32,
+    /// Severity tier slug (`"even"`, `"caution"`, `"perilous"`, `"mortal_omen"`).
+    pub severity: String,
+    /// Estimated opponent-to-actor combat power ratio when known (`>= 0.0`, finite).
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub power_ratio: Option<f64>,
+    /// True when the active player is in an intact One-Life Ironman run (permanent death stakes).
+    pub ironman_lethal: bool,
+    /// Localized concise omen warning headline (empty when `severity == "even"`).
+    pub headline: String,
+}
+
 /// Complete deterministic Fight P4a playback payload.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -502,6 +523,10 @@ pub struct FightPlaybackView {
     pub vfx_recipe_keys: Vec<String>,
     /// Distinct resolved SFX cue keys referenced in this fight.
     pub sfx_cue_keys: Vec<String>,
+    /// Realm-gap danger omen comparing Side A against Side B (`T-029`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub realm_gap_omen: Option<RealmGapOmenDto>,
 }
 
 /// Aggregated combat benchmark statistics for one peer build bucket.

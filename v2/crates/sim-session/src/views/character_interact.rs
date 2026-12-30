@@ -49,6 +49,29 @@ pub(super) fn build_character_interact(
         locale,
     })?;
 
+    let actor_rec = db.people.get(actor_id);
+    let power_of = |rec: &PersonRecord| {
+        db.ratings
+            .get(&rec.id)
+            .and_then(|r| r.base.map(|b| b + r.offset.unwrap_or(0.0)).or(r.prev))
+            .map(|raw| sim_rules::cultivation::ladder::rating_power_number(gd, raw) as f64)
+            .or(rec.power)
+    };
+    let realm_gap_omen = actor_rec.map(|actor| {
+        let ironman_lethal =
+            crate::views::lifecycle::lifecycle_achievements::lifecycle_one_life::is_ironman_one_life_intact(
+                actor, session, db,
+            );
+        crate::views::lifecycle::lifecycle_achievements::lifecycle_one_life::compute_realm_gap_omen(
+            actor.realm_index,
+            person.realm_index,
+            power_of(actor),
+            power_of(person),
+            ironman_lethal,
+            crate::views::Lang::of(locale),
+        )
+    });
+
     Some(CharacterInteractDto {
         npc_id: prev.npc_id,
         met: prev.met,
@@ -118,5 +141,6 @@ pub(super) fn build_character_interact(
                 options: v.options,
             })
             .collect(),
+        realm_gap_omen,
     })
 }

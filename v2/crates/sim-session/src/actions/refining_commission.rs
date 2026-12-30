@@ -244,6 +244,16 @@ pub(super) fn validate_commission_seat(
         .parse::<SectId>()
         .ok()
         .and_then(|sid| db.sects.get(sid));
+    if ctrl_sect.is_some_and(|s| {
+        sim_rules::dao::way_closes::is_righteous_sect_alignment(s.alignment.as_deref())
+    }) && crate::actions::dao::person_way_close_restrictions(p, db, gd, None)
+        .no_righteous_sect_trade
+    {
+        return Err(Box::new(err(
+            "way_close_forbidden",
+            "Your Way's vow forbids commissioning upgrades from a righteous sect.",
+        )));
+    }
     let is_str_ci = |v: Option<&Value>, w: &str| {
         v.and_then(Value::as_str)
             .is_some_and(|s| s.eq_ignore_ascii_case(w))

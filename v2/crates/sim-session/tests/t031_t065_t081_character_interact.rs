@@ -59,8 +59,8 @@ fn query_char(
 fn mk_host(seed: u64, gd: Arc<GameData>) -> Result<(SimHost, PersonId), Box<dyn Error>> {
     let mut host = SimHost::new(seed);
     host.attach_game_data(gd);
-    let nz1 = NonZeroU32::new(1).expect("1");
-    let nz2 = NonZeroU32::new(2).expect("2");
+    let nz1 = NonZeroU32::new(1).ok_or("1")?;
+    let nz2 = NonZeroU32::new(2).ok_or("2")?;
 
     let reg: RegionRecord =
         serde_json::from_str(r#"{"id":"r1","name":"Thanh Châu","continent_id":1}"#)?;
@@ -116,7 +116,7 @@ fn add_npc(
     attitude: i64,
     stones: f64,
 ) -> Result<PersonId, Box<dyn Error>> {
-    let nz = NonZeroU32::new(raw_id).expect("non-zero");
+    let nz = NonZeroU32::new(raw_id).ok_or("non-zero")?;
     let pid = PersonId::new(nz);
     let rec: PersonRecord = serde_json::from_value(json!({
         "id": format!("p{raw_id}"),
@@ -687,7 +687,7 @@ fn t065_travel_guard_escorts_and_vendetta_ambush_alarm() -> Res {
     for attempt in 0..24 {
         let _ = host
             .db_mut()
-            .set_person_location(pid, Some(PlaceId::new(NonZeroU32::new(2).expect("2"))));
+            .set_person_location(pid, Some(PlaceId::new(NonZeroU32::new(2).ok_or("2")?)));
         if let Some(p) = host.db_mut().people.get_mut(pid) {
             p.interaction_flags = None;
             p.extras.shift_remove("travel_job");
@@ -737,7 +737,7 @@ fn t065_travel_guard_escorts_and_vendetta_ambush_alarm() -> Res {
     for _ in 0..24 {
         let _ = host
             .db_mut()
-            .set_person_location(pid, Some(PlaceId::new(NonZeroU32::new(2).expect("2"))));
+            .set_person_location(pid, Some(PlaceId::new(NonZeroU32::new(2).ok_or("2")?)));
         if let Some(p) = host.db_mut().people.get_mut(pid) {
             p.interaction_flags = None;
             p.extras.shift_remove("travel_job");
@@ -1002,7 +1002,7 @@ fn trigger_undetected_ambush(
     for _ in 0..max_attempts {
         let _ = host
             .db_mut()
-            .set_person_location(pid, Some(PlaceId::new(NonZeroU32::new(2).expect("2"))));
+            .set_person_location(pid, Some(PlaceId::new(NonZeroU32::new(2).ok_or("2")?)));
         if let Some(p) = host.db_mut().people.get_mut(pid) {
             p.interaction_flags = None;
             p.extras.shift_remove("travel_job");
@@ -1044,17 +1044,14 @@ fn trigger_undetected_ambush(
 }
 
 fn detach_test_sect(host: &mut SimHost, pid: PersonId) {
-    let _ = host
-        .db_mut()
-        .sects
-        .remove(SectId::new(NonZeroU32::new(1).expect("1")));
+    let _ = host.db_mut().sects.remove(SectId::new(NonZeroU32::MIN));
     if let Some(p) = host.db_mut().people.get_mut(pid) {
         p.sect_id = None;
     }
     // Seed 20 living cultivators in a distant region (`r99` / `l99`) so `S5_duels` uses its
     // real-world `fighters.len() >= 20` local-only pairing instead of cross-location pairing
     // a lone test NPC against newly arrived high-realm cast NPCs.
-    let nz99 = NonZeroU32::new(99).expect("99");
+    let nz99 = NonZeroU32::new(99).unwrap_or(NonZeroU32::MIN);
     if host.db().regions.get(RegionId::new(nz99)).is_none() {
         if let Ok(reg) = serde_json::from_str::<RegionRecord>(
             r#"{"id":"r99","name":"Viễn Vực","continent_id":2}"#,

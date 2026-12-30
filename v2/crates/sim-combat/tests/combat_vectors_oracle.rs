@@ -316,6 +316,19 @@ fn parity_fixtures_62_of_62() {
             .unwrap_or_default();
 
         if f["chance_free"].as_bool().unwrap_or(false) {
+            let er = &f["expected_result"];
+            for req_k in ["ending", "fled_side", "timed_out", "winner"] {
+                if er.get(req_k).is_none() {
+                    failures.push(format!("{name}: missing expected_result.{req_k}"));
+                }
+            }
+            for sn in ["A", "B"] {
+                for req_sk in ["crossed", "fired"] {
+                    if er[sn].get(req_sk).is_none() {
+                        failures.push(format!("{name}: missing expected_result.{sn}.{req_sk}"));
+                    }
+                }
+            }
             let seed = f["seed"].as_u64().unwrap_or(0);
             let opt = FightOptions {
                 fixed_order: true,

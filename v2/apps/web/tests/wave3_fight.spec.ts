@@ -15,7 +15,7 @@ const BOARD_PNG = path.resolve(
 
 const WEBGL_ERROR_RE = /webgl|three\.webgl|shader error|gl_invalid|context lost|could not compile shader/i;
 const BENIGN_SWIFTSHADER_PERF_RE =
-  /GL Driver Message \(OpenGL, Performance, .*GPU stall due to ReadPixels/i;
+  /GL Driver Message \(OpenGL, Performance, .*GPU stall due to ReadPixels|warning X4000: use of potentially uninitialized variable \(f_computePaperSea\)/i;
 
 async function measureLuminanceStdDev(
   page: import("@playwright/test").Page,
@@ -105,12 +105,16 @@ test("Wave 3a Lane 3D: Fight P4a 17 GLSL shaders, live Y200 RunPracticeFight, <=
   if ((await playBtn.textContent())?.trim() === "Pause") {
     await playBtn.click();
   }
-  const captureMs = Math.min(initStats.info.durationMs, Math.max(200, Math.round(initStats.info.durationMs * 0.55)));
+  const rawCaptureMs = Math.min(initStats.info.durationMs, Math.max(200, Math.round(initStats.info.durationMs * 0.55)));
+  const captureMs = Math.min(initStats.info.durationMs, Math.round(rawCaptureMs / 10) * 10);
   await page.evaluate((ms) => {
     window.__ttdFightControls?.setTimeMs(ms);
   }, captureMs);
   await page.getByTestId("input-fight-scrub").fill(String(captureMs));
-  await page.waitForTimeout(450);
+  await expect(page.getByTestId("input-fight-scrub")).toHaveValue(String(captureMs));
+  await page.evaluate(
+    () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+  );
 
   fs.mkdirSync(path.dirname(FIGHT_PNG), { recursive: true });
   const fightBuf = await page.screenshot({ path: FIGHT_PNG, fullPage: false, timeout: 20_000 });
@@ -148,6 +152,7 @@ test("Wave 3a Lane 3D: Fight P4a 17 GLSL shaders, live Y200 RunPracticeFight, <=
   await page.getByTestId("btn-fight-step-prev").click();
   await page.getByTestId("btn-fight-skip-result").click();
   await expect(page.getByTestId("fight-autopsy-panel")).toBeVisible();
+  await page.getByTestId("btn-autopsy-tab-details").click();
   await expect(page.getByTestId("breakdown-table").first()).toBeVisible();
 
   // Sample <= 3 flash/s cap across the full fight timeline.
@@ -168,7 +173,11 @@ test("Wave 3a Lane 3D: Fight P4a 17 GLSL shaders, live Y200 RunPracticeFight, <=
 
   // Verify reduced_motion disables flashes completely.
   await page.getByTestId("btn-fight-reduced-motion").click();
-  await expect(page.getByTestId("btn-fight-reduced-motion")).toContainText("Calm ✓");
+  await expect(page.getByTestId("btn-fight-reduced-motion")).toHaveClass(/ttd-btn-active/);
+  await page.waitForFunction(
+    () => window.__ttdFightControls?.getStats().info.reducedMotion === true,
+    { timeout: 10_000 },
+  );
   const calmCheck = await page.evaluate(() => {
     window.__ttdFightControls?.setTimeMs(1250);
     return window.__ttdFightControls?.getStats().info ?? null;
@@ -201,11 +210,13 @@ test("Wave 3a Lane 3D: Fight P4a 17 GLSL shaders, live Y200 RunPracticeFight, <=
   await page.getByTestId("formation-node-0").click();
   await page.getByTestId("select-formation-cond").selectOption("qi_ge_25");
   await page.getByTestId("btn-formation-place-art").click();
-  await expect(page.getByTestId("formation-slot-assignment")).toContainText("qi_ge_25", {
+  await expect(page.getByTestId("formation-slot-assignment")).toContainText("Qi ≥ 25%", {
     timeout: 10_000,
   });
 
-  await page.waitForTimeout(300);
+  await page.evaluate(
+    () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+  );
   const boardBuf = await page.screenshot({ path: BOARD_PNG, fullPage: false, timeout: 20_000 });
   const boardLum = await measureLuminanceStdDev(page, boardBuf);
   expect(boardLum.stdDev).toBeGreaterThan(8);

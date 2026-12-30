@@ -304,9 +304,15 @@ pub(crate) fn end_player_life(
 ) {
     let was_life_over = ctx.session.life_over;
     let estate = ctx.db.ledger.balance(&ctx.holder_of(pid)).max(0.0);
-    let snap = ctx.db.people.get(pid).cloned();
     let killer_clean = killer.map(str::trim).filter(|s| !s.is_empty());
     let killer_id = killer_clean.and_then(|s| s.parse::<PersonId>().ok());
+    if event_type == "player_event_death" {
+        let abs_season = i64::from(ctx.year) * 4 + i64::from(ctx.season);
+        crate::actions::combat_settle_life::pop_fatal_event_duel_scar(
+            ctx.db, pid, killer_id, abs_season,
+        );
+    }
+    let snap = ctx.db.people.get(pid).cloned();
     ctx.db.mutate_person(pid, |p| {
         p.alive = false;
         p.vitality = if ascended { p.vitality } else { 0.0 };

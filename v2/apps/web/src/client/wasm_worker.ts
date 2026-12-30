@@ -55,6 +55,8 @@ let host: WasmSimHost | null = null;
 let wasmMemory: WebAssembly.Memory | null = null;
 let initPromise: Promise<WasmSimHost> | null = null;
 let disposed = false;
+let poisoned = false;
+let poisonReason = "";
 let configuredSeed: string | undefined;
 let revision = 0;
 let lastSeason = 0;
@@ -62,6 +64,69 @@ let activeRun: ActiveStepRun | null = null;
 const pendingStepReqIds = new Set<number>();
 const pendingCancelledReqIds = new Set<number>();
 let cancelAllBeforeReqId = 0;
+
+function poisonAndCloseWorker(
+  reason: string,
+  replyCtx?: { readonly op: "post" | "step"; readonly reqId: number },
+): void {
+  const safeReason = reason.length > 0 ? reason : "wasm simulation host panicked";
+  if (poisoned) {
+    if (replyCtx !== undefined) {
+      workerScope.postMessage({
+        op: replyCtx.op,
+        reqId: replyCtx.reqId,
+        reply: { ok: false, error: { code: "sim_fault", domainCode: "wasm_poisoned", message: poisonReason || safeReason } },
+      });
+    }
+    return;
+  }
+  poisoned = true;
+  disposed = true;
+  poisonReason = safeReason;
+  let orphanedRun: ActiveStepRun | null = null;
+  if (activeRun !== null) {
+    if (activeRun.timer !== null) {
+      clearTimeout(activeRun.timer);
+      activeRun.timer = null;
+    }
+    activeRun.cancelled = true;
+    if (!(replyCtx?.op === "step" && activeRun.reqId === replyCtx.reqId)) {
+      orphanedRun = activeRun;
+    }
+    activeRun = null;
+  }
+  // Never call `host.free()` after a WASM panic/trap: Rust `panic = "abort"` leaves linear memory unwound.
+  host = null;
+  initPromise = null;
+  wasmMemory = null;
+  if (replyCtx !== undefined) {
+    workerScope.postMessage({
+      op: replyCtx.op,
+      reqId: replyCtx.reqId,
+      reply: { ok: false, error: { code: "sim_fault", domainCode: "wasm_poisoned", message: safeReason } },
+    });
+  }
+  workerScope.postMessage({
+    op: "worker-fault",
+    poisoned: true,
+    code: "sim_fault",
+    message: safeReason,
+  });
+  if (orphanedRun !== null) {
+    workerScope.postMessage({
+      op: "step",
+      reqId: orphanedRun.reqId,
+      reply: {
+        ok: false,
+        cancelled: true,
+        completedSteps: orphanedRun.completed,
+        season: lastSeason,
+        error: { code: "cancelled", message: `wasm simulation host poisoned: ${safeReason}` },
+      },
+    });
+  }
+  workerScope.close?.();
+}
 
 function readInitialSeed(): string | undefined {
   if (configuredSeed !== undefined && configuredSeed.length > 0) {
@@ -76,6 +141,9 @@ function readInitialSeed(): string | undefined {
 }
 
 async function ensureHostLoaded(seedOverride?: string): Promise<WasmSimHost> {
+  if (poisoned) {
+    throw new Error(poisonReason || "WasmSimHost poisoned");
+  }
   if (disposed) {
     throw new Error("WasmSimHost disposed");
   }
@@ -236,15 +304,11 @@ async function handlePost(reqId: number, req: Record<string, unknown>): Promise<
       },
     });
   } catch (err: unknown) {
-    if (disposed) {
+    if (disposed && !poisoned) {
       return;
     }
     const message = err instanceof Error ? err.message : String(err);
-    workerScope.postMessage({
-      op: "post",
-      reqId,
-      reply: { ok: false, error: { code: "sim_fault", message } },
-    });
+    poisonAndCloseWorker(message, { op: "post", reqId });
   }
 }
 
@@ -334,15 +398,11 @@ async function handleStep(reqId: number, rawSteps: unknown): Promise<void> {
       return;
     }
   } catch (err: unknown) {
-    if (disposed) {
+    if (disposed && !poisoned) {
       return;
     }
     const message = err instanceof Error ? err.message : String(err);
-    workerScope.postMessage({
-      op: "step",
-      reqId,
-      reply: { ok: false, error: { code: "sim_fault", message } },
-    });
+    poisonAndCloseWorker(message, { op: "step", reqId });
     return;
   } finally {
     pendingStepReqIds.delete(reqId);
@@ -430,13 +490,8 @@ async function handleStep(reqId: number, rawSteps: unknown): Promise<void> {
         }
         run.timer = setTimeout(tick, 0);
       } catch (err: unknown) {
-        activeRun = null;
         const message = err instanceof Error ? err.message : String(err);
-        workerScope.postMessage({
-          op: "step",
-          reqId: run.reqId,
-          reply: { ok: false, error: { code: "sim_fault", message } },
-        });
+        poisonAndCloseWorker(message, { op: "step", reqId: run.reqId });
       }
     };
 
@@ -480,11 +535,7 @@ async function handleStep(reqId: number, rawSteps: unknown): Promise<void> {
     });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
-    workerScope.postMessage({
-      op: "step",
-      reqId,
-      reply: { ok: false, error: { code: "sim_fault", message } },
-    });
+    poisonAndCloseWorker(message, { op: "step", reqId });
   }
 }
 
@@ -507,6 +558,18 @@ workerScope.addEventListener("message", (event: MessageEvent<unknown>) => {
   }
   const reqId = req["reqId"];
   const op = req["op"];
+  if (poisoned) {
+    if (op === "post" || op === "step") {
+      workerScope.postMessage({
+        op,
+        reqId,
+        reply: { ok: false, error: { code: "sim_fault", domainCode: "wasm_poisoned", message: poisonReason } },
+      });
+    } else if (op === "dispose") {
+      workerScope.postMessage({ op: "dispose", reqId, ok: true });
+    }
+    return;
+  }
   if (op === "init" && typeof req["seed"] === "string" && req["seed"].length > 0) {
     configuredSeed = req["seed"];
     return;

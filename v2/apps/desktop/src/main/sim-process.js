@@ -35,6 +35,7 @@ const ALLOW_TEST_CRASH = process.argv.includes("--allow-test-crash");
 const RECOVERY_SAVE_INTERVAL_SEASONS = 4;
 
 let port = null;
+let activePortCleanup = null;
 let sim = null;
 let addonPath = null;
 let dataPreloaded = false;
@@ -227,66 +228,41 @@ function flushAutosaveOnShutdown() {
 }
 
 function cancelDeferredRecoverySnapshot() {
-  if (deferredSnapshotTimer !== null) {
-    clearTimeout(deferredSnapshotTimer);
-    deferredSnapshotTimer = null;
-  }
+  if (deferredSnapshotTimer !== null) { clearTimeout(deferredSnapshotTimer); deferredSnapshotTimer = null; }
   deferredSnapshotAlsoAutosave = false;
 }
 
 function scheduleDeferredRecoverySnapshot(alsoWriteAutosave) {
   deferredSnapshotAlsoAutosave = deferredSnapshotAlsoAutosave || alsoWriteAutosave;
-  if (deferredSnapshotTimer !== null) {
-    return;
-  }
+  if (deferredSnapshotTimer !== null) return;
   deferredSnapshotTimer = setTimeout(() => {
     const writeAuto = deferredSnapshotAlsoAutosave;
     deferredSnapshotTimer = null;
     deferredSnapshotAlsoAutosave = false;
-    if (worldDirtySinceAutosave) {
-      writeCrashRecoverySnapshot({ alsoWriteAutosave: writeAuto });
-    }
+    if (worldDirtySinceAutosave) writeCrashRecoverySnapshot({ alsoWriteAutosave: writeAuto });
   }, 0);
 }
 
 function flushDeferredRecoverySnapshot() {
-  if (deferredSnapshotTimer === null) {
-    return;
-  }
+  if (deferredSnapshotTimer === null) return;
   const writeAuto = deferredSnapshotAlsoAutosave;
   cancelDeferredRecoverySnapshot();
-  if (hasLoadedWorld && worldDirtySinceAutosave) {
-    writeCrashRecoverySnapshot({ alsoWriteAutosave: writeAuto });
-  }
+  if (hasLoadedWorld && worldDirtySinceAutosave) writeCrashRecoverySnapshot({ alsoWriteAutosave: writeAuto });
 }
 
 function cancelActiveRun(message, options = {}) {
-  if (activeRun === null) {
-    return { cancelled: false, completedSteps: 0 };
-  }
+  if (activeRun === null) return { cancelled: false, completedSteps: 0 };
   const run = activeRun;
   activeRun = null;
   run.cancelled = true;
-  if (run.timer !== null) {
-    clearTimeout(run.timer);
-    run.timer = null;
-  }
+  if (run.timer !== null) { clearTimeout(run.timer); run.timer = null; }
   if (port !== null) {
     try {
       port.postMessage({
-        op: "step",
-        reqId: run.reqId,
-        reply: {
-          ok: false,
-          cancelled: true,
-          completedSteps: run.completed,
-          season: lastSeason,
-          error: { code: "cancelled", message },
-        },
+        op: "step", reqId: run.reqId,
+        reply: { ok: false, cancelled: true, completedSteps: run.completed, season: lastSeason, error: { code: "cancelled", message } },
       });
-    } catch {
-      // Old port may already be closing.
-    }
+    } catch { /* Old port may already be closing. */ }
   }
   if (!options.skipSnapshot && run.completed > 0 && worldDirtySinceAutosave) {
     seasonsSinceRecoverySave = 0;
@@ -308,9 +284,38 @@ function recordStepCompletion(value) {
   }
 }
 
-function handlePortMessage(event) {
+function detachCurrentPort() {
+  if (activePortCleanup !== null) {
+    const cleanup = activePortCleanup;
+    activePortCleanup = null;
+    cleanup();
+  }
+  if (port !== null) {
+    const oldPort = port;
+    port = null;
+    try { oldPort.close(); } catch { /* Port already closed. */ }
+  }
+}
+
+function attachPort(nextPort) {
+  detachCurrentPort();
+  port = nextPort;
+  const boundPort = nextPort;
+  const listener = (event) => {
+    if (port !== boundPort || shuttingDown) return;
+    handlePortMessage(event, boundPort);
+  };
+  activePortCleanup = () => {
+    if (typeof boundPort.off === "function") boundPort.off("message", listener);
+    else if (typeof boundPort.removeListener === "function") boundPort.removeListener("message", listener);
+  };
+  boundPort.on("message", listener);
+  boundPort.start();
+}
+
+function handlePortMessage(event, boundPort) {
   const req = event.data;
-  if (shuttingDown || !req || typeof req !== "object" || typeof req.reqId !== "number" || port === null) {
+  if (shuttingDown || !req || typeof req !== "object" || typeof req.reqId !== "number" || port !== boundPort) {
     return;
   }
 
@@ -335,10 +340,10 @@ function handlePortMessage(event) {
               error: { code: "busy", message: "multi-step run in progress" },
             }),
           );
-          port.postMessage({ op: "post", reqId: req.reqId, replyBytes: busyBytes });
+          boundPort.postMessage({ op: "post", reqId: req.reqId, replyBytes: busyBytes });
           return;
         } else {
-          port.postMessage({
+          boundPort.postMessage({
             op: "post",
             reqId: req.reqId,
             reply: {
@@ -398,7 +403,7 @@ function handlePortMessage(event) {
             applySeasonAdvance(prevAbs, cal.year, cal.season);
           }
         }
-        port.postMessage({
+        boundPort.postMessage({
           op: "post",
           reqId: req.reqId,
           replyBytes,
@@ -408,7 +413,7 @@ function handlePortMessage(event) {
 
       const { text, value } = safeParseJson(replyBytes);
       if (value === null || typeof value !== "object") {
-        port.postMessage({
+        boundPort.postMessage({
           op: "post",
           reqId: req.reqId,
           reply: {
@@ -422,7 +427,7 @@ function handlePortMessage(event) {
 
       if (isFault) {
         maybeRestartIfPoisoned(value);
-        port.postMessage({
+        boundPort.postMessage({
           op: "post",
           reqId: req.reqId,
           reply: {
@@ -456,7 +461,7 @@ function handlePortMessage(event) {
         }
       }
 
-      port.postMessage({
+      boundPort.postMessage({
         op: "post",
         reqId: req.reqId,
         reply: {
@@ -469,7 +474,7 @@ function handlePortMessage(event) {
       });
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
-      port.postMessage({
+      boundPort.postMessage({
         op: "post",
         reqId: req.reqId,
         reply: {
@@ -486,39 +491,24 @@ function handlePortMessage(event) {
     const shouldCancel =
       activeRun !== null &&
       (req.targetReqId === undefined || activeRun.reqId === req.targetReqId);
-    const res = shouldCancel
-      ? cancelActiveRun("step run cancelled")
-      : { cancelled: false, completedSteps: 0 };
-    port.postMessage({
-      op: "cancel",
-      reqId: req.reqId,
-      reply: {
-        ok: true,
-        cancelled: res.cancelled,
-        completedSteps: res.completedSteps,
-        elapsedMs: Date.now() - startMs,
-      },
+    const res = shouldCancel ? cancelActiveRun("step run cancelled") : { cancelled: false, completedSteps: 0 };
+    boundPort.postMessage({
+      op: "cancel", reqId: req.reqId,
+      reply: { ok: true, cancelled: res.cancelled, completedSteps: res.completedSteps, elapsedMs: Date.now() - startMs },
     });
     return;
   }
 
-  if (req.op === "test-crash" && ALLOW_TEST_CRASH) {
-    process.exit(137);
-  }
+  if (req.op === "test-crash" && ALLOW_TEST_CRASH) { process.exit(137); }
 
   if (req.op === "step") {
     handleStepOp(req, {
-      getPort: () => port,
-      ensureSimLoaded: () => {
-        ensureSimLoaded();
-        return sim;
-      },
+      getPort: () => (port === boundPort ? boundPort : null),
+      ensureSimLoaded: () => { ensureSimLoaded(); return sim; },
       cancelActiveRun,
       maybeRestartIfPoisoned,
       getActiveRun: () => activeRun,
-      setActiveRun: (run) => {
-        activeRun = run;
-      },
+      setActiveRun: (run) => { activeRun = run; },
       recordStepCompletion,
       getRevision: () => revision,
       getLastSeason: () => lastSeason,
@@ -528,9 +518,8 @@ function handlePortMessage(event) {
 
   if (req.op === "dispose") {
     cancelActiveRun("port disposed");
-    port.postMessage({ op: "dispose", reqId: req.reqId, ok: true });
-    port.close();
-    port = null;
+    try { boundPort.postMessage({ op: "dispose", reqId: req.reqId, ok: true }); } catch { /* closing */ }
+    if (port === boundPort) detachCurrentPort();
   }
 }
 
@@ -582,8 +571,8 @@ process.parentPort.on(
     flushAutosaveIfDirty: () => {
       if (hasLoadedWorld && worldDirtySinceAutosave) writeCrashRecoverySnapshot({ alsoWriteAutosave: true });
     },
-    attachPort: (nextPort) => { port = nextPort; port.on("message", handlePortMessage); port.start(); },
-    closePort: () => { if (port) { port.close(); port = null; } },
+    attachPort,
+    closePort: detachCurrentPort,
     disposeSim: () => { sim = null; },
   }),
 );

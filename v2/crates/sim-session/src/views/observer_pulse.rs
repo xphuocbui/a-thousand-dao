@@ -218,10 +218,11 @@ pub(crate) fn collect_recent_pulse(
         if is_hidden_chronicle(ev) || !is_significant_news(ev, Some(db)) {
             continue;
         }
-        let headline = localized_event_text_with_context(ev, locale, gd, Some(db));
-        if headline.trim().is_empty() {
+        let raw_headline = localized_event_text_with_context(ev, locale, gd, Some(db));
+        if raw_headline.trim().is_empty() {
             continue;
         }
+        let headline = crate::god_mode::display::scrub_raw_tokens(&raw_headline, db, gd, locale);
         let event_type = extract_event_type(ev);
         let place_id = extract_place_id(ev, db, mortal_session);
         let sect_id = extract_sect_id(ev, &event_type, place_id.as_deref(), db);

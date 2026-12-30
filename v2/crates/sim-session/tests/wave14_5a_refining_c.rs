@@ -599,6 +599,7 @@ fn rc14_5a_57_learn_talisman_pattern_phu_bao_and_linh_thach_khoang_exclusion() {
                 recipe_id: sw.clone(),
                 qty: 1,
                 target_item_id: Some(sw),
+                herb_picks: None,
             },
         ),
         "missing_materials",

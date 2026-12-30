@@ -19,7 +19,15 @@ deny = [
     { name = "tsify", reason = "ts-rs v12 is the sole DTO binding generator" },
     { name = "tsify-next", reason = "ts-rs v12 is the sole DTO binding generator" },
     { name = "tokio", reason = "Simulation runs synchronously on host JS event loop" },
+    { name = "async-std", reason = "Simulation runs synchronously on host JS event loop" },
+    { name = "smol", reason = "Simulation runs synchronously on host JS event loop" },
     { name = "chrono", reason = "No wall-clock crate in deterministic simulation" },
+    { name = "time", reason = "No wall-clock crate in deterministic simulation" },
+    { name = "uuid", reason = "Use deterministic typed IDs (PersonId, ItemId, etc.) instead of random UUIDs" },
+    { name = "reqwest", reason = "Simulation crates must remain offline/deterministic with zero HTTP clients" },
+    { name = "hyper", reason = "Simulation crates must remain offline/deterministic with zero HTTP clients" },
+    { name = "curl", reason = "Simulation crates must remain offline/deterministic with zero HTTP clients" },
+    { name = "parking_lot", reason = "No inner Rust locking primitives in single-threaded deterministic sim" },
     { name = "cc", reason = "C compiler crate forbidden outside edge/napi-*", wrappers = ["napi-sim", "napi-steam", "steamworks-sys", "steamworks"] },
 ]
 

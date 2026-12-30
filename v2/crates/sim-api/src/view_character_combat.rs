@@ -112,6 +112,50 @@ pub struct BreakthroughQuoteDto {
     /// Protector `tam_ma` gain multiplier (`0.70` when active, `1.0` otherwise).
     #[serde(serialize_with = "bw::serialize_finite_f64")]
     pub protector_tam_ma_gain_mult: f64,
+    /// Heavenly Suppression multiplier (`gate_factor`) for this realm gate (`1.0`, `1.0`, `0.32`, `0.20`, `T-025`).
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")]
+    #[ts(optional = nullable)]
+    pub gate_factor: Option<f64>,
+    /// Serious pill attempts already failed at this bottleneck (`T-025`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub failed_pill_attempts: Option<u32>,
+    /// Pre-suppression persistent bottleneck cracking bonus currently active in percentage points (`T-025`).
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")]
+    #[ts(optional = nullable)]
+    pub cracking_bonus_pp: Option<f64>,
+    /// Post-suppression bottleneck cracking bonus (`cracking_bonus_pp * gate_factor`) in percentage points (`T-025`).
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")]
+    #[ts(optional = nullable)]
+    pub cracking_effective_pp: Option<f64>,
+    /// Maximum pre-suppression bottleneck cracking ceiling in percentage points (`T-025`).
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")]
+    #[ts(optional = nullable)]
+    pub cracking_cap_pp: Option<f64>,
+    /// Post-suppression marginal cracking gain earned if the next serious pill attempt fails (`T-025`).
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")]
+    #[ts(optional = nullable)]
+    pub cracking_next_step_effective_pp: Option<f64>,
+    /// Prepared-Exam composite readiness gauge percentage (`0.0..=100.0`, `T-025`).
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")]
+    #[ts(optional = nullable)]
+    pub readiness_score_pct: Option<f64>,
+    /// Canonical readiness band slug (`"unprepared"`, `"risky"`, `"prepared"`, `"primed"`, `T-025`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub readiness_band: Option<String>,
+    /// Post-suppression base pill (or bare) chance contribution in percentage points (`T-025`).
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")]
+    #[ts(optional = nullable)]
+    pub post_suppression_base_pp: Option<f64>,
+    /// Post-suppression effective soft-knee `q_extras` contribution in percentage points (`T-025`).
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")]
+    #[ts(optional = nullable)]
+    pub post_suppression_extras_pp: Option<f64>,
+    /// Post-suppression destiny perk & protagonist edge contribution in percentage points (`T-025`).
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")]
+    #[ts(optional = nullable)]
+    pub post_suppression_perk_pp: Option<f64>,
 }
 
 /// One compiled damage-layer row (`L1`..`L5`) from `combat_sustain_telemetry` (`T-011`).

@@ -726,7 +726,9 @@
     },
     {
       "id": "cultivate_diligently",
-      "base_weight": 7.5,
+      "base_weight": 4.0,
+      "calm_base_weight": 7.5,
+      "hotspot_base_weight": 4.0,
       "cooldown_seasons": 0,
       "ttl_seasons": 4,
       "requires_travel": false,

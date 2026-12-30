@@ -269,6 +269,8 @@ const ACCOUNT_CODEX_KEYS: &[&str] = &[
     "herbs",
     "hoa_than_root_tiers",
     "achievements_unlocked",
+    "one_life_milestones_unlocked",
+    "one_life_karma_bank",
 ];
 
 /// Extracts clean account-level Codex/Achievements carryover; returns empty if cheated or sandbox (`RC16-5B-04`).
@@ -323,6 +325,29 @@ pub(crate) fn apply_carryover_profile(
         if !session.knowledge.contains_key(k) {
             session.knowledge.insert(k.clone(), v.clone());
         }
+    }
+    let player_is_fated = session
+        .player_id
+        .parse::<PersonId>()
+        .ok()
+        .and_then(|pid| db.people.get(pid))
+        .is_some_and(|p| p.birth_mode.as_deref() == Some("thien_dinh"));
+    let can_redeem_ol_bank = !session.cheated
+        && !crate::lifecycle::is_sandbox_authorized(session, db)
+        && session.playthrough_mode == "continue"
+        && session.playthrough_status != "observer"
+        && player_is_fated;
+    if can_redeem_ol_bank
+        && let Some(bank) = session
+            .knowledge
+            .get("one_life_karma_bank")
+            .and_then(Value::as_i64)
+            .filter(|&b| b > 0)
+    {
+        session.karma = session.karma.saturating_add(bank);
+        session
+            .knowledge
+            .insert("one_life_karma_bank".to_owned(), serde_json::json!(0));
     }
     if !prof.achievements_unlocked.is_empty() {
         let arr: Vec<Value> = prof

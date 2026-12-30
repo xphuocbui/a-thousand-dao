@@ -32,6 +32,7 @@ impl<T, E: std::error::Error + 'static> MustExt<T> for Result<T, E> {
     }
 }
 
+#[cfg(test)]
 fn shared_gd() -> &'static GameData {
     static GD: OnceLock<GameData> = OnceLock::new();
     GD.get_or_init(|| {

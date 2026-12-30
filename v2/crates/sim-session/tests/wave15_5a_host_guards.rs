@@ -389,12 +389,14 @@ fn rc15_5a_03_event_modal_splits_prep_from_season_spending() -> Res {
             recipe_id: "hoa_cau".to_owned(),
             qty: 1,
             target_item_id: None,
+            herb_picks: None,
         },
         Command::CraftAction {
             action: "plant".to_owned(),
             recipe_id: "ngung_khi_thao".to_owned(),
             qty: 1,
             target_item_id: None,
+            herb_picks: None,
         },
     ] {
         let label = format!("{op:?}");

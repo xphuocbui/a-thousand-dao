@@ -26,6 +26,8 @@ pub struct WorldGenOptions {
     pub fighter_preset: Option<String>,
     /// Optional verified youth type portrait key matching the chosen preset.
     pub portrait_key: Option<String>,
+    /// Optional explicit starting sect key or ID for `tong_mon` origin (`T-028`).
+    pub starting_sect_id: Option<String>,
 }
 
 impl Default for WorldGenOptions {
@@ -42,6 +44,7 @@ impl Default for WorldGenOptions {
             gender: None,
             fighter_preset: None,
             portrait_key: None,
+            starting_sect_id: None,
         }
     }
 }

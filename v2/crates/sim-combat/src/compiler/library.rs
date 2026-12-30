@@ -103,6 +103,8 @@ pub struct ArtTagGrantRule {
     pub also_element: i32,
 }
 
+use super::build_vows::CloseCombatRules;
+
 /// Pre-compiled executable body of one library effect.
 #[derive(Debug, Default, Clone)]
 pub struct LibEffectBody {
@@ -129,6 +131,7 @@ pub struct LibEffectBody {
     pub carried_ground: bool,
     pub disable_full_set: bool,
     pub art_tag_grants: Vec<ArtTagGrantRule>,
+    pub close_rules: Option<Box<CloseCombatRules>>,
 }
 
 /// Compiled combat effect classification: `not_run: true` entries strictly compile to [`Self::Inert`].

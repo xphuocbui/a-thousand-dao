@@ -149,8 +149,10 @@ mod tests {
 
     #[test]
     fn side_telemetry_strictly_isolates_player_vs_foe_fatigue_soak_and_missed_casts() {
-        let mut pa = Profile::default();
-        pa.body_shield = 0.25;
+        let pa = Profile {
+            body_shield: 0.25,
+            ..Profile::default()
+        };
         let pb = Profile::default();
 
         let mut a_end = SideEnd {
@@ -251,8 +253,10 @@ mod tests {
         };
 
         // (a) Unconditional ShieldHold = -0.5 -> 0.25 * 1000 * 0.5 = 125.0.
-        let mut p_neg = Profile::default();
-        p_neg.body_shield = 0.25;
+        let mut p_neg = Profile {
+            body_shield: 0.25,
+            ..Profile::default()
+        };
         p_neg.effects.push(EffectDef {
             actions: vec![ActionDef::default()],
             ..EffectDef::default()
@@ -269,8 +273,10 @@ mod tests {
 
         // (b) Conditional ShieldHold (+0.20) listed BEFORE unconditional ShieldHold (+0.25)
         // must NOT mask the unconditional bonus (immune to `always_splits.null_ctx_sum == 0.0`).
-        let mut p_mix = Profile::default();
-        p_mix.body_shield = 0.25;
+        let mut p_mix = Profile {
+            body_shield: 0.25,
+            ..Profile::default()
+        };
         p_mix.effects.push(EffectDef {
             conds: vec![CondDef::default()],
             actions: vec![ActionDef::default()],
@@ -296,8 +302,10 @@ mod tests {
         );
 
         // (c) Unconditional NoBodyShield = 1.0 -> 0.0.
-        let mut p_zero = Profile::default();
-        p_zero.body_shield = 0.25;
+        let mut p_zero = Profile {
+            body_shield: 0.25,
+            ..Profile::default()
+        };
         p_zero.effects.push(EffectDef {
             actions: vec![ActionDef::default()],
             ..EffectDef::default()
@@ -313,8 +321,10 @@ mod tests {
         );
 
         // (d) Full-set ShieldHold (+0.25) suppressed by unconditional DisableFullSet = 1.0 -> 250.0.
-        let mut p_full = Profile::default();
-        p_full.body_shield = 0.25;
+        let mut p_full = Profile {
+            body_shield: 0.25,
+            ..Profile::default()
+        };
         p_full.effects.push(EffectDef {
             is_full_set_bonus: true,
             actions: vec![ActionDef::default()],

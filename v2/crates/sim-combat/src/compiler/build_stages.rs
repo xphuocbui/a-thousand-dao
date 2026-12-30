@@ -74,7 +74,10 @@ pub(super) fn validate_free_slots_and_art_caps(
     lib: &LibraryData,
     st: &BuildState,
 ) -> Result<i32, String> {
-    let max_art_slots = st.max_art_slots(lib);
+    let max_art_slots = match st.max_arts_override {
+        Some(cap) => st.max_art_slots(lib).min(cap).max(1),
+        None => st.max_art_slots(lib),
+    };
     let mut used_free_slots: OrdMap<String, i32> = OrdMap::new();
     let mut used_free_slot_cds: OrdMap<String, Vec<f64>> = OrdMap::new();
     let mut ord_arts = 0_i32;
@@ -662,5 +665,6 @@ pub(super) fn apply_pill_tech_layers_phu_bao(
         }
         p.phu_bao = pbd;
     }
+    super::build_vows::enforce_vow_flags_on_profile(k, p);
     Ok(pb_ready_cd)
 }

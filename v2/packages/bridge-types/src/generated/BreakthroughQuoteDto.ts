@@ -151,4 +151,48 @@ protector_tu_vi_loss_mult: number,
 /**
  * Protector `tam_ma` gain multiplier (`0.70` when active, `1.0` otherwise).
  */
-protector_tam_ma_gain_mult: number, };
+protector_tam_ma_gain_mult: number, 
+/**
+ * Heavenly Suppression multiplier (`gate_factor`) for this realm gate (`1.0`, `1.0`, `0.32`, `0.20`, `T-025`).
+ */
+gate_factor?: number | null, 
+/**
+ * Serious pill attempts already failed at this bottleneck (`T-025`).
+ */
+failed_pill_attempts?: number | null, 
+/**
+ * Pre-suppression persistent bottleneck cracking bonus currently active in percentage points (`T-025`).
+ */
+cracking_bonus_pp?: number | null, 
+/**
+ * Post-suppression bottleneck cracking bonus (`cracking_bonus_pp * gate_factor`) in percentage points (`T-025`).
+ */
+cracking_effective_pp?: number | null, 
+/**
+ * Maximum pre-suppression bottleneck cracking ceiling in percentage points (`T-025`).
+ */
+cracking_cap_pp?: number | null, 
+/**
+ * Post-suppression marginal cracking gain earned if the next serious pill attempt fails (`T-025`).
+ */
+cracking_next_step_effective_pp?: number | null, 
+/**
+ * Prepared-Exam composite readiness gauge percentage (`0.0..=100.0`, `T-025`).
+ */
+readiness_score_pct?: number | null, 
+/**
+ * Canonical readiness band slug (`"unprepared"`, `"risky"`, `"prepared"`, `"primed"`, `T-025`).
+ */
+readiness_band?: string | null, 
+/**
+ * Post-suppression base pill (or bare) chance contribution in percentage points (`T-025`).
+ */
+post_suppression_base_pp?: number | null, 
+/**
+ * Post-suppression effective soft-knee `q_extras` contribution in percentage points (`T-025`).
+ */
+post_suppression_extras_pp?: number | null, 
+/**
+ * Post-suppression destiny perk & protagonist edge contribution in percentage points (`T-025`).
+ */
+post_suppression_perk_pp?: number | null, };

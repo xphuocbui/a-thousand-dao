@@ -392,7 +392,13 @@ pub(crate) fn verify_session_clock_parity(
 pub(crate) fn verify_session_player_parity(session: &SessionState, db: &WorldDb) -> SimResult<()> {
     let matches = match db.ledger.player_id() {
         None => session.player_id.is_empty(),
-        Some(pid) => crate::save_sparse::id_matches(pid, &session.player_id),
+        Some(pid) => {
+            crate::save_sparse::id_matches(pid, &session.player_id)
+                || (session.player_id.is_empty()
+                    && session.playthrough_status == "observer"
+                    && crate::actions::observer::deferred_continue_succession_pid(session, db)
+                        == Some(pid))
+        }
     };
     if !matches {
         let expected_pid = db

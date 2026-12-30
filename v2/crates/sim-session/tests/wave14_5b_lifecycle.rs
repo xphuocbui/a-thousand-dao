@@ -314,6 +314,7 @@ fn rc14_5b_30_new_game_carryover_profile_preserves_meta_progress() -> TestRes {
             custom_talents: None,
             custom_purities: None,
             custom_variants: None,
+            starting_sect_id: None,
         },
     )?;
     assert!(matches!(ng, Reply::WorldSummary(_)));

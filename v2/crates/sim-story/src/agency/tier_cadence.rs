@@ -37,6 +37,13 @@ const SENIOR_RANKS: &[&str] = &[
     "chap_su",
 ];
 
+/// Returns `true` when `raw_rank` normalizes to a senior/elder sect rank (`T-073`).
+#[must_use]
+pub(crate) fn is_senior_rank(raw_rank: &str) -> bool {
+    let norm = normalize_rank_ref(raw_rank);
+    SENIOR_RANKS.contains(&norm.as_ref())
+}
+
 const DAO_BOND_MARITAL_BLOCKS: &[&str] = &["vowed_widow", "vowed", "solitary"];
 
 const fn const_fnv1a_32(bytes: &[u8]) -> u32 {
@@ -166,6 +173,7 @@ pub(crate) struct AgencyFloorSets {
     pub top_rated: Vec<bool>,
     pub active_prodigies: Vec<bool>,
     pub player_ties: Vec<bool>,
+    pub war_sects: sim_core::OrdMap<String, ()>,
 }
 
 /// Collects Top-50 rated NPCs (`db.ratings`), active evergreen prodigies, direct player ties,
@@ -260,17 +268,31 @@ pub(crate) fn collect_floor_sets(db: &WorldDb, player_id: Option<PersonId>) -> A
         }
     }
 
+    let mut war_sects = sim_core::OrdMap::new();
+    for (_, s) in db.sects.iter() {
+        if s.status.as_deref().unwrap_or("active") != "active" {
+            continue;
+        }
+        if let Some(rel) = s.relation.as_ref().and_then(Value::as_object)
+            && rel.values().any(|v| v.as_str() == Some("war"))
+        {
+            war_sects.insert(s.id.clone(), ());
+        }
+    }
+
     AgencyFloorSets {
         named_owners,
         top_rated,
         active_prodigies,
         player_ties,
+        war_sects,
     }
 }
 
 /// Formula E: computes structural `derived_floor(person)` in `{0, 1, 2}`.
 ///
-/// Strictly ignores `observer_watched`, `divine_touched`, and UI outliner pins.
+/// Strictly ignores read-only `observer_watched` and UI outliner pins (ADR-0017 invariant),
+/// while elevating God Mode sculpted chosen ones and warring sect elders to Tier-0 (`T-073`).
 #[must_use]
 pub fn derived_floor(person: &PersonRecord, db: &WorldDb) -> i32 {
     if let Some(pid) = sim_state::parse_prefixed_id::<PersonId>("p", &person.id) {
@@ -297,6 +319,13 @@ pub(crate) fn derived_floor_fast(
 ) -> i32 {
     let idx = pid.as_u32() as usize;
     if sets.active_prodigies.get(idx).copied().unwrap_or(false) {
+        return 0;
+    }
+    // T-073: Warring sect elders get Tier-0 priority agency cadence.
+    if let Some(sid) = person.sect_id.as_deref().filter(|s| !s.is_empty())
+        && sets.war_sects.contains_key(sid)
+        && (person.realm_index >= 2 || person.sect_rank.as_deref().is_some_and(is_senior_rank))
+    {
         return 0;
     }
     if let Some(base) = derived_floor_no_items(person) {
@@ -338,11 +367,7 @@ fn derived_floor_no_items(person: &PersonRecord) -> Option<i32> {
             .get("prior_player")
             .and_then(Value::as_bool)
             .unwrap_or(false)
-            || person
-                .extras
-                .get("evergreen_prodigy")
-                .and_then(Value::as_bool)
-                .unwrap_or(false))
+            || crate::agency::ambition_pull::is_sculpted_chosen_one(person))
     {
         return Some(0);
     }

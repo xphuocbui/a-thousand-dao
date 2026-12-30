@@ -297,10 +297,10 @@ fn rc3b_p2_03_10_13_14_and_p3_01_to_13_ties_sects_pruning_and_claims() {
             .iter()
             .any(|m| m.get("kind").and_then(Value::as_str) == Some("betrayal"))
     );
-    let last_ev = db.events.iter().map(|(_, e)| e).last().expect("ev");
+    let last_ev = db.events.iter().map(|(_, e)| e).next_back().expect("ev");
     assert_eq!(last_ev.news, Some(true));
     end_part(&mut db, e_m, e_d, "dao_lu", "faded", 4856);
-    let faded_ev = db.events.iter().map(|(_, e)| e).last().expect("ev2");
+    let faded_ev = db.events.iter().map(|(_, e)| e).next_back().expect("ev2");
     assert_eq!(faded_ev.news, Some(false));
 
     // `RC3B-P3-01` + `RC3B-P3-02` + `RC3B-P3-03` + `RC3B-P3-10`.

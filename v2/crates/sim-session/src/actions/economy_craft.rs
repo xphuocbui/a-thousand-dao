@@ -1,7 +1,10 @@
 //! Alchemy crafting and tier-raise helpers (`RC5A-P0-01`, `RC5A-P1-03`, `RC5A-P1-18`).
 
+use std::collections::BTreeMap;
+
 use serde_json::{Value, json};
 use sim_api::Reply;
+use sim_core::IdKey;
 use sim_data::DataVal;
 use sim_rules::crafting::alchemy::{
     AlchemyCraftGdInput, AlchemyOddsInput, KilnTerms, RecipeIngredient, alchemy_config_from_gd,
@@ -18,6 +21,7 @@ pub(super) fn handle_craft(
     pid: sim_core::PersonId,
     recipe_id: &str,
     qty: u32,
+    herb_picks: Option<&[String]>,
     ctx: &mut ActionCtx<'_>,
 ) -> Reply {
     if qty == 0 {
@@ -130,15 +134,11 @@ pub(super) fn handle_craft(
             {
                 return None;
             }
-            let tpl = it.template_id.clone()?;
-            if it
-                .plot
-                .as_ref()
-                .and_then(Value::as_f64)
-                .is_some_and(|p| p >= 0.0)
-            {
+            let tpl_str = crate::views::item_template_id(it).unwrap_or("");
+            if tpl_str.is_empty() || sim_world::economy::outbound::is_planted_herb(it) {
                 return None;
             }
+            let tpl = tpl_str.to_owned();
             let stack = it.qty.unwrap_or(1.0).max(0.0);
             if stack <= 1e-6 {
                 return None;
@@ -159,6 +159,83 @@ pub(super) fn handle_craft(
         a.3.total_cmp(&b.3)
             .then_with(|| a.0.as_u32().cmp(&b.0.as_u32()))
     });
+    let unit_val_by_id: BTreeMap<u32, f64> = pool.iter().map(|r| (r.0.get(), r.4)).collect();
+
+    // T-049: Validate explicit `herb_picks` quality targeting (`rho > 1.0`) before planning brews.
+    let herb_matches_element = |tpl: &str, element: &str| -> bool {
+        gd.items_herbs
+            .herbs
+            .get_by_key(tpl)
+            .is_some_and(|h| h.element == element || h.elements.iter().any(|e| e == element))
+    };
+    let herb_matches_recipe = |tpl: &str, age: f64| -> bool {
+        recipe.ingredients.iter().any(|ing| match ing {
+            RecipeIngredient::MainHerb {
+                herb_id, min_age, ..
+            } => tpl == herb_id && age + 1e-6 >= *min_age,
+            RecipeIngredient::ElementValue { element, .. } => herb_matches_element(tpl, element),
+        })
+    };
+    let mut picked_pool: Vec<(sim_core::ItemId, String, f64, f64, f64, bool)> = Vec::new();
+    if let Some(picks) = herb_picks.filter(|p| !p.is_empty()) {
+        let mut pick_counts: BTreeMap<u32, u32> = BTreeMap::new();
+        for raw in picks {
+            let Some(iid) = parse_item_id(raw) else {
+                return err("invalid_item", format!("Invalid herb item '{raw}'."));
+            };
+            let Some(it) = ctx.db.items.get(iid) else {
+                return err("not_owned", format!("Herb '{raw}' is not available."));
+            };
+            if it.owner_id.as_deref() != Some(p_str.as_str())
+                || it.bound == Some(true)
+                || it.reserved == Some(true)
+                || it.consigned == Some(true)
+                || it.lost == Some(true)
+                || it
+                    .extras
+                    .get("destroyed_year")
+                    .is_some_and(|v| !v.is_null())
+            {
+                return err("not_owned", format!("Herb '{raw}' is not available."));
+            }
+            if it.kind.as_deref() != Some("herb") {
+                return err(
+                    "invalid_herb",
+                    format!("Item '{raw}' is not a spirit herb."),
+                );
+            }
+            if sim_world::economy::outbound::is_planted_herb(it) {
+                return err("planted_herb", format!("Harvest '{raw}' before brewing."));
+            }
+            let Some(row) = pool.iter().find(|r| r.0 == iid).cloned() else {
+                return err("not_owned", format!("Herb '{raw}' has no available stack."));
+            };
+            let next_cnt = pick_counts.get(&iid.get()).copied().unwrap_or(0) + 1;
+            if f64::from(next_cnt) > row.2 + 1e-6 {
+                return err(
+                    "qty_exceeds_stack",
+                    format!("Picked count exceeds stack for '{raw}'."),
+                );
+            }
+            if !herb_matches_recipe(&row.1, row.3) {
+                return err(
+                    "herb_mismatch",
+                    format!(
+                        "Herb '{raw}' ({}, age {:.0}y) does not match any ingredient of {}.",
+                        row.1, row.3, recipe.name
+                    ),
+                );
+            }
+            pick_counts.insert(iid.get(), next_cnt);
+            picked_pool.push((row.0, row.1, 1.0, row.3, row.4, row.5));
+        }
+        // Reserve picked units out of auto-pick pool so they are never double-counted.
+        for row in &mut pool {
+            if let Some(&cnt) = pick_counts.get(&row.0.get()) {
+                row.2 = (row.2 - f64::from(cnt)).max(0.0);
+            }
+        }
+    }
 
     // RC16-5A-22 (`game_session.gd:4177`): Cap #10 `qty == 2` plans & resolves each brew
     // independently instead of pooling herb potency across both brews.
@@ -183,17 +260,19 @@ pub(super) fn handle_craft(
                         need_tot += f64::from(req_cnt) * 10.0;
                     }
                     let mut need = f64::from(req_cnt);
-                    for row in &mut pool {
-                        if need <= 1e-6 {
-                            break;
-                        }
-                        if row.1 == *herb_id && row.3 + 1e-6 >= *min_age && row.2 > 1e-6 {
-                            let take = row.2.min(need);
-                            row.2 -= take;
-                            need -= take;
-                            put_tot += take * row.4;
-                            consumed_units += take.ceil().max(1.0) as i64;
-                            plan_take.push((row.0, take));
+                    for src in [&mut picked_pool, &mut pool] {
+                        for row in src.iter_mut() {
+                            if need <= 1e-6 {
+                                break;
+                            }
+                            if row.1 == *herb_id && row.3 + 1e-6 >= *min_age && row.2 > 1e-6 {
+                                let take = row.2.min(need);
+                                row.2 -= take;
+                                need -= take;
+                                put_tot += take * row.4;
+                                consumed_units += take.ceil().max(1.0) as i64;
+                                plan_take.push((row.0, take));
+                            }
                         }
                     }
                     if need > 1e-6 {
@@ -207,27 +286,37 @@ pub(super) fn handle_craft(
                     let need_val_total = *value;
                     need_tot += need_val_total;
                     let mut need_val = need_val_total;
+                    for row in &mut picked_pool {
+                        if need_val <= 1e-6 {
+                            break;
+                        }
+                        if row.2 <= 1e-6 || !herb_matches_element(&row.1, element) {
+                            continue;
+                        }
+                        let take = row.2.min((need_val / row.4).ceil().max(1.0));
+                        row.2 -= take;
+                        need_val -= take * row.4;
+                        put_tot += take * row.4;
+                        consumed_units += take.ceil().max(1.0) as i64;
+                        plan_take.push((row.0, take));
+                    }
                     for pass_basic in [true, false] {
                         for row in &mut pool {
                             if need_val <= 1e-6 {
                                 break;
                             }
-                            if row.5 != pass_basic || row.2 <= 1e-6 {
+                            if row.5 != pass_basic
+                                || row.2 <= 1e-6
+                                || !herb_matches_element(&row.1, element)
+                            {
                                 continue;
                             }
-                            let Some(h) = gd.items_herbs.herbs.get_by_key(&row.1) else {
-                                continue;
-                            };
-                            let matches_el =
-                                h.element == *element || h.elements.iter().any(|e| e == element);
-                            if matches_el {
-                                let take = row.2.min((need_val / row.4).ceil().max(1.0));
-                                row.2 -= take;
-                                need_val -= take * row.4;
-                                put_tot += take * row.4;
-                                consumed_units += take.ceil().max(1.0) as i64;
-                                plan_take.push((row.0, take));
-                            }
+                            let take = row.2.min((need_val / row.4).ceil().max(1.0));
+                            row.2 -= take;
+                            need_val -= take * row.4;
+                            put_tot += take * row.4;
+                            consumed_units += take.ceil().max(1.0) as i64;
+                            plan_take.push((row.0, take));
                         }
                     }
                     if need_val > 1e-6 {
@@ -240,6 +329,22 @@ pub(super) fn handle_craft(
             }
         }
         brew_plans.push((plan_take, need_tot, put_tot));
+    }
+    // T-049: Any remaining explicitly picked recipe-matching herbs boost cauldron potency (`rho > 1.0`).
+    let mut extra_idx = 0_usize;
+    for row in &mut picked_pool {
+        if row.2 <= 1e-6 {
+            continue;
+        }
+        let target = extra_idx % brew_plans.len().max(1);
+        extra_idx += 1;
+        let take = row.2;
+        row.2 = 0.0;
+        consumed_units += take.ceil().max(1.0) as i64;
+        if let Some(plan) = brew_plans.get_mut(target) {
+            plan.0.push((row.0, take));
+            plan.2 += take * row.4;
+        }
     }
 
     let base_yield_each = recipe.base_yield.saturating_add(yield_bonus);
@@ -313,7 +418,7 @@ pub(super) fn handle_craft(
         let herb_values: Vec<(sim_core::ItemId, f64, f64)> = plan_take
             .iter()
             .map(|&(iid, take)| {
-                let unit = pool.iter().find(|r| r.0 == iid).map_or(1.0, |r| r.4);
+                let unit = unit_val_by_id.get(&iid.get()).copied().unwrap_or(1.0);
                 (iid, 0.0, take * unit)
             })
             .collect();

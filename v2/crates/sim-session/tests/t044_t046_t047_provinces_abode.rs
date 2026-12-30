@@ -614,7 +614,7 @@ fn t044_great_project_public_access_tolls_and_place_resonance_pct() -> TestRes {
         .iter()
         .find(|g| g.id == site_str)
         .ok_or("gp summary missing")?;
-    assert_eq!(gp_dto.public_access, true);
+    assert!(gp_dto.public_access);
     assert_eq!(gp_dto.access_fee_lt, Some(expected_fee));
 
     let player_before = host.db().ledger.balance(&Holder::Player);
@@ -1055,6 +1055,7 @@ fn t047_replant_own_herb_plant_plan_after_harvest_all_and_auto_batching() -> Tes
             recipe_id: "all".to_owned(),
             qty: 1,
             target_item_id: None,
+            herb_picks: None,
         },
     )?;
     assert_ack(&rep_harv_all, "Harvest All (item + legacy plots)")?;
@@ -1103,6 +1104,7 @@ fn t047_replant_own_herb_plant_plan_after_harvest_all_and_auto_batching() -> Tes
                 recipe_id: "all".to_owned(),
                 qty: 1,
                 target_item_id: None,
+                herb_picks: None,
             },
         )?,
         "2nd Harvest All",
@@ -1318,6 +1320,7 @@ fn t047_auto_batch_loops_multi_harvest_with_default_wake_prefs() -> TestRes {
             recipe_id: "tu_khi_dan".to_owned(),
             qty: 1,
             target_item_id: None,
+            herb_picks: None,
         },
     )?;
     assert!(
@@ -1601,6 +1604,7 @@ fn t047_auto_batch_preserves_main_herb_min_age_and_disjoint_ingredients() -> Tes
             recipe_id: "truc_co_dan".to_owned(),
             qty: 1,
             target_item_id: None,
+            herb_picks: None,
         },
     )?;
     assert!(
@@ -1664,6 +1668,7 @@ fn t047_auto_batch_preserves_main_herb_min_age_and_disjoint_ingredients() -> Tes
             recipe_id: "xich_diem_dan".to_owned(),
             qty: 1,
             target_item_id: None,
+            herb_picks: None,
         },
     )?;
     assert_err_code(

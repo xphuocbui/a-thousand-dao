@@ -4,9 +4,6 @@
 //! bytes for desktop FS / Web OPFS persistence; `LoadFromSlot` delegates host byte retrieval to
 //! `Command::LoadTtd2` (never touches disk).
 
-use std::collections::BTreeMap;
-use std::sync::{Mutex, OnceLock};
-
 use serde_json::{Value, json};
 use sim_api::{AudioCue, Reply, SaveSlotDto, U64Str, WireError};
 use sim_core::{EventId, OrdMap, PersonId, PlaceId};
@@ -15,8 +12,7 @@ use sim_state::{Holder, MarketKey, MoneyCause, WorldDb, parse_prefixed_id};
 
 use crate::SimHost;
 use crate::actions::turn_cult::{PlayerDeathSettlement, settle_player_death_world_effects};
-use crate::save::{SaveMeta, encode_base64};
-use crate::save_world::{WorldSaveInput, encode_world_ttd2};
+use crate::save::encode_base64;
 use crate::ticker::helpers::bump_state_revision;
 
 pub use crate::lifecycle_new_game::{
@@ -31,56 +27,10 @@ pub(crate) use crate::lifecycle_new_game::{
 #[path = "lifecycle_replay.rs"]
 mod lifecycle_replay;
 
-type SlotEntry = (u64, SaveSlotDto);
-type SlotMap = BTreeMap<(u64, String), SlotEntry>;
-
-fn slot_registry() -> &'static Mutex<SlotMap> {
-    static REG: OnceLock<Mutex<SlotMap>> = OnceLock::new();
-    REG.get_or_init(|| Mutex::new(SlotMap::new()))
-}
-
-/// Evicts all in-memory save slot metadata owned by `host_uid` (called by `SimHost::drop`).
-pub(crate) fn clear_slots_for_host(host_uid: u64) {
-    if let Ok(mut reg) = slot_registry().lock() {
-        reg.retain(|&(h, _), _| h != host_uid);
-    }
-}
-
-/// Returns recorded in-memory save slot metadata for `host_uid`.
+/// Returns recorded in-memory save slot metadata owned directly by `host` (`T-126`).
 #[must_use]
-pub fn list_memory_slots_for_host(host_uid: u64) -> Vec<SaveSlotDto> {
-    slot_registry()
-        .lock()
-        .map(|reg| {
-            reg.iter()
-                .filter(|((h, _), _)| *h == host_uid)
-                .map(|(_, (_, dto))| dto.clone())
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
-/// Returns recorded in-memory save slot metadata for the most recent host matching `seed`
-/// (scoped to a single `host_uid` so concurrent hosts sharing a seed never aggregate, `RC5B-P2-04`).
-#[must_use]
-pub fn list_memory_slots(seed: u64) -> Vec<SaveSlotDto> {
-    slot_registry()
-        .lock()
-        .map(|reg| {
-            let latest_host = reg
-                .iter()
-                .filter(|(_, (s, _))| *s == seed)
-                .map(|((h, _), _)| *h)
-                .max();
-            let Some(host_uid) = latest_host else {
-                return Vec::new();
-            };
-            reg.iter()
-                .filter(|((h, _), (s, _))| *h == host_uid && *s == seed)
-                .map(|(_, (_, dto))| dto.clone())
-                .collect()
-        })
-        .unwrap_or_default()
+pub fn list_memory_slots_for_host(host: &SimHost) -> Vec<SaveSlotDto> {
+    host.memory_slots.values().cloned().collect()
 }
 
 pub(crate) use crate::ticker::helpers_state::{
@@ -108,7 +58,7 @@ fn resolve_person_local_market_pool(db: &WorldDb, pid: PersonId) -> Option<Marke
 }
 
 /// Emits a `TTD2` save archive for host-side atomic persistence (Desktop FS / Web OPFS)
-/// and updates in-memory slot metadata for [`ViewReq::SaveSlots`].
+/// and updates host-owned in-memory slot metadata for [`ViewReq::SaveSlots`] (`T-126`).
 pub fn handle_save_to_slot(host: &mut SimHost, slot_id: &str, label: &str) -> Reply {
     let clean_slot = slot_id.trim();
     if clean_slot.is_empty() {
@@ -119,43 +69,8 @@ pub fn handle_save_to_slot(host: &mut SimHost, slot_id: &str, label: &str) -> Re
     } else {
         label.trim().to_owned()
     };
-    let meta = SaveMeta {
-        schema_version: 1,
-        year: host.year,
-        season: host.season,
-        seed: host.seed.to_string(),
-        label: display_label.clone(),
-    };
-    // RC15-5B-40 (`IC-W15-M3-03`) & RC16-1B-P1-04: sync clock, fight counter, and diagram preset.
-    host.sync_persisted_host_fields();
-    // RC15-5B-37: persist "no pending event" as the v1 `{}` shape (`y200_prestate.json`),
-    // preserving the exact pre-save `pending_event` value so `sim_hash()` stays invariant (`RC-W4R6-06`).
-    let no_event = !crate::actions::story::has_real_pending_event(&host.session.pending_event);
-    let prev_pending_event =
-        no_event.then(|| std::mem::replace(&mut host.session.pending_event, json!({})));
-    // A#9: strip `__divine_*` keys during TTD2 serialization while preserving live checkpoints.
-    let saved_cp_keys = crate::god_mode::take_divine_checkpoint_keys(&mut host.session);
-    let input = WorldSaveInput {
-        year: host.year,
-        season: host.season,
-        seed: host.seed,
-        rng_state: host.rng.state(),
-        frontend: &host.frontend,
-        session: &host.session,
-        db: &host.db,
-    };
-    let encoded = encode_world_ttd2(&meta, &input);
-    crate::god_mode::restore_divine_checkpoint_keys(&mut host.session, saved_cp_keys);
-    if let Some(prev) = prev_pending_event {
-        host.session.pending_event = prev;
-    }
-    match encoded {
-        Ok(archive) => {
-            let raw_len = if archive.len() >= 14 {
-                u32::from_le_bytes([archive[10], archive[11], archive[12], archive[13]])
-            } else {
-                0
-            };
+    match host.encode_ttd2_snapshot(display_label.clone()) {
+        Ok((archive, raw_len)) => {
             let player_opt = host
                 .session
                 .player_id
@@ -163,57 +78,61 @@ pub fn handle_save_to_slot(host: &mut SimHost, slot_id: &str, label: &str) -> Re
                 .ok()
                 .and_then(|pid| host.db.people.get(pid));
             let sandbox_mode = is_sandbox_authorized(&host.session, &host.db);
-            if let Ok(mut reg) = slot_registry().lock() {
-                reg.insert(
-                    (host.host_uid, clean_slot.to_owned()),
-                    (
-                        host.seed,
-                        SaveSlotDto {
-                            slot_id: clean_slot.to_owned(),
-                            label: display_label,
-                            year: host.year,
-                            season: host.season,
-                            seed: U64Str::from_u64(host.seed),
-                            byte_len: u32::try_from(archive.len()).unwrap_or(u32::MAX),
-                            schema_version: 1,
-                            is_autosave: clean_slot.starts_with("autosave"),
-                            playthrough_mode: Some(host.session.playthrough_mode.clone()),
-                            sandbox_mode: Some(sandbox_mode),
-                            realm_index: player_opt.map(|p| p.realm_index as i32),
-                            stage: player_opt.map(|p| p.stage as i32),
-                        },
-                    ),
-                );
-            }
+            host.memory_slots.insert(
+                clean_slot.to_owned(),
+                SaveSlotDto {
+                    slot_id: clean_slot.to_owned(),
+                    label: display_label,
+                    year: host.year,
+                    season: host.season,
+                    seed: U64Str::from_u64(host.seed),
+                    byte_len: u32::try_from(archive.len()).unwrap_or(u32::MAX),
+                    schema_version: 1,
+                    is_autosave: clean_slot.starts_with("autosave"),
+                    playthrough_mode: Some(host.session.playthrough_mode.clone()),
+                    sandbox_mode: Some(sandbox_mode),
+                    realm_index: player_opt.map(|p| p.realm_index as i32),
+                    stage: player_opt.map(|p| p.stage as i32),
+                },
+            );
             Reply::SaveSnapshot {
                 ttd2_base64: encode_base64(&archive),
                 raw_len,
             }
         }
-        Err(e) => err("save_failed", e.to_string()),
+        Err(e) => err("save_failed", e),
     }
 }
 
-/// Acknowledges slot load delegation (host reads disk/OPFS bytes and dispatches `LoadTtd2`).
-pub fn handle_load_from_slot(slot_id: &str) -> Reply {
+/// Wire-compatible handler for deprecated `Command::LoadFromSlot` (`T-126`).
+pub(crate) fn dispatch_deprecated_load_from_slot(slot_id: &str) -> Reply {
     if slot_id.trim().is_empty() {
         return err("invalid_slot", "slot_id cannot be empty");
     }
     err(
         "host_storage_required",
-        format!("Host must read TTD2 bytes for slot '{slot_id}' and dispatch load_ttd2"),
+        format!(
+            "Command::LoadFromSlot is deprecated: host must read TTD2 bytes for slot '{slot_id}' and dispatch load_ttd2"
+        ),
     )
 }
 
-/// Deletes in-memory slot metadata and acknowledges host-side deletion (sim never touches disk).
-pub fn handle_delete_save_slot(host: &SimHost, slot_id: &str) -> Reply {
+/// Deprecated: host storage reads `TTD2` bytes and dispatches `Command::LoadTtd2` directly (`T-126`).
+#[deprecated(
+    since = "0.2.0",
+    note = "Command::LoadFromSlot is deprecated; host storage reads TTD2 bytes and dispatches Command::LoadTtd2"
+)]
+pub fn handle_load_from_slot(slot_id: &str) -> Reply {
+    dispatch_deprecated_load_from_slot(slot_id)
+}
+
+/// Deletes host-owned in-memory slot metadata and acknowledges host-side deletion (sim never touches disk).
+pub fn handle_delete_save_slot(host: &mut SimHost, slot_id: &str) -> Reply {
     let clean_slot = slot_id.trim();
     if clean_slot.is_empty() {
         return err("invalid_slot", "slot_id cannot be empty");
     }
-    if let Ok(mut reg) = slot_registry().lock() {
-        reg.remove(&(host.host_uid, clean_slot.to_owned()));
-    }
+    host.memory_slots.remove(clean_slot);
     ack(
         "delete_save_slot",
         format!("Host deletion requested for slot '{clean_slot}'"),

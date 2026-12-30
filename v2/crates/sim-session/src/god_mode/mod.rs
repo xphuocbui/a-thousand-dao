@@ -7,6 +7,7 @@
 //! `WorldDb::audit()` and Formula H `|ledger_gap()| < 1e-5`.
 
 pub(crate) mod checkpoint;
+pub(crate) mod display;
 mod ops_npc;
 mod ops_world;
 mod seeds;
@@ -30,9 +31,8 @@ use self::checkpoint::{
     restore_staged_checkpoint, stage_divine_checkpoint,
 };
 pub(crate) use self::checkpoint::{
-    alloc_host_uid, checkpoint_cooldown_remaining_for, clear_checkpoints_for_host,
-    list_divine_checkpoints_for, restore_divine_checkpoint_keys, strip_checkpoint_token,
-    take_divine_checkpoint_keys,
+    alloc_host_uid, checkpoint_cooldown_remaining_from, list_divine_checkpoints_from,
+    restore_divine_checkpoint_keys, strip_checkpoint_token, take_divine_checkpoint_keys,
 };
 pub(crate) use crate::lifecycle::is_sandbox_authorized;
 
@@ -343,7 +343,13 @@ pub fn handle_god_mode_op_full(host: &mut SimHost, args: &GodModeArgs<'_>) -> Re
     let prev_hash = host.sim_hash();
     let staged = stage_divine_checkpoint(host, op, op);
     match dispatch_god_op_unchecked(host, args) {
-        Ok(GodOpOutcome::Applied(msg)) => {
+        Ok(GodOpOutcome::Applied(raw_msg)) => {
+            let msg = display::scrub_raw_tokens(
+                &raw_msg,
+                &host.db,
+                host.game_data.as_deref(),
+                &host.settings.locale,
+            );
             let _ = commit_divine_checkpoint(host, staged, false);
             bump_state_revision(host);
             host.session.cheated = true;
@@ -360,7 +366,13 @@ pub fn handle_god_mode_op_full(host: &mut SimHost, args: &GodModeArgs<'_>) -> Re
                 craft_outcome: None,
             }
         }
-        Ok(GodOpOutcome::NoOp(msg)) => {
+        Ok(GodOpOutcome::NoOp(raw_msg)) => {
+            let msg = display::scrub_raw_tokens(
+                &raw_msg,
+                &host.db,
+                host.game_data.as_deref(),
+                &host.settings.locale,
+            );
             drop(staged);
             Reply::ActionAck {
                 action: format!("god_mode:{op}"),
@@ -426,7 +438,13 @@ pub fn handle_run_story_seed_full(
     let prev_hash = host.sim_hash();
     let staged = stage_divine_checkpoint(host, &format!("seed:{clean}"), clean);
     match seeds::execute_story_seed(host, clean, target_id) {
-        Ok(GodOpOutcome::Applied(summary)) => {
+        Ok(GodOpOutcome::Applied(raw_summary)) => {
+            let summary = display::scrub_raw_tokens(
+                &raw_summary,
+                &host.db,
+                host.game_data.as_deref(),
+                &host.settings.locale,
+            );
             let _ = commit_divine_checkpoint(host, staged, false);
             bump_state_revision(host);
             host.session.cheated = true;
@@ -444,7 +462,13 @@ pub fn handle_run_story_seed_full(
                 craft_outcome: None,
             }
         }
-        Ok(GodOpOutcome::NoOp(summary)) => {
+        Ok(GodOpOutcome::NoOp(raw_summary)) => {
+            let summary = display::scrub_raw_tokens(
+                &raw_summary,
+                &host.db,
+                host.game_data.as_deref(),
+                &host.settings.locale,
+            );
             drop(staged);
             Reply::ActionAck {
                 action: format!("story_seed:{clean}"),

@@ -190,10 +190,17 @@ pub(super) fn resolve_beast_entry(
         species.replace('_', " "),
         Lang::of(ctx.locale).pick("Loyalty", "Trung thành", "忠诚"),
     );
+    let display_title = b
+        .nickname
+        .as_deref()
+        .or_else(|| b.extras.get("nickname").and_then(Value::as_str))
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map_or_else(|| b.name.clone(), str::to_owned);
     OutlinerEntry {
         pin_id: pin.to_owned(),
         kind: "beast".to_owned(),
-        title: b.name.clone(),
+        title: display_title,
         subtitle: Some(subtitle),
         tile,
         stage: Some(b.stage as i32),
@@ -212,17 +219,31 @@ pub(super) fn resolve_beast_entry(
 pub(super) fn resolve_colony_pin(
     pin: &str,
     key: &str,
+    allow_numeric_index: bool,
     ctx: &OutlinerCtx<'_>,
 ) -> Option<OutlinerEntry> {
     let pid = ctx.session.player_id.parse::<PersonId>().ok()?;
     let player = ctx.db.people.get(pid)?;
     let clean = key.trim();
+    if clean.is_empty() {
+        return None;
+    }
+    let matches_colony = |i: usize, map_key: Option<&str>, c: &Value| -> bool {
+        let explicit_id = c
+            .get("id")
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty());
+        map_key == Some(clean)
+            || explicit_id == Some(clean)
+            || (explicit_id.is_none() && format!("col_{i}") == clean)
+            || c.get("species_id").and_then(Value::as_str) == Some(clean)
+            || (allow_numeric_index && clean.parse::<usize>().ok() == Some(i))
+    };
     let (idx, col): (usize, &Value) = match player.insect_colonies.as_ref()? {
-        Value::Array(arr) => arr.iter().enumerate().find(|(i, c)| {
-            c.get("id").and_then(Value::as_str) == Some(clean)
-                || c.get("species_id").and_then(Value::as_str) == Some(clean)
-                || clean.parse::<usize>().ok() == Some(*i)
-        })?,
+        Value::Array(arr) => arr
+            .iter()
+            .enumerate()
+            .find(|(i, c)| matches_colony(*i, None, c))?,
         Value::Object(map) => {
             let mut entries: Vec<(&str, &Value)> =
                 map.iter().map(|(k, v)| (k.as_str(), v)).collect();
@@ -230,12 +251,7 @@ pub(super) fn resolve_colony_pin(
             entries
                 .into_iter()
                 .enumerate()
-                .find(|(i, (k, c))| {
-                    *k == clean
-                        || c.get("id").and_then(Value::as_str) == Some(clean)
-                        || c.get("species_id").and_then(Value::as_str) == Some(clean)
-                        || clean.parse::<usize>().ok() == Some(*i)
-                })
+                .find(|(i, (k, c))| matches_colony(*i, Some(*k), c))
                 .map(|(i, (_, c))| (i, c))?
         }
         _ => return None,

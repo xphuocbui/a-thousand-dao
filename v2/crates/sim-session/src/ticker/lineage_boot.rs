@@ -451,12 +451,41 @@ pub(crate) fn resolve_root_elements(root_id: &str) -> SimResult<Map<String, Valu
                 m.insert(el.to_owned(), json!(50.0));
             }
         }
+        "five_elements" => {
+            for el in ["kim", "moc", "thuy", "hoa", "tho"] {
+                m.insert(el.to_owned(), json!(45.0));
+            }
+        }
         "dual_earth_wood" => {
             m.insert("tho".to_owned(), json!(65.0));
             m.insert("moc".to_owned(), json!(65.0));
         }
-        "single_metal" => {
+        "dual_fire_wood" => {
+            m.insert("hoa".to_owned(), json!(65.0));
+            m.insert("moc".to_owned(), json!(65.0));
+        }
+        "dual_metal_water" => {
+            m.insert("kim".to_owned(), json!(65.0));
+            m.insert("thuy".to_owned(), json!(65.0));
+        }
+        "dual_fire_metal" => {
+            m.insert("hoa".to_owned(), json!(65.0));
+            m.insert("kim".to_owned(), json!(65.0));
+        }
+        "single_metal" | "single_kim" => {
             m.insert("kim".to_owned(), json!(90.0));
+        }
+        "single_wood" | "single_moc" => {
+            m.insert("moc".to_owned(), json!(90.0));
+        }
+        "single_water" | "single_thuy" => {
+            m.insert("thuy".to_owned(), json!(90.0));
+        }
+        "single_fire" | "single_hoa" => {
+            m.insert("hoa".to_owned(), json!(90.0));
+        }
+        "single_earth" | "single_tho" => {
+            m.insert("tho".to_owned(), json!(90.0));
         }
         el if ELEMENTS.contains(&el) => {
             m.insert(el.to_owned(), json!(85.0));

@@ -78,26 +78,17 @@ pub fn can_write_codex(session: &SessionState, db: &WorldDb) -> bool {
         .is_some_and(|p| p.birth_mode.as_deref() == Some("thien_dinh"))
 }
 
-/// Records a Codex discovery into `session.knowledge[book][entry_id]` (`ACCOUNT_CODEX_KEYS`)
-/// with monotonic `"" -> "seen" -> "known"` promotion.
-///
-/// Returns `true` when `entry_id` was newly promoted to `"known"` (incrementing
-/// `session.k_new_this_life` by `1`); returns `false` on gate refusal, invalid inputs,
-/// `"seen"`-only promotion, or idempotent re-discovery.
-pub fn record_codex_discovery(
+/// Monotonic `"" -> "seen" -> "known"` promotion into `session.knowledge[book][entry_id]`.
+/// Callers MUST verify Codex write eligibility first.
+fn promote_codex_entry_unchecked(
     session: &mut SessionState,
-    db: &WorldDb,
     book: &str,
     entry_id: &str,
     level: &str,
 ) -> bool {
     let clean_id = entry_id.trim();
     let target_rank = level_rank(level);
-    if clean_id.is_empty()
-        || target_rank == 0
-        || !ACCOUNT_CODEX_BOOKS.contains(&book)
-        || !can_write_codex(session, db)
-    {
+    if clean_id.is_empty() || target_rank == 0 || !ACCOUNT_CODEX_BOOKS.contains(&book) {
         return false;
     }
 
@@ -124,11 +115,30 @@ pub fn record_codex_discovery(
         .knowledge
         .insert(book.to_owned(), Value::Object(map));
 
-    let newly_known = target_rank == 2 && cur_rank < 2;
-    if newly_known {
+    if target_rank == 2 {
         session.k_new_this_life = session.k_new_this_life.saturating_add(1);
+        return true;
     }
-    newly_known
+    false
+}
+
+/// Records a Codex discovery into `session.knowledge[book][entry_id]` (`ACCOUNT_CODEX_KEYS`)
+/// with monotonic `"" -> "seen" -> "known"` promotion.
+///
+/// Returns `true` when `entry_id` was newly promoted to `"known"` (incrementing
+/// `session.k_new_this_life` by `1`); returns `false` on gate refusal, invalid inputs,
+/// `"seen"`-only promotion, or idempotent re-discovery.
+pub fn record_codex_discovery(
+    session: &mut SessionState,
+    db: &WorldDb,
+    book: &str,
+    entry_id: &str,
+    level: &str,
+) -> bool {
+    if !can_write_codex(session, db) {
+        return false;
+    }
+    promote_codex_entry_unchecked(session, book, entry_id, level)
 }
 
 /// Records an uncovered or learned World History chronicle entry (`book = "history"`).
@@ -239,12 +249,7 @@ pub fn record_codex_cast_met(session: &mut SessionState, db: &WorldDb, npc: &Per
     }
 }
 
-/// Syncs `session.knowledge["clues"]` (`"seen"`) and `session.knowledge["found"]` (`"known"`)
-/// into the account-level `"secrets"` Codex bucket.
-pub fn record_codex_knowledge_secrets(session: &mut SessionState, db: &WorldDb) {
-    if !can_write_codex(session, db) {
-        return;
-    }
+fn promote_knowledge_secrets_unchecked(session: &mut SessionState) {
     let clue_slots: Vec<String> = session
         .knowledge
         .get("clues")
@@ -263,7 +268,7 @@ pub fn record_codex_knowledge_secrets(session: &mut SessionState, db: &WorldDb) 
         })
         .unwrap_or_default();
     for slot in clue_slots {
-        let _ = record_codex_discovery(session, db, "secrets", &slot, "seen");
+        let _ = promote_codex_entry_unchecked(session, "secrets", &slot, "seen");
     }
     let found_slots: Vec<String> = match session.knowledge.get("found") {
         Some(Value::Object(m)) => m.keys().cloned().collect(),
@@ -275,8 +280,40 @@ pub fn record_codex_knowledge_secrets(session: &mut SessionState, db: &WorldDb) 
         _ => Vec::new(),
     };
     for slot in found_slots {
-        let _ = record_codex_discovery(session, db, "secrets", &slot, "known");
+        let _ = promote_codex_entry_unchecked(session, "secrets", &slot, "known");
     }
+}
+
+/// Syncs `session.knowledge["clues"]` (`"seen"`) and `session.knowledge["found"]` (`"known"`)
+/// into the account-level `"secrets"` Codex bucket.
+pub fn record_codex_knowledge_secrets(session: &mut SessionState, db: &WorldDb) {
+    if !can_write_codex(session, db) {
+        return;
+    }
+    promote_knowledge_secrets_unchecked(session);
+}
+
+/// Flushes a fallen Fated (`thien_dinh`) predecessor's per-life secrets into the account-level
+/// `"secrets"` Codex bucket even when succeeding after Watch-Then-Rebirth (`T-101`, `RC-W6AR6-08`).
+pub fn record_codex_knowledge_secrets_for_predecessor(
+    session: &mut SessionState,
+    db: &WorldDb,
+    old_pid: sim_core::PersonId,
+) {
+    if session.cheated
+        || is_sandbox_authorized(session, db)
+        || matches!(session.playthrough_mode.as_str(), "observer" | "sandbox")
+    {
+        return;
+    }
+    let fated = db
+        .people
+        .get(old_pid)
+        .is_some_and(|p| p.birth_mode.as_deref() == Some("thien_dinh"));
+    if !fated {
+        return;
+    }
+    promote_knowledge_secrets_unchecked(session);
 }
 
 /// Records a learned/crafted recipe, diagram, blueprint, pattern, or formation (`book = "recipes"`).

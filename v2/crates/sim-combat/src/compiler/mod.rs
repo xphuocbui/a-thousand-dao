@@ -8,6 +8,7 @@ mod build_finalize;
 mod build_helpers;
 mod build_overrides;
 mod build_stages;
+mod build_vows;
 pub mod constants;
 pub mod library;
 mod library_load;

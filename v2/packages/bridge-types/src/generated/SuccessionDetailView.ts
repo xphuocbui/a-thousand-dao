@@ -88,4 +88,8 @@ ascended?: boolean | null,
 /**
  * Birth mode slug (`"thien_dinh"` or `"tu_dinh"`) of this life.
  */
-birth_mode?: string | null, };
+birth_mode?: string | null, 
+/**
+ * True when watching post-death in Continue mode (`"Watch First, Succeed Later"`, `T-101`).
+ */
+deferred_succession_open?: boolean | null, };

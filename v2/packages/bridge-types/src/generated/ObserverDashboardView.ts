@@ -166,4 +166,33 @@ can_birth_into_era?: boolean | null,
 /**
  * Explicit refusal reason code when `can_birth_into_era` is `false` (`T-100`).
  */
-birth_into_era_reason?: string | null, };
+birth_into_era_reason?: string | null, 
+/**
+ * True when an embodied Sandbox temporary incarnation can return to God View cleanly (`T-101`).
+ */
+can_return_to_god_view?: boolean | null, 
+/**
+ * True when the active embodied player is a temporary Sandbox incarnation (`T-101`).
+ */
+temporary_incarnation?: boolean | null, 
+/**
+ * True when a living detached player with 0 decrees and no sandbox/storyteller taint can
+ * reclaim their original body cleanly without Sandbox taint (`T-101`).
+ */
+can_clean_reclaim?: boolean | null, 
+/**
+ * Canonical person ID of the living original body eligible for clean reclaim (`T-101`).
+ */
+reclaim_person_id?: string | null, 
+/**
+ * Explicit refusal code when a prior detached body cannot be cleanly reclaimed (`T-101`).
+ */
+clean_reclaim_reason?: string | null, 
+/**
+ * True when watching post-death in Continue mode with deferred estate/rebirth open (`T-101`).
+ */
+deferred_succession_open?: boolean | null, 
+/**
+ * Dead Continue predecessor person ID whose estate/rebirth remains open while watching (`T-101`).
+ */
+deferred_succession_pid?: string | null, };

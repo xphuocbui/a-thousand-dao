@@ -71,6 +71,7 @@ fn craft_op(h: &mut SimHost, action: &str, rec: &str, qty: u32, target: Option<&
             recipe_id: rec.to_owned(),
             qty,
             target_item_id: target.map(str::to_owned),
+            herb_picks: None,
         },
     )
 }

@@ -51,6 +51,7 @@ fn send_view(host: &mut SimHost, view: ViewReq, locale: &str) -> Result<Reply, B
     Ok(serde_json::from_slice(&host.post(&req))?)
 }
 
+#[cfg(test)]
 fn nz(n: u32) -> NonZeroU32 {
     NonZeroU32::new(n).expect("nonzero")
 }

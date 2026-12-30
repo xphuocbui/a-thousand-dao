@@ -82,6 +82,7 @@ fn new_host(seed: u64, observer_start: bool, origin_id: &str) -> TestRes<SimHost
             custom_talents: None,
             custom_purities: None,
             custom_variants: None,
+            starting_sect_id: None,
         },
     )?;
     assert!(
@@ -595,7 +596,7 @@ fn t080_watchlist_auto_refill_and_god_mode_auto_pin() -> TestRes {
         hp.parent_id = Some(w_s.clone());
     }
     let abs_s = i64::from(host.year()) * 4 + i64::from(host.season());
-    let _ = sim_world::ties::ties_ops::set_feud_at(
+    sim_world::ties::ties_ops::set_feud_at(
         host.db_mut(),
         watched_pid,
         rival_pid,
@@ -1222,8 +1223,10 @@ fn t080_t102_p0_1_observer_sim_hash_invariance_and_locale_purity() -> TestRes {
     let mut e_vi = setup_dead_mortal(7103)?;
     let mut e_zh = setup_dead_mortal(7103)?;
     for (host, loc) in [(&mut e_en, "en"), (&mut e_vi, "vi"), (&mut e_zh, "zh_CN")] {
-        let mut sp = sim_api::SettingsPatch::default();
-        sp.locale = Some(loc.to_owned());
+        let sp = sim_api::SettingsPatch {
+            locale: Some(loc.to_owned()),
+            ..sim_api::SettingsPatch::default()
+        };
         let _ = post_cmd(host, Command::UpdateSettings { settings: sp })?;
         let rep = post_cmd_locale(
             host,
@@ -1378,6 +1381,7 @@ fn t100_p0_2_birth_into_evolved_era_rejects_prior_lives_custom_birth_rebirth_and
                 custom_talents: Some(Box::new(talents)),
                 custom_purities: None,
                 custom_variants: None,
+                starting_sect_id: None,
             },
         )?;
         assert!(matches!(rep, Reply::WorldSummary(_)));
@@ -2420,7 +2424,7 @@ fn t080_p1_4_refill_prunes_dead_ascended_candidates_and_localizes_vi_zh_without_
     if let Some(dp) = host.db_mut().people.get_mut(d) {
         dp.master_id = Some(w_s.clone());
     }
-    let _ = sim_world::ties::ties_ops::set_feud_at(
+    sim_world::ties::ties_ops::set_feud_at(
         host.db_mut(),
         w,
         r,

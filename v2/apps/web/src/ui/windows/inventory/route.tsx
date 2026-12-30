@@ -328,8 +328,6 @@ function InventoryPanel({ locked }: WindowRouteProps) {
     if (result === null) return;
     setCmdStatus(result);
     playUiCue(result.ok ? "button_click" : "refusal");
-    if (result.ok) {
-    }
   };
 
   return (

@@ -224,6 +224,35 @@ pub struct WorldPullSnapshot {
     pub war_sects: OrdMap<String, ()>,
     pub war_regions: OrdMap<String, ()>,
     pub sect_hq: OrdMap<String, String>,
+    /// Hotspot places (open secret realms, active auctions, relic lures, active ruins; `T-073`).
+    pub hotspot_places: OrdMap<String, ()>,
+    /// Hotspot regions containing secret realms, auctions, relics, wars, crises, or ruins (`T-073`).
+    pub hotspot_regions: OrdMap<String, ()>,
+}
+
+/// Returns `true` when `person` is a God Mode sculpted chosen one / anointed prodigy (`T-073`).
+///
+/// Strictly ignores read-only `observer_watched` and UI outliner pins (ADR-0017 invariant).
+#[must_use]
+pub fn is_sculpted_chosen_one(person: &PersonRecord) -> bool {
+    if person.extras.is_empty() {
+        return false;
+    }
+    person
+        .extras
+        .get("sculpted_chosen_one")
+        .and_then(Value::as_bool)
+        == Some(true)
+        || person.extras.get("divine_touched").and_then(Value::as_bool) == Some(true)
+        || person
+            .extras
+            .get("evergreen_prodigy")
+            .and_then(Value::as_bool)
+            == Some(true)
+        || person
+            .extras
+            .get("blessed_bloodline")
+            .is_some_and(|v| !v.is_null() && v != &Value::Bool(false))
 }
 
 impl WorldPullSnapshot {
@@ -256,6 +285,10 @@ impl WorldPullSnapshot {
                     && pl.open.as_ref().and_then(Value::as_bool).unwrap_or(true)
                 {
                     snap.has_secret_realms = true;
+                    snap.hotspot_places.insert(pl.id.clone(), ());
+                    if let Some(reg) = pl.region_id.as_deref().filter(|s| !s.is_empty()) {
+                        snap.hotspot_regions.insert(reg.to_owned(), ());
+                    }
                 }
             }
         }
@@ -270,12 +303,21 @@ impl WorldPullSnapshot {
         if !db.markets.is_empty() {
             snap.has_markets = true;
         }
-        snap.has_auctions = db.auctions.iter().any(|(_, a)| {
-            matches!(
+        for (_, a) in db.auctions.iter() {
+            if matches!(
                 a.status.as_str(),
                 "announced" | "open" | "active" | "bidding"
-            )
-        });
+            ) {
+                snap.has_auctions = true;
+                if !a.place_id.is_empty() {
+                    let pl_s = a.place_id.as_str();
+                    snap.hotspot_places.insert(pl_s.to_owned(), ());
+                    if let Some(reg) = snap.place_region.get(pl_s) {
+                        snap.hotspot_regions.insert(reg.clone(), ());
+                    }
+                }
+            }
+        }
         snap.has_tournaments = db
             .world
             .w_world_ledgers
@@ -283,18 +325,50 @@ impl WorldPullSnapshot {
             .and_then(|l| l.get("open_tournament"))
             .and_then(Value::as_bool)
             == Some(true);
-        snap.has_relics = db.items.iter().any(|(_, it)| {
-            it.extras
+        if let Some(ruins) = db
+            .world
+            .w_world_ledgers
+            .as_ref()
+            .and_then(|l| l.get("ruins"))
+            .and_then(Value::as_array)
+        {
+            for r in ruins {
+                if r.get("salvage_eligible").and_then(Value::as_bool) != Some(false)
+                    && let Some(pl_s) = r.get("place_id").and_then(Value::as_str)
+                    && !pl_s.is_empty()
+                {
+                    snap.hotspot_places.insert(pl_s.to_owned(), ());
+                    if let Some(reg) = snap.place_region.get(pl_s) {
+                        snap.hotspot_regions.insert(reg.clone(), ());
+                    }
+                }
+            }
+        }
+        for (_, it) in db.items.iter() {
+            let is_lure = it
+                .extras
                 .get("relic_lure")
                 .and_then(Value::as_bool)
-                .unwrap_or(false)
-                || it.owner_id.as_deref().is_none_or(str::is_empty)
-                    && it.named.as_deref().is_some_and(|s| !s.is_empty())
-                    && !it.lost.unwrap_or(false)
-        });
+                .unwrap_or(false);
+            let is_unowned_named = it.owner_id.as_deref().is_none_or(str::is_empty)
+                && it.named.as_deref().is_some_and(|s| !s.is_empty())
+                && !it.lost.unwrap_or(false);
+            if is_lure || is_unowned_named {
+                snap.has_relics = true;
+                if let Some(pl_s) = it.extras.get("place_id").and_then(Value::as_str)
+                    && !pl_s.is_empty()
+                {
+                    snap.hotspot_places.insert(pl_s.to_owned(), ());
+                    if let Some(reg) = snap.place_region.get(pl_s) {
+                        snap.hotspot_regions.insert(reg.clone(), ());
+                    }
+                }
+            }
+        }
         for (_, r) in db.regions.iter() {
             if r.extras.contains_key("crisis_pressure") && !r.id.is_empty() {
                 snap.crisis_regions.insert(r.id.clone(), ());
+                snap.hotspot_regions.insert(r.id.clone(), ());
             }
         }
         if let Some(arr) = db
@@ -312,6 +386,7 @@ impl WorldPullSnapshot {
                     && !rid.is_empty()
                 {
                     snap.crisis_regions.insert(rid.to_owned(), ());
+                    snap.hotspot_regions.insert(rid.to_owned(), ());
                 }
             }
         }
@@ -331,10 +406,51 @@ impl WorldPullSnapshot {
                     && let Some(reg) = snap.place_region.get(hq)
                 {
                     snap.war_regions.insert(reg.clone(), ());
+                    snap.hotspot_regions.insert(reg.clone(), ());
                 }
             }
         }
         snap
+    }
+
+    /// Returns `true` when `person` stands in or adjacent to an active world hotspot (`T-073`).
+    #[must_use]
+    pub fn is_near_hotspot(&self, person: &PersonRecord) -> bool {
+        let cur_place = person.location_id.as_deref().unwrap_or("");
+        if !cur_place.is_empty() && self.hotspot_places.contains_key(cur_place) {
+            return true;
+        }
+        if let Some(reg) = self.place_region.get(cur_place)
+            && (self.hotspot_regions.contains_key(reg)
+                || self.war_regions.contains_key(reg)
+                || self.crisis_regions.contains_key(reg))
+        {
+            return true;
+        }
+        let sect_id = person.sect_id.as_deref().unwrap_or("");
+        !sect_id.is_empty() && self.war_sects.contains_key(sect_id)
+    }
+
+    /// Returns `true` when `person` is an elder/senior figure of an actively warring sect (`T-073`).
+    #[must_use]
+    pub fn is_warring_elder(&self, person: &PersonRecord) -> bool {
+        let sect_id = person.sect_id.as_deref().unwrap_or("");
+        if sect_id.is_empty() || !self.war_sects.contains_key(sect_id) {
+            return false;
+        }
+        if person.realm_index >= 2 {
+            return true;
+        }
+        person
+            .sect_rank
+            .as_deref()
+            .is_some_and(crate::agency::tier_cadence::is_senior_rank)
+    }
+
+    /// Returns `true` when `person` receives priority S8.3 agency hooks (chosen one or warring elder).
+    #[must_use]
+    pub fn is_priority_drama_actor(&self, person: &PersonRecord) -> bool {
+        is_sculpted_chosen_one(person) || self.is_warring_elder(person)
     }
 
     /// Evaluates O(1) Formula B `world_pull(p, g)` clamped to `[0.0, 2.5]` (`npc_world_pull.gd`).
@@ -343,9 +459,15 @@ impl WorldPullSnapshot {
         let cur_place = person.location_id.as_deref().unwrap_or("");
         let cur_reg = self.place_region.get(cur_place).map_or("", String::as_str);
         let sect_id = person.sect_id.as_deref().unwrap_or("");
-        let injured =
-            person.injured_seasons.unwrap_or(0) > 0 || person.injured_this_season.unwrap_or(false);
-        let raw = match goal_id {
+        let cat = sim_world::demographics::read_breakthrough_catalyst(person);
+        let dao_inj = sim_world::demographics::read_dao_injury(person);
+        let injured = person.injured_seasons.unwrap_or(0) > 0
+            || person.injured_this_season.unwrap_or(false)
+            || dao_inj.severity > 0.0;
+        let chosen = is_sculpted_chosen_one(person);
+        let war_elder = self.is_warring_elder(person);
+        let near_hotspot = self.is_near_hotspot(person);
+        let mut raw = match goal_id {
             "explore_secret_realm" => {
                 if self.has_secret_realms {
                     0.75 + if person.realm_index >= 1 { 0.15 } else { 0.0 }
@@ -358,6 +480,13 @@ impl WorldPullSnapshot {
                     0.85 + if person.realm_index >= 1 { 0.15 } else { 0.0 }
                 } else if self.has_secret_realms {
                     0.35
+                } else {
+                    0.0
+                }
+            }
+            "seek_breakthrough" => {
+                if cat.bonus > 0.0 {
+                    0.80
                 } else {
                     0.0
                 }
@@ -431,6 +560,9 @@ impl WorldPullSnapshot {
                 if injured {
                     v += 0.50;
                 }
+                if dao_inj.severity > 0.0 {
+                    v += 0.45;
+                }
                 v
             }
             "wander_for_fate" => {
@@ -461,6 +593,9 @@ impl WorldPullSnapshot {
                 {
                     v -= 0.25;
                 }
+                if dao_inj.severity > 0.0 {
+                    v += 0.45;
+                }
                 if !sect_id.is_empty()
                     && let Some(hq) = self.sect_hq.get(sect_id)
                     && !cur_place.is_empty()
@@ -471,10 +606,33 @@ impl WorldPullSnapshot {
                         return 0.0;
                     }
                 }
+                if (chosen || war_elder) && near_hotspot && dao_inj.severity <= 0.0 {
+                    v = 0.0;
+                }
                 v
             }
             _ => 0.0,
         };
+        // T-073: Priority agency hooks for sculpted chosen ones and warring elders + Dao injury caution.
+        if chosen {
+            match goal_id {
+                "explore_secret_realm" | "seek_breakthrough" | "seek_treasure" | "hunt_rival" => {
+                    raw += 0.75;
+                }
+                "trade_or_auction" if self.has_auctions => raw += 0.45,
+                _ => {}
+            }
+        }
+        if war_elder {
+            match goal_id {
+                "serve_sect" => raw += 1.05,
+                "hunt_rival" => raw += 0.75,
+                _ => {}
+            }
+        }
+        if dao_inj.severity > 0.0 && matches!(goal_id, "explore_secret_realm" | "hunt_rival") {
+            raw -= 0.35;
+        }
         gmath::clamp_f64(raw, 0.0, 2.5)
     }
 }

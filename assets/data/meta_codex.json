@@ -22,6 +22,78 @@
       "ascension_clear": 2
     }
   },
+  "one_life_milestones": [
+    {
+      "id": "ol_first_blood",
+      "name": "First Blood on the Mortal Path",
+      "name_vi": "Sơ Chiến Kiến Huyết",
+      "name_zh": "初战见血",
+      "desc": "Win 1 real duel in an unbroken One-Life Ironman run.",
+      "desc_vi": "Thắng 1 trận thực chiến trong kiếp Độc Mệnh không đứt mạch.",
+      "desc_zh": "在未破誓的独命铁人周目中赢得 1 场实战对决。",
+      "karma_reward": 1,
+      "condition": { "type": "duel_wins", "min": 1 }
+    },
+    {
+      "id": "ol_unbroken_streak",
+      "name": "Threefold Unbroken Edge",
+      "name_vi": "Tam Liên Thắng Bất Bại",
+      "name_zh": "三连不败锋",
+      "desc": "Reach a 3-duel win streak in an unbroken One-Life Ironman run.",
+      "desc_vi": "Đạt chuỗi 3 trận thực chiến toàn thắng trong kiếp Độc Mệnh.",
+      "desc_zh": "在独命铁人周目中达成 3 连胜。",
+      "karma_reward": 1,
+      "condition": { "type": "win_streak", "min": 3 }
+    },
+    {
+      "id": "ol_first_decade",
+      "name": "Ten Winters Unyielding",
+      "name_vi": "Thập Niên Bất Khuất",
+      "name_zh": "十载不屈",
+      "desc": "Survive to age 26 (10 years on the path) in an unbroken One-Life Ironman run.",
+      "desc_vi": "Sống sót đến tuổi 26 (10 năm tu hành) trong kiếp Độc Mệnh.",
+      "desc_zh": "在独命铁人周目中存活至 26 岁（修行十载）。",
+      "karma_reward": 1,
+      "condition": { "type": "age", "min": 26 }
+    },
+    {
+      "id": "ol_foundation_seal",
+      "name": "Foundation Under One Sky",
+      "name_vi": "Độc Mệnh Trúc Cơ",
+      "name_zh": "独命筑基",
+      "desc": "Break through to Foundation Establishment in an unbroken One-Life Ironman run.",
+      "desc_vi": "Đột phá Trúc Cơ trong kiếp Độc Mệnh không đứt mạch.",
+      "desc_zh": "在独命铁人周目中成功突破筑基境。",
+      "karma_reward": 2,
+      "condition": { "type": "realm", "min_realm_index": 1 }
+    },
+    {
+      "id": "ol_scarred_survivor",
+      "name": "Tempered by Calamity",
+      "name_vi": "Thương Tích Đoạn Kiếp",
+      "name_zh": "劫痕淬骨",
+      "desc": "Bear at least 1 permanent battle scar or ordeal mark and endure in One-Life Ironman.",
+      "desc_vi": "Mang ít nhất 1 thương tích chiến trận hoặc kiếp ấn mà vẫn sống sót trong Độc Mệnh.",
+      "desc_zh": "身负至少 1 道战痕或劫印仍存世于独命铁人周目。",
+      "karma_reward": 1,
+      "condition": { "type": "scars", "min": 1 }
+    },
+    {
+      "id": "ol_storm_witness",
+      "name": "Child of a Turbulent Age",
+      "name_vi": "Sinh Tại Loạn Thế",
+      "name_zh": "生于乱世",
+      "desc": "Survive 10 years (age 26+) in a Fated One-Life Ironman world under Turbulent Jianghu or Cataclysmic Chaos.",
+      "desc_vi": "Sống sót 10 năm (tuổi 26+) tại thế giới Thiên Định Độc Mệnh ở độ khó Loạn Thế hoặc Đại Kiếp.",
+      "desc_zh": "在天定独命铁人的乱世江湖或大劫浩荡难度中存活十载（26岁以上）。",
+      "karma_reward": 2,
+      "condition": {
+        "type": "preset_age",
+        "presets": ["turbulent_jianghu", "cataclysmic_chaos"],
+        "min_age": 26
+      }
+    }
+  ],
   "modes": ["one_life", "continue"],
   "playthrough_statuses": ["active", "succession", "ended"],
   "books": [

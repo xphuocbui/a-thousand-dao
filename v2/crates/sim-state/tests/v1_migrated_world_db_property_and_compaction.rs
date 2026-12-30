@@ -99,7 +99,7 @@ fn brute_tie_by_pair(db: &WorldDb, a: PersonId, b: PersonId) -> Option<TieId> {
             let pb = parse_prefixed_id::<PersonId>("p", &t.b)?;
             ((pa.get().min(pb.get()), pa.get().max(pb.get())) == pair).then_some(id)
         })
-        .last()
+        .next_back()
 }
 
 struct IndexPools<'a> {

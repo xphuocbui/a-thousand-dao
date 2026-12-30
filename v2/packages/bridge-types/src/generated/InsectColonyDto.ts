@@ -3,4 +3,4 @@
 /**
  * Insect colony / swarm row.
  */
-export type InsectColonyDto = { colony_id: string, name: string, species: string, population: number, mode: string, deployed: boolean, stone_substitute: boolean, breed_target?: number | null, realm_index?: number | null, deploy_count?: number, upkeep_lt?: number, element?: string | null, };
+export type InsectColonyDto = { colony_id: string, name: string, species: string, population: number, mode: string, deployed: boolean, stone_substitute: boolean, breed_target?: number | null, realm_index?: number | null, deploy_count?: number, upkeep_lt?: number, element?: string | null, evolution_odds_pct?: number | null, p_sovereign?: number | null, evolve_fuel_lt?: number | null, evolve_value_req?: number | null, evolve_min_rarity?: number | null, sovereign?: boolean | null, heirloom_locked?: boolean | null, diet_feed_item_ids?: Array<string> | null, };

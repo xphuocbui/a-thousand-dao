@@ -3,6 +3,7 @@
  * 720p clamping, stacking order, and focus restoration across `inert` teardown.
  */
 import { expect, test, type Page } from "@playwright/test";
+import { waitForRenderSettle } from "./helpers/wait_helpers.js";
 
 const HARNESS_HTML = `<!doctype html><html lang="en" data-theme="rosewood"><body><div id="root"></div>
 <script type="module">
@@ -39,7 +40,7 @@ for (const m of SUB_MODALS) {
     const dialog = page.getByTestId(m.testId);
     await expect(dialog).toBeVisible();
     await expect(page.getByTestId(m.initial)).toBeFocused();
-    await page.waitForTimeout(200);
+    await waitForRenderSettle(page);
     await page.screenshot({ path: info.outputPath(`${m.id}.png`) });
 
     const facts = await dialog.evaluate((el) => {

@@ -7,11 +7,9 @@ use sim_state::MoneyCause;
 
 use crate::SimHost;
 use crate::god_mode::{
-    GodModeArgs, abs_season, log_divine_event, mark_person_divine_touched,
+    GodModeArgs, abs_season, display, log_divine_event_with_data, mark_person_divine_touched,
     mark_sect_divine_touched, parse_living_person, parse_place, parse_sect, place_key,
 };
-
-use super::super::divine_finish;
 
 fn lord_chain_contains(db: &sim_state::WorldDb, start: SectId, needle: SectId) -> bool {
     let mut cur = Some(start);
@@ -199,14 +197,19 @@ pub(crate) fn op_found_sect(
         );
     }
     let pk = place_key(lid);
+    let pl_name = display::place_label(&host.db, lid);
+    let founder_name = display::person_label(&host.db, founder_pid);
     crate::god_mode::auto_pin_actor(host, "sect", &s_str);
-    divine_finish(
+    let msg = format!("Divine decree founded {sect_name} at {pl_name}, led by {founder_name}.");
+    log_divine_event_with_data(
         host,
         "divine_found_sect",
         vec![founder_pid.to_string()],
-        format!("Divine decree founded sect '{sect_name}' ({sid}) at {pk} led by {founder_pid}."),
+        msg.clone(),
         Some(pk),
-    )
+        Some(json!({"sect_id": s_str, "divine": true})),
+    );
+    Ok(msg)
 }
 
 pub(crate) fn op_shatter_sect(
@@ -597,12 +600,13 @@ pub(crate) fn op_shatter_sect(
             0.0,
         );
     }
-    log_divine_event(
+    log_divine_event_with_data(
         host,
         "divine_shatter_sect",
         Vec::new(),
-        format!("Divine wrath shattered {sect_name} ({sid})."),
+        format!("Divine wrath shattered {sect_name}."),
         hq,
+        Some(json!({"sect_id": sid.to_string(), "divine": true})),
     );
-    Ok(format!("shattered sect {sid} ({sect_name})"))
+    Ok(format!("Shattered {sect_name}."))
 }

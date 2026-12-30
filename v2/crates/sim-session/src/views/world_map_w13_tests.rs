@@ -827,13 +827,14 @@ fn w21_00_inventory_localized_stat_labels_and_overflow_cue() {
     assert_eq!(inv_zh.items[0].stat_labels[6], "+2 项更多");
 }
 
-/// `W21-00-W02`: Wiki has 11 ties and 21 guides with `[[...]]` cross-references in all locales.
+/// `W21-00-W02` / `T-110`: Wiki has 11 ties and 22 guides (including `guide/getting_started`)
+/// with `[[...]]` cross-references in all locales.
 #[test]
-fn w21_00_story_wiki_11_ties_and_21_guides_with_links() {
+fn w21_00_story_wiki_11_ties_and_22_guides_with_links() {
     let gd = shared_game_data();
     let counts = crate::views::story::wiki_category_counts(Some(&gd));
     assert_eq!(counts.get("tie").copied(), Some(11));
-    assert_eq!(counts.get("guide").copied(), Some(21));
+    assert_eq!(counts.get("guide").copied(), Some(22));
 
     for loc in ["en", "vi", "zh_CN"] {
         let ties = crate::views::story::build_wiki_index(None, Some("tie"), loc, Some(&gd));
@@ -843,7 +844,7 @@ fn w21_00_story_wiki_11_ties_and_21_guides_with_links() {
             "every tie entry should include [[...]] cross-links ({loc})"
         );
         let guides = crate::views::story::build_wiki_index(None, Some("guide"), loc, Some(&gd));
-        assert_eq!(guides.total, 21, "locale={loc}");
+        assert_eq!(guides.total, 22, "locale={loc}");
         assert!(
             guides.entries.iter().all(|e| e.body_markup.contains("[[")),
             "every guide entry should include [[...]] cross-links ({loc})"

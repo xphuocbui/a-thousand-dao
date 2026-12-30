@@ -3,10 +3,13 @@
 //! Zero `serde_json::Value` escape hatches; zero bare `u64`/`i64` fields; no top-level
 //! `kind` fields on `*View` structs wrapped inside internally tagged [`crate::Reply`].
 
+#[path = "view_lifecycle_birth.rs"]
+mod view_lifecycle_birth;
 #[path = "view_lifecycle_modals.rs"]
 mod view_lifecycle_modals;
 #[path = "view_tribulation.rs"]
 mod view_tribulation;
+pub use view_lifecycle_birth::{OneLifeMilestoneDto, OriginStartingHerbDto, StartingSectOptionDto};
 pub use view_lifecycle_modals::{
     PendingChoiceDto, PendingModalPayload, PendingModalView, PerkOfferDto,
 };
@@ -18,6 +21,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::U64Str;
+use crate::breakdown_wire as bw;
 
 /// Playable origin summary displayed on the Title / New Game flow.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -33,6 +37,50 @@ pub struct OriginOptionDto {
     pub unlocked: bool,
     /// Optional starting root hint.
     pub root_hint: Option<String>,
+    /// Localized difficulty & archetype badge (`T-028`, replaces hardcoded Web `ORIGIN_RICH_META`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub difficulty_tag: Option<String>,
+    /// Authoritative starting Spirit Stones (`T-028`).
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")]
+    #[ts(optional = nullable)]
+    pub start_stones: Option<f64>,
+    /// Authoritative yearly sect stipend in Spirit Stones when `joins_sect` (`T-028`).
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")]
+    #[ts(optional = nullable)]
+    pub stipend_per_year: Option<f64>,
+    /// True when this origin starts inside a sect (`T-028`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub joins_sect: Option<bool>,
+    /// Starting main technique manual tier slug (`"hoang"`, `"huyen"`, `"dia"`, `"thien"`, `T-028`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub cong_phap_tier: Option<String>,
+    /// Localized starting manual tier display label (`T-028`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub cong_phap_tier_label: Option<String>,
+    /// Authoritative Fortune (`Khí Vận`) starting bonus (`T-028`).
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")]
+    #[ts(optional = nullable)]
+    pub khi_van_bonus: Option<f64>,
+    /// True when this origin spawns clan family kin ties (`T-028`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub has_clan_family: Option<bool>,
+    /// Authoritative starting herbs planted in the Cave Abode spirit field (`T-028`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub starting_herbs: Option<Vec<OriginStartingHerbDto>>,
+    /// Count of starter tier-0 talismans granted at birth (`T-028`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub starting_talismans_qty: Option<u32>,
+    /// Localized authoritative summary bullets synchronized 1:1 with `worldgen_player` (`T-028`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub bullets: Option<Vec<String>>,
 }
 
 /// Starting spiritual root preset option for New Game.
@@ -45,6 +93,22 @@ pub struct RootOptionDto {
     pub name: String,
     /// Primary elements summary.
     pub elements_label: String,
+    /// Number of base elements in this preset (`1..=5`, `T-028`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub element_count: Option<u32>,
+    /// Canonical base element slugs (e.g. `["kim"]`, `["tho", "moc"]`, `T-028`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub elements: Option<Vec<String>>,
+    /// Qi Refining early cultivation speed multiplier from `element_count_curve` (`T-028`).
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")]
+    #[ts(optional = nullable)]
+    pub early_speed_mult: Option<f64>,
+    /// Late-game (Deity Transformation) cultivation speed multiplier from `element_count_curve` (`T-028`).
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")]
+    #[ts(optional = nullable)]
+    pub late_speed_mult: Option<f64>,
 }
 
 /// Storyteller preset summary shown on New Game and Observer settings.
@@ -57,6 +121,26 @@ pub struct StorytellerPresetDto {
     pub name: String,
     /// Short description.
     pub summary: String,
+    /// True when this preset preserves Fated (`thien_dinh`) Achievement & One-Life eligibility (`T-029`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub fated_compatible: Option<bool>,
+    /// World mortality multiplier (`T-029`).
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")]
+    #[ts(optional = nullable)]
+    pub mortality_mult: Option<f64>,
+    /// Sect war frequency multiplier (`T-029`).
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")]
+    #[ts(optional = nullable)]
+    pub war_mult: Option<f64>,
+    /// Emergent arc tempo multiplier (`T-029`).
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")]
+    #[ts(optional = nullable)]
+    pub arc_tempo_mult: Option<f64>,
+    /// World crisis frequency multiplier (`T-029`).
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")]
+    #[ts(optional = nullable)]
+    pub crisis_freq_mult: Option<f64>,
 }
 
 /// Live Title / New Game state view.
@@ -83,6 +167,10 @@ pub struct TitleStateView {
     pub storyteller_presets: Vec<StorytellerPresetDto>,
     /// Optional summary of the active player character.
     pub active_player_name: Option<String>,
+    /// Selectable active starting sects for `tong_mon` origin (`T-028`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub starting_sects: Option<Vec<StartingSectOptionDto>>,
 }
 
 /// Metadata card describing one `TTD2` save slot (disk on Desktop, OPFS on Web).
@@ -254,6 +342,10 @@ pub struct SuccessionDetailView {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub birth_mode: Option<String>,
+    /// True when watching post-death in Continue mode (`"Watch First, Succeed Later"`, `T-101`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub deferred_succession_open: Option<bool>,
 }
 
 /// Itemized healing source suppressed under Heavenly Tribulation's no-heal rule.
@@ -646,4 +738,8 @@ pub struct CodexStateView {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub hoa_than_root_tiers: Option<Vec<i32>>,
+    /// Early One-Life Ironman Codex/Karma milestones from `meta_codex.json` (`T-029`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub one_life_milestones: Option<Vec<OneLifeMilestoneDto>>,
 }

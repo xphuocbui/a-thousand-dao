@@ -88,32 +88,26 @@ pub fn build_title_state_with_data(
     })
 }
 
-/// Builds live [`SaveSlotsView`] scoped strictly to `host_uid` (`RC505-P1-32`).
+/// Builds live [`SaveSlotsView`] from slot metadata owned directly by `host` (`T-126`).
 #[must_use]
-pub fn build_save_slots_for_host(
-    host_uid: u64,
-    _year: i32,
-    _season: u32,
-    seed: u64,
-) -> SaveSlotsView {
-    let slots = crate::lifecycle::list_memory_slots_for_host(host_uid);
+pub fn build_save_slots_for_host(host: &crate::SimHost) -> SaveSlotsView {
+    let slots = crate::lifecycle::list_memory_slots_for_host(host);
     SaveSlotsView {
         max_manual_slots: 12,
         autosave_slots: 3,
-        active_seed: U64Str::from_u64(seed),
+        active_seed: U64Str::from_u64(host.seed),
         slots,
     }
 }
 
-/// Builds live [`SaveSlotsView`] listing only real in-memory saved slots for `seed`.
+/// Builds an empty [`SaveSlotsView`] skeleton for standalone view queries without a live `SimHost`.
 #[must_use]
 pub fn build_save_slots(_year: i32, _season: u32, seed: u64) -> SaveSlotsView {
-    let slots = crate::lifecycle::list_memory_slots(seed);
     SaveSlotsView {
         max_manual_slots: 12,
         autosave_slots: 3,
         active_seed: U64Str::from_u64(seed),
-        slots,
+        slots: Vec::new(),
     }
 }
 
@@ -132,9 +126,11 @@ pub fn build_succession_detail_with_data(
     db: &WorldDb,
     gd: Option<&GameData>,
 ) -> SuccessionDetailView {
-    let pid = resolve_person_id(None, session, db);
+    let deferred_pid = crate::actions::observer::deferred_continue_succession_pid(session, db);
+    let pid = resolve_person_id(None, session, db).or(deferred_pid);
     let person = pid.and_then(|id| db.people.get(id));
-    let post_death = session.life_over || person.is_some_and(|p| !p.alive);
+    let post_death =
+        session.life_over || deferred_pid.is_some() || person.is_some_and(|p| !p.alive);
     let gross_balance = db.ledger.balance(&Holder::Player).max(0.0);
     let self_id_str = pid.map(|id| id.to_string()).unwrap_or_default();
     let known_killer = crate::ticker::helpers_state::resolve_known_killer(session, person);
@@ -237,6 +233,7 @@ pub fn build_succession_detail_with_data(
         epitaph,
         ascended: Some(ascended),
         birth_mode,
+        deferred_succession_open: Some(deferred_pid.is_some()),
     }
 }
 
@@ -266,7 +263,7 @@ fn best_breakthrough_pill_rank(p: &sim_data::PersonRecord, db: &WorldDb, data: &
                         .as_ref()
                         .and_then(|v| v.as_i64().or_else(|| v.as_f64().map(|f| f as i64)))
                         .unwrap_or(0)
-                        .clamp(0, 3)
+                        .max(0)
                 })
                 .max()
         })
@@ -685,8 +682,16 @@ pub(crate) fn build_pending_modal_for_host(
     locale: &str,
     observer_mode: bool,
     perk_resumed_from_load: bool,
+    stored_replays: Option<lifecycle_modals::StoredReplays<'_>>,
 ) -> sim_api::PendingModalView {
-    let mut view = build_pending_modal_for(session, db, gd, locale, observer_mode);
+    let mut view = lifecycle_modals::build_pending_modal_with_replays(
+        session,
+        db,
+        gd,
+        locale,
+        observer_mode,
+        stored_replays,
+    );
     if perk_resumed_from_load
         && let sim_api::PendingModalPayload::PerkPicker { resumed, .. } = &mut view.payload
     {

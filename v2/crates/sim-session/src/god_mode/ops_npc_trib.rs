@@ -11,7 +11,9 @@ use sim_world::demographics::{DeathRequest, npc_death};
 
 use crate::SimHost;
 
-use super::super::{log_divine_event, log_divine_event_with_data, mark_person_divine_touched};
+use super::super::{
+    display, log_divine_event, log_divine_event_with_data, mark_person_divine_touched,
+};
 use super::{GodModeArgs, abs_season, parse_living_person, refresh_person_power};
 
 /// Hydrates a non-named catalog item for `op_spawn_item` with real `rarity`, `tier`, `grade`,
@@ -467,20 +469,21 @@ pub(super) fn op_trigger_tribulation(
     } else {
         None
     };
+    let p_name = display::person_label(&host.db, pid);
     log_divine_event_with_data(
         host,
         ev_kind,
         vec![pid.to_string()],
         format!(
-            "Heavenly tribulation ({}, {}/{} waves) descended upon {pid} and was {outcome}.",
+            "Heavenly tribulation ({}, {}/{} waves) descended upon {p_name} and was {outcome}.",
             step.name, run.waves_cleared, run.wave_count
         ),
         host.db.people.get(pid).and_then(|p| p.location_id.clone()),
         ev_data,
     );
     Ok(format!(
-        "tribulation ({}) on {pid}: {outcome} ({}/{} waves)",
-        step.id, run.waves_cleared, run.wave_count
+        "Heavenly Tribulation ({}) on {p_name}: {outcome} ({}/{} waves).",
+        step.name, run.waves_cleared, run.wave_count
     ))
 }
 
@@ -505,8 +508,9 @@ pub(super) fn op_grant_dao_points(
         return Err(("unknown_person", format!("Unknown person '{pid}'.")));
     };
     mark_person_divine_touched(host, pid);
+    let p_name = display::person_label(&host.db, pid);
     Ok(format!(
-        "set {pid} dao_points={next_pts} (delta {delta_i:+})"
+        "Updated {p_name} Dao points to {next_pts} ({delta_i:+})."
     ))
 }
 
@@ -537,8 +541,9 @@ pub(super) fn op_grant_mastery_points(
         return Err(("unknown_person", format!("Unknown person '{pid}'.")));
     };
     mark_person_divine_touched(host, pid);
+    let p_name = display::person_label(&host.db, pid);
     Ok(format!(
-        "set {pid} bonus_mastery_points={next_pts} (delta {delta_i:+})"
+        "Updated {p_name} mastery points to {next_pts} ({delta_i:+})."
     ))
 }
 
@@ -553,14 +558,15 @@ pub(super) fn op_restore_vitality(
         p.tam_ma = (p.tam_ma - 20.0).max(0.0);
     }
     mark_person_divine_touched(host, pid);
+    let p_name = display::person_label(&host.db, pid);
     log_divine_event(
         host,
         "divine_restore_vitality",
         vec![pid.to_string()],
-        format!("Divine grace restored full vitality to {pid}."),
+        format!("Divine grace restored full vitality to {p_name}."),
         host.db.people.get(pid).and_then(|p| p.location_id.clone()),
     );
-    Ok(format!("restored vitality of {pid}"))
+    Ok(format!("Restored full vitality to {p_name}."))
 }
 
 pub(super) fn op_adjust_lifespan(
@@ -580,16 +586,17 @@ pub(super) fn op_adjust_lifespan(
         0.0
     };
     mark_person_divine_touched(host, pid);
+    let p_name = display::person_label(&host.db, pid);
     log_divine_event(
         host,
         "divine_adjust_lifespan",
         vec![pid.to_string()],
         format!(
-            "Divine decree shifted lifespan of {pid} by {delta:+.0}y (bonus={next_bonus:+.0})."
+            "Divine decree shifted lifespan of {p_name} by {delta:+.0}y (bonus {next_bonus:+.0}y)."
         ),
         host.db.people.get(pid).and_then(|p| p.location_id.clone()),
     );
-    Ok(format!("adjusted lifespan of {pid} by {delta:+.0}y"))
+    Ok(format!("Adjusted {p_name} lifespan by {delta:+.0}y."))
 }
 
 pub(super) fn op_edit_trait(
@@ -677,18 +684,24 @@ pub(super) fn op_edit_trait(
         refresh_person_power(host, pid, &gd);
     }
     host.db.mark_hook_dirty(pid);
+    let p_name = display::person_label(&host.db, pid);
+    let t_name = display::trait_label(
+        host.game_data.as_deref(),
+        trait_id,
+        crate::views::Lang::of(&host.settings.locale),
+    );
     log_divine_event(
         host,
         "divine_edit_trait",
         vec![pid.to_string()],
         format!(
-            "Divine decree {} trait {trait_id} on {pid}.",
+            "Divine decree {} trait {t_name} on {p_name}.",
             if add { "bestowed" } else { "removed" }
         ),
         host.db.people.get(pid).and_then(|p| p.location_id.clone()),
     );
     Ok(format!(
-        "{} trait {trait_id} on {pid}",
-        if add { "added" } else { "removed" }
+        "{} trait {t_name} on {p_name}.",
+        if add { "Bestowed" } else { "Removed" }
     ))
 }

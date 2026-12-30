@@ -670,4 +670,9 @@ pub enum ClockKind {
     StatusEach = 12,
     StatusBaseUntil = 13,
     StatusDtypeUntil = 14,
+    CastWardUntil = 15,
+    CastWardReady = 16,
+    PbWindupUntil = 17,
+    ChannelUntil = 18,
+    CounterTime = 19,
 }

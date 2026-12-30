@@ -16,90 +16,40 @@ use super::{apply_natal_severance, cfg_f, cfg_i, cfg_list_f, try_burn_lt};
 
 #[path = "beasts_colonies_ops.rs"]
 mod ops;
+pub(crate) use ops::{
+    allowed_beast_elements, beast_feed_season_lt, beast_primary_element, herb_elements_of,
+    is_beast_catalyst,
+};
 pub(super) use ops::{op_advance_beast, op_evolve_swarm, op_feed_beast_core};
 
 const BASE_ELEMENTS: &[&str] = &["kim", "moc", "thuy", "hoa", "tho"];
 
-pub(super) fn beast_slots_cap(ctx: &ActionCtx<'_>, pid: PersonId) -> usize {
+fn companion_slots_caps(ctx: &ActionCtx<'_>, pid: PersonId) -> (usize, usize) {
     let Some(p) = ctx.db.people.get(pid) else {
-        return 1;
+        return (1, 1);
     };
-    let (base_slots, step) = ctx.game_data.map_or((1_usize, 40.0), |gd| {
-        let cfg = &gd.creatures_linh_thu.config;
-        (
-            cfg.get("max_beasts_base")
-                .and_then(DataVal::as_i64)
-                .unwrap_or(1)
-                .max(1) as usize,
-            cfg.get("than_hon_per_extra_beast")
-                .and_then(DataVal::as_f64)
-                .unwrap_or(40.0)
-                .max(1.0),
-        )
-    });
-    let than_hon = p.thien_phu.as_ref().map_or(50.0, |tp| tp.than_hon).max(0.0);
-    let th_bonus = (than_hon / step).floor().max(0.0) as usize;
-    let cap16 = if sim_rules::dao::person_capabilities(p).contains(&16) {
-        ctx.game_data.map_or(1_usize, |gd| {
-            sim_rules::dao::capability_param_f64(gd, 16, "extra_beasts", 1.0)
-                .round()
-                .max(0.0) as usize
-        })
-    } else {
-        0
+    let default_gd = sim_data::GameData::default();
+    let gd_ref = ctx.game_data.unwrap_or(&default_gd);
+    let graphs = crate::views::fight::fight_compile::CompileGraphs {
+        dao_graph: ctx.dao_graph,
+        mastery_idx: ctx.mastery_idx,
+        way_catalog: ctx.way_catalog,
+        ..crate::views::fight::fight_compile::CompileGraphs::default()
     };
-    (base_slots + th_bonus + cap16).max(1)
+    let sheet = crate::views::fight::fight_compile::build_full_sheet(p, ctx.db, gd_ref, graphs);
+    let has_cap16 = sim_rules::dao::person_capabilities(p).contains(&16);
+    let (b, c) = crate::views::craft_abode::compute_beast_and_colony_caps(
+        ctx.db, p, gd_ref, &sheet, has_cap16,
+    );
+    (b as usize, c as usize)
+}
+
+pub(super) fn beast_slots_cap(ctx: &ActionCtx<'_>, pid: PersonId) -> usize {
+    companion_slots_caps(ctx, pid).0
 }
 
 pub(super) fn colony_slots_cap(ctx: &ActionCtx<'_>, pid: PersonId) -> usize {
-    let Some(p) = ctx.db.people.get(pid) else {
-        return 1;
-    };
-    let (base_slots, per_lv, skill_key) = ctx.game_data.map_or_else(
-        || (1_usize, 3_i64, "ngu_thu".to_owned()),
-        |gd| {
-            let cfg = &gd.creatures_linh_trung.config;
-            (
-                cfg.get("colony_slots_base")
-                    .and_then(DataVal::as_i64)
-                    .unwrap_or(1)
-                    .max(1) as usize,
-                cfg.get("colony_slots_per_skill_levels")
-                    .and_then(DataVal::as_i64)
-                    .unwrap_or(3)
-                    .max(1),
-                cfg.get("skill")
-                    .and_then(DataVal::as_str)
-                    .unwrap_or("ngu_thu")
-                    .to_owned(),
-            )
-        },
-    );
-    let skill_lv = p
-        .skills
-        .as_ref()
-        .and_then(|m| m.get(&skill_key))
-        .map_or(0, |s| s.level)
-        .max(0);
-    let skill_bonus = (skill_lv / per_lv) as usize;
-    let pen_bonus = usize::from(
-        p.extras
-            .get("abode_work_levels")
-            .and_then(|m| m.get("beast_pen"))
-            .and_then(Value::as_i64)
-            .unwrap_or(0)
-            > 0,
-    );
-    let cap16 = if sim_rules::dao::person_capabilities(p).contains(&16) {
-        ctx.game_data.map_or(1_usize, |gd| {
-            sim_rules::dao::capability_param_f64(gd, 16, "extra_colony_slots", 1.0)
-                .round()
-                .max(0.0) as usize
-        })
-    } else {
-        0
-    };
-    (base_slots + skill_bonus + pen_bonus + cap16).max(1)
+    companion_slots_caps(ctx, pid).1
 }
 
 pub(super) fn op_tend_beast(pid: PersonId, beast_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
@@ -186,32 +136,6 @@ fn person_colonies(p: &PersonRecord) -> Vec<Value> {
         .and_then(Value::as_array)
         .cloned()
         .unwrap_or_default()
-}
-
-pub(super) fn op_reorder_colony(
-    pid: PersonId,
-    entity_id: &str,
-    target_pos: usize,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    let Some(p) = ctx.db.people.get_mut(pid) else {
-        return err("no_player", "character missing");
-    };
-    let mut cols = person_colonies(p);
-    let Some(pos) = cols
-        .iter()
-        .position(|c| c.get("id").and_then(Value::as_str) == Some(entity_id))
-    else {
-        return err("not_found", "not_found");
-    };
-    let item = cols.remove(pos);
-    let dst = target_pos.min(cols.len());
-    cols.insert(dst, item);
-    p.insect_colonies = Some(Value::Array(cols));
-    ack(
-        "reorder_colony",
-        format!("reordered colony {entity_id} -> {dst}"),
-    )
 }
 
 pub(super) fn op_hatch_egg(
@@ -675,7 +599,8 @@ pub(super) fn op_colony_mut(
     let total = cols.len();
     let Some(pos) = cols
         .iter()
-        .position(|c| c.get("id").and_then(Value::as_str) == Some(colony_id))
+        .enumerate()
+        .find_map(|(i, c)| super::colony_matches_id(c, i, colony_id).then_some(i))
     else {
         return err("not_found", "not_found");
     };
@@ -696,7 +621,12 @@ pub(super) fn op_disband_colony(pid: PersonId, colony_id: &str, ctx: &mut Action
     };
     let mut cols = person_colonies(p);
     let before = cols.len();
-    cols.retain(|c| c.get("id").and_then(Value::as_str) != Some(colony_id));
+    let mut idx = 0_usize;
+    cols.retain(|c| {
+        let keep = !super::colony_matches_id(c, idx, colony_id);
+        idx += 1;
+        keep
+    });
     if cols.len() == before {
         return err("not_found", "not_found");
     }
@@ -734,7 +664,7 @@ pub(super) fn award_ngu_thu_xp(ctx: &mut ActionCtx<'_>, pid: PersonId, xp_gain: 
     }
 }
 
-pub(super) fn companion_odds(
+pub(crate) fn companion_odds(
     cfg: Option<&OrdMap<String, DataVal>>,
     owner: &PersonRecord,
     elem: &str,

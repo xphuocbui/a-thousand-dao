@@ -5,8 +5,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use sim_api::{
-    Command, FightPlaybackView, FrontendBlock, MapSnapshotView, Reply, SettingsView, TooltipView,
-    WireError, WireRequest,
+    Command, FightPlaybackView, FrontendBlock, MapSnapshotView, Reply, SaveSlotDto, SettingsView,
+    TooltipView, WireError, WireRequest,
 };
 use sim_core::{GodotPcg32, OrdMap, PersonId};
 use sim_data::GameData;
@@ -59,6 +59,8 @@ pub struct SimHost {
     pub(crate) watched_targets: OrdMap<String, String>,
     pub(crate) pinned_replays: Vec<String>,
     pub(crate) active_diagram_preset: String,
+    pub(crate) memory_slots: BTreeMap<String, SaveSlotDto>,
+    pub(crate) divine_checkpoints: Vec<crate::god_mode::DivineCheckpoint>,
     pub(crate) ticker_rt: WorldTickerRuntime,
     pub(crate) cached_sim_hash: AtomicU64,
     pub(crate) sim_hash_dirty: AtomicBool,
@@ -92,6 +94,8 @@ impl Clone for SimHost {
             watched_targets: self.watched_targets.clone(),
             pinned_replays: self.pinned_replays.clone(),
             active_diagram_preset: self.active_diagram_preset.clone(),
+            memory_slots: BTreeMap::new(),
+            divine_checkpoints: Vec::new(),
             ticker_rt: self.ticker_rt.clone(),
             cached_sim_hash: AtomicU64::new(self.cached_sim_hash.load(Ordering::Relaxed)),
             sim_hash_dirty: AtomicBool::new(self.sim_hash_dirty.load(Ordering::Relaxed)),
@@ -108,9 +112,7 @@ impl Default for SimHost {
 
 impl Drop for SimHost {
     fn drop(&mut self) {
-        crate::god_mode::clear_checkpoints_for_host(self.host_uid);
         crate::views::combat_benchmark::clear_benchmark_cache_for_host(self.host_uid);
-        crate::lifecycle::clear_slots_for_host(self.host_uid);
     }
 }
 
@@ -149,6 +151,8 @@ impl SimHost {
             watched_targets: OrdMap::new(),
             pinned_replays: Vec::new(),
             active_diagram_preset: "default".to_owned(),
+            memory_slots: BTreeMap::new(),
+            divine_checkpoints: Vec::new(),
             ticker_rt: WorldTickerRuntime::default(),
             cached_sim_hash: AtomicU64::new(0),
             sim_hash_dirty: AtomicBool::new(true),
@@ -180,7 +184,7 @@ impl SimHost {
     /// Clears per-world transient checkpoints, ephemeral buffers, and seasonal runtime state
     /// without wiping per-host save-slot metadata (`RC16-5A-25`: slots clear only in `Drop`).
     pub(crate) fn reset_transient_host_state(&mut self) {
-        crate::god_mode::clear_checkpoints_for_host(self.host_uid);
+        self.divine_checkpoints.clear();
         crate::views::combat_benchmark::clear_benchmark_cache_for_host(self.host_uid);
         self.last_fight = None;
         self.perk_offer_resumed_from_load = false;
@@ -336,6 +340,13 @@ impl SimHost {
         crate::god_mode::strip_checkpoint_token(&mut self.session);
         self.observer_mode = observer_mode;
         self.db = db;
+        if observer_mode {
+            crate::ticker::helpers_state::sync_observer_session_mode(
+                &mut self.db,
+                &self.session,
+                true,
+            );
+        }
         self.beasts_cache.invalidate();
         self.ticker_rt
             .share_host_cache(Arc::clone(&self.graph_cache));

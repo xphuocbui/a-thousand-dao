@@ -3,6 +3,7 @@
 use serde_json::{Map, Value};
 use sim_data::{DataVal, GameData};
 
+use super::build_vows::CloseCombatRules;
 use super::constants::data_val_to_json;
 use super::library::{
     ArtTagGrantRule, CompiledEffect, LibArtEntry, LibCountSpec, LibEffectBody, LibEffectRecord,
@@ -261,16 +262,69 @@ pub(super) fn load_effects(
             disable_full_set: ef.disable_full_set,
             ..LibEffectBody::default()
         };
+        let close_stat_iter = ef
+            .closes
+            .as_ref()
+            .into_iter()
+            .flat_map(|c| c.stat_mods.iter())
+            .filter(|cl| {
+                !ef.lines.iter().chain(ef.static_mods.iter()).any(|ex| {
+                    ex.key == cl.key && (ex.value - cl.value).abs() <= 1e-9 && ex.scope == cl.scope
+                })
+            });
         let (sl, lp) = parse_modifier_lines_iter(
             k,
             lib,
             ef.lines
                 .iter()
+                .chain(close_stat_iter)
                 .map(|l| (l.key.as_str(), l.value, l.scope.as_slice())),
             &format!("lines:{}", ef.key),
         )?;
         body.lines_static = sl;
         body.lines_passive = lp.map(Box::new);
+        if let Some(cl) = ef.closes.as_ref() {
+            let cr = &cl.combat_rules;
+            let opt_usize = |key: &str| {
+                cr.get(key)
+                    .and_then(DataVal::as_i64)
+                    .filter(|&v| v >= 0)
+                    .map(|v| v as usize)
+            };
+            let flag = |key: &str| cr.get(key).and_then(DataVal::as_bool).unwrap_or(false);
+            let str_list = |key: &str| -> Vec<String> {
+                cr.get(key)
+                    .and_then(DataVal::as_list)
+                    .map(|arr| {
+                        arr.iter()
+                            .filter_map(DataVal::as_str)
+                            .map(|s| s.trim().to_ascii_lowercase())
+                            .filter(|s| !s.is_empty())
+                            .collect()
+                    })
+                    .unwrap_or_default()
+            };
+            let rules = CloseCombatRules {
+                max_arts: opt_usize("max_arts"),
+                max_damaging_arts: opt_usize("max_damaging_arts"),
+                max_sword_arts: opt_usize("max_sword_arts"),
+                max_non_feint_arts: opt_usize("max_non_feint_arts"),
+                no_soul_arts: flag("no_soul_arts"),
+                no_slow_arts: flag("no_slow_arts"),
+                no_quick_arts: flag("no_quick_arts"),
+                no_talismans: flag("no_talismans"),
+                no_escape: flag("no_escape"),
+                max_wards: opt_usize("max_wards"),
+                no_companions: flag("no_companions"),
+                forbid_elements: str_list("forbid_elements"),
+                forbid_dtypes: str_list("forbid_dtypes"),
+                only_talisman_ward_escape: flag("only_talisman_ward_escape"),
+                only_curse_silence: flag("only_curse_silence"),
+            };
+            if rules.any() {
+                body.close_rules = Some(Box::new(rules));
+            }
+        }
         if !ef.static_mods.is_empty() {
             body.static_lines = parse_modifier_lines_iter(
                 k,

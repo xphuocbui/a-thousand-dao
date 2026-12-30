@@ -27,8 +27,12 @@ pub(super) fn collect_companions_json(
     db: &WorldDb,
     gd: &GameData,
     sheet: &StatSheet,
+    held_effects: &[String],
     beasts_by_owner: Option<&crate::host_graph_cache::BeastsByOwnerIndex>,
 ) -> (Vec<Value>, Vec<Value>) {
+    if sim_rules::dao::way_closes::collect_way_close_restrictions(gd, held_effects).no_companions {
+        return (Vec::new(), Vec::new());
+    }
     let b_cfg = &gd.creatures_linh_thu.config;
     let i_cfg = &gd.creatures_linh_trung.config;
     let u_table = u_table_from_gd(gd);

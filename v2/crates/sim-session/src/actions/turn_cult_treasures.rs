@@ -90,6 +90,12 @@ pub(super) fn apply_real_treasure_effect(
             } else {
                 0.0
             };
+            let close_restr = crate::actions::dao::person_way_close_restrictions(
+                &person_snap,
+                ctx.db,
+                Some(gd),
+                ctx.way_catalog,
+            );
             let Some(p) = ctx.db.people.get_mut(pid) else {
                 return Err(("no_player", "character missing".to_owned()));
             };
@@ -100,7 +106,11 @@ pub(super) fn apply_real_treasure_effect(
                 let _ = raise_base_talent(p, stat_k, stat_v);
             }
             if tm_delta < 0.0 && p.tam_ma > 0.0 {
-                p.tam_ma = (p.tam_ma + tm_delta).max(0.0);
+                p.tam_ma = crate::actions::dao::apply_tam_ma_reduction_with_closes(
+                    p.tam_ma,
+                    tm_delta,
+                    &close_restr,
+                );
             }
             if tv_gain > 0.0 {
                 let _ = apply_tu_vi_gain(p, gd, tv_gain);
@@ -128,12 +138,31 @@ pub(super) fn apply_real_treasure_effect(
                 .get("vitality_full")
                 .and_then(DataVal::as_bool)
                 .unwrap_or(false);
+            let close_restr = crate::actions::dao::person_way_close_restrictions(
+                &person_snap,
+                ctx.db,
+                Some(gd),
+                ctx.way_catalog,
+            );
             let can_stat =
                 !stat_k.is_empty() && stat_v > 0.0 && base_talent_of(&person_snap, stat_k) < 100.0;
             let can_life = life_y > 0.0;
-            let can_tm = tm_delta < 0.0 && person_snap.tam_ma > 0.0;
+            let can_tm = crate::actions::dao::can_reduce_tam_ma_with_closes(
+                person_snap.tam_ma,
+                tm_delta,
+                &close_restr,
+            );
             let can_vit = vit_full && person_snap.vitality < 1.0;
             if !can_stat && !can_life && !can_tm && !can_vit {
+                if tm_delta < 0.0 && person_snap.tam_ma > 0.0 {
+                    return Err((
+                        "way_close_forbidden",
+                        format!(
+                            "{} cannot quiet a heart demon bound by your Way's vow.",
+                            tdef.name
+                        ),
+                    ));
+                }
                 return Err((
                     "already_max",
                     format!(
@@ -152,7 +181,11 @@ pub(super) fn apply_real_treasure_effect(
                 p.lifespan_bonus += life_y;
             }
             if can_tm {
-                p.tam_ma = (p.tam_ma + tm_delta).max(0.0);
+                p.tam_ma = crate::actions::dao::apply_tam_ma_reduction_with_closes(
+                    p.tam_ma,
+                    tm_delta,
+                    &close_restr,
+                );
             }
             if can_vit {
                 p.vitality = 1.0;
@@ -195,10 +228,29 @@ pub(super) fn apply_real_treasure_effect(
                 }
                 reset_keys.sort();
             }
+            let close_restr = crate::actions::dao::person_way_close_restrictions(
+                &person_snap,
+                ctx.db,
+                Some(gd),
+                ctx.way_catalog,
+            );
             let can_dd = clear_dd && person_snap.dan_doc > 0.0;
-            let can_tm = tm_delta < 0.0 && person_snap.tam_ma > 0.0;
+            let can_tm = crate::actions::dao::can_reduce_tam_ma_with_closes(
+                person_snap.tam_ma,
+                tm_delta,
+                &close_restr,
+            );
             let can_reset = !reset_keys.is_empty();
             if !can_dd && !can_tm && !can_reset {
+                if tm_delta < 0.0 && person_snap.tam_ma > 0.0 {
+                    return Err((
+                        "way_close_forbidden",
+                        format!(
+                            "{} cannot quiet a heart demon bound by your Way's vow.",
+                            tdef.name
+                        ),
+                    ));
+                }
                 return Err((
                     "nothing_to_cleanse",
                     format!("{} finds nothing to cleanse.", tdef.name),
@@ -211,7 +263,11 @@ pub(super) fn apply_real_treasure_effect(
                 p.dan_doc = 0.0;
             }
             if can_tm {
-                p.tam_ma = (p.tam_ma + tm_delta).max(0.0);
+                p.tam_ma = crate::actions::dao::apply_tam_ma_reduction_with_closes(
+                    p.tam_ma,
+                    tm_delta,
+                    &close_restr,
+                );
             }
             if can_reset && let Some(map) = p.pill_uses.as_mut().and_then(Value::as_object_mut) {
                 // RC14-5A-43: Ease EVERY capped elixir by `reset_n` (`treasure_effects.gd:468`).

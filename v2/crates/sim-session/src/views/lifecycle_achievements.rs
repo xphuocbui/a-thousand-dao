@@ -1,6 +1,9 @@
 //! Achievement evaluation and origin-unlock gating split from `lifecycle_codex.rs`
 //! (`<= 780` LOC, `RC505-P1-35`, `RC505-P3-11`).
 
+#[path = "lifecycle_one_life.rs"]
+pub(crate) mod lifecycle_one_life;
+
 use std::collections::BTreeSet;
 
 use serde_json::Value;
@@ -273,6 +276,35 @@ pub fn evaluate_and_record_achievements(
             "achievements_unlocked".to_owned(),
             Value::Array(unlocked.into_iter().map(Value::String).collect()),
         );
+    }
+    // T-029: persist newly unlocked early One-Life Codex/Karma milestones on the player.
+    if let Some(p_snap) = db.people.get(pid) {
+        let (_, newly_ol) =
+            lifecycle_one_life::compute_new_one_life_milestone_karma(db, Some(gd), session, p_snap);
+        if !newly_ol.is_empty()
+            && let Some(p) = db.people.get_mut(pid)
+        {
+            let mut cur: Vec<String> = p
+                .extras
+                .get(lifecycle_one_life::ONE_LIFE_MILESTONES_KEY)
+                .and_then(Value::as_array)
+                .map(|a| {
+                    a.iter()
+                        .filter_map(Value::as_str)
+                        .map(str::to_owned)
+                        .collect()
+                })
+                .unwrap_or_default();
+            for mid in newly_ol {
+                if !cur.contains(&mid) {
+                    cur.push(mid);
+                }
+            }
+            p.extras.insert(
+                lifecycle_one_life::ONE_LIFE_MILESTONES_KEY.to_owned(),
+                Value::Array(cur.into_iter().map(Value::String).collect()),
+            );
+        }
     }
 }
 

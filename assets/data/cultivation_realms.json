@@ -62,7 +62,7 @@
       "entry_requirement": {
         "item_tag": "truc_co_dan",
         "base_chance": 0.004,
-        "pill_chance": 0.04,
+        "pill_chance": 0.032,
         "condition": null,
         "gate_factor": 1
       }
@@ -98,7 +98,7 @@
       "entry_requirement": {
         "item_tag": "ngung_nguyen_dan",
         "base_chance": 0.0037,
-        "pill_chance": 0.045,
+        "pill_chance": 0.037,
         "condition": {
           "type": "density_min",
           "value": 1.4
@@ -137,7 +137,7 @@
       "entry_requirement": {
         "item_tag": "hoa_anh_dan",
         "base_chance": 0.0037,
-        "pill_chance": 0.02,
+        "pill_chance": 0.016,
         "condition": {
           "type": "tam_ma_max",
           "value": 20
@@ -176,7 +176,7 @@
       "entry_requirement": {
         "item_tag": "hoa_than_dan",
         "base_chance": 0.003,
-        "pill_chance": 0.0225,
+        "pill_chance": 0.018,
         "condition": {
           "type": "insight",
           "consumed": false
@@ -192,8 +192,9 @@
     "q_extras_ceiling_pp": 10,
     "q_extras_soft_knee_frac": 0.6,
     "overflow_mitigation_k": 10.0,
-    "failure_insight_pp": 2,
-    "failure_insight_cap": 4,
+    "failure_insight_pp": 3,
+    "failure_insight_escalation_pp": 2,
+    "failure_insight_cap": 36,
     "chance_min": 0.01,
     "chance_max": 0.95,
     "failure_tu_vi_loss_pct": 0.3,

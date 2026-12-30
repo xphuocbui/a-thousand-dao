@@ -349,14 +349,26 @@ impl Fight {
     /// Runs the full defence pipeline with `held_rest` 35% damage reduction.
     pub fn defend_ctx(
         &mut self,
-        mut call: DefendCall<'_>,
+        call: DefendCall<'_>,
         ctx: &mut Context,
         tel: Option<&mut HitDefendTelemetry>,
     ) -> f64 {
+        self.defend_ctx_capped(call, ctx, tel, None).0
+    }
+
+    /// Runs the full defence pipeline with `held_rest` 35% damage reduction and an optional
+    /// pre-subtraction HP damage cap. Returns `(dealt, was_clipped)`.
+    pub fn defend_ctx_capped(
+        &mut self,
+        mut call: DefendCall<'_>,
+        ctx: &mut Context,
+        tel: Option<&mut HitDefendTelemetry>,
+        max_hp_damage: Option<f64>,
+    ) -> (f64, bool) {
         if self.is_in_held_rest(call.dfn_idx) {
             call.amount *= 0.65;
         }
-        crate::defence::defend(self, call, ctx, tel)
+        crate::defence::defend_with_cap(self, call, ctx, tel, max_hp_damage)
     }
 }
 

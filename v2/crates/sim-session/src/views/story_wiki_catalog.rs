@@ -1,5 +1,6 @@
-//! Canonical 11 tie kinds and 21 guides for the in-game Wiki (`W21-00-W02`), matching v1
-//! `wiki_data.gd` and `V1_GUIDE_ART_PATHS` with `[[entity|shown]]` cross-references.
+//! Canonical 11 tie kinds and 22 guides (including `guide/getting_started`, `T-110`) for the
+//! in-game Wiki (`W21-00-W02`), matching v1 `wiki_data.gd` and `V1_GUIDE_ART_PATHS` with
+//! `[[entity|shown]]` cross-references.
 
 use sim_api::view_story::WikiLinkDto;
 use sim_data::GameData;
@@ -132,8 +133,20 @@ pub(super) const WIKI_TIE_SPECS: [WikiTieSpec; 11] = [
     },
 ];
 
-/// All 21 canonical guides matching `V1_GUIDE_ART_PATHS` in `wiki_art_maps.ts` and v1 `wiki_data.gd`.
-pub(super) const WIKI_GUIDE_SPECS: [WikiGuideSpec; 21] = [
+/// All 22 canonical guides (`guide/getting_started` onboarding + 21 v1 guides).
+pub(super) const WIKI_GUIDE_SPECS: [WikiGuideSpec; 22] = [
+    WikiGuideSpec {
+        id: "getting_started",
+        en_title: "Getting Started",
+        vi_title: "Nhập Môn Tu Tiên",
+        zh_title: "初入仙途指南",
+        en_body: "Welcome to Ten Thousand Daos. Play unfolds season by season across four [[glossary/mua|seasons]] per year: choose a seasonal focus on the turn dock—Cultivate, Closed-Door, Explore, or Mission—or stage Travel from Places (P) and press Enter to advance. Multi-season retreats pause automatically when narrative events, [[glossary/binh_canh|bottlenecks]], or wake triggers fire.\n\n• [[glossary/dao_do|Đạo Đồ]] (D): Spend Dao Points outward from the [[glossary/dao_nguyen|Dao Source]] to unlock stats, Cluster Masteries, and specialized [[glossary/the_way|Dao Ways]]; outer leaves can be refunded later.\n• [[glossary/dong_phu|Cave Abode]] (A): Claim or rent an abode on a rich spirit vein to boost ambient [[glossary/linh_khi|spirit qi]], grow herbs in [[guide/alchemy_spirit_fields|Spirit Fields]], and keep seasonal upkeep paid. Start Alchemy (A), Refining (F), and Talismans (T) from their workshop screens.\n• Cultivation & [[glossary/dot_pha|Breakthroughs]]: Gather [[glossary/tu_vi|tu vi]] to your realm ceiling, prepare pills and wards, and attempt breakthrough to cross the bottleneck and extend [[glossary/tho_nguyen|lifespan]].\n• Quests (J) & World: Accept sect duties and local board contracts in Quests (J), trade at regional Markets, track ties in Relationships (R), and press Q to pin any tooltip or F1 to revisit this Wiki.",
+        vi_body: "Chào mừng đến với Vạn Đạo Trường Sinh. Cuộc tu hành diễn ra theo bốn [[glossary/mua|mùa]] mỗi năm: chọn trọng tâm mùa trên thanh lượt—Tu luyện, Bế quan, Thám hiểm hoặc Nhiệm vụ—hoặc đặt lịch Du hành từ Địa Điểm (P) rồi nhấn Enter để qua mùa. Bế quan nhiều mùa tự động dừng khi có sự kiện, [[glossary/binh_canh|bình cảnh]] hoặc điều kiện đánh thức.\n\n• [[glossary/dao_do|Đạo Đồ]] (D): Dùng điểm Đạo Đồ mở rộng từ [[glossary/dao_nguyen|Đạo Nguyên]] để tăng chỉ số, Tinh Thông chòm sao và khai mở [[glossary/the_way|Đạo Lộ]]; các nút ngoài có thể tẩy mạch hoàn điểm.\n• [[glossary/dong_phu|Động Phủ]] (A): Khai mở hoặc thuê động phủ trên linh mạch để tăng [[glossary/linh_khi|linh khí]], trồng linh thảo tại [[guide/alchemy_spirit_fields|Linh Điền]] và duy trì phí bảo dưỡng; mở Luyện Đan (A), Luyện Bảo (F) và Phù Lục (T) trực tiếp tại các xưởng riêng.\n• Tu Luyện & [[glossary/dot_pha|Đột Phá]]: Tích lũy [[glossary/tu_vi|tu vi]] tới đỉnh cảnh giới, chuẩn bị đan dược và hộ thuẫn rồi đột phá vượt bình cảnh để gia tăng [[glossary/tho_nguyen|thọ nguyên]].\n• Nhiệm Vụ (J) & Thế Giới: Nhận nhiệm vụ tông môn và bảng yết thị tại Nhiệm Vụ (J), giao dịch ở Phường Thị, theo dõi nhân duyên tại Quan Hệ (R), nhấn Q để ghim chú giải và F1 mở Đạo Điển.",
+        zh_body: "欢迎踏入万道长生。修行按每年四[[glossary/mua|季]]推进：在回合栏选定本季重心——修炼、闭关、探索或历练——或在地点（P）安排游历，按 Enter 推进季节。多季闭关遇事件、[[glossary/binh_canh|瓶颈]]或唤醒条件时会自动停步。\n\n• [[glossary/dao_do|道图]]（D）：自[[glossary/dao_nguyen|道源]]向外投入道点，解锁属性、星群专精与[[glossary/the_way|大道]]；外围叶节点日后可洗脉退还。\n• [[glossary/dong_phu|洞府]]（A）：在灵脉上开辟或租赁洞府以提升[[glossary/linh_khi|灵气]]，打理[[guide/alchemy_spirit_fields|灵田]]培育灵草并按季缴纳维护费用；炼丹（A）、炼器（F）与制符（T）需在对应工坊界面开启。\n• 修炼与[[glossary/dot_pha|突破]]：积攒[[glossary/tu_vi|修为]]至境界圆满，备妥丹药与护盾后尝试突破瓶颈，晋升大境界并延展[[glossary/tho_nguyen|寿元]]。\n• 任务（J）与天下：在任务（J）接取宗门委派与地方悬赏，于坊市交易物资，在人情（R）维系羁绊；按 Q 钉选提示，按 F1 随时查阅道典。",
+        see_also_en: "See also: [[guide/seasons|Seasons & Focuses]] · [[guide/dao_do|Đạo Đồ]] · [[guide/cave_abode|Cave Abode & Works]] · [[guide/breakthroughs|Breakthroughs & Bottlenecks]] · [[guide/controls_shortcuts|Controls & Shortcuts]].",
+        see_also_vi: "Xem thêm: [[guide/seasons|Mùa & Trọng Tâm]] · [[guide/dao_do|Đạo Đồ]] · [[guide/cave_abode|Động Phủ & Công Trình]] · [[guide/breakthroughs|Đột Phá & Bình Cảnh]] · [[guide/controls_shortcuts|Điều Khiển & Phím Tắt]].",
+        see_also_zh: "另见：[[guide/seasons|季节与专注]] · [[guide/dao_do|道图]] · [[guide/cave_abode|洞府与设施]] · [[guide/breakthroughs|突破与瓶颈]] · [[guide/controls_shortcuts|操作与快捷键]]。",
+    },
     WikiGuideSpec {
         id: "controls_shortcuts",
         en_title: "Controls & Shortcuts",
@@ -151,12 +164,12 @@ pub(super) const WIKI_GUIDE_SPECS: [WikiGuideSpec; 21] = [
         en_title: "Tooltips & Pinning",
         vi_title: "Chú Giải & Ghim Thẻ",
         zh_title: "提示与钉选",
-        en_body: "Hover highlighted terms, stats, or entities to inspect breakdowns; press Q or middle-click to lock a card and follow [[glossary/tooltip_pinning|nested links]] into the [[guide/controls_shortcuts|Wiki]].",
-        vi_body: "Di chuột lên thuật ngữ, chỉ số hoặc thực thể để xem chi tiết; nhấn Q hoặc chuột giữa để khóa thẻ và mở [[glossary/tooltip_pinning|liên kết lồng nhau]].",
-        zh_body: "悬停于高亮术语、属性或实体即可查看详析；按 Q 或中键锁定卡片，并顺着[[glossary/tooltip_pinning|嵌套词条]]深入查阅。",
-        see_also_en: "See also: [[glossary/tooltip_pinning|Tooltip Pinning]].",
-        see_also_vi: "Xem thêm: [[glossary/tooltip_pinning|Ghim Chú Giải]].",
-        see_also_zh: "另见：[[glossary/tooltip_pinning|提示钉选]]。",
+        en_body: "Hover highlighted terms, stats, or entities to inspect breakdowns; press Q or middle-click to lock a card and follow nested links into the [[guide/controls_shortcuts|Wiki]].",
+        vi_body: "Di chuột lên thuật ngữ, chỉ số hoặc thực thể để xem chi tiết; nhấn Q hoặc chuột giữa để khóa thẻ và mở liên kết lồng nhau trong [[guide/controls_shortcuts|Đạo Điển]].",
+        zh_body: "悬停于高亮术语、属性或实体即可查看详析；按 Q 或中键锁定卡片，并顺着嵌套词条深入查阅[[guide/controls_shortcuts|操作与快捷键]]。",
+        see_also_en: "See also: [[guide/controls_shortcuts|Controls & Shortcuts]].",
+        see_also_vi: "Xem thêm: [[guide/controls_shortcuts|Điều Khiển & Phím Tắt]].",
+        see_also_zh: "另见：[[guide/controls_shortcuts|操作与快捷键]]。",
     },
     WikiGuideSpec {
         id: "seasons",
@@ -187,9 +200,9 @@ pub(super) const WIKI_GUIDE_SPECS: [WikiGuideSpec; 21] = [
         en_title: "Spirit Herbs & Alchemy",
         vi_title: "Linh Thảo & Luyện Đan",
         zh_title: "灵草与炼丹",
-        en_body: "Gather or grow aged spirit herbs in [[glossary/linh_dien|Spirit Fields]] and refine them into recovery or [[glossary/dot_pha|breakthrough]] pills while watching pill toxicity.",
-        vi_body: "Thu thập hoặc trồng linh thảo lâu năm tại [[glossary/linh_dien|Linh Điền]] để luyện chế đan hồi phục và đan [[glossary/dot_pha|đột phá]], đồng thời kiểm soát đan độc.",
-        zh_body: "采集或在[[glossary/linh_dien|灵田]]培育年份灵草，炼制疗伤与[[glossary/dot_pha|突破]]灵丹，并留意丹毒累积。",
+        en_body: "Gather or grow aged spirit herbs in [[guide/alchemy_spirit_fields|Spirit Fields]] and refine them into recovery or [[glossary/dot_pha|breakthrough]] pills while watching pill toxicity.",
+        vi_body: "Thu thập hoặc trồng linh thảo lâu năm tại [[guide/alchemy_spirit_fields|Linh Điền]] để luyện chế đan hồi phục và đan [[glossary/dot_pha|đột phá]], đồng thời kiểm soát đan độc.",
+        zh_body: "采集或在[[guide/alchemy_spirit_fields|灵田]]培育年份灵草，炼制疗伤与[[glossary/dot_pha|突破]]灵丹，并留意丹毒累积。",
         see_also_en: "See also: [[guide/alchemy_spirit_fields|Alchemy & Spirit Fields]].",
         see_also_vi: "Xem thêm: [[guide/alchemy_spirit_fields|Đan Lô & Linh Điền]].",
         see_also_zh: "另见：[[guide/alchemy_spirit_fields|炼丹炉与灵田]]。",
@@ -235,9 +248,9 @@ pub(super) const WIKI_GUIDE_SPECS: [WikiGuideSpec; 21] = [
         en_title: "Cave Abode & Works",
         vi_title: "Động Phủ & Công Trình",
         zh_title: "洞府与设施",
-        en_body: "Establish a [[glossary/dong_phu|cave abode]] on a rich [[glossary/linh_khi|spirit vein]] to raise gathering arrays, [[glossary/linh_dien|Spirit Fields]], alchemy halls, and beast pens.",
-        vi_body: "Khai mở [[glossary/dong_phu|động phủ]] trên [[glossary/linh_khi|linh mạch]] dồi dào để xây tụ linh trận, [[glossary/linh_dien|linh điền]], đan phòng và linh thú viên.",
-        zh_body: "在充沛[[glossary/linh_khi|灵气]]灵脉上开辟[[glossary/dong_phu|洞府]]，建造聚灵阵、[[glossary/linh_dien|灵田]]、丹房与灵兽园。",
+        en_body: "Establish a [[glossary/dong_phu|cave abode]] on a rich [[glossary/linh_khi|spirit vein]] to raise gathering arrays, [[guide/alchemy_spirit_fields|Spirit Fields]], alchemy halls, and beast pens.",
+        vi_body: "Khai mở [[glossary/dong_phu|động phủ]] trên [[glossary/linh_khi|linh mạch]] dồi dào để xây tụ linh trận, [[guide/alchemy_spirit_fields|linh điền]], đan phòng và linh thú viên.",
+        zh_body: "在充沛[[glossary/linh_khi|灵气]]灵脉上开辟[[glossary/dong_phu|洞府]]，建造聚灵阵、[[guide/alchemy_spirit_fields|灵田]]、丹房与灵兽园。",
         see_also_en: "See also: [[glossary/dong_phu|Cave Abode]] · [[guide/alchemy_spirit_fields|Alchemy & Spirit Fields]].",
         see_also_vi: "Xem thêm: [[glossary/dong_phu|Động Phủ]] · [[guide/alchemy_spirit_fields|Đan Lô & Linh Điền]].",
         see_also_zh: "另见：[[glossary/dong_phu|洞府]] · [[guide/alchemy_spirit_fields|炼丹炉与灵田]]。",
@@ -334,30 +347,30 @@ pub(super) const WIKI_GUIDE_SPECS: [WikiGuideSpec; 21] = [
         en_body: "Bind recovery pills in Fight Prep to fire automatically mid-battle at critical vitality or spiritual-power thresholds (see [[guide/herbs_alchemy|Spirit Herbs & Alchemy]] and [[guide/combat_stances_wards|Combat Stances]]).",
         vi_body: "Gắn đan hồi phục ở bước Chuẩn Bị Chiến Đấu để tự động dùng giữa trận khi khí huyết hoặc linh lực tụt ngưỡng nguy hiểm (xem [[guide/herbs_alchemy|Linh Thảo & Luyện Đan]]).",
         zh_body: "在战前准备中将恢复灵丹绑定至战带，当气血或灵力跌破阈值时自动服下救急（见[[guide/herbs_alchemy|灵草与炼丹]]）。",
-        see_also_en: "See also: [[glossary/combat_belt_pills|Combat Belt Pill]] · [[guide/herbs_alchemy|Spirit Herbs & Alchemy]].",
-        see_also_vi: "Xem thêm: [[glossary/combat_belt_pills|Đan Đai]] · [[guide/herbs_alchemy|Linh Thảo & Luyện Đan]].",
-        see_also_zh: "另见：[[glossary/combat_belt_pills|战带丹药]] · [[guide/herbs_alchemy|灵草与炼丹]]。",
+        see_also_en: "See also: [[guide/combat_stances_wards|Combat Stances & Wards]] · [[guide/herbs_alchemy|Spirit Herbs & Alchemy]].",
+        see_also_vi: "Xem thêm: [[guide/combat_stances_wards|Thế Trận & Hộ Thuẫn]] · [[guide/herbs_alchemy|Linh Thảo & Luyện Đan]].",
+        see_also_zh: "另见：[[guide/combat_stances_wards|斗法姿态与护盾]] · [[guide/herbs_alchemy|灵草与炼丹]]。",
     },
     WikiGuideSpec {
         id: "dao_do_respec",
         en_title: "Đạo Đồ Leaf Respec (Tẩy Mạch)",
         vi_title: "Tẩy Mạch Đạo Đồ",
         zh_title: "道图洗脉重置",
-        en_body: "Refund outer leaf nodes, prunable subtrees, Side-Tree ranks, or Cluster Masteries on the [[glossary/dao_do|Đạo Đồ]] using [[glossary/tay_mach|Tẩy Mạch Đan]] or [[glossary/linh_thach|spirit stones]].",
-        vi_body: "Hoàn trả tinh điểm ngoài cùng, nhánh phụ hoặc tinh thông chòm sao trên [[glossary/dao_do|Đạo Đồ]] bằng [[glossary/tay_mach|Tẩy Mạch Đan]] hoặc [[glossary/linh_thach|linh thạch]].",
-        zh_body: "使用[[glossary/tay_mach|洗脉丹]]或[[glossary/linh_thach|灵石]]退还[[glossary/dao_do|道图]]外围叶节点、可裁剪子树或星群专精点数。",
-        see_also_en: "See also: [[glossary/tay_mach|Meridian Cleansing]] · [[guide/dao_do|Đạo Đồ]].",
-        see_also_vi: "Xem thêm: [[glossary/tay_mach|Tẩy Mạch]] · [[guide/dao_do|Đạo Đồ]].",
-        see_also_zh: "另见：[[glossary/tay_mach|洗脉]] · [[guide/dao_do|道图]]。",
+        en_body: "Refund outer leaf nodes, prunable subtrees, Side-Tree ranks, or Cluster Masteries on the [[glossary/dao_do|Đạo Đồ]] using Tẩy Mạch Đan or [[glossary/linh_thach|spirit stones]].",
+        vi_body: "Hoàn trả tinh điểm ngoài cùng, nhánh phụ hoặc tinh thông chòm sao trên [[glossary/dao_do|Đạo Đồ]] bằng Tẩy Mạch Đan hoặc [[glossary/linh_thach|linh thạch]].",
+        zh_body: "使用洗脉丹或[[glossary/linh_thach|灵石]]退还[[glossary/dao_do|道图]]外围叶节点、可裁剪子树或星群专精点数。",
+        see_also_en: "See also: [[glossary/dao_do|Đạo Đồ]] · [[guide/dao_do|Đạo Đồ]].",
+        see_also_vi: "Xem thêm: [[glossary/dao_do|Đạo Đồ]] · [[guide/dao_do|Đạo Đồ]].",
+        see_also_zh: "另见：[[glossary/dao_do|道图]] · [[guide/dao_do|道图]]。",
     },
     WikiGuideSpec {
         id: "alchemy_spirit_fields",
         en_title: "Alchemy Cauldron & Spirit Fields",
         vi_title: "Đan Lô & Linh Điền",
         zh_title: "炼丹炉与灵田",
-        en_body: "Tend [[glossary/linh_dien|Spirit Fields]] inside your [[glossary/dong_phu|cave abode]] to age herbs each [[glossary/mua|season]] and supply multi-season batches in the Alchemy Cauldron.",
-        vi_body: "Chăm sóc [[glossary/linh_dien|Linh Điền]] trong [[glossary/dong_phu|động phủ]] để linh thảo tăng tuổi mỗi [[glossary/mua|mùa]] và cung cấp dược liệu cho Đan Lô.",
-        zh_body: "打理[[glossary/dong_phu|洞府]]内的[[glossary/linh_dien|灵田]]，令灵草每[[glossary/mua|季]]增长年份，源源不断供给炼丹炉。",
+        en_body: "Tend Spirit Fields inside your [[glossary/dong_phu|cave abode]] to age herbs each [[glossary/mua|season]] and supply multi-season batches in the Alchemy Cauldron.",
+        vi_body: "Chăm sóc Linh Điền trong [[glossary/dong_phu|động phủ]] để linh thảo tăng tuổi mỗi [[glossary/mua|mùa]] và cung cấp dược liệu cho Đan Lô.",
+        zh_body: "打理[[glossary/dong_phu|洞府]]内的灵田，令灵草每[[glossary/mua|季]]增长年份，源源不断供给炼丹炉。",
         see_also_en: "See also: [[guide/herbs_alchemy|Spirit Herbs & Alchemy]] · [[guide/cave_abode|Cave Abode]].",
         see_also_vi: "Xem thêm: [[guide/herbs_alchemy|Linh Thảo & Luyện Đan]] · [[guide/cave_abode|Động Phủ]].",
         see_also_zh: "另见：[[guide/herbs_alchemy|灵草与炼丹]] · [[guide/cave_abode|洞府]]。",
@@ -370,9 +383,9 @@ pub(super) const WIKI_GUIDE_SPECS: [WikiGuideSpec; 21] = [
         en_body: "Advance quiet [[glossary/mua|seasons]] automatically during closed-door retreats or crafting jobs; press Space to pause, and it stops automatically for events or [[glossary/binh_canh|bottlenecks]].",
         vi_body: "Tự động qua các [[glossary/mua|mùa]] yên ả khi bế quan hoặc luyện chế nhiều mùa; nhấn Space để tạm dừng, hệ thống tự dừng khi có sự kiện hay [[glossary/binh_canh|bình cảnh]].",
         zh_body: "闭关或多季炼制时自动跳过平静[[glossary/mua|季节]]；随时按 Space 暂停，遇事件或[[glossary/binh_canh|瓶颈]]自动停步。",
-        see_also_en: "See also: [[glossary/closed_door_stepper|Closed-Door Auto-Stepper]] · [[guide/seasons|Seasons]].",
-        see_also_vi: "Xem thêm: [[glossary/closed_door_stepper|Bế Quan Tự Động]] · [[guide/seasons|Mùa & Trọng Tâm]].",
-        see_also_zh: "另见：[[glossary/closed_door_stepper|闭关自动推进]] · [[guide/seasons|季节与专注]]。",
+        see_also_en: "See also: [[glossary/be_quan|Closed-Door Retreat]] · [[guide/seasons|Seasons]].",
+        see_also_vi: "Xem thêm: [[glossary/be_quan|Bế Quan]] · [[guide/seasons|Mùa & Trọng Tâm]].",
+        see_also_zh: "另见：[[glossary/be_quan|闭关]] · [[guide/seasons|季节与专注]]。",
     },
     WikiGuideSpec {
         id: "cultivator_aging",

@@ -3,6 +3,7 @@ import type { Breakdown } from "./Breakdown.js";
 import type { FighterLookDto } from "./FighterLookDto.js";
 import type { LogRowDto } from "./LogRowDto.js";
 import type { MissedCastDto } from "./MissedCastDto.js";
+import type { RealmGapOmenDto } from "./RealmGapOmenDto.js";
 import type { U64Str } from "./U64Str.js";
 
 /**
@@ -56,4 +57,8 @@ vfx_recipe_keys: Array<string>,
 /**
  * Distinct resolved SFX cue keys referenced in this fight.
  */
-sfx_cue_keys: Array<string>, };
+sfx_cue_keys: Array<string>, 
+/**
+ * Realm-gap danger omen comparing Side A against Side B (`T-029`).
+ */
+realm_gap_omen?: RealmGapOmenDto | null, };

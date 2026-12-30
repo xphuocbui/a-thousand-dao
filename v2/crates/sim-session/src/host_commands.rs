@@ -125,6 +125,7 @@ impl SimHost {
                 custom_talents,
                 custom_purities,
                 custom_variants,
+                starting_sect_id,
             } => lifecycle::handle_new_game_with_opts(
                 self,
                 lifecycle::NewGameRequest {
@@ -143,20 +144,27 @@ impl SimHost {
                     custom_talents: custom_talents.map(|b| *b),
                     custom_purities: custom_purities.map(|b| *b),
                     custom_variants: custom_variants.map(|b| *b),
+                    starting_sect_id,
                 },
             ),
             Command::SaveToSlot { slot_id, label } => {
                 lifecycle::handle_save_to_slot(self, &slot_id, &label)
             }
-            Command::LoadFromSlot { slot_id } => lifecycle::handle_load_from_slot(&slot_id),
+            Command::LoadFromSlot { slot_id } => {
+                lifecycle::dispatch_deprecated_load_from_slot(&slot_id)
+            }
             Command::DeleteSaveSlot { slot_id } => {
                 lifecycle::handle_delete_save_slot(self, &slot_id)
             }
             Command::EndPlaythrough { retire_peacefully } => {
                 lifecycle::handle_end_playthrough(self, retire_peacefully)
             }
-            Command::PossessNpc { person_id } => lifecycle::handle_possess_npc(self, &person_id),
-            Command::EnableSandboxMode => lifecycle::handle_enable_sandbox_mode(self),
+            Command::PossessNpc { person_id } => {
+                crate::actions::observer::possess_npc_after_deferred_settlement(self, &person_id)
+            }
+            Command::EnableSandboxMode => {
+                crate::actions::observer::enable_sandbox_after_deferred_settlement(self)
+            }
             Command::FinalizeSandboxDeath => lifecycle::handle_finalize_sandbox_death(self),
             Command::GodModeOp {
                 op,

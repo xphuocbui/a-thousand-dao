@@ -1,6 +1,11 @@
-//! Localized `TitleStateView` builder split from `views/lifecycle.rs` (`<= 780` LOC, `RC16-5C-07`).
+//! Localized `TitleStateView` builder split from `views/lifecycle.rs` (`<= 780` LOC, `RC16-5C-07`,
+//! `T-028` server-sourced `ORIGIN_RICH_META` + starting-sect picker + expanded roots, `T-029`
+//! Fated-compatible storyteller presets).
 
-use sim_api::{OriginOptionDto, RootOptionDto, StorytellerPresetDto, TitleStateView, U64Str};
+#[path = "lifecycle_title_catalog.rs"]
+mod catalog;
+
+use sim_api::{StorytellerPresetDto, TitleStateView, U64Str};
 use sim_core::PersonId;
 use sim_data::{DataVal, GameData};
 use sim_state::{SessionState, WorldDb};
@@ -20,7 +25,7 @@ pub struct TitleStateParams<'a> {
     pub gd: Option<&'a GameData>,
 }
 
-/// Builds live [`TitleStateView`] with localized preset, origin, and root labels (`RC16-5C-07`).
+/// Builds live [`TitleStateView`] with localized preset, origin, root, and starting-sect catalogs.
 #[must_use]
 pub fn build_title_state_localized(p: &TitleStateParams<'_>) -> TitleStateView {
     let TitleStateParams {
@@ -44,9 +49,10 @@ pub fn build_title_state_localized(p: &TitleStateParams<'_>) -> TitleStateView {
     let unlocked_ach =
         gd.map(|d| lifecycle_achievements::unlocked_achievement_ids(active_player, session, db, d));
 
-    let origins = build_origins(gd, locale, lang, unlocked_ach.as_ref(), session);
-    let roots = build_roots(gd, lang);
+    let origins = catalog::build_origins(gd, locale, lang, unlocked_ach.as_ref(), session);
+    let roots = catalog::build_roots(gd, lang);
     let storyteller_presets = build_presets(gd, lang);
+    let starting_sects = catalog::build_starting_sects(gd, locale);
 
     TitleStateView {
         has_active_world,
@@ -63,10 +69,11 @@ pub fn build_title_state_localized(p: &TitleStateParams<'_>) -> TitleStateView {
         roots,
         storyteller_presets,
         active_player_name,
+        starting_sects: Some(starting_sects),
     }
 }
 
-fn pick_loc<'a>(
+pub(super) fn pick_loc<'a>(
     v: &'a DataVal,
     lang: Lang,
     base: &str,
@@ -81,169 +88,6 @@ fn pick_loc<'a>(
     }
     .and_then(DataVal::as_str)
     .filter(|s| !s.is_empty())
-}
-
-fn build_origins(
-    gd: Option<&GameData>,
-    locale: &str,
-    lang: Lang,
-    unlocked_ach: Option<&sim_core::OrdMap<String, ()>>,
-    session: &SessionState,
-) -> Vec<OriginOptionDto> {
-    gd.and_then(|d| {
-        d.character_attributes
-            .sections
-            .get("origins")
-            .and_then(DataVal::as_list)
-    })
-    .filter(|l| !l.is_empty())
-    .map(|list| {
-        list.iter()
-            .filter_map(|o| {
-                let origin_id = o.get("id").and_then(DataVal::as_str)?.to_owned();
-                let name = gd
-                    .and_then(|d| d.l10n_str(locale, "character_attributes", &origin_id, "name"))
-                    .or_else(|| pick_loc(o, lang, "name", "name_vi", "name_zh", "name_en"))
-                    .unwrap_or(&origin_id)
-                    .to_owned();
-                let summary = gd
-                    .and_then(|d| d.l10n_str(locale, "character_attributes", &origin_id, "desc"))
-                    .or_else(|| pick_loc(o, lang, "desc", "desc_vi", "desc_zh", "desc_en"))
-                    .or_else(|| o.get("summary").and_then(DataVal::as_str))
-                    .unwrap_or("")
-                    .to_owned();
-                let unlocked = unlocked_ach
-                    .is_none_or(|ids| lifecycle_achievements::origin_is_unlocked(o, ids, session));
-                Some(OriginOptionDto {
-                    origin_id,
-                    name,
-                    summary,
-                    unlocked,
-                    root_hint: o
-                        .get("root_hint")
-                        .and_then(DataVal::as_str)
-                        .map(str::to_owned),
-                })
-            })
-            .collect()
-    })
-    .unwrap_or_else(|| {
-        vec![
-            OriginOptionDto {
-                origin_id: "tan_tu".to_owned(),
-                name: lang
-                    .pick("Wandering Cultivator (Tán Tu)", "Tán Tu", "散修")
-                    .to_owned(),
-                summary: lang
-                    .pick(
-                        "A solitary seeker arriving with modest stones and sharp insight.",
-                        "Tán tu độc hành mang theo chút linh thạch và ngộ tính sắc bén.",
-                        "孤身求道，怀少许灵石而悟性敏锐。",
-                    )
-                    .to_owned(),
-                unlocked: true,
-                root_hint: Some("balanced".to_owned()),
-            },
-            OriginOptionDto {
-                origin_id: "tong_mon".to_owned(),
-                name: lang
-                    .pick("Sect Disciple (Tông Môn)", "Đệ Tử Tông Môn", "宗门弟子")
-                    .to_owned(),
-                summary: lang
-                    .pick(
-                        "Raised near a mountain gate with early access to outer manuals.",
-                        "Lớn lên nơi sơn môn, sớm tiếp xúc công pháp ngoại môn.",
-                        "长于山门之侧，早习外门功法。",
-                    )
-                    .to_owned(),
-                unlocked: true,
-                root_hint: Some("dual_earth_wood".to_owned()),
-            },
-            OriginOptionDto {
-                origin_id: "gia_toc".to_owned(),
-                name: lang
-                    .pick("Clan Scion (Gia Tộc)", "Tử Đệ Gia Tộc", "家族子弟")
-                    .to_owned(),
-                summary: lang
-                    .pick(
-                        "Carries an heirloom relic and lingering family rivalries.",
-                        "Mang theo bảo vật gia truyền cùng ân oán thế gia.",
-                        "怀家族传世法宝，亦负世家恩怨。",
-                    )
-                    .to_owned(),
-                unlocked: true,
-                root_hint: Some("single_metal".to_owned()),
-            },
-        ]
-    })
-}
-
-fn build_roots(gd: Option<&GameData>, lang: Lang) -> Vec<RootOptionDto> {
-    gd.and_then(|d| {
-        d.character_attributes
-            .sections
-            .get("linh_can")
-            .and_then(|lc| lc.get("tiers").or_else(|| lc.get("presets")))
-            .and_then(DataVal::as_list)
-    })
-    .filter(|l| !l.is_empty())
-    .map(|list| {
-        list.iter()
-            .filter_map(|r| {
-                let root_id = r.get("id").and_then(DataVal::as_str)?.to_owned();
-                let name = pick_loc(r, lang, "name", "name_vi", "name_zh", "name_en")
-                    .unwrap_or(&root_id)
-                    .to_owned();
-                let elements_label = pick_loc(
-                    r,
-                    lang,
-                    "elements_label",
-                    "elements_label_vi",
-                    "elements_label_zh",
-                    "elements_label_en",
-                )
-                .or_else(|| pick_loc(r, lang, "desc", "desc_vi", "desc_zh", "desc_en"))
-                .unwrap_or("")
-                .to_owned();
-                Some(RootOptionDto {
-                    root_id,
-                    name,
-                    elements_label,
-                })
-            })
-            .collect()
-    })
-    .unwrap_or_else(|| {
-        vec![
-            RootOptionDto {
-                root_id: "balanced".to_owned(),
-                name: lang
-                    .pick("Three-Element Root", "Tam Linh Căn", "三灵根")
-                    .to_owned(),
-                elements_label: lang
-                    .pick("Wood / Fire / Earth", "Mộc / Hỏa / Thổ", "木 / 火 / 土")
-                    .to_owned(),
-            },
-            RootOptionDto {
-                root_id: "dual_earth_wood".to_owned(),
-                name: lang
-                    .pick(
-                        "Dual Root (Earth & Wood)",
-                        "Song Linh Căn (Thổ & Mộc)",
-                        "双灵根（土 / 木）",
-                    )
-                    .to_owned(),
-                elements_label: lang.pick("Earth / Wood", "Thổ / Mộc", "土 / 木").to_owned(),
-            },
-            RootOptionDto {
-                root_id: "single_metal".to_owned(),
-                name: lang
-                    .pick("Heavenly Metal Root", "Thiên Linh Căn (Kim)", "金系天灵根")
-                    .to_owned(),
-                elements_label: lang.pick("Metal", "Kim", "金").to_owned(),
-            },
-        ]
-    })
 }
 
 fn preset_fallback(pid: &str, lang: Lang) -> (&'static str, &'static str) {
@@ -267,17 +111,17 @@ fn preset_fallback(pid: &str, lang: Lang) -> (&'static str, &'static str) {
         "turbulent_jianghu" => (
             lang.pick("Turbulent Jianghu", "Loạn Thế Giang Hồ", "乱世江湖"),
             lang.pick(
-                "Frequent wars, sharper arcs, and restless calamity cycles.",
-                "Chiến sự dày đặc, biến cố dồn dập và kiếp nạn liên miên.",
-                "战火频仍、风波迭起、劫数不断。",
+                "Frequent wars, sharper arcs, and restless calamity cycles. Fated & Achievements eligible.",
+                "Chiến sự dày đặc, biến cố dồn dập và kiếp nạn liên miên. Giữ nguyên Thiên Định & Thành Tựu.",
+                "战火频仍、风波迭起、劫数不断。保留天定与成就资格。",
             ),
         ),
         "cataclysmic_chaos" => (
             lang.pick("Cataclysmic Chaos", "Đại Kiếp Hỗn Loạn", "大劫浩荡"),
             lang.pick(
-                "Relentless sect warfare, crises, and high mortality across the realm.",
-                "Chiến tranh tông môn khốc liệt, nguy cơ tứ phía và tử thương cao.",
-                "宗门血战不止、危机四伏、陨落频发。",
+                "Relentless sect warfare, crises, and high mortality. Fated & Achievements eligible.",
+                "Chiến tranh tông môn khốc liệt, nguy cơ tứ phía và tử thương cao. Giữ nguyên Thiên Định & Thành Tựu.",
+                "宗门血战不止、危机四伏、陨落频发。保留天定与成就资格。",
             ),
         ),
         "sandbox" => (
@@ -292,23 +136,45 @@ fn preset_fallback(pid: &str, lang: Lang) -> (&'static str, &'static str) {
     }
 }
 
+fn preset_dto(
+    gd: Option<&GameData>,
+    pid: &str,
+    name: String,
+    summary: String,
+) -> StorytellerPresetDto {
+    let rules = crate::ticker::helpers_cycles::storyteller_rules_for_preset_with_gd(gd, pid);
+    let read = |k: &str| rules.get(k).and_then(serde_json::Value::as_f64);
+    let fated_compatible = !matches!(pid, "sandbox" | "custom");
+    StorytellerPresetDto {
+        preset_id: pid.to_owned(),
+        name,
+        summary,
+        fated_compatible: Some(fated_compatible),
+        mortality_mult: read("mortality_mult"),
+        war_mult: read("war_mult"),
+        arc_tempo_mult: read("arc_tempo_mult"),
+        crisis_freq_mult: read("crisis_freq_mult"),
+    }
+}
+
 fn build_presets(gd: Option<&GameData>, lang: Lang) -> Vec<StorytellerPresetDto> {
-    gd.and_then(|d| {
-        d.observer_mode
-            .storyteller_rules
-            .get("presets")
-            .and_then(DataVal::as_map)
-    })
-    .filter(|m| !m.is_empty())
-    .map(|presets| {
-        presets
+    if let Some(presets) = gd
+        .and_then(|d| {
+            d.observer_mode
+                .storyteller_rules
+                .get("presets")
+                .and_then(DataVal::as_map)
+        })
+        .filter(|m| !m.is_empty())
+    {
+        return presets
             .iter()
             .map(|(pid, pval)| {
                 let (def_name, def_summary) = preset_fallback(pid.as_str(), lang);
                 let has_loc_name = match lang {
                     Lang::Vi => pval.get("name_vi").is_some(),
                     Lang::Zh => pval.get("name_zh").is_some(),
-                    Lang::En => true,
+                    Lang::En => pval.get("name").or_else(|| pval.get("name_en")).is_some(),
                 };
                 let has_loc_desc = match lang {
                     Lang::Vi => pval
@@ -319,7 +185,11 @@ fn build_presets(gd: Option<&GameData>, lang: Lang) -> Vec<StorytellerPresetDto>
                         .get("desc_zh")
                         .or_else(|| pval.get("summary_zh"))
                         .is_some(),
-                    Lang::En => true,
+                    Lang::En => pval
+                        .get("desc")
+                        .or_else(|| pval.get("summary"))
+                        .or_else(|| pval.get("desc_en"))
+                        .is_some(),
                 };
                 let name = if !has_loc_name && !def_name.is_empty() {
                     def_name
@@ -348,30 +218,20 @@ fn build_presets(gd: Option<&GameData>, lang: Lang) -> Vec<StorytellerPresetDto>
                         })
                         .unwrap_or(def_summary)
                 };
-                StorytellerPresetDto {
-                    preset_id: pid.clone(),
-                    name: name.to_owned(),
-                    summary: summary.to_owned(),
-                }
+                preset_dto(gd, pid, name.to_owned(), summary.to_owned())
             })
-            .collect()
+            .collect();
+    }
+    [
+        "standard",
+        "peaceful_dao",
+        "turbulent_jianghu",
+        "cataclysmic_chaos",
+    ]
+    .into_iter()
+    .map(|pid| {
+        let (name, summary) = preset_fallback(pid, lang);
+        preset_dto(gd, pid, name.to_owned(), summary.to_owned())
     })
-    .unwrap_or_else(|| {
-        [
-            "standard",
-            "peaceful_dao",
-            "turbulent_jianghu",
-            "cataclysmic_chaos",
-        ]
-        .into_iter()
-        .map(|pid| {
-            let (name, summary) = preset_fallback(pid, lang);
-            StorytellerPresetDto {
-                preset_id: pid.to_owned(),
-                name: name.to_owned(),
-                summary: summary.to_owned(),
-            }
-        })
-        .collect()
-    })
+    .collect()
 }

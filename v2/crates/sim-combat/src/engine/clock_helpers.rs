@@ -126,6 +126,37 @@ impl Fight {
                         }
                     }
                 }
+                ClockKind::CastWardUntil => {
+                    if let Some(xw) = s.xwards.get_mut(r.id as usize)
+                        && xw.until == r.val
+                    {
+                        xw.until = back;
+                    }
+                }
+                ClockKind::CastWardReady => {
+                    if let Some(xw) = s.xwards.get_mut(r.id as usize)
+                        && xw.ready == r.val
+                    {
+                        xw.ready = back;
+                    }
+                }
+                ClockKind::PbWindupUntil => {
+                    if s.pb_windup_until == r.val {
+                        s.pb_windup_until = back;
+                    }
+                }
+                ClockKind::ChannelUntil => {
+                    if s.channel_until == r.val {
+                        s.channel_until = back;
+                    }
+                }
+                ClockKind::CounterTime => {
+                    if let Some(times) = s.counter_times.get_mut(r.id as usize)
+                        && let Some(u) = times.iter_mut().find(|u| **u == r.val)
+                    {
+                        *u = back;
+                    }
+                }
             }
         }
     }

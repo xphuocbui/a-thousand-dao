@@ -86,10 +86,80 @@ const COMMANDS = [
   '{"kind":"step"}',
 ];
 
+const SKIP_SCAN_DIRS = new Set([".targets", "target", "node_modules", "dist", "pkg", "__pycache__"]);
+
+export function maxRustCompileInputMtimeMs(baseV2Root, edgeMember) {
+  let latest = 0;
+  const consider = (fp) => {
+    if (fs.existsSync(fp) && fs.statSync(fp).isFile()) {
+      latest = Math.max(latest, fs.statSync(fp).mtimeMs);
+    }
+  };
+  consider(path.join(baseV2Root, "Cargo.toml"));
+  consider(path.join(baseV2Root, "Cargo.lock"));
+  consider(path.join(path.dirname(baseV2Root), "assets", "portraits", "portraits.json"));
+
+  const members = [];
+  const cratesDir = path.join(baseV2Root, "crates");
+  if (fs.existsSync(cratesDir)) {
+    for (const ent of fs.readdirSync(cratesDir, { withFileTypes: true })) {
+      if (ent.isDirectory() && !SKIP_SCAN_DIRS.has(ent.name)) {
+        members.push(path.join(cratesDir, ent.name));
+      }
+    }
+  }
+  const edgeDir = path.join(baseV2Root, "edge", edgeMember);
+  if (fs.existsSync(edgeDir)) {
+    members.push(edgeDir);
+  }
+
+  const walkSrc = (dir) => {
+    if (!fs.existsSync(dir)) return;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (entry.isDirectory()) {
+        if (!SKIP_SCAN_DIRS.has(entry.name)) walkSrc(path.join(dir, entry.name));
+      } else if (entry.isFile() && (entry.name.endsWith(".rs") || entry.name.endsWith(".toml"))) {
+        latest = Math.max(latest, fs.statSync(path.join(dir, entry.name)).mtimeMs);
+      }
+    }
+  };
+
+  for (const member of members) {
+    consider(path.join(member, "Cargo.toml"));
+    consider(path.join(member, "build.rs"));
+    walkSrc(path.join(member, "src"));
+  }
+  return latest;
+}
+
+function isBinaryFresh(binPath, edgeMember) {
+  if (!fs.existsSync(binPath)) return false;
+  const maxSrc = maxRustCompileInputMtimeMs(v2Root, edgeMember);
+  return fs.statSync(binPath).mtimeMs + 1000 >= maxSrc;
+}
+
+function loadRealGameDataFiles() {
+  const dataDir = path.join(repoRoot, "assets", "data");
+  const excluded = new Set(["services_llm.json", "events_prompts.json", "combat_rating_workers.json"]);
+  const files = {};
+  for (const entry of fs.readdirSync(dataDir, { withFileTypes: true })) {
+    if (entry.isFile() && entry.name.endsWith(".json") && !excluded.has(entry.name)) {
+      files[entry.name] = fs.readFileSync(path.join(dataDir, entry.name), "utf8");
+    }
+  }
+  return files;
+}
+
 function ensureWasmPkg() {
   const forceRebuild = process.argv.includes("--rebuild-wasm");
-  if (!forceRebuild && fs.existsSync(wasmJsPath) && fs.existsSync(wasmBinPath)) {
+  const noRebuild = process.argv.includes("--no-rebuild");
+  const wasmFresh = fs.existsSync(wasmJsPath) && isBinaryFresh(wasmBinPath, "sim-wasm");
+  if (!forceRebuild && wasmFresh) {
     return;
+  }
+  if (noRebuild) {
+    console.error(`[wasm-parity] FAIL: stale or missing WASM binary at ${wasmBinPath}; run pnpm --dir v2 build:wasm`);
+    process.exit(1);
   }
   console.log("[wasm-parity] building edge/sim-wasm pkg via canonical build-wasm.mjs...");
   const buildScript = path.join(__dirname, "build-wasm.mjs");
@@ -105,8 +175,14 @@ function ensureWasmPkg() {
 }
 
 function ensureSimCli() {
-  if (fs.existsSync(simCliPath)) {
+  const noRebuild = process.argv.includes("--no-rebuild");
+  const cliFresh = isBinaryFresh(simCliPath, "sim-cli");
+  if (cliFresh) {
     return;
+  }
+  if (noRebuild) {
+    console.error(`[wasm-parity] FAIL: stale or missing sim-cli at ${simCliPath}; run cargo build -p sim-cli`);
+    process.exit(1);
   }
   console.log(`[wasm-parity] building sim-cli into ${targetDir}...`);
   const build = spawnSync("cargo", ["build", "-p", "sim-cli"], {
@@ -361,6 +437,122 @@ async function main() {
       `${hashChecks} hash matches, ADR-0007 sim_hash invariant (${simHashBeforeFrontend}), ` +
       `province_list + save_snapshot TTD2 meta/raw MessagePack byte-identical (seed=${SEED}).`,
   );
+
+  // 3. Real-GameData parity transcript: load shipped assets/data JSONs, generate a full Y1200 world,
+  //    advance 2 seasons, and assert byte-identical world_summary + sim_hash + TTD2 payload.
+  const realFiles = loadRealGameDataFiles();
+  const realCommands = [
+    JSON.stringify({ kind: "command", command: { kind: "load_game_data_files", files: realFiles }, locale: "en" }),
+    JSON.stringify({
+      kind: "command",
+      command: {
+        kind: "new_game",
+        seed: SEED,
+        name: "ParityDao",
+        origin_id: "",
+        root_id: "",
+        observer_start: true,
+        storyteller_preset: "",
+      },
+      locale: "en",
+    }),
+    '{"kind":"view","view":{"kind":"world_summary"},"locale":"en"}',
+    '{"kind":"command","command":{"kind":"pass_season","observer_only":true},"locale":"en"}',
+    '{"kind":"command","command":{"kind":"pass_season","observer_only":true},"locale":"en"}',
+    '{"kind":"view","view":{"kind":"world_summary"},"locale":"en"}',
+    '{"kind":"command","command":{"kind":"save_snapshot"},"locale":"en"}',
+  ];
+  const realNative = spawnSync(simCliPath, ["post", "--seed", SEED], {
+    cwd: v2Root,
+    input: `${realCommands.join("\n")}\n`,
+    encoding: "utf8",
+    maxBuffer: 256 * 1024 * 1024,
+    timeout: 120000,
+  });
+  if (realNative.error || realNative.status !== 0) {
+    console.error("[wasm-parity] real-GameData sim-cli post failed:", realNative.error?.message ?? realNative.status);
+    console.error(realNative.stderr ?? "");
+    process.exit(1);
+  }
+  const realNativeLines = (realNative.stdout ?? "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+  if (realNativeLines.length !== realCommands.length) {
+    console.error(`[wasm-parity] FAIL: expected ${realCommands.length} real-GameData replies, got ${realNativeLines.length}`);
+    process.exit(1);
+  }
+  const realHost = new wasmMod.WasmSimHost(SEED);
+  const realWorldSummaries = [];
+  let realSnapshotVerified = false;
+  try {
+    for (let i = 0; i < realCommands.length; i++) {
+      const wasmBuf = Buffer.from(realHost.post(encoder.encode(realCommands[i])));
+      const nativeBuf = Buffer.from(realNativeLines[i], "utf8");
+      const parsed = JSON.parse(realNativeLines[i]);
+      const wasmParsed = JSON.parse(decoder.decode(wasmBuf));
+      if (parsed.kind === "error" || parsed.kind === "sim_fault" || wasmParsed.kind === "error" || wasmParsed.kind === "sim_fault") {
+        console.error(`[wasm-parity] FAIL: real-GameData command #${i} returned error/fault: native=${realNativeLines[i]} wasm=${decoder.decode(wasmBuf)}`);
+        process.exit(1);
+      }
+      if (parsed.kind === "save_snapshot" && wasmParsed.kind === "save_snapshot") {
+        const na = decodeTtd2Archive(parsed.ttd2_base64);
+        const wa = decodeTtd2Archive(wasmParsed.ttd2_base64);
+        if (
+          na.format !== wa.format ||
+          na.rawLen <= 0 ||
+          parsed.raw_len !== wasmParsed.raw_len ||
+          !na.meta.equals(wa.meta) ||
+          !na.rawMsgpack.equals(wa.rawMsgpack)
+        ) {
+          console.error(`[wasm-parity] FAIL: real-GameData save_snapshot mismatch at #${i}`);
+          process.exit(1);
+        }
+        realSnapshotVerified = true;
+        continue;
+      }
+      if (Buffer.compare(nativeBuf, wasmBuf) !== 0) {
+        console.error(`[wasm-parity] FAIL: real-GameData byte mismatch at #${i}`);
+        process.exit(1);
+      }
+      if (parsed.kind === "world_summary") {
+        if ((parsed.living_count ?? 0) < 5000) {
+          console.error(`[wasm-parity] FAIL: real-GameData living_count=${parsed.living_count} < 5000`);
+          process.exit(1);
+        }
+        realWorldSummaries.push({
+          year: Number(parsed.year),
+          season: Number(parsed.season),
+          living_count: Number(parsed.living_count),
+          sim_hash: parsed.sim_hash,
+        });
+      }
+    }
+  } finally {
+    realHost.free();
+  }
+  if (!realSnapshotVerified) {
+    console.error("[wasm-parity] FAIL: real-GameData save_snapshot was never verified");
+    process.exit(1);
+  }
+  if (realWorldSummaries.length < 2) {
+    console.error(`[wasm-parity] FAIL: expected >=2 real-GameData world_summary replies, got ${realWorldSummaries.length}`);
+    process.exit(1);
+  }
+  const ws1 = realWorldSummaries[0];
+  const ws2 = realWorldSummaries[realWorldSummaries.length - 1];
+  const abs1 = ws1.year * 4 + ws1.season;
+  const abs2 = ws2.year * 4 + ws2.season;
+  if (abs2 !== abs1 + 2) {
+    console.error(`[wasm-parity] FAIL: expected real-GameData +2 season advance, got (${ws1.year}, ${ws1.season}) -> (${ws2.year}, ${ws2.season})`);
+    process.exit(1);
+  }
+  console.log(
+    `[wasm-parity] PASS (real GameData): ${Object.keys(realFiles).length} JSONs loaded, ` +
+      `2-season full-world transcript (${ws1.year}s${ws1.season}->${ws2.year}s${ws2.season}) + TTD2 byte-identical (sim_hash=${ws2.sim_hash}).`,
+  );
 }
 
-await main();
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  await main();
+}

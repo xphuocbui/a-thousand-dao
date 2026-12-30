@@ -81,6 +81,7 @@ fn make_host_seeded(
     Ok((host, pid))
 }
 
+#[cfg(test)]
 fn send_cmd(host: &mut SimHost, command: Command) -> Reply {
     let Ok(req) = serde_json::to_vec(&sim_api::WireRequest::Command {
         command,
@@ -145,11 +146,13 @@ fn assert_budget_conserved(v: &DaoDoView) {
     assert_eq!(v.unspent_dao_points, Some(v.budget.unspent));
 }
 
+type NotableClusterPick = (u32, u32, String);
+
 fn find_two_notable_clusters(
     gd: &GameData,
     graph: &DaoDoGraph,
     mi: &MasteryIndex,
-) -> TestRes<((u32, u32, String), (u32, u32, String))> {
+) -> TestRes<(NotableClusterPick, NotableClusterPick)> {
     let mut picked: Vec<(u32, u32, String)> = Vec::new();
     let mut used_groups: Vec<String> = Vec::new();
     for &cid in &mi.non_keystone_clusters {
@@ -1006,6 +1009,7 @@ fn t036_natal_reattune_and_unequip_revoke_free_ranks_preserve_shared_no_farming(
         Command::EquipItem {
             item_id: i2_s.clone(),
             slot: None,
+            replace_item_id: None,
         },
     );
     assert!(

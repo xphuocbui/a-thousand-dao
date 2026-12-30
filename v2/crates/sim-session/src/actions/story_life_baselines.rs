@@ -253,7 +253,7 @@ pub(super) fn inherit_lineage_great_project_patronage(
 
 /// Materializes an NPC heir's lazy Natal Treasure tenure `(natal_base_seasons, natal_anchor_season)`
 /// into active player `natal_seasons` before player control begins (`codex-karmic-carryover.md` Rule 4c).
-pub(super) fn materialize_heir_natal_tenure(
+pub(crate) fn materialize_heir_natal_tenure(
     db: &mut sim_state::WorldDb,
     heir_pid: sim_core::PersonId,
     abs_season: i64,
@@ -272,7 +272,8 @@ pub(super) fn materialize_heir_natal_tenure(
         heir.natal_paused = None;
         return;
     }
-    let paused = heir.natal_paused.unwrap_or(false);
+    let paused = heir.natal_paused.unwrap_or(false)
+        || heir.extras.get("natal_paused").and_then(Value::as_bool) == Some(true);
     let base = heir.natal_base_seasons.unwrap_or(0).max(0) as f64;
     let anchor = heir.natal_anchor_season.unwrap_or(-1);
     let eff = if paused {

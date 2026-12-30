@@ -228,6 +228,10 @@ pub fn build_codex_state_with_locale(
     let eligibility_ok = eligibility.can_earn_normal;
     let eligibility_reasons =
         (!eligibility.reasons.is_empty()).then(|| eligibility.reasons.clone());
+    let one_life_milestones =
+        super::lifecycle_achievements::lifecycle_one_life::evaluate_one_life_milestones(
+            player, session, db, gd, lang,
+        );
     let karma_total = session
         .karma
         .clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32;
@@ -248,6 +252,7 @@ pub fn build_codex_state_with_locale(
         eligibility_reasons,
         eligibility: Some(eligibility),
         hoa_than_root_tiers: Some(hoa_than_root_tiers),
+        one_life_milestones: (!one_life_milestones.is_empty()).then_some(one_life_milestones),
     }
 }
 

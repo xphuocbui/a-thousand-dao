@@ -17,9 +17,10 @@ mod works_catalog;
 mod workshop;
 
 pub use craft_abode_auction::*;
+pub(crate) use craft_abode_beasts::compute_beast_and_colony_caps;
 pub use craft_abode_beasts::{
     build_beasts_detail, build_beasts_detail_indexed, build_beasts_detail_with_data,
-    build_beasts_detail_with_locale,
+    build_beasts_detail_with_graphs, build_beasts_detail_with_locale,
 };
 pub use extra::{
     build_barter_detail, build_barter_detail_for, build_economy_detail, build_economy_detail_for,
@@ -529,6 +530,8 @@ pub fn build_abode_detail_with_graphs(
         own_monument_target_lt,
         nearby_ruins,
         dual_furnace_unlocked,
+        dual_furnace_available: Some(dual_furnace_unlocked),
+        max_brews: Some(if dual_furnace_unlocked { 2 } else { 1 }),
         slot_cap,
         upkeep_lt,
         slots_used,

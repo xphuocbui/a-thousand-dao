@@ -10,7 +10,9 @@ use sim_world::ties::{add_pinned, end_record, has_pin};
 
 use crate::SimHost;
 
-use super::{GodModeArgs, VALID_TIE_KINDS, abs_season, log_divine_event, parse_living_person};
+use super::{
+    GodModeArgs, VALID_TIE_KINDS, abs_season, display, log_divine_event, parse_living_person,
+};
 
 const CELIBATE_ELDER_RANKS: &[&str] = &[
     "tong_chu",
@@ -483,15 +485,18 @@ pub(super) fn op_edit_tie(
         }
     }
 
+    let a_name = display::person_label(&host.db, a);
+    let b_name = display::person_label(&host.db, b);
+    let kind_lbl = display::tie_kind_label(kind, crate::views::Lang::of(&host.settings.locale));
     let summary = match validated_units {
-        Some(u) => format!("edited tie ({kind}, strength={u}) between {a} and {b}"),
-        None => format!("edited tie ({kind}) between {a} and {b}"),
+        Some(u) => format!("Reshaped {kind_lbl} (strength {u}) between {a_name} and {b_name}."),
+        None => format!("Reshaped {kind_lbl} between {a_name} and {b_name}."),
     };
     log_divine_event(
         host,
         "divine_edit_tie",
         vec![a.to_string(), b.to_string()],
-        format!("Divine decree reshaped tie ({kind}) between {a} and {b}."),
+        format!("Divine decree reshaped {kind_lbl} between {a_name} and {b_name}."),
         host.db.people.get(a).and_then(|p| p.location_id.clone()),
     );
     Ok(summary)

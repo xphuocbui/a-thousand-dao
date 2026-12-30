@@ -2,6 +2,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { waitForRenderSettle } from "./helpers/wait_helpers.js";
 
 const EVIDENCE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../production/qa/evidence/v2");
 
@@ -122,7 +123,7 @@ for (const [name, width, height] of [["720p", 1280, 720], ["1080p", 1920, 1080]]
     await expect(page.getByTestId("hit-breakdown-panel")).toBeVisible();
     const clock = page.getByTestId("fight-time-readout");
     const before = await clock.textContent();
-    await page.waitForTimeout(700);
+    await waitForRenderSettle(page, 12);
     expect(await clock.textContent()).toBe(before);
     await shot("t014_hit_breakdown");
     await page.keyboard.press("Escape");

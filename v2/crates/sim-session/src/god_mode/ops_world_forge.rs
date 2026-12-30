@@ -9,7 +9,7 @@ use sim_state::MoneyCause;
 
 use crate::SimHost;
 use crate::god_mode::{
-    GodModeArgs, log_divine_event, mark_item_divine_touched, mark_person_divine_touched,
+    GodModeArgs, display, log_divine_event, mark_item_divine_touched, mark_person_divine_touched,
     parse_living_person, parse_place, place_key,
 };
 use crate::ticker::helpers_cycles::{
@@ -100,11 +100,12 @@ pub(crate) fn op_set_storyteller_rules(
             Value::String("custom".to_owned()),
         );
         ledgers.insert("storyteller_overrides".to_owned(), Value::Object(ov_json));
+        let dial_lbl = display::dial_label(key, crate::views::Lang::of(&host.settings.locale));
         return divine_finish(
             host,
             "divine_storyteller_rules",
             Vec::new(),
-            format!("Divine decree updated storyteller dial '{key}={val_s}'."),
+            format!("Divine decree updated {dial_lbl} to {val_s}."),
             None,
         );
     }
@@ -172,11 +173,12 @@ pub(crate) fn op_set_storyteller_rules(
             .collect();
         ledgers.insert("storyteller_overrides".to_owned(), Value::Object(kept));
     }
+    let preset_lbl = display::preset_label(preset, crate::views::Lang::of(&host.settings.locale));
     divine_finish(
         host,
         "divine_storyteller_rules",
         Vec::new(),
-        format!("Divine decree shifted storyteller preset to '{preset}'."),
+        format!("Divine decree shifted world rhythm to {preset_lbl}."),
         None,
     )
 }
@@ -495,11 +497,12 @@ pub(crate) fn op_create_cultivator(
     }
     host.db.mark_hook_dirty(pid);
     crate::god_mode::auto_pin_actor(host, "person", &pid.to_string());
+    let pl_name = display::place_label(&host.db, lid);
     divine_finish(
         host,
         "divine_create_cultivator",
         vec![pid.to_string()],
-        format!("Divine decree birthed cultivator {name} ({pid}) at {pk}."),
+        format!("Divine decree birthed cultivator {name} at {pl_name}."),
         Some(pk),
     )
 }
@@ -549,11 +552,12 @@ pub(crate) fn op_drop_relic_lure(
         .get_or_insert_with(Default::default)
         .insert("has_relic_lure".to_owned(), Value::Bool(true));
     let pk = place_key(lid);
+    let pl_name = display::place_label(&host.db, lid);
     divine_finish(
         host,
         "divine_relic_lure",
         Vec::new(),
-        format!("A radiant relic '{name}' ({iid}) descended upon {pk}."),
+        format!("A radiant relic '{name}' descended upon {pl_name}."),
         Some(pk),
     )
 }
@@ -664,14 +668,13 @@ pub(crate) fn op_bless_bloodline(
         .to_owned();
     mark_person_divine_touched(host, pid);
     let loc = person_loc(host, pid);
+    let p_name = display::person_label(&host.db, pid);
     log_divine_event(
         host,
         "divine_bless_bloodline",
         vec![pid.to_string()],
-        format!("Divine decree blessed the bloodline '{disp_name}' ({lineage_id}) of {pid}."),
+        format!("Divine decree blessed the bloodline '{disp_name}' of {p_name}."),
         loc,
     );
-    Ok(format!(
-        "blessed bloodline '{disp_name}' ({lineage_id}) on {pid}"
-    ))
+    Ok(format!("Blessed bloodline '{disp_name}' for {p_name}."))
 }

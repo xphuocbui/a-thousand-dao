@@ -168,15 +168,26 @@ impl SimHost {
         }
     }
 
-    pub(crate) fn handle_save_snapshot(&mut self) -> Reply {
+    /// Encodes live host state into a verified binary `TTD2` archive plus its header `raw_len`.
+    ///
+    /// Shared by `Command::SaveSnapshot` and `Command::SaveToSlot` (`T-126`) so both paths
+    /// synchronize persisted host fields, normalize absent `pending_event` to `{}`, and strip
+    /// `__divine_*` checkpoint keys while leaving live `SessionState` and `sim_hash()` invariant.
+    pub(crate) fn encode_ttd2_snapshot(&mut self, label: String) -> Result<(Vec<u8>, u32), String> {
         self.sync_persisted_host_fields();
         let meta = SaveMeta {
             schema_version: 1,
             year: self.year,
             season: self.season,
             seed: self.seed.to_string(),
-            label: format!("Year {} Season {}", self.year, self.season),
+            label,
         };
+        // RC15-5B-37: persist "no pending event" as the v1 `{}` shape (`y200_prestate.json`),
+        // preserving the exact pre-save `pending_event` value so `sim_hash()` stays invariant (`RC-W4R6-06`).
+        let no_event = !crate::actions::story::has_real_pending_event(&self.session.pending_event);
+        let prev_pending_event = no_event
+            .then(|| std::mem::replace(&mut self.session.pending_event, serde_json::json!({})));
+        // A#9: strip `__divine_*` keys during TTD2 serialization while preserving live checkpoints.
         let saved_cp_keys = crate::god_mode::take_divine_checkpoint_keys(&mut self.session);
         let input = WorldSaveInput {
             year: self.year,
@@ -189,19 +200,26 @@ impl SimHost {
         };
         let encoded = encode_world_ttd2(&meta, &input);
         crate::god_mode::restore_divine_checkpoint_keys(&mut self.session, saved_cp_keys);
-        match encoded {
-            Ok(archive) => {
-                let raw_len = if archive.len() >= 14 {
-                    u32::from_le_bytes([archive[10], archive[11], archive[12], archive[13]])
-                } else {
-                    0
-                };
-                Reply::SaveSnapshot {
-                    ttd2_base64: encode_base64(&archive),
-                    raw_len,
-                }
-            }
-            Err(e) => io_err("save_failed", e.to_string()),
+        if let Some(prev) = prev_pending_event {
+            self.session.pending_event = prev;
+        }
+        let archive = encoded.map_err(|e| e.to_string())?;
+        let raw_len = if archive.len() >= 14 {
+            u32::from_le_bytes([archive[10], archive[11], archive[12], archive[13]])
+        } else {
+            0
+        };
+        Ok((archive, raw_len))
+    }
+
+    pub(crate) fn handle_save_snapshot(&mut self) -> Reply {
+        let label = format!("Year {} Season {}", self.year, self.season);
+        match self.encode_ttd2_snapshot(label) {
+            Ok((archive, raw_len)) => Reply::SaveSnapshot {
+                ttd2_base64: encode_base64(&archive),
+                raw_len,
+            },
+            Err(e) => io_err("save_failed", e),
         }
     }
 

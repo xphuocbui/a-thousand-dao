@@ -74,13 +74,67 @@ def _now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _sim_cli_path(target_dir: pathlib.Path) -> pathlib.Path:
+def _max_rust_sim_cli_source_mtime(v2_root: pathlib.Path = V2_ROOT) -> tuple[float, pathlib.Path | None]:
+    """Return `(max_mtime, newest_path)` across explicit Rust compile inputs that feed `sim-cli`."""
+    skip_dirs = {".targets", "target", "node_modules", "dist", "pkg", "__pycache__"}
+    latest_mtime = 0.0
+    latest_path: pathlib.Path | None = None
+
+    def _consider(fp: pathlib.Path) -> None:
+        nonlocal latest_mtime, latest_path
+        try:
+            if fp.is_file():
+                mt = fp.stat().st_mtime
+                if mt > latest_mtime:
+                    latest_mtime, latest_path = mt, fp
+        except OSError:
+            pass
+
+    for cfg in (v2_root / "Cargo.toml", v2_root / "Cargo.lock", v2_root.parent / "assets" / "portraits" / "portraits.json"):
+        _consider(cfg)
+
+    members: list[pathlib.Path] = []
+    crates_dir = v2_root / "crates"
+    if crates_dir.is_dir():
+        members.extend(sorted(p for p in crates_dir.iterdir() if p.is_dir() and p.name not in skip_dirs))
+    cli_dir = v2_root / "edge" / "sim-cli"
+    if cli_dir.is_dir():
+        members.append(cli_dir)
+
+    for member in members:
+        _consider(member / "Cargo.toml")
+        _consider(member / "build.rs")
+        src_dir = member / "src"
+        if not src_dir.is_dir():
+            continue
+        for p in src_dir.rglob("*"):
+            if any(part in skip_dirs for part in p.relative_to(src_dir).parts):
+                continue
+            if p.suffix in {".rs", ".toml"}:
+                _consider(p)
+    return latest_mtime, latest_path
+
+
+def _sim_cli_path(
+    target_dir: pathlib.Path,
+    *,
+    v2_root: pathlib.Path = V2_ROOT,
+    check_freshness: bool = True,
+) -> pathlib.Path:
     exe = "sim-cli.exe" if sys.platform == "win32" else "sim-cli"
     p = target_dir / "release" / exe
     if not p.is_file():
         raise FileNotFoundError(
             f"Release sim-cli not found at {p}. Build it with CARGO_TARGET_DIR={target_dir} cargo build --release -p sim-cli"
         )
+    if check_freshness:
+        max_src, newest = _max_rust_sim_cli_source_mtime(v2_root)
+        if max_src > 0.0 and p.stat().st_mtime + 1.0 < max_src:
+            newest_rel = newest.relative_to(v2_root.parent).as_posix() if newest and newest.is_relative_to(v2_root.parent) else str(newest)
+            raise RuntimeError(
+                f"Stale release sim-cli at {p} predates Rust source {newest_rel}. "
+                f"Rebuild with: CARGO_TARGET_DIR={target_dir} cargo build --release -p sim-cli"
+            )
     return p
 
 
@@ -298,29 +352,60 @@ def _parse_perf_ratchet_stderr(text: str) -> dict[str, Any]:
     for line in text.splitlines():
         if "[perf_ratchet]" in line:
             out["raw_lines"].append(line.strip())
-    m = re.search(
+    m_peak = re.search(
         r"mean=([0-9.]+)ms\s+p50=([0-9.]+)ms\s+p99=([0-9.]+)ms\s+max=([0-9.]+)ms\s+\|\s+"
         r"TTD2\s+enc=([0-9.]+)ms\s+dec=([0-9.]+)ms\s+size=([0-9]+)B\s+\|\s+"
-        r"RSS\(gd=([0-9.]+),imp=([0-9.]+),40s=([0-9.]+),end=([0-9.]+)\)MiB\s+\|\s+living=([0-9]+)",
+        r"PeakRSS=([+-]?[0-9.]+)MiB\s+\|\s+living=([0-9]+)",
         text,
     )
-    if m:
+    if m_peak:
+        raw_peak = float(m_peak.group(8))
+        peak_val = raw_peak if raw_peak >= 0.0 else None
         out.update(
             {
-                "mean_ms": float(m.group(1)),
-                "p50_ms": float(m.group(2)),
-                "p99_ms": float(m.group(3)),
-                "max_ms": float(m.group(4)),
-                "ttd2_enc_ms": float(m.group(5)),
-                "ttd2_dec_ms": float(m.group(6)),
-                "ttd2_size_bytes": int(m.group(7)),
-                "rss_gd_mib": float(m.group(8)),
-                "rss_import_mib": float(m.group(9)),
-                "rss_40s_mib": float(m.group(10)),
-                "rss_end_mib": float(m.group(11)),
-                "living_end": int(m.group(12)),
+                "mean_ms": float(m_peak.group(1)),
+                "p50_ms": float(m_peak.group(2)),
+                "p99_ms": float(m_peak.group(3)),
+                "max_ms": float(m_peak.group(4)),
+                "ttd2_enc_ms": float(m_peak.group(5)),
+                "ttd2_dec_ms": float(m_peak.group(6)),
+                "ttd2_size_bytes": int(m_peak.group(7)),
+                "peak_rss_mib": peak_val,
+                "rss_end_mib": peak_val,
+                "living_end": int(m_peak.group(9)),
             }
         )
+    else:
+        m = re.search(
+            r"mean=([0-9.]+)ms\s+p50=([0-9.]+)ms\s+p99=([0-9.]+)ms\s+max=([0-9.]+)ms\s+\|\s+"
+            r"TTD2\s+enc=([0-9.]+)ms\s+dec=([0-9.]+)ms\s+size=([0-9]+)B\s+\|\s+"
+            r"RSS\(gd=([0-9.]+),imp=([0-9.]+),40s=([0-9.]+),end=([0-9.]+)\)MiB\s+\|\s+living=([0-9]+)",
+            text,
+        )
+        if m:
+            gd, imp, s40, end = (
+                float(m.group(8)),
+                float(m.group(9)),
+                float(m.group(10)),
+                float(m.group(11)),
+            )
+            out.update(
+                {
+                    "mean_ms": float(m.group(1)),
+                    "p50_ms": float(m.group(2)),
+                    "p99_ms": float(m.group(3)),
+                    "max_ms": float(m.group(4)),
+                    "ttd2_enc_ms": float(m.group(5)),
+                    "ttd2_dec_ms": float(m.group(6)),
+                    "ttd2_size_bytes": int(m.group(7)),
+                    "rss_gd_mib": gd,
+                    "rss_import_mib": imp,
+                    "rss_40s_mib": s40,
+                    "rss_end_mib": end,
+                    "peak_rss_mib": max(gd, imp, s40, end),
+                    "living_end": int(m.group(12)),
+                }
+            )
     hooks: list[dict[str, Any]] = []
     in_hooks = False
     for line in text.splitlines():
@@ -518,9 +603,9 @@ def run_perf(evidence_dir: pathlib.Path, oracle_root: pathlib.Path, target_dir: 
         panic_m = re.search(r"panicked at [^\n]+:\n([^\n]+)", pr_combined)
         perf_ratchet["failure_reason"] = panic_m.group(1).strip() if panic_m else f"exit code {pr_proc.returncode}"
 
-    print("[perf] Running warm cargo nextest run --workspace...")
+    print("[perf] Running warm cargo nextest run --workspace --exclude napi-sim --exclude napi-steam...")
     nx_proc, nx_wall_s = _run(
-        ["cargo", "nextest", "run", "--workspace"],
+        ["cargo", "nextest", "run", "--workspace", "--exclude", "napi-sim", "--exclude", "napi-steam"],
         cwd=V2_ROOT,
         env=env,
         timeout=300,
@@ -677,9 +762,9 @@ def run_parity(
     if _can_reuse_cached_nextest(ws_json, perf_ran_this_invocation=perf_ran_this_invocation):
         ws_summary = _read_json(ws_json)
     else:
-        print("[parity] Running cargo nextest run --workspace...")
+        print("[parity] Running cargo nextest run --workspace --exclude napi-sim --exclude napi-steam...")
         nx_proc, nx_wall = _run(
-            ["cargo", "nextest", "run", "--workspace"],
+            ["cargo", "nextest", "run", "--workspace", "--exclude", "napi-sim", "--exclude", "napi-steam"],
             cwd=V2_ROOT,
             env=env,
             timeout=300,

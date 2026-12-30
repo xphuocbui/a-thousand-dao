@@ -147,6 +147,7 @@ fn slot(tpl: &str) -> Command {
         recipe_id: tpl.to_owned(),
         qty: 1,
         target_item_id: None,
+        herb_picks: None,
     }
 }
 
@@ -576,6 +577,7 @@ fn rc15_5a_20_one_brew_a_season_two_with_capability_10() -> Res {
                 recipe_id: "tu_khi_dan".to_owned(),
                 qty: n,
                 target_item_id: None,
+                herb_picks: None,
             },
         );
         let used = person(&host, 1)?.season_time_used.unwrap_or(0.0);

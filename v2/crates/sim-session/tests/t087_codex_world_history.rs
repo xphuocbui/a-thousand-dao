@@ -101,6 +101,7 @@ fn new_game_cmd(seed: u64, preset: &str, mode: &str) -> Command {
         custom_talents: None,
         custom_purities: None,
         custom_variants: None,
+        starting_sect_id: None,
     }
 }
 
@@ -1014,6 +1015,7 @@ fn t087_rc_w4r6_05_primary_gameplay_paths_record_codex_entries() -> Res {
             recipe_id: "0".to_owned(),
             qty: 1,
             target_item_id: Some("0".to_owned()),
+            herb_picks: None,
         },
     )?;
     assert!(
@@ -1156,6 +1158,7 @@ fn t087_rc_w4r6_05_primary_gameplay_paths_record_codex_entries() -> Res {
                 recipe_id: recipe_id.clone(),
                 qty: 1,
                 target_item_id: None,
+                herb_picks: None,
             },
         )?;
         assert!(

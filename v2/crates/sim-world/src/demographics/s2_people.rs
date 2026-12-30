@@ -557,13 +557,17 @@ pub fn run_s2_people_with_gd(
                     };
                     let econ_mult =
                         (1.0 + p.prov.unwrap_or(0.0)) * (1.0 + p.stone_boost.unwrap_or(0.0));
+                    let (caus_stage_m, caus_bt_m) =
+                        crate::demographics::s2_bt_helpers::s2_causality_stage_and_bt_mults(p);
                     let max_st = cfg.max_stages[realm_idx];
                     if p.stage < max_st {
                         let base_sc =
                             (1.0 / cfg.stage_seasons_per_realm[realm_idx].max(1.0)) * cfg.cult_mult;
-                        let stage_p =
-                            (base_sc * econ_mult * (1.0 + (tie_pct + extra_cult_pct) * 0.01))
-                                .clamp(0.0, 1.0);
+                        let stage_p = (base_sc
+                            * econ_mult
+                            * caus_stage_m
+                            * (1.0 + (tie_pct + extra_cult_pct) * 0.01))
+                            .clamp(0.0, 1.0);
                         if roll_chance(rng, stage_p) {
                             let old_peak = p.level_peak;
                             p.stage += 1;
@@ -647,8 +651,10 @@ pub fn run_s2_people_with_gd(
                         } else {
                             eff_fated
                         };
+                        let eff_bt = (eff_bt * caus_bt_m).clamp(0.0, 1.0);
                         if roll_chance(rng, eff_bt) {
                             did_bt = true;
+                            crate::demographics::s2_bt_helpers::clear_breakthrough_catalyst(p);
                             final_r = realm_idx + 1;
                             match realm_idx {
                                 1 => snap_tc = snap_tc.saturating_sub(1),
@@ -678,6 +684,7 @@ pub fn run_s2_people_with_gd(
                         let age_frac = new_age / eff_lifespan.max(1.0);
                         stamp_life_memories_batch(p, realm_idx, age_frac, season, year);
                     }
+                    crate::demographics::s2_bt_helpers::tick_s2_causality_modifiers(p);
                     sect_opt = p.parsed_sect_id();
                     loc_opt = p.location_id.as_deref().and_then(fast_parse_place_id);
                 }

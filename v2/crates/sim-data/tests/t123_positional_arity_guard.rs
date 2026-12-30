@@ -12,13 +12,13 @@ use std::path::PathBuf;
 
 use serde::de::{self, Deserialize, DeserializeSeed, Deserializer, SeqAccess, Visitor};
 use serde::ser::{self, Serialize, Serializer};
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 use sim_core::OrdMap;
 use sim_data::{
-    AuctionRecord, BtFateRecord, EventFlagRecord, EventFollowupRecord, EventRecord,
-    EventStoryRecord, GreatProjectRecord, ItemRecord, PersonRecord, PlaceRecord, ProvinceRecord,
-    QuestBoardRecord, RatingRecord, RegionRecord, SectRecord, StandingRecord, TieRecord,
-    WorldNamedRecords,
+    AssetSource, AuctionRecord, BtFateRecord, EventFlagRecord, EventFollowupRecord, EventRecord,
+    EventStoryRecord, FsAssetSource, GreatProjectRecord, ItemRecord, PersonRecord, PlaceRecord,
+    ProvinceRecord, QuestBoardRecord, RatingRecord, RegionRecord, SectRecord, StandingRecord,
+    TieRecord, WorldNamedRecords,
 };
 
 #[derive(Debug)]
@@ -577,14 +577,21 @@ impl<'de> de::MapAccess<'de> for PosMapDe {
     }
 }
 
-fn check_skip_last_arity<T>(name: &str, empty: &T, populated: &T, skipped_field: &str)
+fn check_skip_last_arity<T>(
+    name: &str,
+    empty: &T,
+    populated: &T,
+    skipped_field: &str,
+) -> Result<(), String>
 where
     T: Serialize + for<'de> Deserialize<'de> + PartialEq + fmt::Debug,
 {
-    let empty_fields = empty.serialize(FieldOrderSer).expect("empty field order");
+    let empty_fields = empty
+        .serialize(FieldOrderSer)
+        .map_err(|e| format!("{name} empty field order: {e}"))?;
     let pop_fields = populated
         .serialize(FieldOrderSer)
-        .expect("populated field order");
+        .map_err(|e| format!("{name} populated field order: {e}"))?;
 
     assert_eq!(
         pop_fields.len(),
@@ -604,17 +611,28 @@ where
         "{name}: conditionally-skipped field must be strictly last"
     );
 
-    let wire_empty = empty.serialize(PosSer).expect("encode empty");
-    let arr_empty = wire_empty.as_array().expect("empty positional array");
+    let wire_empty = empty
+        .serialize(PosSer)
+        .map_err(|e| format!("{name} encode empty: {e}"))?;
+    let arr_empty = wire_empty
+        .as_array()
+        .ok_or_else(|| format!("{name} empty positional array"))?;
     assert_eq!(arr_empty.len(), empty_fields.len(), "{name} empty len");
-    let dec_empty = T::deserialize(PosDe(wire_empty)).expect("decode empty");
+    let dec_empty =
+        T::deserialize(PosDe(wire_empty)).map_err(|e| format!("{name} decode empty: {e}"))?;
     assert_eq!(&dec_empty, empty, "{name} empty roundtrip");
 
-    let wire_pop = populated.serialize(PosSer).expect("encode populated");
-    let arr_pop = wire_pop.as_array().expect("populated positional array");
+    let wire_pop = populated
+        .serialize(PosSer)
+        .map_err(|e| format!("{name} encode populated: {e}"))?;
+    let arr_pop = wire_pop
+        .as_array()
+        .ok_or_else(|| format!("{name} populated positional array"))?;
     assert_eq!(arr_pop.len(), pop_fields.len(), "{name} populated len");
-    let dec_pop = T::deserialize(PosDe(wire_pop)).expect("decode populated");
+    let dec_pop =
+        T::deserialize(PosDe(wire_pop)).map_err(|e| format!("{name} decode populated: {e}"))?;
     assert_eq!(&dec_pop, populated, "{name} populated roundtrip");
+    Ok(())
 }
 
 fn sample_extras() -> OrdMap<String, Value> {
@@ -634,7 +652,8 @@ fn all_17_skip_serializing_if_structs_preserve_trailing_arity_and_roundtrip() {
             $mutate(&mut empty);
             let mut populated = empty.clone();
             populated.extras = sample_extras();
-            check_skip_last_arity(stringify!($ty), &empty, &populated, "extras");
+            check_skip_last_arity(stringify!($ty), &empty, &populated, "extras")
+                .expect("skip_serializing_if arity check");
             checked += 1;
         }};
     }
@@ -713,7 +732,8 @@ fn all_17_skip_serializing_if_structs_preserve_trailing_arity_and_roundtrip() {
             ok: Some(true),
             authored: Some(true),
         };
-        check_skip_last_arity("BtFateRecord", &empty, &populated, "authored");
+        check_skip_last_arity("BtFateRecord", &empty, &populated, "authored")
+            .expect("BtFateRecord arity check");
         checked += 1;
     }
 
@@ -727,7 +747,8 @@ fn all_17_skip_serializing_if_structs_preserve_trailing_arity_and_roundtrip() {
         let mut extra_row = OrdMap::new();
         extra_row.insert("id".to_owned(), json!("w_custom"));
         populated.extras.insert("w_custom".to_owned(), extra_row);
-        check_skip_last_arity("WorldNamedRecords", &empty, &populated, "extras");
+        check_skip_last_arity("WorldNamedRecords", &empty, &populated, "extras")
+            .expect("WorldNamedRecords arity check");
         checked += 1;
     }
 
@@ -736,12 +757,14 @@ fn all_17_skip_serializing_if_structs_preserve_trailing_arity_and_roundtrip() {
     // Source-level drift guard: fail CI if any 18th `skip_serializing_if` is added to `records*.rs`
     // without updating this positional arity suite.
     let src_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src");
+    let src_assets = FsAssetSource::new(src_dir.clone(), None);
     let mut skip_attr_count = 0_usize;
     for entry in std::fs::read_dir(&src_dir).expect("read sim-data/src") {
         let path = entry.expect("dir entry").path();
         let fname = path.file_name().and_then(|s| s.to_str()).unwrap_or("");
         if fname.starts_with("records") && fname.ends_with(".rs") {
-            let text = std::fs::read_to_string(&path).expect("read records*.rs");
+            let bytes = src_assets.read_bytes(fname).expect("read records*.rs");
+            let text = String::from_utf8(bytes).expect("records*.rs utf8");
             skip_attr_count += text
                 .lines()
                 .filter(|line| !line.trim_start().starts_with("//"))

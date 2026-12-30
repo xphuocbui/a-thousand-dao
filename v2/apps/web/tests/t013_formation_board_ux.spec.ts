@@ -2,6 +2,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
+import { waitForRenderSettle } from "./helpers/wait_helpers.js";
 
 const EVIDENCE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../production/qa/evidence/v2");
 
@@ -40,7 +41,7 @@ for (const [name, width, height] of [["720p", 1280, 720], ["1080p", 1920, 1080]]
     await expect(page.getByTestId("formation-slot-locked-note")).toBeVisible();
     await expect(page.getByTestId("btn-formation-place-art")).toBeDisabled();
     await page.mouse.move(2, 2);
-    await page.waitForTimeout(400);
+    await waitForRenderSettle(page);
     await page.screenshot({ path: path.join(EVIDENCE, `t013_formation_board_${name}.png`) });
 
     // An open slot tooltip is the top layer: Escape closes it and nothing else.

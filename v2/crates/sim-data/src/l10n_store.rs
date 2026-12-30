@@ -13,7 +13,7 @@ use crate::l10n::Locale;
 use crate::load_checks::check_file_shape;
 use crate::loader::{AssetSource, parse_json_strict};
 
-/// 13 core Tier-2 overlay domains auto-loaded for `en` (and present `zh_CN`) in `GameData::load`.
+/// 14 core Tier-2 overlay domains auto-loaded for `en` (and present `zh_CN`) in `GameData::load`.
 pub const TIER2_CORE_DOMAINS: &[&str] = &[
     "meta_achievements",
     "meta_codex",
@@ -28,9 +28,10 @@ pub const TIER2_CORE_DOMAINS: &[&str] = &[
     "cast_life_events",
     "observer_mode",
     "traits",
+    "crafting_diagrams",
 ];
 
-/// 6 tiny metadata domains also loaded for `vi` (`98 KB` total) where `l10n/vi` refines base JSON.
+/// 7 tiny metadata domains also loaded for `vi` (`106 KB` total) where `l10n/vi` refines base JSON.
 pub const TIER2_VI_META_DOMAINS: &[&str] = &[
     "meta_achievements",
     "meta_codex",
@@ -38,6 +39,7 @@ pub const TIER2_VI_META_DOMAINS: &[&str] = &[
     "ui_terms",
     "observer_mode",
     "traits",
+    "crafting_diagrams",
 ];
 
 type RecordFields = OrdMap<String, DataVal>;

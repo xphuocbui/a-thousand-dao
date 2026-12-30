@@ -4,6 +4,7 @@
  * across Details at 720p; and the open detail pane shows the whole land plate at 1080p.
  */
 import { expect, test, type Page } from "@playwright/test";
+import { waitForRenderSettle } from "./helpers/wait_helpers.js";
 
 test.setTimeout(150_000);
 
@@ -86,7 +87,7 @@ test("rail, P, place links and the legacy overlay all host Places in WindowHost 
   const oneLine = (await card.boundingBox())!.height;
   await card.locator("span").first().evaluate((el) => { el.textContent = "Route to Cửu Khúc Hoàng Tuyền Động Thiên · ~12 seasons · Danger 5"; });
   expect((await card.boundingBox())!.height).toBeGreaterThan(oneLine + 15);
-  await page.waitForTimeout(400);
+  await waitForRenderSettle(page);
   await page.screenshot({ path: info.outputPath("places_1080_details.png") });
   expect(await pane.evaluate((el) => {
     const plate = el.querySelector("[data-place-id]")!.getBoundingClientRect();
@@ -100,7 +101,7 @@ test("rail, P, place links and the legacy overlay all host Places in WindowHost 
   await expect(page.getByTestId("settings-modal")).toBeVisible();
   await navigate(page, "places_panel", "l12");
   await page.keyboard.press("p");
-  await page.waitForTimeout(200);
+  await waitForRenderSettle(page);
   await expect(drawer(page)).toHaveCount(0);
   await expect(page.locator(".ttd-places-dock")).toHaveCount(0);
 });
@@ -110,12 +111,12 @@ test("the ledger keeps its scroll when Details hides and re-shows it at 720p", a
   await page.keyboard.press("p");
   await expect(rows(page).nth(20)).toBeAttached();
   expect(await wellTop(page, 300)).toBe(300);
-  await page.waitForTimeout(100);
+  await waitForRenderSettle(page);
 
   const details = drawer(page).getByRole("button", { name: /details/i }).first();
   await details.click();
   await expect(rows(page).first()).toBeHidden();
-  await page.waitForTimeout(200);
+  await waitForRenderSettle(page);
   await page.screenshot({ path: info.outputPath("places_720_details.png") });
   await details.click();
   await expect(rows(page).first()).toBeAttached();

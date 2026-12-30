@@ -699,6 +699,8 @@ pub fn build_refining_detail_with_graphs(
         refining_success_stat,
         refining_grade_chance,
         dual_furnace_unlocked,
+        dual_furnace_available: Some(dual_furnace_unlocked),
+        max_brews: Some(if dual_furnace_unlocked { 2 } else { 1 }),
         venue_quote,
         forge_tier_quotes,
     }

@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
+import { waitForLocaleApplied, waitForRenderSettle } from "./helpers/wait_helpers.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const EVIDENCE_DIR = path.resolve(__dirname, "../../../../production/qa/evidence/v2");
@@ -402,7 +403,7 @@ test("Wave 4 Lane 4C: 6 windows + 4 overlays on single shared PortGameClient, li
   await page.evaluate(() => window.__wave4c!.openWindow("abode"));
   await expect(page.getByTestId("abode-place-name")).toBeVisible({ timeout: 20_000 });
   await assertNoMissingOrRawTokens(page, "window-abode", "en/abode");
-  await page.waitForTimeout(250);
+  await waitForRenderSettle(page);
   await page.screenshot({ path: PNG_ABODE, fullPage: false, timeout: 20_000 });
   const openCaveBtn = page.getByTestId("btn-abode-op-open");
   await expect(openCaveBtn).toBeDisabled();
@@ -446,7 +447,7 @@ test("Wave 4 Lane 4C: 6 windows + 4 overlays on single shared PortGameClient, li
   await consignReserve.fill("500");
   await expect(page.getByTestId("auction-escrow-preview")).toContainText("10 LT");
   await assertNoMissingOrRawTokens(page, "window-auction", "en/auction");
-  await page.waitForTimeout(250);
+  await waitForRenderSettle(page);
   await page.screenshot({ path: PNG_AUCTION, fullPage: false, timeout: 20_000 });
   const claimBoxBtn = page.getByTestId("btn-auction-claim-box");
   await expect(claimBoxBtn).toContainText("(0/0)");
@@ -470,7 +471,7 @@ test("Wave 4 Lane 4C: 6 windows + 4 overlays on single shared PortGameClient, li
   await page.evaluate(() => window.__wave4c!.openWindow("refining"));
   await expect(page.getByTestId("refining-balance")).toBeVisible({ timeout: 20_000 });
   await assertNoMissingOrRawTokens(page, "window-refining", "en/refining");
-  await page.waitForTimeout(250);
+  await waitForRenderSettle(page);
   await page.screenshot({ path: PNG_REFINING, fullPage: false, timeout: 20_000 });
   await page.getByTestId("refining-tab-kiln").click();
   await expect(page.getByTestId("refining-kiln-panel")).toBeVisible();
@@ -554,7 +555,7 @@ test("Wave 4 Lane 4C: 6 windows + 4 overlays on single shared PortGameClient, li
   await expect(page.locator("#title-name-input")).toHaveValue("Nguyễn Thanh Vân");
   await page.locator("#title-seed-input").fill("42");
   await expect(page.locator("#title-seed-input")).toHaveValue("42");
-  await page.waitForTimeout(250);
+  await waitForRenderSettle(page);
   await page.screenshot({ path: PNG_TITLE_MENU, fullPage: false, timeout: 20_000 });
   await page.getByTestId("btn-title-continue").click();
 
@@ -584,13 +585,13 @@ test("Wave 4 Lane 4C: 6 windows + 4 overlays on single shared PortGameClient, li
   // Switch locale to Vietnamese and assert zero [MISSING: / {token} across all 6 windows & overlays.
   await page.getByTestId("btn-open-settings").click();
   await page.getByTestId("btn-locale-vi").click();
-  await page.waitForTimeout(250);
+  await waitForLocaleApplied(page, "vi");
   await page.getByTestId("btn-close-settings").click();
 
   for (const w of EXPECTED_WINDOWS) {
     await page.evaluate((kind) => window.__wave4c!.openWindow(kind), w.kind);
     await expect(page.getByTestId(`window-${w.kind}`)).toBeVisible({ timeout: 20_000 });
-    await page.waitForTimeout(150);
+    await waitForRenderSettle(page);
     await assertNoMissingOrRawTokens(page, `window-${w.kind}`, `vi/${w.kind}`);
   }
   await page.evaluate(() => window.__wave4c!.closeWindow());

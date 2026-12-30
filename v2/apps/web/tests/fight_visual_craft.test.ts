@@ -26,6 +26,7 @@ import { DataTexture, Mesh, PerspectiveCamera, Scene, ShaderMaterial, Vector4 } 
 import type { WebGLHost } from "../src/render/webgl_host.js";
 import type { StatusAuraState } from "../src/render/fight/persistent_layer.js";
 import type { VfxRecipesBundle } from "../src/render/fight/vfx_recipes_loader.js";
+import type { LivingFighterVisual } from "../src/render/fight/living/living_fighter_visual.js";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
 const readJson = (rel: string): unknown => JSON.parse(fs.readFileSync(path.join(repoRoot, rel), "utf8"));
@@ -36,7 +37,6 @@ const { ResourceScope } = await import("../src/render/resource_scope.js");
 const { FighterRegistry } = await import("../src/render/fight/living/fighter_registry.js");
 const { BossFighterVisual } = await import("../src/render/fight/living/boss_fighter_visual.js");
 const { LivingStageController } = await import("../src/render/fight/living/living_stage_controller.js");
-const { LivingFighterVisual } = await import("../src/render/fight/living/living_fighter_visual.js");
 const { computeStageWorldMetrics, extractBodyStatusStrengths } = await import("../src/render/fight/living/living_stage_helpers.js");
 const { WardShellFx, WARD_LOW_HP_THRESHOLD, WARD_SHATTER_LIFETIME } = await import("../src/render/fight/living/ward_shell_fx.js");
 const { buildWardShellConfigs, scanWardShellsForSide, wardRippleGain } = await import("../src/render/fight/living/ward_shell_sync.js");
@@ -389,7 +389,7 @@ describe("Whole-duel style & qi projection (RC-098, RC24-091)", () => {
       const ctrl = mountDuel(playback([]));
       const seen: string[] = [];
       ctrl.setSideModeChangeListener((m) => seen.push(`${m.A}/${m.B}`));
-      const body = (ctrl.getVisual("A") as InstanceType<typeof LivingFighterVisual>).group.children.find((c) => c instanceof Mesh) as Mesh<never, ShaderMaterial>;
+      const body = (ctrl.getVisual("A") as LivingFighterVisual).group.children.find((c) => c instanceof Mesh) as Mesh<never, ShaderMaterial>;
       const ward = ctrl.getWardFx("A")!.group.children[0] as Mesh<never, ShaderMaterial>;
       const freed: string[] = [];
       body.material.addEventListener("dispose", () => freed.push("body"));

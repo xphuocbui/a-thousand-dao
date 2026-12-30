@@ -29,7 +29,6 @@ impl Side {
             art_removed,
             art_locked,
             art_copied,
-            art_half_first_cd,
             using_alt_loadout,
             max_art_slots,
             last_seen_foe_art_id,
@@ -209,7 +208,6 @@ impl Side {
         art_removed.clear();
         art_locked.clear();
         art_copied.clear();
-        art_half_first_cd.clear();
         *using_alt_loadout = false;
         *max_art_slots = 0;
         last_seen_foe_art_id.clear();

@@ -3,8 +3,11 @@
 
 #[path = "talisman_inputs.rs"]
 pub(crate) mod talisman_inputs;
+#[path = "turn_leads.rs"]
+pub(crate) mod turn_leads;
 #[path = "turn_verbs_craft.rs"]
 mod turn_verbs_craft;
+pub(crate) use turn_leads::{exec_explore_lead_verb, exec_mission_contract_verb};
 pub(crate) use turn_verbs_craft::{
     exec_draw_talisman_turn_verb, exec_explore_turn_verb, preflight_draw_talisman_turn_verb,
 };
@@ -269,11 +272,11 @@ pub(crate) fn start_travel_turn_verb(
     Ok(seasons_needed)
 }
 
-/// Executes a real sect `Mission` scaled by `session_actions.mission` (LT, standing, contrib, injury).
-/// Returns `Err((code, msg))` on cap/standing/sect failure (`RC16-5B-21`) and defers vitality loss
-/// via `pending_mission_injury` (`RC16-5B-16`).
-pub(crate) fn exec_mission_turn_verb(
+/// Executes a real sect `Mission` scaled by `session_actions.mission` (LT, standing, contrib, injury),
+/// scaling injury chance by `injury_mult` (`RC16-5B-21`, `RC16-5B-16`, `RC-W6AR2-08`).
+pub(crate) fn exec_mission_turn_verb_with_mult(
     host: &mut SimHost,
+    injury_mult: f64,
 ) -> Result<(), (&'static str, &'static str)> {
     let Ok(pid) = host.session.player_id.parse::<PersonId>() else {
         return Err(("no_player", "No active embodied player character."));
@@ -404,7 +407,9 @@ pub(crate) fn exec_mission_turn_verb(
             .insert("mission_count_year".to_owned(), json!(cur_cnt + 1));
     }
     // RC16-5B-16 / IC-W16-M3-INT-02: defer vitality loss until after `+vit_recov` in `mortal_pre_tick`.
-    if f64::from(host.rng.randf()) < injury_p
+    let eff_injury_p = (injury_p * injury_mult).clamp(0.0, 1.0);
+    if eff_injury_p > 0.0
+        && f64::from(host.rng.randf()) < eff_injury_p
         && let Some(p) = host.db.people.get_mut(pid)
     {
         let prev = p

@@ -34,6 +34,12 @@ pub use duels::{
     DuelConfig, DuelResult, DuelTickResult, capture_spectator_replay, duel_is_underdog,
     duel_kill_chance, is_duelist_watched, run_s5_duels,
 };
+pub use s2_bt_helpers::{
+    EXTRA_BREAKTHROUGH_CATALYST, EXTRA_BT_CATALYST_REROLL_REALM, EXTRA_DAO_INJURY, S2CatalystMod,
+    S2DaoInjuryMod, clear_breakthrough_catalyst, grant_breakthrough_catalyst, inflict_dao_injury,
+    read_breakthrough_catalyst, read_dao_injury, s2_causality_stage_and_bt_mults,
+    tick_s2_causality_modifiers,
+};
 pub use s2_intake::sect_effective_capacity;
 pub use s2_people::{
     S2Config, S2Outputs, check_s2_mortality_hazard, effective_fated_bt_prob,

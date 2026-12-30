@@ -611,7 +611,6 @@ pub(super) fn structured_era_rows(ledgers: &OrdMap<String, Value>) -> Vec<&Value
 /// divine checkpoint metadata (`IC-W16-M1-04`, `IC-W16-M3-INT-03`, Wave 28).
 #[must_use]
 pub fn build_god_mode_state(
-    host_uid: u64,
     storyteller_preset: &str,
     override_count: usize,
     session: &SessionState,
@@ -619,7 +618,7 @@ pub fn build_god_mode_state(
     let year = session.year.clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32;
     let season = u32::try_from(session.season.max(0)).unwrap_or(0);
     build_god_mode_state_at(
-        host_uid,
+        &[],
         year,
         season,
         storyteller_preset,
@@ -629,15 +628,16 @@ pub fn build_god_mode_state(
     )
 }
 
-/// Parameter bundle for localized [`build_god_mode_state_for`] (`T-125`, `RC-055`).
+/// Parameter bundle for localized [`build_god_mode_state_for`] (`T-125`, `RC-055`, `T-126`, `T-077`).
 pub struct GodModeStateParams<'a> {
-    pub host_uid: u64,
+    pub checkpoints: &'a [crate::god_mode::DivineCheckpoint],
     pub year: i32,
     pub season: u32,
     pub storyteller_preset: &'a str,
     pub override_count: usize,
     pub session: &'a SessionState,
     pub db: Option<&'a WorldDb>,
+    pub gd: Option<&'a GameData>,
     pub locale: &'a str,
 }
 
@@ -645,7 +645,7 @@ pub struct GodModeStateParams<'a> {
 /// `checkpoint_cooldown_remaining` identically (`A#14`).
 #[must_use]
 pub fn build_god_mode_state_at(
-    host_uid: u64,
+    checkpoints: &[crate::god_mode::DivineCheckpoint],
     year: i32,
     season: u32,
     storyteller_preset: &str,
@@ -654,29 +654,31 @@ pub fn build_god_mode_state_at(
     db: Option<&WorldDb>,
 ) -> GodModeStateView {
     build_god_mode_state_for(&GodModeStateParams {
-        host_uid,
+        checkpoints,
         year,
         season,
         storyteller_preset,
         override_count,
         session,
         db,
+        gd: None,
         locale: "en",
     })
 }
 
 /// Builds live localized [`GodModeStateView`] honoring `locale` for story seed titles/summaries
-/// (`T-125`, `RC-055`).
+/// (`T-125`, `RC-055`, `T-126`) and emitting typed searchable picker catalogs (`T-077`).
 #[must_use]
 pub fn build_god_mode_state_for(params: &GodModeStateParams<'_>) -> GodModeStateView {
-    let checkpoints = crate::god_mode::list_divine_checkpoints_for(params.host_uid, params.session);
+    let checkpoints =
+        crate::god_mode::list_divine_checkpoints_from(params.checkpoints, params.session);
     let newest = checkpoints.first();
     let cur_abs_season = params
         .year
         .saturating_mul(4)
         .saturating_add(i32::try_from(params.season).unwrap_or(0));
-    let cooldown = crate::god_mode::checkpoint_cooldown_remaining_for(
-        params.host_uid,
+    let cooldown = crate::god_mode::checkpoint_cooldown_remaining_from(
+        params.checkpoints,
         params.session,
         cur_abs_season,
     );
@@ -684,6 +686,16 @@ pub fn build_god_mode_state_for(params: &GodModeStateParams<'_>) -> GodModeState
         || params.session.playthrough_mode == "sandbox",
         |world| crate::god_mode::is_sandbox_authorized(params.session, world),
     );
+    let last_op_summary = crate::god_mode::last_op_summary(params.session).map(|s| {
+        params.db.map_or(s.clone(), |world| {
+            crate::god_mode::display::scrub_raw_tokens(&s, world, params.gd, params.locale)
+        })
+    });
+    let catalog = Some(super::observer_god_catalog::build_god_mode_catalog(
+        params.db,
+        params.gd,
+        params.locale,
+    ));
     GodModeStateView {
         sandbox_enabled,
         has_divine_checkpoint: newest.is_some(),
@@ -691,7 +703,7 @@ pub fn build_god_mode_state_for(params: &GodModeStateParams<'_>) -> GodModeState
         override_count: len_u32(params.override_count),
         supported_ops: GOD_MODE_OPS.iter().map(|&s| s.to_owned()).collect(),
         story_seeds: story_seed_catalog_localized(params.locale),
-        last_op_summary: crate::god_mode::last_op_summary(params.session),
+        last_op_summary,
         checkpoint_year: newest.map(|c| c.year),
         checkpoint_decree: newest.map(|c| c.decree_label.clone()),
         checkpoints: Some(checkpoints),
@@ -700,5 +712,6 @@ pub fn build_god_mode_state_for(params: &GodModeStateParams<'_>) -> GodModeState
         checkpoint_min_interval_seasons: Some(
             crate::god_mode::DIVINE_CHECKPOINT_MIN_INTERVAL_SEASONS as u32,
         ),
+        catalog,
     }
 }

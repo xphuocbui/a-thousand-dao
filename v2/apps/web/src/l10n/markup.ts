@@ -236,7 +236,7 @@ export function parseMarkup(input: string): readonly MarkupNode[] {
     if (ch !== 0x5b /* '[' */ && ch !== 0x7b /* '{' */) {
       const nextBracket = input.indexOf("[", i + 1);
       const nextBrace = input.indexOf("{", i + 1);
-      let nextSpecial = -1;
+      let nextSpecial: number;
       if (nextBracket >= 0 && nextBrace >= 0) {
         nextSpecial = Math.min(nextBracket, nextBrace);
       } else {

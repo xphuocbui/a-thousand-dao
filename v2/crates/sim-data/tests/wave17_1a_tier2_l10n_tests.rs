@@ -30,10 +30,14 @@ fn game_data_load_live_assets_resolves_en_zh_vi_tier2_overlays() {
 
     // Tier-2 l10n overlays never pollute active_file_count().
     assert_eq!(gd.active_file_count(), 88);
-    assert_eq!(TIER2_CORE_DOMAINS.len(), 13);
-    assert_eq!(TIER2_VI_META_DOMAINS.len(), 6);
-    // 13 en + 11 existing zh_CN (meta_codex & observer_mode absent) + 6 vi = 30.
-    assert_eq!(gd.l10n_overlays.loaded_domain_count(), 30);
+    assert_eq!(TIER2_CORE_DOMAINS.len(), 14);
+    assert_eq!(TIER2_VI_META_DOMAINS.len(), 7);
+    // 14 en + 12 existing zh_CN (meta_codex & observer_mode absent) + 7 vi = 33.
+    assert_eq!(gd.l10n_overlays.loaded_domain_count(), 33);
+    assert_eq!(
+        gd.l10n_str("zh_CN", "crafting_diagrams", "truong_xa", "name"),
+        Some("长蛇阵")
+    );
     assert!(gd.l10n_overlays.has_domain(Locale::En, "meta_codex"));
     assert!(!gd.l10n_overlays.has_domain(Locale::ZhCn, "meta_codex"));
     assert!(!gd.l10n_overlays.has_domain(Locale::ZhCn, "observer_mode"));

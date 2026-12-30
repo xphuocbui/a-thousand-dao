@@ -7,6 +7,14 @@ import type { AbodeWorkDto } from "./AbodeWorkDto.js";
  */
 export type AbodeDetailView = { has_abode: boolean, abode_grade: number, abode_slot: string | null, place_id: string | null, place_name: string, qi_density: number, array_level: number, unpaid_seasons: number, player_balance: number, plots: Array<AbodePlotDto>, works: Array<AbodeWorkDto>, known_herbs: Array<string>, price_mult: number, is_rented: boolean, can_leave_abode: boolean, here?: boolean, own_monument_id?: string | null, own_monument_kind?: string | null, own_monument_stage?: number, own_monument_pool_lt?: number, own_monument_target_lt?: number, nearby_ruins?: Array<string>, dual_furnace_unlocked?: boolean, 
 /**
+ * Authoritative Dual-Furnace (Cap #10) availability flag (`T-049`).
+ */
+dual_furnace_available?: boolean | null, 
+/**
+ * Authoritative maximum Alchemy brews per season (`2` with Cap #10, else `1`; `T-049`).
+ */
+max_brews?: number | null, 
+/**
  * Authoritative active work/formation slot cap (`grade + 1`, `T-046`).
  */
 slot_cap?: number, upkeep_lt?: number, 

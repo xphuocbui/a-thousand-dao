@@ -62,4 +62,16 @@ great_project_pending: boolean,
 /**
  * True when the player is at realm `>= 2` and ready for a Heavenly Tribulation.
  */
-tribulation_ready: boolean, };
+tribulation_ready: boolean, 
+/**
+ * Exact ripe planted herb plot indices for 1-click Harvest All (`T-106`, Free action).
+ */
+ripe_herb_plot_indices?: Array<number> | null, 
+/**
+ * Best currently brewable known pill recipe ID for 1-click Quick Brew (`T-106`).
+ */
+quick_brew_recipe_id?: string | null, 
+/**
+ * Display name of `quick_brew_recipe_id` for the Quick Brew action chip (`T-106`).
+ */
+quick_brew_recipe_name?: string | null, };

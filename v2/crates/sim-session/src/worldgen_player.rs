@@ -234,8 +234,8 @@ pub(super) fn spawn_player(
         all_place_ids.first().copied()
     };
     let mut start_place = home_lid.map(|l| format!("l{}", l.get()));
-    // Resolve custom-birth or Fated random `linh_can` BEFORE picking sect, start_node, and manual.
-    let linh_can = crate::lifecycle_new_game::resolve_player_linh_can(
+    use crate::lifecycle_new_game as ng;
+    let linh_can = ng::resolve_player_linh_can(
         gd,
         db,
         opts,
@@ -244,31 +244,27 @@ pub(super) fn spawn_player(
         custom_birth,
         rng,
     );
-    let sect_id_opt = if cfg.join_sect {
-        let (sid, sect_place) = crate::lifecycle_new_game::pick_compatible_starting_sect(
+    let (sect_id_opt, sect_place) = if cfg.join_sect {
+        let pick = ng::StartingSectPickArgs {
             gd,
             db,
-            &home_pool,
+            home_pool: &home_pool,
             sect_key_to_id,
-            home_lid,
-            &linh_can,
-            rng,
-        );
-        if sect_place.is_some() {
-            start_place = sect_place;
-        }
-        sid
+            initial_home: home_lid,
+            linh_can: &linh_can,
+            explicit_raw: opts.starting_sect_id.as_deref(),
+        };
+        ng::resolve_or_pick_starting_sect(&pick, rng)
     } else {
-        None
+        (None, None)
     };
+    if let Some(sp) = sect_place {
+        start_place = Some(sp);
+    }
 
     let prefer_custom_vars = custom_birth.is_some_and(|c| c.has_custom_variants());
     let (start_node, primary_key, strongest_el) =
-        crate::lifecycle_new_game::select_player_start_and_elements(
-            gd,
-            &linh_can,
-            prefer_custom_vars,
-        );
+        ng::select_player_start_and_elements(gd, &linh_can, prefer_custom_vars);
     let starter_diag = gd
         .crafting_diagrams
         .diagrams
@@ -330,6 +326,7 @@ pub(super) fn spawn_player(
                     name: Some(tpl.name.clone()),
                     kind: Some("cong_phap".to_owned()),
                     owner_id: Some(pid.to_string()),
+                    grade: Some(i64::from(tpl.tier)),
                     tier: Some(i64::from(tpl.tier)),
                     qty: Some(1.0),
                     value: Some(40.0),

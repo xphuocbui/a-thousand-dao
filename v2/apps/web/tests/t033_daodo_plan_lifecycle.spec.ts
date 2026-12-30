@@ -10,6 +10,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import type { Command, DaoDoView, DaoWayGraphView, ViewReq } from "@ttd/bridge-types";
+import { waitForRenderSettle } from "./helpers/wait_helpers.js";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
 const EVIDENCE_DIR = path.join(REPO_ROOT, "production/qa/evidence/v2");
@@ -140,7 +141,7 @@ for (const size of [{ name: "720p", width: 1280, height: 720 }, { name: "1080p",
     fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
     const shoot = async (name: string): Promise<void> => {
       await page.mouse.move(size.width - 4, size.height - 4);
-      await page.waitForTimeout(500);
+      await waitForRenderSettle(page);
       await expectCleanLayout(page, name);
       await page.screenshot({ path: path.join(EVIDENCE_DIR, `t033_${name}_${size.name}.png`), timeout: 25_000 });
     };

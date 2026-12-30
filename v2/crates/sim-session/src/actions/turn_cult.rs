@@ -297,7 +297,12 @@ pub(super) fn consume_one_item(ctx: &mut ActionCtx<'_>, iid: ItemId) {
     }
 }
 
-pub fn equip_item(item_id: &str, slot: Option<&str>, ctx: &mut ActionCtx<'_>) -> Reply {
+pub fn equip_item(
+    item_id: &str,
+    slot: Option<&str>,
+    replace_item_id: Option<&str>,
+    ctx: &mut ActionCtx<'_>,
+) -> Reply {
     let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
         return err("no_player", "no active character");
     };
@@ -349,13 +354,23 @@ pub fn equip_item(item_id: &str, slot: Option<&str>, ctx: &mut ActionCtx<'_>) ->
             item_id: &item_id_str,
             item: &it,
             slot,
+            replace_item_id,
             eq_cfg: eq_cfg.as_ref(),
             all_items: &owned_items,
             gd: gd_opt,
             sheet: sheet_opt.as_ref(),
         },
     ) {
-        Ok(target_slot) => ack("equip_item", format!("equipped {item_id} in {target_slot}")),
+        Ok(out) => {
+            let msg = match out.displaced {
+                Some(old) => format!(
+                    "swapped {item_id} into {} (replaced {old})",
+                    out.target_slot
+                ),
+                None => format!("equipped {item_id} in {}", out.target_slot),
+            };
+            ack("equip_item", msg)
+        }
         Err((code, msg)) => err(code, msg),
     }
 }
@@ -542,15 +557,7 @@ pub fn meditate_heart_demon(ctx: &mut ActionCtx<'_>) -> Reply {
     };
     let dt_bonus = (dt_eff / 100.0).clamp(0.0, 1.0) * 2.5;
     let drop = (base_red + dt_bonus + abode_bonus).clamp(base_red, max_red);
-    let Some(p) = ctx.db.people.get_mut(pid) else {
-        return err("no_player", "character missing");
-    };
-    let before = p.tam_ma;
-    p.tam_ma = (before - drop).max(0.0);
-    ack(
-        "meditate_heart_demon",
-        format!("tam_ma {before:.1} -> {:.1}", p.tam_ma),
-    )
+    crate::actions::dao::finish_meditate_heart_demon(pid, snap.tam_ma, drop, ctx)
 }
 
 pub fn choose_tribulation_reward(reward_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {

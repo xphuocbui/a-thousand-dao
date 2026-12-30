@@ -368,6 +368,13 @@ function createParentMessageHandler(ctx) {
       return;
     }
 
+    if (msg.type === "detach-port") {
+      const reason = typeof msg.reason === "string" && msg.reason.length > 0 ? msg.reason : "port detached";
+      ctx.cancelActiveRun(reason);
+      ctx.closePort();
+      return;
+    }
+
     if (msg.type === "exit-autosave-committed") {
       if (typeof ctx.markExitAutosaveCommitted === "function") {
         ctx.markExitAutosaveCommitted();
@@ -468,7 +475,7 @@ function handleStepOp(req, ctx) {
 
     const tick = () => {
       const livePort = ctx.getPort();
-      if (run.cancelled || ctx.getActiveRun() !== run || livePort === null) {
+      if (run.cancelled || ctx.getActiveRun() !== run || livePort === null || livePort !== port) {
         return;
       }
       try {

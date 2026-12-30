@@ -53,6 +53,7 @@ fn craft_cmd_qty(
             recipe_id: recipe_id.to_owned(),
             qty,
             target_item_id: target.map(str::to_owned),
+            herb_picks: None,
         },
     )
 }

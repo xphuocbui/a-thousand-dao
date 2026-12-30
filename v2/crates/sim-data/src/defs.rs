@@ -10,8 +10,8 @@ use crate::data_val::DataVal;
 pub use crate::defs_combat::{
     ArtTagGrantDef, CombatArtDef, CombatBaseDef, CombatEffectDef, CombatEngineDef, CombatItemDef,
     CombatLibraryMetaDef, CombatModDef, CombatStatusDef, CombatTechEffectDef, CombatWardDef,
-    EffectActionDef, EffectCondDef, EffectCounterDef, EffectFilterDef, EffectLineDef,
-    EffectRecordDef, EffectStateDef, PrepChoiceSpecDef, SheetFromDef,
+    EffectActionDef, EffectClosesDef, EffectCondDef, EffectCounterDef, EffectFilterDef,
+    EffectLineDef, EffectRecordDef, EffectStateDef, PrepChoiceSpecDef, SheetFromDef,
 };
 pub use crate::defs_dao::{
     DaoConstantsDef, DaoDoMasteriesDef, DaoDoSideTreesDef, DaoDoTreeDef, DaoFacetDef,

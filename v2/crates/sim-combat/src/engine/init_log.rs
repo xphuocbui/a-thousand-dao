@@ -71,8 +71,6 @@ impl Fight {
         s.art_locked.resize(n, 0);
         s.art_copied.clear();
         s.art_copied.resize(n, 0);
-        s.art_half_first_cd.clear();
-        s.art_half_first_cd.resize(n, 0);
         s.has_talisman_cleanse = false;
         for i in 0..n {
             let art = &s.profile.arts[i];

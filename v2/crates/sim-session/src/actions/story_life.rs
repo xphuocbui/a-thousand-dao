@@ -271,17 +271,23 @@ pub fn succeed_life_cmd_full(opts: &SucceedLifeOpts<'_>, ctx: &mut ActionCtx<'_>
     let reattune_abode_opt = opts.reattune_abode;
     let priority_item_ids = opts.priority_item_ids;
     let extra_perks = opts.extra_perks;
-    if !ctx.session.life_over {
-        return err("life_not_over", "Succession is only available after death.");
+    let deferred_pid =
+        crate::actions::observer::deferred_continue_succession_pid(ctx.session, ctx.db);
+    let is_deferred_watch_continue = deferred_pid.is_some() && *ctx.observer_mode;
+    if !is_deferred_watch_continue {
+        if !ctx.session.life_over {
+            return err("life_not_over", "Succession is only available after death.");
+        }
+        if ctx.session.playthrough_mode != "continue"
+            || ctx.session.playthrough_status != "succession"
+        {
+            return err(
+                "continue_not_enabled",
+                "Heir succession requires continue mode in succession status.",
+            );
+        }
     }
-    if ctx.session.playthrough_mode != "continue" || ctx.session.playthrough_status != "succession"
-    {
-        return err(
-            "continue_not_enabled",
-            "Heir succession requires continue mode in succession status.",
-        );
-    }
-    let Some(old_pid) = parse_person_id(&ctx.session.player_id) else {
+    let Some(old_pid) = deferred_pid.or_else(|| parse_person_id(&ctx.session.player_id)) else {
         return err("no_player", "No predecessor player record.");
     };
     if heir_id.map(str::trim).is_none_or(str::is_empty) && opts.has_rebirth_request() {
@@ -428,12 +434,20 @@ pub fn succeed_life_cmd_full(opts: &SucceedLifeOpts<'_>, ctx: &mut ActionCtx<'_>
         "death_cause": prev_cause, "origin": prev_origin,
     }));
     // Flush predecessor's per-life secrets into account Codex BEFORE switching `player_id` and
-    // zeroing `k_new_this_life` so `can_write_codex` checks `old_pid` (`RC-W4R6-04`).
-    crate::codex_discovery::record_codex_knowledge_secrets(ctx.session, ctx.db);
+    // zeroing `k_new_this_life` (including Watch-Then-Rebirth `T-101`, `RC-W6AR6-08`).
+    crate::codex_discovery::record_codex_knowledge_secrets_for_predecessor(
+        ctx.session,
+        ctx.db,
+        old_pid,
+    );
     *ctx.observer_mode = false;
     ctx.session.playthrough_mode = "continue".to_owned();
     ctx.session.playthrough_status = "active".to_owned();
     ctx.session.player_id = next_pid.to_string();
+    crate::actions::observer::clear_deferred_continue_succession(ctx.db);
+    if ctx.db.world.w_observer_state.is_some() {
+        crate::lifecycle::sync_observer_session_mode(ctx.db, ctx.session, false);
+    }
     ctx.session.start_realm_this_life = heir_realm;
     ctx.session.life_over = false;
     ctx.session.is_heir_life = true;

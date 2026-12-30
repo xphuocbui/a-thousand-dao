@@ -5,6 +5,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { waitForRenderSettle } from "./helpers/wait_helpers.js";
 
 test.setTimeout(240_000);
 test.use({ actionTimeout: 30_000 });
@@ -34,7 +35,7 @@ async function shoot(page: Page, name: string, ready: Locator): Promise<void> {
   for (const size of SIZES) {
     await page.setViewportSize(size);
     await expect(ready).toBeVisible();
-    await page.waitForTimeout(350);
+    await waitForRenderSettle(page);
     await ready.scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(EVIDENCE, `${name}_${size.height}p.png`) });
   }
@@ -155,7 +156,7 @@ test("live: travel is staged from Provinces, cleared without leftovers, and the 
     await expect(master).toHaveCount(0);
     await filter.fill("");
     await expect(master).toBeVisible();
-    await page.waitForTimeout(300);
+    await waitForRenderSettle(page);
     expect(await switches()).toEqual(edited);
   }
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("ttd:close-settings")));
@@ -182,7 +183,7 @@ test("live: relationships and lineage of a real master show the dead, the ties a
   await viewport.scrollIntoViewIfNeeded();
   await expect(page.getByTestId("lineage-node-p71")).toBeVisible();
   await page.getByTestId("lineage-fit").click();
-  await page.waitForTimeout(250);
+  await waitForRenderSettle(page);
   await expectNoClippedCards(page);
   await shoot(page, "t064_lineage_live", viewport);
 });
@@ -200,7 +201,7 @@ test("harness: every tie kind, inline confirms, and lineage wheel, drag, keyboar
     const b = (await page.getByTestId(`lineage-node-${id}`).boundingBox())!;
     return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
   };
-  const settle = (): Promise<void> => page.waitForTimeout(220);
+  const settle = (): Promise<void> => waitForRenderSettle(page);
   const closeTips = (): Promise<void> => page.evaluate(() => (Reflect.get(window, "__closeTips") as () => void)());
 
   // The opening view never cuts a card off: people who do not fit wait behind "+N more".

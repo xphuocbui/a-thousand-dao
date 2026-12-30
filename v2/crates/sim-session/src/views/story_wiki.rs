@@ -1,15 +1,28 @@
-//! Extracted `WikiIndex` builder split from `views/story.rs` (`<= 780` LOC, `RC505-P2-18`).
+//! Extracted `WikiIndex` builder split from `views/story.rs` (`<= 780` LOC, `RC505-P2-18`,
+//! `T-086`, `T-110`).
 
 #[path = "story_wiki_catalog.rs"]
 mod story_wiki_catalog;
+#[path = "story_wiki_formations.rs"]
+mod story_wiki_formations;
+#[path = "story_wiki_items.rs"]
+mod story_wiki_items;
+#[path = "story_wiki_prose.rs"]
+mod story_wiki_prose;
 
+use std::collections::BTreeMap;
+
+use sim_api::WikiView;
 use sim_api::view_story::WikiLinkDto;
-use sim_api::{WikiEntryDto, WikiView};
 use sim_core::{OrdMap, text_norm};
 use sim_data::{DataVal, GameData, GlossaryTermDef};
 
-use crate::views::{Lang, len_u32, zh_name};
+use crate::views::{Lang, len_u32};
 use story_wiki_catalog::{WIKI_GUIDE_SPECS, WIKI_TIE_SPECS, resolve_guide_entry};
+use story_wiki_formations::build_formation_wiki_parts;
+use story_wiki_items::{WikiEmitCtx, WikiEntryInput, emit_element_entries, emit_item_entries};
+pub use story_wiki_prose::CANONICAL_TRAIT_CATEGORIES;
+use story_wiki_prose::{build_trait_wiki_parts, normalize_wiki_sub_category};
 
 pub(crate) fn fmt_thousands(n: usize) -> String {
     let s = n.to_string();
@@ -106,7 +119,7 @@ pub(crate) fn interpolate_dao_do_glossary(
     body
 }
 
-/// Computes all category counts in one lightweight pass including all 4 item groups and variant elements (`RC505-P2-18`).
+/// Computes all 13 canonical category counts in one lightweight O(1) pass (`RC505-P2-18`, `T-086`).
 #[must_use]
 pub fn wiki_category_counts(gd: Option<&GameData>) -> OrdMap<String, u32> {
     let mut counts = OrdMap::new();
@@ -120,6 +133,16 @@ pub fn wiki_category_counts(gd: Option<&GameData>) -> OrdMap<String, u32> {
     counts.insert("effect".to_owned(), len_u32(data.combat_effects.len()));
     counts.insert("dao_node".to_owned(), len_u32(data.dao_do_map.nodes.len()));
     counts.insert("dao_way".to_owned(), len_u32(data.dao_ways.len()));
+    let artifact_base_n = data
+        .items_artifacts
+        .bases
+        .iter()
+        .filter(|b| {
+            b.get("id")
+                .and_then(DataVal::as_str)
+                .is_some_and(|s| !s.is_empty())
+        })
+        .count();
     let item_total = data
         .combat_items
         .len()
@@ -129,7 +152,7 @@ pub fn wiki_category_counts(gd: Option<&GameData>) -> OrdMap<String, u32> {
         .saturating_add(data.items_recipes.recipes.len())
         .saturating_add(data.crafting_talismans.talismans.len())
         .saturating_add(data.items_treasures.len())
-        .saturating_add(data.items_artifacts.bases.len());
+        .saturating_add(artifact_base_n);
     counts.insert("item".to_owned(), len_u32(item_total));
     counts.insert("sect".to_owned(), len_u32(data.sects.len()));
     counts.insert(
@@ -155,6 +178,17 @@ pub fn wiki_category_counts(gd: Option<&GameData>) -> OrdMap<String, u32> {
     counts
 }
 
+fn category_counts_wire(gd: &GameData) -> (BTreeMap<String, u32>, u32) {
+    let raw = wiki_category_counts(Some(gd));
+    let mut map = BTreeMap::new();
+    let mut sum = 0_u32;
+    for (k, &v) in raw.iter() {
+        sum = sum.saturating_add(v);
+        map.insert(k.clone(), v);
+    }
+    (map, sum)
+}
+
 /// Builds a searchable [`WikiView`] over live `GameData`.
 #[must_use]
 pub fn build_wiki_index(
@@ -163,11 +197,20 @@ pub fn build_wiki_index(
     locale: &str,
     gd: Option<&GameData>,
 ) -> WikiView {
-    build_wiki_index_paged(query, category, None, None, locale, gd)
+    build_wiki_index_filtered(query, category, None, None, None, locale, gd)
 }
 
-fn loc<'a>(locale: &str, en: &'a str, vi: &'a str, zh: &'a str) -> &'a str {
-    Lang::of(locale).pick(en, vi, zh)
+/// Builds a searchable, paginated [`WikiView`] over live `GameData`.
+#[must_use]
+pub fn build_wiki_index_paged(
+    query: Option<&str>,
+    category: Option<&str>,
+    offset: Option<u32>,
+    limit: Option<u32>,
+    locale: &str,
+    gd: Option<&GameData>,
+) -> WikiView {
+    build_wiki_index_filtered(query, category, None, offset, limit, locale, gd)
 }
 
 /// Normalizes `dao_do/node_{id}` alias queries into canonical `dao_node/{id}` (`RC505-P2-18`).
@@ -179,27 +222,8 @@ fn normalize_wiki_query(raw: &str) -> String {
     text_norm::fold(trimmed)
 }
 
-/// Builds a searchable, paginated [`WikiView`] covering all v1 item groups, variant elements,
-/// `en`/`vi`/`zh_CN` localization, and `dao_do/node_{id}` slug aliasing (`RC505-P2-18`).
-#[must_use]
-pub fn build_wiki_index_paged(
-    query: Option<&str>,
-    category: Option<&str>,
-    offset: Option<u32>,
-    limit: Option<u32>,
-    locale: &str,
-    gd: Option<&GameData>,
-) -> WikiView {
-    let Some(data) = gd else {
-        return WikiView {
-            query: query.map(str::to_owned),
-            category: category.map(str::to_owned),
-            total: 0,
-            entries: Vec::new(),
-        };
-    };
-    let folded_q = query.map(normalize_wiki_query).filter(|s| !s.is_empty());
-    let cat_filter = category
+fn normalize_wiki_category(category: Option<&str>) -> Option<String> {
+    category
         .map(|s| s.trim().to_ascii_lowercase())
         .filter(|s| !s.is_empty() && s != "all")
         .map(|s| match s.as_str() {
@@ -210,515 +234,421 @@ pub fn build_wiki_index_paged(
             "effects" => "effect".to_owned(),
             "dao_do" | "dao_nodes" => "dao_node".to_owned(),
             "ways" | "dao_ways" => "dao_way".to_owned(),
-            "items" => "item".to_owned(),
+            "items" | "artifacts" => "item".to_owned(),
             "sects" => "sect".to_owned(),
             "formations" => "formation".to_owned(),
             "elements" => "element".to_owned(),
             "ties" => "tie".to_owned(),
             "guides" => "guide".to_owned(),
             _ => s,
-        });
-    let matches = |cat: &str, slug: &str, title: &str, body: &str| -> bool {
-        if let Some(ref cf) = cat_filter
-            && cat != cf
-        {
-            return false;
-        }
-        if let Some(ref q) = folded_q {
-            let hay = text_norm::fold(&format!("{slug} {title} {body}"));
-            return hay.contains(q);
-        }
-        true
+        })
+}
+
+fn guide_cross_links(guide_id: &str, lang: Lang) -> Vec<WikiLinkDto> {
+    let pairs: &[(&str, &str, &str, &str)] = match guide_id {
+        "getting_started" => &[
+            (
+                "guide/seasons",
+                "Seasons & Focuses",
+                "Mùa & Trọng Tâm",
+                "季节与专注",
+            ),
+            (
+                "guide/dao_do",
+                "Đạo Đồ (Dao Diagram)",
+                "Đạo Đồ (Tinh Đồ Tu Hành)",
+                "道图（修行星图）",
+            ),
+            (
+                "guide/cave_abode",
+                "Cave Abode & Works",
+                "Động Phủ & Công Trình",
+                "洞府与设施",
+            ),
+            (
+                "guide/breakthroughs",
+                "Breakthroughs & Bottlenecks",
+                "Đột Phá & Bình Cảnh",
+                "突破与瓶颈",
+            ),
+            (
+                "guide/controls_shortcuts",
+                "Controls & Shortcuts",
+                "Điều Khiển & Phím Tắt",
+                "操作与快捷键",
+            ),
+        ],
+        _ => &[],
+    };
+    pairs
+        .iter()
+        .map(|(key, en, vi, zh)| WikiLinkDto {
+            key: (*key).to_owned(),
+            title: lang.pick(en, vi, zh).to_owned(),
+            kind: Some("related".to_owned()),
+        })
+        .collect()
+}
+
+/// Builds a searchable, server-filtered, universally paginated [`WikiView`] returning single-RPC
+/// `category_counts`, gating every catalog scan on `wants_cat`, supporting server `sub_category`
+/// filtering across all 10 canonical `traits.json` categories and 7 item groups, and emitting full
+/// EN/VI/ZH-safe prose for all 151 traits and 50 formations (`T-086`, `T-110`).
+#[must_use]
+pub fn build_wiki_index_filtered(
+    query: Option<&str>,
+    category: Option<&str>,
+    sub_category: Option<&str>,
+    offset: Option<u32>,
+    limit: Option<u32>,
+    locale: &str,
+    gd: Option<&GameData>,
+) -> WikiView {
+    let sub_filter = sub_category.and_then(normalize_wiki_sub_category);
+    let applied_offset = offset.unwrap_or(0);
+    let applied_limit = limit.map(|l| l.clamp(1, 5_000));
+    let Some(data) = gd else {
+        return WikiView {
+            query: query.map(str::to_owned),
+            category: category.map(str::to_owned),
+            total: 0,
+            entries: Vec::new(),
+            sub_category: sub_filter,
+            offset: Some(applied_offset),
+            limit: applied_limit,
+            category_counts: Some(BTreeMap::new()),
+            grand_total: Some(0),
+        };
     };
 
-    let mut entries = Vec::new();
+    let (category_counts, grand_total) = category_counts_wire(data);
+    let folded_q = query.map(normalize_wiki_query).filter(|s| !s.is_empty());
+    let cat_filter = normalize_wiki_category(category);
+    let wants_cat = |cat: &str| -> bool { cat_filter.as_deref().is_none_or(|cf| cf == cat) };
+
     let lang = Lang::of(locale);
     let is_vi = lang == Lang::Vi;
     let is_zh = lang == Lang::Zh;
-
-    macro_rules! push_entry_rich {
-        ($cat:expr, $slug:expr, $title:expr, $body:expr, $name_vi:expr, $links:expr) => {{
-            let cat_v: &str = $cat;
-            let slug_v: String = $slug;
-            let title_v: &str = $title;
-            let body_v: &str = $body;
-            if matches(cat_v, &slug_v, title_v, body_v) {
-                let name_vi_v: Option<&str> = $name_vi;
-                let links_v: Vec<WikiLinkDto> = $links;
-                let clean_vi = name_vi_v
-                    .map(str::trim)
-                    .filter(|s| !s.is_empty() && *s != title_v)
-                    .map(str::to_owned);
-                let links_opt = (!links_v.is_empty()).then_some(links_v);
-                entries.push(WikiEntryDto {
-                    slug: slug_v,
-                    category: cat_v.to_owned(),
-                    title: title_v.to_owned(),
-                    body_markup: body_v.to_owned(),
-                    name_vi: clean_vi,
-                    links: links_opt,
-                });
-            }
-        }};
-    }
-    macro_rules! push_entry {
-        ($cat:expr, $slug:expr, $title:expr, $body:expr) => {
-            push_entry_rich!($cat, $slug, $title, $body, None, Vec::new())
-        };
-    }
-
-    for (_, _, g) in data.glossary.iter() {
-        // RC15-5C-22: BCP-47 aware (`vi-VN`, `zh-CN`, `zh-Hans`, ...), not exact-match.
-        let title = match lang {
-            Lang::Vi if !g.vi.is_empty() => g.vi.as_str(),
-            Lang::Zh if !g.zh_cn.is_empty() => g.zh_cn.as_str(),
-            _ if !g.en_rich_format.is_empty() => g.en_rich_format.as_str(),
-            _ => g.en.as_str(),
-        };
-        let body = glossary_player_body(g, lang, data);
-        push_entry_rich!(
-            "glossary",
-            format!("glossary/{}", g.id),
-            title,
-            &body,
-            Some(g.vi.as_str()),
-            Vec::new()
-        );
-    }
-    let realms_vec: Vec<_> = data.realms.iter().map(|(_, _, r)| r).collect();
-    for (r_idx, r) in realms_vec.iter().enumerate() {
-        let body = if is_vi {
-            format!(
-                "Cấp {}–{} · Thọ nguyên gốc {} năm.",
-                r.levels[0], r.levels[1], r.lifespan
-            )
-        } else if is_zh {
-            format!(
-                "等级 {}–{} · 基础寿元 {} 年。",
-                r.levels[0], r.levels[1], r.lifespan
-            )
-        } else {
-            format!(
-                "Levels {}–{} · Base lifespan {}y.",
-                r.levels[0], r.levels[1], r.lifespan
-            )
-        };
-        let mut links = Vec::new();
-        if r_idx > 0 {
-            let prev = realms_vec[r_idx - 1];
-            links.push(WikiLinkDto {
-                key: format!("realm/{}", prev.id),
-                title: prev.name.clone(),
-                kind: Some("related".to_owned()),
-            });
-        }
-        if r_idx + 1 < realms_vec.len() {
-            let next = realms_vec[r_idx + 1];
-            links.push(WikiLinkDto {
-                key: format!("realm/{}", next.id),
-                title: next.name.clone(),
-                kind: Some("related".to_owned()),
-            });
-        }
-        push_entry_rich!(
-            "realm",
-            format!("realm/{}", r.id),
-            &r.name,
-            &body,
-            Some(&r.name),
-            links
-        );
-    }
-    let mut trait_opposed_map: std::collections::BTreeMap<String, Vec<String>> =
-        std::collections::BTreeMap::new();
-    for pair in &data.traits_meta.opposed_v2 {
-        if pair.len() >= 2 {
-            for (i, a) in pair.iter().enumerate() {
-                for (j, b) in pair.iter().enumerate() {
-                    if i != j {
-                        let list = trait_opposed_map.entry(a.clone()).or_default();
-                        if !list.iter().any(|x| x == b) {
-                            list.push(b.clone());
-                        }
-                    }
-                }
-            }
-        }
-    }
-    for (_, _, tr) in data.traits.iter() {
-        let title = match lang {
-            Lang::Vi if !tr.name_vi.is_empty() => tr.name_vi.as_str(),
-            Lang::Zh => zh_name(&tr.fields).unwrap_or(&tr.name),
-            _ => tr.name.as_str(),
-        };
-        let body = if is_vi {
-            format!("Nhóm: {}", tr.category)
-        } else if is_zh {
-            format!("分类：{}", tr.category)
-        } else {
-            format!("Category: {}", tr.category)
-        };
-        let mut opposed_ids: Vec<String> = tr.opposed.clone();
-        if let Some(extra) = trait_opposed_map.get(&tr.id) {
-            for oid in extra {
-                if !opposed_ids.iter().any(|x| x == oid) {
-                    opposed_ids.push(oid.clone());
-                }
-            }
-        }
-        let links: Vec<WikiLinkDto> = opposed_ids
-            .into_iter()
-            .map(|oid| {
-                let ot = data.traits.get_by_key(&oid).map_or_else(
-                    || oid.clone(),
-                    |d| match lang {
-                        Lang::Vi if !d.name_vi.is_empty() => d.name_vi.clone(),
-                        Lang::Zh => zh_name(&d.fields).unwrap_or(&d.name).to_owned(),
-                        _ => d.name.clone(),
-                    },
-                );
-                WikiLinkDto {
-                    key: format!("trait/{oid}"),
-                    title: ot,
-                    kind: Some("opposed".to_owned()),
-                }
-            })
-            .collect();
-        push_entry_rich!(
-            "trait",
-            format!("trait/{}", tr.id),
-            title,
-            &body,
-            Some(tr.name_vi.as_str()),
-            links
-        );
-    }
-    for (_, _, art) in data.combat_arts.iter() {
-        let body = if is_vi {
-            format!(
-                "Hệ: {} · Hồi chiêu: {:.1}s · Nhóm: {}",
-                art.element, art.cooldown, art.group
-            )
-        } else if is_zh {
-            format!(
-                "五行：{} · 冷却：{:.1}秒 · 类别：{}",
-                art.element, art.cooldown, art.group
-            )
-        } else {
-            format!(
-                "Element: {} · Cooldown: {:.1}s · Group: {}",
-                art.element, art.cooldown, art.group
-            )
-        };
-        push_entry!("art", format!("art/{}", art.id), &art.name, &body);
-    }
-    for (_, _, eff) in data.combat_effects.iter() {
-        push_entry!("effect", format!("effect/{}", eff.key), &eff.key, &eff.rule);
-    }
-    for node in &data.dao_do_map.nodes {
-        let body = if is_vi {
-            format!("Vực: {} · Loại: {}", node.area, node.kind)
-        } else if is_zh {
-            format!("星域：{} · 类型：{}", node.area, node.kind)
-        } else {
-            format!("Area: {} · Kind: {}", node.area, node.kind)
-        };
-        push_entry!(
-            "dao_node",
-            format!("dao_node/{}", node.id),
-            &node.name,
-            &body
-        );
-    }
-    for (_, _, way) in data.dao_ways.iter() {
-        let counts = if is_vi {
-            format!("{} nút · {} cạnh", way.nodes.len(), way.edges.len())
-        } else if is_zh {
-            format!("{} 节点 · {} 连线", way.nodes.len(), way.edges.len())
-        } else {
-            format!("{} nodes · {} edges", way.nodes.len(), way.edges.len())
-        };
-        let body = if way.summary.trim().is_empty() {
-            counts
-        } else {
-            format!("{} ({counts})", way.summary.trim())
-        };
-        push_entry!("dao_way", format!("dao_way/{}", way.id), &way.name, &body);
-    }
-    for (_, _, item) in data.combat_items.iter() {
-        let body = if is_vi {
-            format!(
-                "Vai trò: {} · Dòng: {} · Chiêu: {}",
-                item.role, item.modifier_count, item.art_count
-            )
-        } else if is_zh {
-            format!(
-                "定位：{} · 词条：{} · 功法：{}",
-                item.role, item.modifier_count, item.art_count
-            )
-        } else {
-            format!(
-                "Role: {} · Mods: {} · Arts: {}",
-                item.role, item.modifier_count, item.art_count
-            )
-        };
-        push_entry!("item", format!("item/{}", item.id), &item.name, &body);
-    }
-    for (_, _, nitem) in data.named_items.iter() {
-        let body = format!(
-            "{}: {} · {}: {} · {}",
-            loc(locale, "Base", "Phôi", "底材"),
-            nitem.base,
-            loc(locale, "Grade", "Phẩm", "品阶"),
-            nitem.grade,
-            nitem.lore
-        );
-        push_entry!(
-            "item",
-            format!("named_item/{}", nitem.id),
-            &nitem.name,
-            &body
-        );
-    }
-    for (_, _, h) in data.items_herbs.herbs.iter() {
-        let body = format!(
-            "{} · {} · {} {} · {:.0}y",
-            loc(locale, "Herb", "Linh Thảo", "灵草"),
-            h.element,
-            loc(locale, "Rarity", "Phẩm", "稀有度"),
-            h.rarity,
-            h.mature_years
-        );
-        push_entry!("item", format!("herb/{}", h.id), &h.name, &body);
-    }
-    for (_, _, m) in data.items_materials.iter() {
-        let body = format!(
-            "{} · {} · {} {}",
-            loc(locale, "Material", "Nguyên Liệu", "材料"),
-            m.element,
-            loc(locale, "Rarity", "Phẩm", "稀有度"),
-            m.rarity
-        );
-        push_entry!("item", format!("material/{}", m.id), &m.name, &body);
-    }
-    // 4 previously omitted v1 item groups (`RC505-P2-18`).
-    for (_, _, r) in data.items_recipes.recipes.iter() {
-        let body = format!(
-            "{} · {} {} · {}",
-            loc(locale, "Pill Recipe", "Đan Phương", "丹方"),
-            loc(locale, "Min Lv", "Cấp tối thiểu", "最低等级"),
-            r.min_level,
-            r.desc
-        );
-        push_entry!("item", format!("recipe/{}", r.id), &r.name, &body);
-    }
-    for (_, tk, t) in data.crafting_talismans.talismans.iter() {
-        let title =
-            zh_name(&t.fields)
-                .filter(|_| is_zh)
-                .unwrap_or(if !is_vi && !t.name_en.is_empty() {
-                    t.name_en.as_str()
-                } else {
-                    t.name.as_str()
-                });
-        let desc = t.fields.get("desc").and_then(DataVal::as_str).unwrap_or("");
-        let body = format!(
-            "{} · {} · {desc}",
-            loc(locale, "Talisman", "Phù Lục", "符箓"),
-            t.element
-        );
-        push_entry!("item", format!("talisman/{tk}"), title, &body);
-    }
-    for (_, _, tr) in data.items_treasures.iter() {
-        let body = format!(
-            "{} · {} {} · {}",
-            loc(locale, "Treasure", "Kỳ Bảo", "奇宝"),
-            loc(locale, "Rarity", "Phẩm", "稀有度"),
-            tr.rarity,
-            tr.desc
-        );
-        push_entry!("item", format!("treasure/{}", tr.id), &tr.name, &body);
-    }
-    for base in &data.items_artifacts.bases {
-        let Some(bid) = base.get("id").and_then(DataVal::as_str) else {
-            continue;
-        };
-        let name = base.get("name").and_then(DataVal::as_str).unwrap_or(bid);
-        let roles = base
-            .get("roles")
-            .and_then(DataVal::as_list)
-            .map(|l| {
-                l.iter()
-                    .filter_map(DataVal::as_str)
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            })
-            .unwrap_or_default();
-        let body = format!(
-            "{} · {roles}",
-            loc(locale, "Artifact Base", "Phôi Pháp Bảo", "法宝胚体")
-        );
-        push_entry!("item", format!("artifact_base/{bid}"), name, &body);
-    }
-    for (_, _, sect) in data.sects.iter() {
-        let body = if is_vi {
-            format!("Loại: {} · Chính/Tà: {}", sect.kind, sect.alignment)
-        } else if is_zh {
-            format!("类型：{} · 阵营：{}", sect.kind, sect.alignment)
-        } else {
-            format!("Kind: {} · Alignment: {}", sect.kind, sect.alignment)
-        };
-        push_entry!("sect", format!("sect/{}", sect.key), &sect.name, &body);
-    }
-    for (_, fk, diag) in data.crafting_diagrams.diagrams.iter() {
-        let title = if is_vi && !diag.name_vi.is_empty() {
-            &diag.name_vi
-        } else if !diag.name.is_empty() {
-            &diag.name
-        } else {
-            fk
-        };
-        let body = if is_vi {
-            format!("Trận đồ: {fk} · Phẩm {}", diag.grade)
-        } else if is_zh {
-            format!("阵图：{fk} · 品阶 {}", diag.grade)
-        } else {
-            format!("Combat formation diagram: {fk} · Grade {}", diag.grade)
-        };
-        push_entry_rich!(
-            "formation",
-            format!("formation/{fk}"),
-            title,
-            &body,
-            Some(diag.name_vi.as_str()),
-            Vec::new()
-        );
-    }
-    let body_el = loc(
-        locale,
-        "Foundational five-element spiritual root affinity.",
-        "Ngũ hành linh căn căn bản.",
-        "五行灵根根本属性。",
-    );
-    let elem_meta = [
-        ("kim", "Metal", "Kim", "金", "thuy", "moc"),
-        ("moc", "Wood", "Mộc", "木", "hoa", "tho"),
-        ("thuy", "Water", "Thủy", "水", "moc", "hoa"),
-        ("hoa", "Fire", "Hỏa", "火", "tho", "kim"),
-        ("tho", "Earth", "Thổ", "土", "kim", "thuy"),
-    ];
-    let elem_title_for = |ek: &str| -> &'static str {
-        elem_meta
-            .iter()
-            .find(|(k, ..)| *k == ek)
-            .map_or("", |(_, en, vi, zh, ..)| lang.pick(en, vi, zh))
+    let ctx = WikiEmitCtx {
+        lang,
+        folded_q: folded_q.as_deref(),
+        sub_filter: sub_filter.as_deref(),
     };
-    for (ek, title_en, title_vi, title_zh, gen_k, over_k) in elem_meta {
-        let links = vec![
-            WikiLinkDto {
-                key: format!("element/{gen_k}"),
-                title: elem_title_for(gen_k).to_owned(),
-                kind: Some("related".to_owned()),
-            },
-            WikiLinkDto {
-                key: format!("element/{over_k}"),
-                title: elem_title_for(over_k).to_owned(),
-                kind: Some("opposed".to_owned()),
-            },
-        ];
-        push_entry_rich!(
-            "element",
-            format!("element/{ek}"),
-            loc(locale, title_en, title_vi, title_zh),
-            body_el,
-            Some(title_vi),
-            links
-        );
+    let mut entries = Vec::new();
+
+    if wants_cat("glossary") && sub_filter.is_none() {
+        for (_, _, g) in data.glossary.iter() {
+            let title = match lang {
+                Lang::Vi if !g.vi.is_empty() => g.vi.as_str(),
+                Lang::Zh if !g.zh_cn.is_empty() => g.zh_cn.as_str(),
+                _ if !g.en_rich_format.is_empty() => g.en_rich_format.as_str(),
+                _ => g.en.as_str(),
+            };
+            let body = glossary_player_body(g, lang, data);
+            ctx.push(
+                &mut entries,
+                WikiEntryInput {
+                    cat: "glossary",
+                    slug: format!("glossary/{}", g.id),
+                    title,
+                    body: &body,
+                    name_vi: Some(g.vi.as_str()),
+                    links: Vec::new(),
+                    sub: None,
+                },
+            );
+        }
     }
-    // Variant elements from `character_elements.variants` (`RC505-P2-18`).
-    for v in &data.character_elements.variants {
-        let Some(vid) = v
-            .get("id")
-            .and_then(DataVal::as_str)
-            .filter(|s| !s.is_empty())
-        else {
-            continue;
-        };
-        let title = v.get("name").and_then(DataVal::as_str).unwrap_or(vid);
-        let name_vi = v.get("name_vi").and_then(DataVal::as_str);
-        let desc = v.get("desc").and_then(DataVal::as_str).unwrap_or(loc(
-            locale,
-            "Variant spiritual root element.",
-            "Biến dị linh căn.",
-            "变异灵根。",
-        ));
-        let mut links = Vec::new();
-        if let Some(parents) = v
-            .get("parents")
-            .or_else(|| v.get("elements"))
-            .and_then(DataVal::as_list)
-        {
-            for p in parents.iter().filter_map(DataVal::as_str) {
-                let pt = elem_title_for(p);
+
+    if wants_cat("realm") && sub_filter.is_none() {
+        let realms_vec: Vec<_> = data.realms.iter().map(|(_, _, r)| r).collect();
+        for (r_idx, r) in realms_vec.iter().enumerate() {
+            let body = if is_vi {
+                format!(
+                    "Cấp {}–{} · Thọ nguyên gốc {} năm.",
+                    r.levels[0], r.levels[1], r.lifespan
+                )
+            } else if is_zh {
+                format!(
+                    "等级 {}–{} · 基础寿元 {} 年。",
+                    r.levels[0], r.levels[1], r.lifespan
+                )
+            } else {
+                format!(
+                    "Levels {}–{} · Base lifespan {}y.",
+                    r.levels[0], r.levels[1], r.lifespan
+                )
+            };
+            let mut links = Vec::new();
+            if r_idx > 0 {
+                let prev = realms_vec[r_idx - 1];
                 links.push(WikiLinkDto {
-                    key: format!("element/{p}"),
-                    title: if pt.is_empty() {
-                        p.to_owned()
-                    } else {
-                        pt.to_owned()
-                    },
+                    key: format!("realm/{}", prev.id),
+                    title: prev.name.clone(),
                     kind: Some("related".to_owned()),
                 });
             }
+            if r_idx + 1 < realms_vec.len() {
+                let next = realms_vec[r_idx + 1];
+                links.push(WikiLinkDto {
+                    key: format!("realm/{}", next.id),
+                    title: next.name.clone(),
+                    kind: Some("related".to_owned()),
+                });
+            }
+            ctx.push(
+                &mut entries,
+                WikiEntryInput {
+                    cat: "realm",
+                    slug: format!("realm/{}", r.id),
+                    title: &r.name,
+                    body: &body,
+                    name_vi: Some(&r.name),
+                    links,
+                    sub: None,
+                },
+            );
         }
-        push_entry_rich!(
-            "element",
-            format!("element/{vid}"),
-            title,
-            desc,
-            name_vi,
-            links
-        );
     }
-    for spec in &WIKI_TIE_SPECS {
-        let title = lang.pick(spec.en_title, spec.vi_title, spec.zh_title);
-        let body = lang.pick(spec.en_body, spec.vi_body, spec.zh_body);
-        let tie_links = story_wiki_catalog::tie_wiki_links(spec.id, lang);
-        push_entry_rich!(
-            "tie",
-            format!("tie/{}", spec.id),
-            title,
-            body,
-            Some(spec.vi_title),
-            tie_links
-        );
+
+    if wants_cat("trait") {
+        let trait_effects = sim_rules::character::traits::effects_from_game_data(data);
+        for (_, _, tr) in data.traits.iter() {
+            if !ctx.wants_sub(Some(tr.category.as_str())) {
+                continue;
+            }
+            let (title, body, name_vi, links) =
+                build_trait_wiki_parts(tr, lang, data, &trait_effects);
+            ctx.push(
+                &mut entries,
+                WikiEntryInput {
+                    cat: "trait",
+                    slug: format!("trait/{}", tr.id),
+                    title: &title,
+                    body: &body,
+                    name_vi: name_vi.as_deref(),
+                    links,
+                    sub: Some(tr.category.as_str()),
+                },
+            );
+        }
     }
-    for spec in &WIKI_GUIDE_SPECS {
-        let (title, body) = resolve_guide_entry(spec, locale, lang, data);
-        push_entry_rich!(
-            "guide",
-            format!("guide/{}", spec.id),
-            &title,
-            &body,
-            Some(spec.vi_title),
-            Vec::new()
-        );
+
+    if wants_cat("art") && sub_filter.is_none() {
+        for (_, _, art) in data.combat_arts.iter() {
+            let body = if is_vi {
+                format!(
+                    "Hệ: {} · Hồi chiêu: {:.1}s · Nhóm: {}",
+                    art.element, art.cooldown, art.group
+                )
+            } else if is_zh {
+                format!(
+                    "五行：{} · 冷却：{:.1}秒 · 类别：{}",
+                    art.element, art.cooldown, art.group
+                )
+            } else {
+                format!(
+                    "Element: {} · Cooldown: {:.1}s · Group: {}",
+                    art.element, art.cooldown, art.group
+                )
+            };
+            ctx.push(
+                &mut entries,
+                WikiEntryInput {
+                    cat: "art",
+                    slug: format!("art/{}", art.id),
+                    title: &art.name,
+                    body: &body,
+                    name_vi: None,
+                    links: Vec::new(),
+                    sub: None,
+                },
+            );
+        }
+    }
+
+    if wants_cat("effect") && sub_filter.is_none() {
+        for (_, _, eff) in data.combat_effects.iter() {
+            ctx.push(
+                &mut entries,
+                WikiEntryInput {
+                    cat: "effect",
+                    slug: format!("effect/{}", eff.key),
+                    title: &eff.key,
+                    body: &eff.rule,
+                    name_vi: None,
+                    links: Vec::new(),
+                    sub: None,
+                },
+            );
+        }
+    }
+
+    if wants_cat("dao_node") && sub_filter.is_none() {
+        for node in &data.dao_do_map.nodes {
+            let body = if is_vi {
+                format!("Vực: {} · Loại: {}", node.area, node.kind)
+            } else if is_zh {
+                format!("星域：{} · 类型：{}", node.area, node.kind)
+            } else {
+                format!("Area: {} · Kind: {}", node.area, node.kind)
+            };
+            ctx.push(
+                &mut entries,
+                WikiEntryInput {
+                    cat: "dao_node",
+                    slug: format!("dao_node/{}", node.id),
+                    title: &node.name,
+                    body: &body,
+                    name_vi: None,
+                    links: Vec::new(),
+                    sub: None,
+                },
+            );
+        }
+    }
+
+    if wants_cat("dao_way") && sub_filter.is_none() {
+        for (_, _, way) in data.dao_ways.iter() {
+            let counts = if is_vi {
+                format!("{} nút · {} cạnh", way.nodes.len(), way.edges.len())
+            } else if is_zh {
+                format!("{} 节点 · {} 连线", way.nodes.len(), way.edges.len())
+            } else {
+                format!("{} nodes · {} edges", way.nodes.len(), way.edges.len())
+            };
+            let body = if way.summary.trim().is_empty() {
+                counts
+            } else {
+                format!("{} ({counts})", way.summary.trim())
+            };
+            ctx.push(
+                &mut entries,
+                WikiEntryInput {
+                    cat: "dao_way",
+                    slug: format!("dao_way/{}", way.id),
+                    title: &way.name,
+                    body: &body,
+                    name_vi: None,
+                    links: Vec::new(),
+                    sub: None,
+                },
+            );
+        }
+    }
+
+    if wants_cat("item") {
+        emit_item_entries(data, &ctx, &mut entries);
+    }
+
+    if wants_cat("sect") && sub_filter.is_none() {
+        for (_, _, sect) in data.sects.iter() {
+            let body = if is_vi {
+                format!("Loại: {} · Chính/Tà: {}", sect.kind, sect.alignment)
+            } else if is_zh {
+                format!("类型：{} · 阵营：{}", sect.kind, sect.alignment)
+            } else {
+                format!("Kind: {} · Alignment: {}", sect.kind, sect.alignment)
+            };
+            ctx.push(
+                &mut entries,
+                WikiEntryInput {
+                    cat: "sect",
+                    slug: format!("sect/{}", sect.key),
+                    title: &sect.name,
+                    body: &body,
+                    name_vi: None,
+                    links: Vec::new(),
+                    sub: None,
+                },
+            );
+        }
+    }
+
+    if wants_cat("formation") {
+        for (_, fk, diag) in data.crafting_diagrams.diagrams.iter() {
+            let grade_sub = format!("grade_{}", diag.grade);
+            if !ctx.wants_sub(Some(grade_sub.as_str())) {
+                continue;
+            }
+            let (title, body, name_vi, links) = build_formation_wiki_parts(fk, diag, lang, data);
+            ctx.push(
+                &mut entries,
+                WikiEntryInput {
+                    cat: "formation",
+                    slug: format!("formation/{fk}"),
+                    title: &title,
+                    body: &body,
+                    name_vi: name_vi.as_deref(),
+                    links,
+                    sub: Some(grade_sub.as_str()),
+                },
+            );
+        }
+    }
+
+    if wants_cat("element") && sub_filter.is_none() {
+        emit_element_entries(data, &ctx, &mut entries);
+    }
+
+    if wants_cat("tie") && sub_filter.is_none() {
+        for spec in &WIKI_TIE_SPECS {
+            let title = lang.pick(spec.en_title, spec.vi_title, spec.zh_title);
+            let body = lang.pick(spec.en_body, spec.vi_body, spec.zh_body);
+            let tie_links = story_wiki_catalog::tie_wiki_links(spec.id, lang);
+            ctx.push(
+                &mut entries,
+                WikiEntryInput {
+                    cat: "tie",
+                    slug: format!("tie/{}", spec.id),
+                    title,
+                    body,
+                    name_vi: Some(spec.vi_title),
+                    links: tie_links,
+                    sub: None,
+                },
+            );
+        }
+    }
+
+    if wants_cat("guide") && sub_filter.is_none() {
+        for spec in &WIKI_GUIDE_SPECS {
+            let (title, body) = resolve_guide_entry(spec, locale, lang, data);
+            let links = guide_cross_links(spec.id, lang);
+            ctx.push(
+                &mut entries,
+                WikiEntryInput {
+                    cat: "guide",
+                    slug: format!("guide/{}", spec.id),
+                    title: &title,
+                    body: &body,
+                    name_vi: Some(spec.vi_title),
+                    links,
+                    sub: None,
+                },
+            );
+        }
     }
 
     let total = len_u32(entries.len());
-    if offset.is_some() || limit.is_some() {
-        let start = offset.unwrap_or(0) as usize;
-        if let Some(lim) = limit {
-            let take = lim.clamp(1, 5_000) as usize;
-            entries = entries.into_iter().skip(start).take(take).collect();
+    if offset.is_some() || applied_limit.is_some() {
+        let start = applied_offset as usize;
+        if let Some(lim) = applied_limit {
+            entries = entries.into_iter().skip(start).take(lim as usize).collect();
         } else if start > 0 {
             entries = entries.into_iter().skip(start).collect();
         }
     }
+
     WikiView {
         query: query.map(str::to_owned),
         category: category.map(str::to_owned),
         total,
         entries,
+        sub_category: sub_filter,
+        offset: Some(applied_offset),
+        limit: applied_limit,
+        category_counts: Some(category_counts),
+        grand_total: Some(grand_total),
     }
 }

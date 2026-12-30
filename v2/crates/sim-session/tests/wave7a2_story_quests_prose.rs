@@ -569,7 +569,7 @@ fn quests_interactions_dialogue_bilingual_succession_and_wiki_views()
             rebirth_custom_talents: None,
             rebirth_custom_purities: None,
             rebirth_custom_variants: None,
-},
+        },
         "en",
     )?;
     assert!(matches!(succ_rep, Reply::ActionAck { .. }));
@@ -665,6 +665,7 @@ fn quests_interactions_dialogue_bilingual_succession_and_wiki_views()
         category: Some("art".to_owned()),
         offset: None,
         limit: None,
+        sub_category: None,
     };
     Ok(())
 }

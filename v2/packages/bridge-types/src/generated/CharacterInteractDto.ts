@@ -2,6 +2,7 @@
 import type { InteractFlagDto } from "./InteractFlagDto.js";
 import type { InteractOpenLoanDto } from "./InteractOpenLoanDto.js";
 import type { InteractVerbDto } from "./InteractVerbDto.js";
+import type { RealmGapOmenDto } from "./RealmGapOmenDto.js";
 
 /**
  * Typed NPC social interaction state attached to `CharacterView.interact` (`T-065`).
@@ -90,4 +91,8 @@ can_co_reside_dao_lu: boolean,
 /**
  * Complete prevalidated 37-verb social interaction list (36 authored + `call_favour`).
  */
-verbs: Array<InteractVerbDto>, };
+verbs: Array<InteractVerbDto>, 
+/**
+ * Realm-gap combat danger omen comparing the active player against this NPC (`T-029`).
+ */
+realm_gap_omen?: RealmGapOmenDto | null, };

@@ -10,7 +10,8 @@ export type WikiEntryDto = {
  */
 slug: string, 
 /**
- * Category (`"glossary"`, `"trait"`, `"realm"`, `"art"`, `"effect"`).
+ * Category (`"glossary"`, `"trait"`, `"realm"`, `"art"`, `"effect"`, `"dao_node"`,
+ * `"dao_way"`, `"item"`, `"sect"`, `"formation"`, `"element"`, `"tie"`, `"guide"`).
  */
 category: string, 
 /**
@@ -28,4 +29,10 @@ name_vi?: string | null,
 /**
  * Structured related and opposed cross-reference links.
  */
-links?: Array<WikiLinkDto> | null, };
+links?: Array<WikiLinkDto> | null, 
+/**
+ * Canonical server-side sub-category slug (`T-086`, e.g. one of the 10 `traits.json`
+ * categories `"personality"`..`"coping"`, item sub-groups `"gear"`..`"treasures"`,
+ * or formation grade `"grade_0"`..`"grade_4"`).
+ */
+sub_category?: string | null, };

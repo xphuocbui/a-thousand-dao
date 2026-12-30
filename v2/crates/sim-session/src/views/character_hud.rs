@@ -222,5 +222,15 @@ pub fn build_player_hud_summary_with_graphs_for(
         can_breakthrough,
         unspent_dao_points: Some(person.tree_points.unwrap_or(0).max(0) as u32),
         free_respec_tokens: Some(sim_rules::dao::free_respec_tokens(person)),
+        ironman_one_life: Some(
+            super::lifecycle::lifecycle_achievements::lifecycle_one_life::is_ironman_one_life_intact(
+                person, session, db,
+            ),
+        ),
+        storyteller_preset: Some(
+            super::lifecycle::lifecycle_achievements::lifecycle_one_life::active_storyteller_preset(
+                db,
+            ),
+        ),
     })
 }

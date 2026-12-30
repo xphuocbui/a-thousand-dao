@@ -11,7 +11,7 @@ pub(crate) fn normalize_storyteller_preset(preset: &str) -> Option<&'static str>
         "standard" | "story" | "classic" | "balanced" => Some("standard"),
         "peaceful_dao" | "peaceful" => Some("peaceful_dao"),
         "turbulent_jianghu" | "turbulent" => Some("turbulent_jianghu"),
-        "cataclysmic_chaos" | "chaotic" => Some("cataclysmic_chaos"),
+        "cataclysmic_chaos" | "cataclysmic" | "chaotic" | "chaos" => Some("cataclysmic_chaos"),
         "sandbox" => Some("sandbox"),
         "custom" => Some("custom"),
         _ => None,

@@ -10,7 +10,6 @@
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Mutex, OnceLock};
 
 use serde_json::Value;
 use sim_api::{DivineCheckpointMetaDto, FightPlaybackView, Reply, U64Str, WireError};
@@ -71,14 +70,9 @@ pub struct DivineCheckpoint {
 static NEXT_HOST_UID: AtomicU64 = AtomicU64::new(1);
 static NEXT_CHECKPOINT_ID: AtomicU64 = AtomicU64::new(1);
 
-/// Allocates a process-unique session/host ID so Divine Checkpoints never hijack across saves.
+/// Allocates a process-unique session/host ID for host-scoped caches.
 pub(crate) fn alloc_host_uid() -> u64 {
     NEXT_HOST_UID.fetch_add(1, Ordering::Relaxed)
-}
-
-fn checkpoint_store() -> &'static Mutex<BTreeMap<u64, Vec<DivineCheckpoint>>> {
-    static STORE: OnceLock<Mutex<BTreeMap<u64, Vec<DivineCheckpoint>>>> = OnceLock::new();
-    STORE.get_or_init(|| Mutex::new(BTreeMap::new()))
 }
 
 fn host_abs_season(host: &SimHost) -> i32 {
@@ -159,62 +153,48 @@ fn sync_checkpoint_token(session: &mut SessionState, latest_token: Option<u64>) 
     }
 }
 
-/// Returns `true` when `(host_uid, token)` references a live in-memory divine checkpoint.
+/// Returns `true` when `host` holds a live in-memory divine checkpoint matching its session token.
 #[must_use]
-pub fn has_divine_checkpoint(host_uid: u64, session: &SessionState) -> bool {
-    let Some(token) = read_checkpoint_token(session) else {
+pub fn has_divine_checkpoint(host: &SimHost) -> bool {
+    let Some(token) = read_checkpoint_token(&host.session) else {
         return false;
     };
-    checkpoint_store()
-        .lock()
-        .map(|g| {
-            g.get(&host_uid)
-                .is_some_and(|ring| ring.iter().any(|cp| cp.token == token))
-        })
-        .unwrap_or(false)
+    host.divine_checkpoints.iter().any(|cp| cp.token == token)
 }
 
-/// Lists stored divine checkpoint metadata for `(host_uid, session)` sorted newest-first (cap 3).
+/// Lists stored divine checkpoint metadata from `ring` sorted newest-first (cap 3).
 #[must_use]
-pub(crate) fn list_divine_checkpoints_for(
-    host_uid: u64,
+pub(crate) fn list_divine_checkpoints_from(
+    ring: &[DivineCheckpoint],
     session: &SessionState,
 ) -> Vec<DivineCheckpointMetaDto> {
     if read_checkpoint_token(session).is_none() {
         return Vec::new();
     }
-    let Ok(store) = checkpoint_store().lock() else {
-        return Vec::new();
-    };
-    store.get(&host_uid).map_or_else(Vec::new, |ring| {
-        ring.iter()
-            .rev()
-            .take(MAX_DIVINE_CHECKPOINT_SLOTS)
-            .map(to_meta_dto)
-            .collect()
-    })
+    ring.iter()
+        .rev()
+        .take(MAX_DIVINE_CHECKPOINT_SLOTS)
+        .map(to_meta_dto)
+        .collect()
 }
 
 /// Lists all stored divine checkpoints for `host` sorted newest-first, capped at 3 slots.
 #[must_use]
 pub fn list_divine_checkpoints(host: &SimHost) -> Vec<DivineCheckpointMetaDto> {
-    list_divine_checkpoints_for(host.host_uid, &host.session)
+    list_divine_checkpoints_from(&host.divine_checkpoints, &host.session)
 }
 
-/// Remaining seasons (`0..=4`) before the next non-destructive auto-checkpoint for `host_uid`.
+/// Remaining seasons (`0..=4`) before the next non-destructive auto-checkpoint for `ring`.
 #[must_use]
-pub(crate) fn checkpoint_cooldown_remaining_for(
-    host_uid: u64,
+pub(crate) fn checkpoint_cooldown_remaining_from(
+    ring: &[DivineCheckpoint],
     session: &SessionState,
     cur_abs_season: i32,
 ) -> u32 {
     if read_checkpoint_token(session).is_none() {
         return 0;
     }
-    let Ok(store) = checkpoint_store().lock() else {
-        return 0;
-    };
-    let Some(latest) = store.get(&host_uid).and_then(|ring| ring.last()) else {
+    let Some(latest) = ring.last() else {
         return 0;
     };
     let elapsed = cur_abs_season.saturating_sub(latest.abs_season).max(0);
@@ -224,14 +204,11 @@ pub(crate) fn checkpoint_cooldown_remaining_for(
 /// Remaining seasons (`0..=4`) before the next non-destructive auto-checkpoint on `host`.
 #[must_use]
 pub fn checkpoint_cooldown_remaining(host: &SimHost) -> u32 {
-    checkpoint_cooldown_remaining_for(host.host_uid, &host.session, host_abs_season(host))
-}
-
-/// Evicts all in-memory divine checkpoints belonging to `host_uid` (call on NewGame/load/drop).
-pub(crate) fn clear_checkpoints_for_host(host_uid: u64) {
-    if let Ok(mut store) = checkpoint_store().lock() {
-        store.remove(&host_uid);
-    }
+    checkpoint_cooldown_remaining_from(
+        &host.divine_checkpoints,
+        &host.session,
+        host_abs_season(host),
+    )
 }
 
 /// Returns the last committed divine op summary recorded on `session`, if any.
@@ -245,8 +222,8 @@ pub fn last_op_summary(session: &SessionState) -> Option<String> {
         .map(str::to_owned)
 }
 
-/// Captures a staged pre-intervention [`DivineCheckpoint`] WITHOUT mutating `checkpoint_store()`,
-/// `host.session.heir_baselines`, or `host.cached_sim_hash` (`RC14-5B-03`).
+/// Captures a staged pre-intervention [`DivineCheckpoint`] WITHOUT mutating `host.divine_checkpoints`,
+/// `host.session.heir_baselines`, or `host.cached_sim_hash` (`RC14-5B-03`, `T-126`).
 pub(super) fn stage_divine_checkpoint(
     host: &mut SimHost,
     decree_label: &str,
@@ -254,12 +231,16 @@ pub(super) fn stage_divine_checkpoint(
 ) -> DivineCheckpoint {
     let mut clean_session = host.session.clone();
     strip_checkpoint_token(&mut clean_session);
-    let prev_hash = host.sim_hash();
-    let saved_session = std::mem::replace(&mut host.session, clean_session.clone());
+    // `host_hash.rs` skips all `__divine_*` keys in `heir_baselines`, so recomputing `sim_hash`
+    // directly captures the exact current state hash (even if fields mutated before staging)
+    // without cloning `clean_session` twice, while preserving the caller's clean/dirty cache.
+    let prev_clean_hash = host.snapshot_clean_sim_hash();
     host.recompute_sim_hash();
     let clean_sim_hash = host.sim_hash();
-    host.session = saved_session;
-    host.restore_sim_hash(prev_hash);
+    match prev_clean_hash {
+        Some(h) => host.restore_sim_hash(h),
+        None => host.recompute_sim_hash(),
+    }
 
     DivineCheckpoint {
         slot: 0,
@@ -288,47 +269,38 @@ pub(super) fn stage_divine_checkpoint(
     }
 }
 
-/// Commits a staged checkpoint into the next rotating 1..=3 slot when empty, `force == true`,
-/// destructive decree, or `>= 4` seasons elapsed since the newest slot. Returns assigned slot.
+/// Commits a staged checkpoint into the next rotating 1..=3 slot directly on `host` when empty,
+/// `force == true`, destructive decree, or `>= 4` seasons elapsed since the newest slot (`T-126`).
 pub(super) fn commit_divine_checkpoint(
     host: &mut SimHost,
     mut snap: DivineCheckpoint,
     force: bool,
 ) -> Option<u8> {
     let is_destructive = DESTRUCTIVE_DECREE_REASONS.contains(&snap.reason.as_str());
-    let assigned = if let Ok(mut store) = checkpoint_store().lock() {
-        let ring = store.entry(host.host_uid).or_default();
-        let should_commit = ring.is_empty()
-            || force
-            || is_destructive
-            || ring.last().is_some_and(|latest| {
-                snap.abs_season.saturating_sub(latest.abs_season)
-                    >= DIVINE_CHECKPOINT_MIN_INTERVAL_SEASONS
-            });
-        if !should_commit {
-            return None;
-        }
-        let next_slot = ring.last().map_or(1_u8, |latest| {
-            (latest.slot % (MAX_DIVINE_CHECKPOINT_SLOTS as u8)) + 1
+    let ring = &mut host.divine_checkpoints;
+    let should_commit = ring.is_empty()
+        || force
+        || is_destructive
+        || ring.last().is_some_and(|latest| {
+            snap.abs_season.saturating_sub(latest.abs_season)
+                >= DIVINE_CHECKPOINT_MIN_INTERVAL_SEASONS
         });
-        let token = NEXT_CHECKPOINT_ID.fetch_add(1, Ordering::Relaxed);
-        snap.slot = next_slot;
-        snap.token = token;
-        ring.retain(|cp| cp.slot != next_slot);
-        ring.push(snap);
-        while ring.len() > MAX_DIVINE_CHECKPOINT_SLOTS {
-            ring.remove(0);
-        }
-        Some((next_slot, token))
-    } else {
-        None
-    };
-    if let Some((slot, token)) = assigned {
-        sync_checkpoint_token(&mut host.session, Some(token));
-        Some(slot)
-    } else {
-        None
+    if !should_commit {
+        return None;
     }
+    let next_slot = ring.last().map_or(1_u8, |latest| {
+        (latest.slot % (MAX_DIVINE_CHECKPOINT_SLOTS as u8)) + 1
+    });
+    let token = NEXT_CHECKPOINT_ID.fetch_add(1, Ordering::Relaxed);
+    snap.slot = next_slot;
+    snap.token = token;
+    ring.retain(|cp| cp.slot != next_slot);
+    ring.push(snap);
+    while ring.len() > MAX_DIVINE_CHECKPOINT_SLOTS {
+        ring.remove(0);
+    }
+    sync_checkpoint_token(&mut host.session, Some(token));
+    Some(next_slot)
 }
 
 /// Restores `host` verbatim from a staged checkpoint on `Err`, preserving any prior valid
@@ -498,54 +470,34 @@ pub fn handle_delete_divine_checkpoint_slot(host: &mut SimHost, slot: u8) -> Rep
             },
         };
     }
-    let removed = if let Ok(mut store) = checkpoint_store().lock() {
-        let Some(ring) = store.get_mut(&host.host_uid) else {
-            return Reply::Error {
-                error: WireError {
-                    code: "no_checkpoint".to_owned(),
-                    message: format!("No divine checkpoint stored in slot {slot}."),
-                },
-            };
-        };
-        let Some(pos) = ring.iter().rposition(|cp| cp.slot == slot) else {
-            return Reply::Error {
-                error: WireError {
-                    code: "no_checkpoint".to_owned(),
-                    message: format!("No divine checkpoint stored in slot {slot}."),
-                },
-            };
-        };
-        let label = ring.remove(pos).decree_label;
-        let next_token = ring.last().map(|cp| cp.token);
-        if ring.is_empty() {
-            store.remove(&host.host_uid);
-        }
-        Ok((label, next_token))
-    } else {
-        Err("Checkpoint store lock poisoned.")
-    };
-    match removed {
-        Ok((label, next_token)) => {
-            sync_checkpoint_token(&mut host.session, next_token);
-            Reply::ActionAck {
-                action: "delete_divine_checkpoint_slot".to_owned(),
-                message: format!("Deleted divine checkpoint slot {slot} ('{label}')"),
-                state_hash: U64Str::from_u64(host.sim_hash()),
-                audio_cues: Vec::new(),
-                craft_outcome: None,
-            }
-        }
-        Err(msg) => Reply::Error {
+    let Some(pos) = host
+        .divine_checkpoints
+        .iter()
+        .rposition(|cp| cp.slot == slot)
+    else {
+        return Reply::Error {
             error: WireError {
-                code: "checkpoint_lock_error".to_owned(),
-                message: msg.to_owned(),
+                code: "no_checkpoint".to_owned(),
+                message: format!("No divine checkpoint stored in slot {slot}."),
             },
-        },
+        };
+    };
+    let label = host.divine_checkpoints.remove(pos).decree_label;
+    let next_token = host.divine_checkpoints.last().map(|cp| cp.token);
+    sync_checkpoint_token(&mut host.session, next_token);
+    Reply::ActionAck {
+        action: "delete_divine_checkpoint_slot".to_owned(),
+        message: format!("Deleted divine checkpoint slot {slot} ('{label}')"),
+        state_hash: U64Str::from_u64(host.sim_hash()),
+        audio_cues: Vec::new(),
+        craft_outcome: None,
     }
 }
 
-/// Shared rollback helper returning `(slot, decree_label, restored_sim_hash)`.
-/// Validates integrity (`WorldDb::audit()`, Formula H, and exact `sim_hash`) BEFORE evicting the slot.
+/// Shared rollback helper returning `(slot, decree_label, restored_sim_hash)` (`T-126`).
+/// Moves the candidate checkpoint out of `host.divine_checkpoints` with zero `WorldDb` clones,
+/// validates integrity (`WorldDb::audit()`, Formula H, and exact `sim_hash`), and reinserts
+/// the checkpoint untouched at its original slot position if any check fails.
 fn restore_checkpoint_by_slot(
     host: &mut SimHost,
     requested_slot: Option<u8>,
@@ -561,21 +513,11 @@ fn restore_checkpoint_by_slot(
     if read_checkpoint_token(&host.session).is_none() {
         return Err(("no_checkpoint", "No divine checkpoint stored.".to_owned()));
     }
-    let snap = {
-        let store = checkpoint_store().lock().map_err(|_| {
-            (
-                "checkpoint_lock_error",
-                "Checkpoint store lock poisoned.".to_owned(),
-            )
-        })?;
-        let ring = store.get(&host.host_uid);
-        match (ring, requested_slot) {
-            (Some(r), Some(s)) => r.iter().rfind(|cp| cp.slot == s).cloned(),
-            (Some(r), None) => r.last().cloned(),
-            (None, _) => None,
-        }
+    let idx = match requested_slot {
+        Some(s) => host.divine_checkpoints.iter().rposition(|cp| cp.slot == s),
+        None => host.divine_checkpoints.len().checked_sub(1),
     };
-    let Some(snap) = snap else {
+    let Some(idx) = idx else {
         if requested_slot.is_none() {
             sync_checkpoint_token(&mut host.session, None);
         }
@@ -586,35 +528,46 @@ fn restore_checkpoint_by_slot(
         return Err(("no_checkpoint", msg));
     };
 
-    let mut restored_db = snap.db.clone();
-    restored_db.rebuild_indices();
-    if let Err(e) = restored_db.audit() {
+    let mut snap = host.divine_checkpoints.remove(idx);
+    snap.db.rebuild_indices();
+    if let Err(e) = snap.db.audit() {
+        host.divine_checkpoints.insert(idx, snap);
         return Err((
             "checkpoint_audit_failed",
             format!("WorldDb audit failed after rollback: {e}"),
         ));
     }
-    let gap = restored_db.ledger_gap();
+    let gap = snap.db.ledger_gap();
     if gap.abs() >= 1e-5 {
+        host.divine_checkpoints.insert(idx, snap);
         return Err((
             "checkpoint_ledger_gap",
             format!("MoneyLedger gap out of bounds after rollback: {gap:.12e}"),
         ));
     }
 
-    // Atomic candidate swap: verify post-restore hash BEFORE committing mutations (`RC5B-P0-01`).
+    // Atomic zero-clone candidate swap: verify post-restore hash BEFORE committing (`RC5B-P0-01`).
     // Snapshot clean cache pre-swap so a failed rollback on a dirty host never caches `H(restored_db)` (`RC-W4R6-02`).
     let prev_clean_hash = host.snapshot_clean_sim_hash();
     let was_cheated = host.session.cheated;
     let was_sandbox_latched = crate::god_mode::is_sandbox_authorized(&host.session, &host.db);
     let prev_rev = crate::ticker::helpers_state::read_state_revision(&host.db);
-    let restored_rev = crate::ticker::helpers_state::read_state_revision(&restored_db);
+    let restored_rev = crate::ticker::helpers_state::read_state_revision(&snap.db);
+    let snap_slot = snap.slot;
+    let snap_token = snap.token;
+    let snap_abs_season = snap.abs_season;
+    let snap_decree_label = snap.decree_label;
+    let snap_reason = snap.reason;
+    let snap_living_count = snap.living_count;
+    let snap_sim_hash = snap.sim_hash;
+    let snap_rng_state = snap.rng_state;
+    let snap_rng_inc = snap.rng_inc;
     let prev_year = std::mem::replace(&mut host.year, snap.year);
     let prev_season = std::mem::replace(&mut host.season, snap.season);
     let prev_seed = std::mem::replace(&mut host.seed, snap.seed);
     let prev_rng = std::mem::replace(
         &mut host.rng,
-        GodotPcg32::from_raw(snap.rng_state, snap.rng_inc),
+        GodotPcg32::from_raw(snap_rng_state, snap_rng_inc),
     );
     let prev_observer = std::mem::replace(&mut host.observer_mode, snap.observer_mode);
     let prev_preset = std::mem::replace(&mut host.storyteller_preset, snap.storyteller_preset);
@@ -627,26 +580,41 @@ fn restore_checkpoint_by_slot(
     let prev_practice = std::mem::replace(&mut host.practice_fights, snap.practice_fights);
     let prev_fight_seq = std::mem::replace(&mut host.next_fight_seq, snap.next_fight_seq);
     let prev_session = std::mem::replace(&mut host.session, snap.session);
-    let prev_db = std::mem::replace(&mut host.db, restored_db);
+    let prev_db = std::mem::replace(&mut host.db, snap.db);
     host.recompute_sim_hash();
 
-    if host.sim_hash() != snap.sim_hash {
+    if host.sim_hash() != snap_sim_hash {
         let got_hash = host.sim_hash();
-        host.year = prev_year;
-        host.season = prev_season;
-        host.seed = prev_seed;
+        let restored = DivineCheckpoint {
+            slot: snap_slot,
+            token: snap_token,
+            year: std::mem::replace(&mut host.year, prev_year),
+            season: std::mem::replace(&mut host.season, prev_season),
+            abs_season: snap_abs_season,
+            decree_label: snap_decree_label,
+            reason: snap_reason,
+            living_count: snap_living_count,
+            seed: std::mem::replace(&mut host.seed, prev_seed),
+            rng_state: snap_rng_state,
+            rng_inc: snap_rng_inc,
+            observer_mode: std::mem::replace(&mut host.observer_mode, prev_observer),
+            storyteller_preset: std::mem::replace(&mut host.storyteller_preset, prev_preset),
+            storyteller_overrides: std::mem::replace(
+                &mut host.storyteller_overrides,
+                prev_overrides,
+            ),
+            watched_targets: std::mem::replace(&mut host.watched_targets, prev_watched),
+            pinned_replays: std::mem::replace(&mut host.pinned_replays, prev_pinned),
+            active_diagram_preset: std::mem::replace(&mut host.active_diagram_preset, prev_diag),
+            last_fight: std::mem::replace(&mut host.last_fight, prev_last_fight),
+            practice_fights: std::mem::replace(&mut host.practice_fights, prev_practice),
+            next_fight_seq: std::mem::replace(&mut host.next_fight_seq, prev_fight_seq),
+            session: std::mem::replace(&mut host.session, prev_session),
+            db: std::mem::replace(&mut host.db, prev_db),
+            sim_hash: snap_sim_hash,
+        };
         host.rng = prev_rng;
-        host.observer_mode = prev_observer;
-        host.storyteller_preset = prev_preset;
-        host.storyteller_overrides = prev_overrides;
-        host.watched_targets = prev_watched;
-        host.pinned_replays = prev_pinned;
-        host.active_diagram_preset = prev_diag;
-        host.last_fight = prev_last_fight;
-        host.practice_fights = prev_practice;
-        host.next_fight_seq = prev_fight_seq;
-        host.session = prev_session;
-        host.db = prev_db;
+        host.divine_checkpoints.insert(idx, restored);
         host.beasts_cache.invalidate();
         match prev_clean_hash {
             Some(h) => host.restore_sim_hash(h),
@@ -654,7 +622,7 @@ fn restore_checkpoint_by_slot(
         }
         return Err((
             "checkpoint_hash_mismatch",
-            format!("Restored sim_hash {got_hash} != captured {}", snap.sim_hash),
+            format!("Restored sim_hash {got_hash} != captured {snap_sim_hash}"),
         ));
     }
 
@@ -681,26 +649,13 @@ fn restore_checkpoint_by_slot(
     reset_and_hydrate_ticker_rt(host);
     // A#10: purge cached combat benchmark entries so post-rollback queries recompute cleanly.
     crate::views::combat_benchmark::clear_benchmark_cache_for_host(host.host_uid);
-    let next_latest_token = if let Ok(mut store) = checkpoint_store().lock() {
-        if let Some(ring) = store.get_mut(&host.host_uid) {
-            // A#1: remove `snap` and any future slots captured after `snap` in ring or timeline order.
-            if let Some(pos) = ring.iter().rposition(|cp| cp.token == snap.token) {
-                ring.truncate(pos);
-            }
-            ring.retain(|cp| cp.token != snap.token && cp.abs_season <= snap.abs_season);
-            let next_tok = ring.last().map(|cp| cp.token);
-            if ring.is_empty() {
-                store.remove(&host.host_uid);
-            }
-            next_tok
-        } else {
-            None
-        }
-    } else {
-        None
-    };
+    // A#1: evict any future slots captured after `snap` in ring or timeline order.
+    host.divine_checkpoints.truncate(idx);
+    host.divine_checkpoints
+        .retain(|cp| cp.token != snap_token && cp.abs_season <= snap_abs_season);
+    let next_latest_token = host.divine_checkpoints.last().map(|cp| cp.token);
     sync_checkpoint_token(&mut host.session, next_latest_token);
-    Ok((snap.slot, snap.decree_label, host.sim_hash()))
+    Ok((snap_slot, snap_decree_label, host.sim_hash()))
 }
 
 #[cfg(test)]
@@ -817,9 +772,9 @@ mod tests {
         assert_eq!(DESTRUCTIVE_DECREE_REASONS.len(), 7);
         // A#9: take/restore strips __divine_* keys without losing live checkpoints.
         let taken = take_divine_checkpoint_keys(&mut host.session);
-        assert!(!has_divine_checkpoint(host.host_uid, &host.session));
+        assert!(!has_divine_checkpoint(&host));
         restore_divine_checkpoint_keys(&mut host.session, taken);
-        assert!(has_divine_checkpoint(host.host_uid, &host.session));
+        assert!(has_divine_checkpoint(&host));
     }
 
     #[test]
@@ -839,10 +794,7 @@ mod tests {
         assert_eq!(slot, 1);
 
         // Tamper stored checkpoint hash so `restore_checkpoint_by_slot` takes the mismatch path.
-        if let Ok(mut guard) = checkpoint_store().lock()
-            && let Some(snaps) = guard.get_mut(&host.host_uid)
-            && let Some(snap) = snaps.iter_mut().find(|s| s.slot == 1)
-        {
+        if let Some(snap) = host.divine_checkpoints.iter_mut().find(|s| s.slot == 1) {
             snap.sim_hash ^= 1;
         }
 
@@ -856,6 +808,11 @@ mod tests {
         assert!(
             matches!(res, Err(("checkpoint_hash_mismatch", _))),
             "expected checkpoint_hash_mismatch, got {res:?}"
+        );
+        assert_eq!(
+            host.divine_checkpoints.len(),
+            1,
+            "failed rollback must reinsert checkpoint untouched"
         );
         let uncached = host.compute_sim_hash_uncached();
         assert_eq!(

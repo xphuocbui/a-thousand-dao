@@ -333,9 +333,11 @@ impl SimHost {
                 category,
                 offset,
                 limit,
-            } => Reply::WikiIndex(v_story::build_wiki_index_paged(
+                sub_category,
+            } => Reply::WikiIndex(v_story::build_wiki_index_filtered(
                 query.as_deref(),
                 category.as_deref(),
+                sub_category.as_deref(),
                 offset,
                 limit,
                 &self.settings.locale,
@@ -353,12 +355,7 @@ impl SimHost {
                     gd: self.game_data.as_deref(),
                 },
             )),
-            ViewReq::SaveSlots => Reply::SaveSlots(v_life::build_save_slots_for_host(
-                self.host_uid,
-                self.year,
-                self.season,
-                self.seed,
-            )),
+            ViewReq::SaveSlots => Reply::SaveSlots(v_life::build_save_slots_for_host(self)),
             ViewReq::SuccessionDetail => {
                 Reply::SuccessionDetail(v_life::build_succession_detail_with_data(
                     &self.session,
@@ -389,6 +386,10 @@ impl SimHost {
                 &self.settings.locale,
                 self.observer_mode,
                 self.perk_offer_resumed_from_load,
+                Some((
+                    &self.practice_fights,
+                    self.last_fight.as_ref().map(|f| f.fight_id.as_str()),
+                )),
             )),
             ViewReq::AbodeDetail => {
                 let graphs = self.cached_compile_graphs();
@@ -428,13 +429,16 @@ impl SimHost {
                     graphs,
                 ))
             }
-            ViewReq::BeastsDetail => Reply::BeastsDetail(v_craft::build_beasts_detail_indexed(
-                &self.session,
-                &self.db,
-                self.game_data.as_deref(),
-                &self.settings.locale,
-                Some(self.beasts_cache.get_or_build(&self.db)),
-            )),
+            ViewReq::BeastsDetail => {
+                let graphs = self.cached_compile_graphs();
+                Reply::BeastsDetail(v_craft::build_beasts_detail_with_graphs(
+                    &self.session,
+                    &self.db,
+                    self.game_data.as_deref(),
+                    &self.settings.locale,
+                    graphs,
+                ))
+            }
             ViewReq::BarterDetail { partner_id } => Reply::BarterDetail(
                 v_craft::build_barter_detail_for(partner_id.as_deref(), &self.session, &self.db),
             ),
@@ -550,13 +554,14 @@ impl SimHost {
             }
             ViewReq::GodModeState => Reply::GodModeState(v_obs::build_god_mode_state_for(
                 &v_obs::GodModeStateParams {
-                    host_uid: self.host_uid,
+                    checkpoints: &self.divine_checkpoints,
                     year: self.year,
                     season: self.season,
                     storyteller_preset: &self.storyteller_preset,
                     override_count: self.storyteller_overrides.len(),
                     session: &self.session,
                     db: Some(&self.db),
+                    gd: self.game_data.as_deref(),
                     locale: &self.settings.locale,
                 },
             )),
@@ -600,15 +605,17 @@ impl SimHost {
             );
         };
         let graphs = self.cached_compile_graphs();
-        match v_fight::run_live_practice_fight_with_graphs(
-            "preview_0".to_owned(),
-            None,
-            self.seed,
-            &self.session,
-            &self.db,
+        match v_fight::run_live_practice_fight_with_opts(v_fight::PracticeFightOpts {
+            fight_id: "preview_0".to_owned(),
+            opponent_id: None,
+            exclude_consumables: None,
+            seed: self.seed,
+            session: &self.session,
+            db: &self.db,
             gd,
             graphs,
-        ) {
+            locale: &self.settings.locale,
+        }) {
             Ok(view) => Reply::FightPlayback(view),
             Err(msg) => err_reply("no_fight", &msg),
         }

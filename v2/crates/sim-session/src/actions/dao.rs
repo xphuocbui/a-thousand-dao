@@ -22,6 +22,8 @@ use sim_state::Holder;
 
 #[path = "dao_helpers.rs"]
 mod dao_helpers;
+#[path = "dao_way_closes.rs"]
+mod dao_way_closes;
 pub(crate) use dao_helpers::{
     encode_side_tree_ranks, materialize_event_dao_glimpse, parse_side_tree_ranks,
 };
@@ -30,6 +32,13 @@ use dao_helpers::{
     resolve_glimpse_slot_key,
 };
 pub use dao_helpers::{unallocate_mastery, way_unallocate};
+pub(crate) use dao_way_closes::{
+    apply_tam_ma_reduction_with_closes, belt_pills_vow_blocked, can_reduce_tam_ma_with_closes,
+    check_artifact_equip_closes, check_market_access, check_no_bonds_interaction,
+    check_no_ground_formations_lay, check_righteous_sect_trade_for_place,
+    check_righteous_sect_trade_for_sect, ctx_way_close_restrictions, finish_meditate_heart_demon,
+    person_has_active_thien_vow, person_way_close_restrictions,
+};
 
 use crate::actions::{ActionCtx, ack, err};
 use crate::views::dao::{

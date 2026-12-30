@@ -1,8 +1,8 @@
-/* global process, console */
+/* global process, Buffer */
 /**
  * T-151 (`RC-087`, `RC-151`) regression suite:
  *   1. Dead assets (all 9 groups) + WASM/worker/source-maps/`.d.ts` are excluded from desktop packaging,
- *      while live assets and the exact 32 Tier-2 `l10n/` overlays remain included.
+ *      while live assets and the exact 35 Tier-2 `l10n/` overlays remain included.
  *   2. Retail `pack-dir.mjs` rejects missing, debug, and size-mismatched `stage-meta.json` (`napi-sim.node`),
  *      accepts `release-node`, and allows debug only in smoke/`--allow-debug-native` modes.
  *   3. macOS `Info.plist` branding helper updates and inserts required bundle keys cleanly.
@@ -88,8 +88,8 @@ test("t151_dead_assets_and_wasm_maps_excluded_while_live_assets_kept", () => {
   assert.equal(shouldExcludeAsset("data/l10n/zh_CN", true), false);
   assert.equal(shouldExcludeAsset("data/l10n/vi", true), false);
 
-  // Exact 71 kept Tier-2 overlays (32 Rust + 39 live browser UI) must stay included.
-  assert.equal(KEPT_TIER2_L10N_FILES.size, 71);
+  // Exact 74 kept Tier-2 overlays (35 Rust + 39 live browser UI) must stay included.
+  assert.equal(KEPT_TIER2_L10N_FILES.size, 74);
   for (const kept of KEPT_TIER2_L10N_FILES) {
     assert.equal(shouldExcludeAsset(kept, false), false, `expected kept l10n overlay: ${kept}`);
   }
@@ -157,7 +157,7 @@ test("t151_dead_assets_and_wasm_maps_excluded_while_live_assets_kept", () => {
     assert.ok(yml.includes(needle), `electron-builder.yml missing ${needle}`);
   }
 
-  // Verify the 71 kept l10n overlays match real files under `assets/`.
+  // Verify the 74 kept l10n overlays match real files under `assets/`.
   for (const kept of KEPT_TIER2_L10N_FILES) {
     assert.ok(fs.existsSync(path.join(repoRoot, "assets", kept)), `kept l10n missing on disk: ${kept}`);
   }
@@ -195,7 +195,7 @@ test("t151_live_client_l10n_overlays_included_in_pack_dir_and_electron_builder",
     liveClientDomains.map((dom) => `data/l10n/${loc}/${dom}.json`),
   );
   assert.equal(liveClientPaths.length, 39);
-  assert.equal(KEPT_TIER2_L10N_FILES.size, 71);
+  assert.equal(KEPT_TIER2_L10N_FILES.size, 74);
 
   const yml = fs.readFileSync(path.join(desktopRoot, "electron-builder.yml"), "utf8");
   for (const rel of liveClientPaths) {

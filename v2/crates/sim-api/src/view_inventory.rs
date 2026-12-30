@@ -197,6 +197,18 @@ pub struct ItemCardDto {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub resource_kind: Option<String>,
+    /// Equippable-only uncontrolled flag (always `false` for non-equippable items; `T-051`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub uncontrolled: Option<bool>,
+    /// True when this item qualifies as low-grade T2 junk for bulk Pavilion pawn (`T-051`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub is_junk: Option<bool>,
+    /// Honest Pavilion Desk pawn offer in Linh Thach when pawn-eligible (`T-051`).
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")]
+    #[ts(optional = nullable)]
+    pub pawn_offer_lt: Option<f64>,
 }
 
 /// Active equipment set bonus summary.
@@ -266,4 +278,16 @@ pub struct InventoryView {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub unslotted_count: Option<u32>,
+    /// True when the character holds Dao Capability #17 (Beast-Soul Union; `T-051`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub has_cap17: Option<bool>,
+    /// Count of owned eligible low-grade T2 junk items ready for bulk pawn (`T-051`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub junk_pawn_count: Option<u32>,
+    /// Total Linh Thach offer for bulk-pawning all eligible low-grade T2 junk (`T-051`).
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")]
+    #[ts(optional = nullable)]
+    pub junk_pawn_total_lt: Option<f64>,
 }

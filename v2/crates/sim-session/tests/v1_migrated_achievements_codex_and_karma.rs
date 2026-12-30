@@ -687,7 +687,14 @@ fn m18_one_life_ends_without_heirs_or_karma() -> TestRes {
     let kids = mortals(&host, 0, 1);
     retire_with_children(&mut host, &kids)?;
     let s = host.session();
-    assert_eq!((s.playthrough_status.as_str(), s.karma), ("ended", 0));
+    // Base death karma in `one_life` mode remains 0; T-029 credits only earned One-Life
+    // milestones (`ol_foundation_seal` = 2) into both `session.karma` and `one_life_karma_bank`.
+    let banked = s
+        .knowledge
+        .get("one_life_karma_bank")
+        .and_then(Value::as_i64)
+        .unwrap_or(0);
+    assert_eq!((s.playthrough_status.as_str(), s.karma, banked), ("ended", 2, 2));
     // RC16-5B-01: ending a one_life playthrough detaches cleanly to POST_DEATH_OBSERVER
     // (`life_over = false`, `observer_mode = true`), blocking SucceedLife as `observer_mode`.
     assert!(!s.life_over && s.player_id.is_empty());

@@ -724,6 +724,20 @@ pub fn resolve_arc_duel(db: &mut WorldDb, req: &ArcDuelRequest) -> ArcDuelOutcom
             json!({ "yr": req.year, "kind": kind, "other_id": other.to_string(), "lethal": lethal }),
         );
     }
+    // T-073: Feed non-lethal S8.3 arc duel outcomes into S2 `dao_injury` & `breakthrough_catalyst`.
+    if !req.is_nonlethal_spar {
+        if !lethal {
+            let _ = sim_world::demographics::inflict_dao_injury(db, loser, 0.30, 10, "arc_defeat");
+        }
+        let _ = sim_world::demographics::grant_breakthrough_catalyst(
+            db,
+            winner,
+            0.08,
+            10.0,
+            10,
+            "arc_victory",
+        );
+    }
 
     ArcDuelOutcome {
         winner,

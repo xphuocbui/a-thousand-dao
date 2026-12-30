@@ -664,6 +664,7 @@ fn three_live_secondary_index_bypasses_keep_indices_synced() -> Res {
             custom_talents: None,
             custom_purities: None,
             custom_variants: None,
+            starting_sect_id: None,
         },
     )?;
     assert!(

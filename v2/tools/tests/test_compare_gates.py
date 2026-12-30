@@ -22,7 +22,12 @@ from compare_gates import (
     write_report,
 )
 from compare_preview import _build_capture_mjs, _wait_cdp_ws_url, kill_proc_tree
-from compare_v1_v2 import _can_reuse_cached_nextest, _count_po_file
+from compare_v1_v2 import (
+    _can_reuse_cached_nextest,
+    _count_po_file,
+    _parse_perf_ratchet_stderr,
+    _sim_cli_path,
+)
 
 
 def _iso_from_ts(ts: float) -> str:
@@ -441,6 +446,101 @@ class CompareGatesWave15Tests(unittest.TestCase):
             kill_proc_tree(_FakeProc())  # type: ignore[arg-type]
         self.assertEqual(len(calls), 1)
         self.assertEqual(calls[0][0], 4242)
+
+    def test_parse_perf_ratchet_stderr_supports_peak_rss_and_legacy_formats(self) -> None:
+        # T-137: perf_ratchet.rs emits PeakRSS={:.1}MiB (positive or -1.0 when unsupported).
+        sample_peak = (
+            "[perf_ratchet] Y200 x40 (observer): mean=4.125ms p50=3.900ms p99=7.250ms max=8.100ms | "
+            "TTD2 enc=18.50ms dec=24.75ms size=2097152B | PeakRSS=184.2MiB | living=5112\n"
+            "[perf_ratchet] per-hook mean ms (top 15):\n"
+            "  S6_economy                  1.234 ms\n"
+            "  S8_event_engine             0.456 ms\n"
+        )
+        parsed = _parse_perf_ratchet_stderr(sample_peak)
+        self.assertAlmostEqual(parsed["mean_ms"], 4.125)
+        self.assertAlmostEqual(parsed["p50_ms"], 3.900)
+        self.assertAlmostEqual(parsed["p99_ms"], 7.250)
+        self.assertAlmostEqual(parsed["max_ms"], 8.100)
+        self.assertAlmostEqual(parsed["ttd2_enc_ms"], 18.50)
+        self.assertAlmostEqual(parsed["ttd2_dec_ms"], 24.75)
+        self.assertEqual(parsed["ttd2_size_bytes"], 2097152)
+        self.assertAlmostEqual(parsed["peak_rss_mib"], 184.2)
+        self.assertAlmostEqual(parsed["rss_end_mib"], 184.2)
+        self.assertEqual(parsed["living_end"], 5112)
+        self.assertEqual(len(parsed["top_hooks"]), 2)
+
+        sample_unavail = (
+            "[perf_ratchet] Y200 x40 (observer): mean=4.0ms p50=3.9ms p99=7.0ms max=8.0ms | "
+            "TTD2 enc=18.0ms dec=24.0ms size=1000B | PeakRSS=-1.0MiB | living=5000\n"
+        )
+        parsed_unavail = _parse_perf_ratchet_stderr(sample_unavail)
+        self.assertIsNone(parsed_unavail["peak_rss_mib"])
+        self.assertEqual(parsed_unavail["living_end"], 5000)
+
+        sample_legacy = (
+            "[perf_ratchet] Y200 x40 (observer): mean=5.0ms p50=4.5ms p99=9.0ms max=10.0ms | "
+            "TTD2 enc=20.0ms dec=25.0ms size=2000B | RSS(gd=100.0,imp=150.0,40s=210.5,end=195.0)MiB | living=5050\n"
+        )
+        parsed_legacy = _parse_perf_ratchet_stderr(sample_legacy)
+        self.assertAlmostEqual(parsed_legacy["rss_40s_mib"], 210.5)
+        self.assertAlmostEqual(parsed_legacy["peak_rss_mib"], 210.5)
+        self.assertEqual(parsed_legacy["living_end"], 5050)
+
+    def test_sim_cli_path_fails_fast_when_binary_is_stale(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="ttd_simcli_fresh_") as tmp:
+            root = pathlib.Path(tmp)
+            v2_root = root / "v2"
+            src = v2_root / "crates" / "sim-core" / "src" / "lib.rs"
+            crate_toml = v2_root / "crates" / "sim-core" / "Cargo.toml"
+            cli_build = v2_root / "edge" / "sim-cli" / "build.rs"
+            lockfile = v2_root / "Cargo.lock"
+            _touch(src, _BASE_TS - 30.0)
+            _touch(crate_toml, _BASE_TS - 30.0)
+            _touch(cli_build, _BASE_TS - 30.0)
+            _touch(lockfile, _BASE_TS - 30.0)
+            _touch(v2_root / "Cargo.toml", _BASE_TS - 30.0)
+            target_dir = v2_root / ".targets" / "slot-8"
+            exe = target_dir / "release" / ("sim-cli.exe" if sys.platform == "win32" else "sim-cli")
+            _touch(exe, _BASE_TS)
+
+            # Non-compile-input files touched after binary mtime must NOT cause false staleness.
+            _touch(v2_root / "crates" / "sim-session" / "tests" / "foo.rs", _BASE_TS + 120.0)
+            _touch(v2_root / "crates" / "sim-core" / "benches" / "b.rs", _BASE_TS + 120.0)
+            _touch(v2_root / "crates" / "sim-core" / "examples" / "e.rs", _BASE_TS + 120.0)
+            _touch(v2_root / "crates" / "sim-api" / "bindings" / "B.ts", _BASE_TS + 120.0)
+
+            self.assertEqual(_sim_cli_path(target_dir, v2_root=v2_root), exe)
+
+            for idx, inp in enumerate((src, crate_toml, cli_build, lockfile), start=1):
+                os.utime(inp, (_BASE_TS + 60.0 * idx, _BASE_TS + 60.0 * idx))
+                with self.assertRaises(RuntimeError) as ctx:
+                    _sim_cli_path(target_dir, v2_root=v2_root)
+                self.assertIn("Stale release sim-cli", str(ctx.exception))
+                os.utime(inp, (_BASE_TS - 30.0, _BASE_TS - 30.0))
+
+    def test_compare_v1_v2_nextest_excludes_napi_crates(self) -> None:
+        src = (TOOLS_DIR / "compare_v1_v2.py").read_text(encoding="utf-8")
+        self.assertNotIn('["cargo", "nextest", "run", "--workspace"]', src)
+        self.assertGreaterEqual(
+            src.count('["cargo", "nextest", "run", "--workspace", "--exclude", "napi-sim", "--exclude", "napi-steam"]'),
+            2,
+        )
+
+    def test_coverage_summary_has_zero_broken_v2_targets(self) -> None:
+        import json
+
+        repo_root = TOOLS_DIR.parents[1]
+        cov_path = repo_root / "v2" / "parity" / "coverage_summary.json"
+        data = json.loads(cov_path.read_text(encoding="utf-8"))
+        broken = [
+            (s.get("path"), s.get("v2_target"))
+            for s in data["suites"]
+            if isinstance(s.get("v2_target"), str)
+            and s["v2_target"]
+            and not s["v2_target"].startswith("retired:")
+            and not (repo_root / s["v2_target"]).is_file()
+        ]
+        self.assertEqual(broken, [], f"broken v2_target refs: {broken}")
 
 _DROP = object()
 

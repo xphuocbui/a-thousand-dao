@@ -1,7 +1,7 @@
 //! Live Wave 3 command dispatcher covering every `Command` family with zero `wave3c_pending` stubs.
 
 pub mod abode_beasts;
-mod combat_settle;
+pub(crate) mod combat_settle;
 pub mod combat_settle_life;
 pub mod dao;
 pub mod economy;
@@ -167,9 +167,11 @@ pub fn handle_wave3_command(command: Command, ctx: &mut ActionCtx<'_>) -> Reply 
         } => dao::way_unallocate(&way_id, node_id, pay_with_pill, ctx),
 
         // --- Character / Loadout / Cultivation / Breakthrough ---
-        Command::EquipItem { item_id, slot } => {
-            turn_cult::equip_item(&item_id, slot.as_deref(), ctx)
-        }
+        Command::EquipItem {
+            item_id,
+            slot,
+            replace_item_id,
+        } => turn_cult::equip_item(&item_id, slot.as_deref(), replace_item_id.as_deref(), ctx),
         Command::UnequipItem { slot } => turn_cult::unequip_item(&slot, ctx),
         Command::UseItem { item_id, target_id } => {
             turn_cult::use_item(&item_id, target_id.as_deref(), ctx)
@@ -266,6 +268,10 @@ pub fn handle_wave3_command(command: Command, ctx: &mut ActionCtx<'_>) -> Reply 
             economy::market_buy_showcase(&market_id, &item_id, ctx)
         }
         Command::PawnItem { market_id, item_id } => economy::pawn_item(&market_id, &item_id, ctx),
+        Command::PawnJunkBulk {
+            market_id,
+            item_ids,
+        } => economy::pawn_junk_bulk(&market_id, item_ids.as_deref(), ctx),
         Command::BarterCommit {
             partner_id,
             give_item_ids,
@@ -307,7 +313,15 @@ pub fn handle_wave3_command(command: Command, ctx: &mut ActionCtx<'_>) -> Reply 
             recipe_id,
             qty,
             target_item_id,
-        } => economy::craft_action_cmd(&action, &recipe_id, qty, target_item_id.as_deref(), ctx),
+            herb_picks,
+        } => economy::craft_action_cmd(
+            &action,
+            &recipe_id,
+            qty,
+            target_item_id.as_deref(),
+            herb_picks.as_deref(),
+            ctx,
+        ),
 
         // --- Story / Events / Quests / Interactions / Succession ---
         Command::ResolveEventChoice {
@@ -475,6 +489,9 @@ pub fn handle_wave3_command(command: Command, ctx: &mut ActionCtx<'_>) -> Reply 
             &material_ids,
             ctx,
         ),
+        Command::RenameBeast { beast_id, nickname } => {
+            abode_beasts::rename_beast_cmd(&beast_id, &nickname, ctx)
+        }
         Command::AuctionExtraOp {
             op,
             auction_id,

@@ -43,11 +43,11 @@ fn shared_gd() -> TestRes<Arc<GameData>> {
 }
 
 fn pid(n: u32) -> PersonId {
-    PersonId::from_u32(n).unwrap_or_else(|| PersonId::from_u32(1).unwrap_or_else(|| loop {}))
+    PersonId::from_u32(n).unwrap_or(PersonId::new(std::num::NonZeroU32::MIN))
 }
 
 fn lid(n: u32) -> PlaceId {
-    PlaceId::from_u32(n).unwrap_or_else(|| PlaceId::from_u32(1).unwrap_or_else(|| loop {}))
+    PlaceId::from_u32(n).unwrap_or(PlaceId::new(std::num::NonZeroU32::MIN))
 }
 
 fn make_person(n: u32, name: &str, realm: i64, age: f64) -> (PersonId, PersonRecord) {

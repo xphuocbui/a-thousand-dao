@@ -21,7 +21,7 @@ use sim_world::provinces::s6_abode;
 use sim_world::pruning::{PruneConfig, s11_prune};
 
 fn mk_dead_person(db: &mut WorldDb, raw: u32, death_year: i64, is_beast: bool) -> PersonId {
-    let pid = PersonId::from_u32(raw).expect("pid");
+    let pid = PersonId::from_u32(raw).unwrap_or(PersonId::new(std::num::NonZeroU32::MIN));
     db.upsert_person(
         pid,
         PersonRecord {
@@ -37,7 +37,7 @@ fn mk_dead_person(db: &mut WorldDb, raw: u32, death_year: i64, is_beast: bool) -
 }
 
 fn mk_mundane_item(db: &mut WorldDb, raw: u32, owner: &str, arc_id: Option<&str>) -> ItemId {
-    let iid = ItemId::from_u32(raw).expect("iid");
+    let iid = ItemId::from_u32(raw).unwrap_or(ItemId::new(std::num::NonZeroU32::MIN));
     let mut extras = OrdMap::new();
     if let Some(aid) = arc_id {
         extras.insert("arc_id".to_owned(), json!(aid));

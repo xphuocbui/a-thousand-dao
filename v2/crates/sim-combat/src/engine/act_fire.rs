@@ -59,9 +59,6 @@ impl Fight {
             let has_feeds = !self.side(side_idx).profile.feeds.is_empty();
             {
                 let s = &mut self.sides[side_idx & 1];
-                if i < s.art_half_first_cd.len() && s.art_half_first_cd[i] != 0 {
-                    s.art_half_first_cd[i] = 0;
-                }
                 s.charges[i] -= 1;
                 if s.charges[i] > 0 {
                     s.ready[i] = now_t + cd_min_ms;

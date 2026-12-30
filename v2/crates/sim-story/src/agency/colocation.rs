@@ -292,7 +292,8 @@ fn build_place_shortlist(
                 .and_then(|pr| pr.agent.as_ref())
                 .and_then(|ag| ag.get("tier").or_else(|| ag.get("sticky_tier")))
                 .and_then(Value::as_i64)
-                .is_some_and(|t| t == 0);
+                .is_some_and(|t| t == 0)
+                || p.is_some_and(crate::agency::ambition_pull::is_sculpted_chosen_one);
             (u8::from(!has_arc), u8::from(!is_t0), pid)
         })
         .collect();
@@ -547,6 +548,18 @@ fn commit_encounter(
                     db,
                     loser,
                     json!({ "yr": ctx.year, "kind": "duel_defeat", "other_id": winner.to_string(), "lethal": false }),
+                );
+                let _ =
+                    sim_world::demographics::inflict_dao_injury(db, loser, 0.25, 8, "coloc_defeat");
+            }
+            if hook == "relic_contest" || upset {
+                let _ = sim_world::demographics::grant_breakthrough_catalyst(
+                    db,
+                    winner,
+                    0.06,
+                    8.0,
+                    8,
+                    "coloc_victory",
                 );
             }
             if upset {

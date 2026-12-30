@@ -251,9 +251,20 @@ pub(super) fn mortal_pre_tick(
     let growth_mult = rule_herb_growth_opt.unwrap_or(1.0);
     let mut arrived_dest: Option<PlaceId> = None;
     let mut travel_hazard_hit = 0.0_f64;
+    let close_restr = db
+        .people
+        .get(player_id)
+        .map(|p| crate::actions::dao::person_way_close_restrictions(p, db, gd, graphs.way_catalog))
+        .unwrap_or_default();
     if let Some(p) = db.people.get_mut(player_id) {
         p.dan_doc = (p.dan_doc - dan_doc_decay.max(0.0)).max(0.0);
-        p.tam_ma = (p.tam_ma - tam_ma_decay.max(0.0)).max(0.0);
+        if !close_restr.heart_demon_no_decay {
+            let next_tm = (p.tam_ma - tam_ma_decay.max(0.0)).max(0.0);
+            p.tam_ma = sim_rules::dao::way_closes::apply_heart_demon_floor(
+                next_tm,
+                close_restr.heart_demon_floor,
+            );
+        }
         p.vitality = (p.vitality + vit_recov.max(0.0)).clamp(0.0, 1.0);
         // RC5B-P1-05: read Cap #7 `age_mult` from `dao_do_capabilities.json` (default `0.75`),
         // gated on `closed_door && at_home && !cd_warmup`.

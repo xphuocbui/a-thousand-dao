@@ -35,5 +35,6 @@ pub use ladder::{
 pub use rules::{
     BreakthroughExtras, EXTRAS_SOFT_KNEE_FRAC, OVERFLOW_MITIGATION_K, TuViStepPlan,
     breakthrough_chance, breakthrough_extras_breakdown, cultivation_rate, failure_insight,
-    gate_factor, overflow_backlash_mitigation, pill_toxicity, soft_knee_extras_pp, tu_vi_step_plan,
+    failure_insight_cap_pp, failure_insight_next_step_pp, gate_factor,
+    overflow_backlash_mitigation, pill_toxicity, soft_knee_extras_pp, tu_vi_step_plan,
 };

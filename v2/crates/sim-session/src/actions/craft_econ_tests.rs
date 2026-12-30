@@ -643,6 +643,7 @@ fn unslot_talisman_phu_bao_and_utility_contexts_evade_conceal() {
             recipe_id: tpl.to_owned(),
             qty: 1,
             target_item_id: Some(id.to_owned()),
+            herb_picks: None,
         };
         assert_ack(&send_cmd(&mut h, cmd), tpl);
     }

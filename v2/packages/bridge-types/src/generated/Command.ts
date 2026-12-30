@@ -84,7 +84,11 @@ item_id: string,
 /**
  * Optional explicit target slot ID.
  */
-slot: string | null, } | { "kind": "unequip_item", 
+slot: string | null, 
+/**
+ * Optional equipped item ID to atomically displace (`T-051`).
+ */
+replace_item_id?: string | null, } | { "kind": "unequip_item", 
 /**
  * Equipment slot identifier.
  */
@@ -236,7 +240,15 @@ market_id: string,
 /**
  * Owned item ID.
  */
-item_id: string, } | { "kind": "barter_commit", 
+item_id: string, } | { "kind": "pawn_junk_bulk", 
+/**
+ * Market or place ID.
+ */
+market_id: string, 
+/**
+ * Optional explicit item ID subset; defaults to all eligible T2 junk.
+ */
+item_ids?: Array<string> | null, } | { "kind": "barter_commit", 
 /**
  * Counterparty person ID.
  */
@@ -304,7 +316,11 @@ auction_id: string,
 /**
  * Lot ID.
  */
-lot_id: string, } | { "kind": "collect_claim_box", auction_id: string | null, item_ids?: Array<string> | null, } | { "kind": "craft_action", action: string, recipe_id: string, qty: number, target_item_id: string | null, } | { "kind": "resolve_event_choice", event_id: string, choice_id: string, use_check_talisman?: boolean | null, prep_preset?: string | null, } | { "kind": "choose_mercy", fight_id: string, action: string, } | { "kind": "commit_perk", perk_id: string, } | { "kind": "quest_action", quest_id: string, action: string, } | { "kind": "interact_npc", target_id: string, verb: string, note: string | null, } | { "kind": "co_reside_dao_lu", target_id: string, enable: boolean, } | { "kind": "call_sworn_sibling_help", target_id: string, reason: string, } | { "kind": "great_project_action", project_id: string, action: string, amount_lt: number, } | { "kind": "succeed_life", heir_id: string | null, inherit_abode?: boolean | null, reattune_abode?: boolean | null, priority_item_ids?: Array<string> | null, extra_perks?: number | null, rebirth_name?: string | null, rebirth_gender?: string | null, rebirth_birth_mode?: string | null, rebirth_origin_id?: string | null, rebirth_custom_talents?: { [key in string]: number } | null, rebirth_custom_purities?: { [key in string]: number } | null, rebirth_custom_variants?: Array<string> | null, } | { "kind": "new_game", 
+lot_id: string, } | { "kind": "collect_claim_box", auction_id: string | null, item_ids?: Array<string> | null, } | { "kind": "craft_action", action: string, recipe_id: string, qty: number, target_item_id: string | null, 
+/**
+ * Optional explicit herb item IDs for Alchemy quality targeting (`rho > 1.0`, `T-049`).
+ */
+herb_picks?: Array<string> | null, } | { "kind": "resolve_event_choice", event_id: string, choice_id: string, use_check_talisman?: boolean | null, prep_preset?: string | null, } | { "kind": "choose_mercy", fight_id: string, action: string, } | { "kind": "commit_perk", perk_id: string, } | { "kind": "quest_action", quest_id: string, action: string, } | { "kind": "interact_npc", target_id: string, verb: string, note: string | null, } | { "kind": "co_reside_dao_lu", target_id: string, enable: boolean, } | { "kind": "call_sworn_sibling_help", target_id: string, reason: string, } | { "kind": "great_project_action", project_id: string, action: string, amount_lt: number, } | { "kind": "succeed_life", heir_id: string | null, inherit_abode?: boolean | null, reattune_abode?: boolean | null, priority_item_ids?: Array<string> | null, extra_perks?: number | null, rebirth_name?: string | null, rebirth_gender?: string | null, rebirth_birth_mode?: string | null, rebirth_origin_id?: string | null, rebirth_custom_talents?: { [key in string]: number } | null, rebirth_custom_purities?: { [key in string]: number } | null, rebirth_custom_variants?: Array<string> | null, } | { "kind": "new_game", 
 /**
  * World seed encoded as decimal string (`U64Str`).
  */
@@ -352,7 +368,7 @@ fighter_preset?: string | null,
 /**
  * Optional verified youth type portrait key matching the chosen preset (e.g. `"m_youth_minor_chinh_low_0"`).
  */
-portrait_key?: string | null, custom_talents?: { [key in string]: number } | null, custom_purities?: { [key in string]: number } | null, custom_variants?: Array<string> | null, } | { "kind": "save_to_slot", 
+portrait_key?: string | null, custom_talents?: { [key in string]: number } | null, custom_purities?: { [key in string]: number } | null, custom_variants?: Array<string> | null, starting_sect_id?: string | null, } | { "kind": "save_to_slot", 
 /**
  * Canonical slot identifier (`"slot_1"`, `"autosave_1"`, ...).
  */
@@ -376,7 +392,7 @@ retire_peacefully: boolean, } | { "kind": "possess_npc",
 /**
  * Target NPC person ID.
  */
-person_id: string, } | { "kind": "enable_sandbox_mode" } | { "kind": "finalize_sandbox_death" } | { "kind": "refining_op", op: string, item_id: string | null, recipe_id: string | null, tier: number | null, material_ids: Array<string>, extra_key: string | null, variant_elem?: string | null, bound?: boolean | null, } | { "kind": "talisman_op", op: string, pattern_id: string | null, item_id: string | null, slot_index: number | null, flag: boolean | null, } | { "kind": "abode_op", op: string, place_id: string | null, work_id: string | null, herb_id: string | null, plot_index: number | null, seasons: number | null, } | { "kind": "beast_colony_op", op: string, entity_id: string, target_id: string | null, value_i32: number | null, value_bool: boolean | null, material_ids: Array<string>, } | { "kind": "auction_extra_op", op: string, auction_id: string, lot_id: string | null, bid_lt: number | null, watch?: boolean | null, } | { "kind": "challenge_for_rank", 
+person_id: string, } | { "kind": "enable_sandbox_mode" } | { "kind": "finalize_sandbox_death" } | { "kind": "refining_op", op: string, item_id: string | null, recipe_id: string | null, tier: number | null, material_ids: Array<string>, extra_key: string | null, variant_elem?: string | null, bound?: boolean | null, } | { "kind": "talisman_op", op: string, pattern_id: string | null, item_id: string | null, slot_index: number | null, flag: boolean | null, } | { "kind": "abode_op", op: string, place_id: string | null, work_id: string | null, herb_id: string | null, plot_index: number | null, seasons: number | null, } | { "kind": "beast_colony_op", op: string, entity_id: string, target_id: string | null, value_i32: number | null, value_bool: boolean | null, material_ids: Array<string>, } | { "kind": "rename_beast", beast_id: string, nickname: string, } | { "kind": "auction_extra_op", op: string, auction_id: string, lot_id: string | null, bid_lt: number | null, watch?: boolean | null, } | { "kind": "challenge_for_rank", 
 /**
  * Target cultivator person ID (`"p123"`).
  */

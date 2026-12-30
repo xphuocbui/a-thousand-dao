@@ -386,7 +386,7 @@
       "in_code_map": true,
       "test_func_count": 8,
       "status": "mapped",
-      "v2_target": "v2/crates/sim-story/tests/story_engine.rs"
+      "v2_target": "v2/crates/sim-story/tests/story_engine_events.rs"
     },
     {
       "path": "tests/integration/events/event_fight_engine_test.gd",
@@ -399,7 +399,7 @@
       "in_code_map": true,
       "test_func_count": 6,
       "status": "mapped",
-      "v2_target": "v2/crates/sim-story/tests/story_engine.rs"
+      "v2_target": "v2/crates/sim-story/tests/story_engine_events.rs"
     },
     {
       "path": "tests/integration/interaction/npc_interaction_e2e_test.gd",
@@ -412,7 +412,7 @@
       "in_code_map": true,
       "test_func_count": 9,
       "status": "mapped",
-      "v2_target": "v2/crates/sim-story/tests/story_engine.rs"
+      "v2_target": "v2/crates/sim-story/tests/story_engine_stories.rs"
     },
     {
       "path": "tests/integration/l10n/ime_and_accesskit_guards_test.gd",
@@ -516,7 +516,7 @@
       "in_code_map": true,
       "test_func_count": 2,
       "status": "mapped",
-      "v2_target": "v2/crates/sim-story/tests/story_engine.rs"
+      "v2_target": "v2/crates/sim-story/tests/story_engine_stories.rs"
     },
     {
       "path": "tests/integration/quests/quest_session_dialogue_test.gd",
@@ -529,7 +529,7 @@
       "in_code_map": true,
       "test_func_count": 7,
       "status": "mapped",
-      "v2_target": "v2/crates/sim-story/tests/story_engine.rs"
+      "v2_target": "v2/crates/sim-story/tests/story_engine_stories.rs"
     },
     {
       "path": "tests/integration/sects/sect_lifecycle_integration_test.gd",
@@ -2628,7 +2628,7 @@
       "in_code_map": true,
       "test_func_count": 4,
       "status": "mapped",
-      "v2_target": "v2/crates/sim-story/tests/story_engine.rs"
+      "v2_target": "v2/crates/sim-story/tests/v1_migrated_event_graph_and_content_lint.rs"
     },
     {
       "path": "tests/unit/events/event_card_ui_and_l10n_test.gd",
@@ -2641,7 +2641,7 @@
       "in_code_map": true,
       "test_func_count": 4,
       "status": "mapped",
-      "v2_target": "v2/crates/sim-story/tests/story_engine.rs"
+      "v2_target": "v2/crates/sim-story/tests/v1_migrated_event_graph_and_content_lint.rs"
     },
     {
       "path": "tests/unit/events/event_content_volume_and_validation_test.gd",
@@ -2654,7 +2654,7 @@
       "in_code_map": true,
       "test_func_count": 15,
       "status": "mapped",
-      "v2_target": "v2/crates/sim-story/tests/story_engine.rs"
+      "v2_target": "v2/crates/sim-story/tests/v1_migrated_event_graph_and_content_lint.rs"
     },
     {
       "path": "tests/unit/events/event_data_conditions_test.gd",
@@ -2667,7 +2667,7 @@
       "in_code_map": true,
       "test_func_count": 11,
       "status": "mapped",
-      "v2_target": "v2/crates/sim-story/tests/story_engine.rs"
+      "v2_target": "v2/crates/sim-story/tests/v1_migrated_event_graph_and_content_lint.rs"
     },
     {
       "path": "tests/unit/events/event_engine_runtime_test.gd",
@@ -2680,7 +2680,7 @@
       "in_code_map": true,
       "test_func_count": 13,
       "status": "mapped",
-      "v2_target": "v2/crates/sim-story/tests/story_engine.rs"
+      "v2_target": "v2/crates/sim-story/tests/story_engine_events.rs"
     },
     {
       "path": "tests/unit/events/event_hooks_wiring_test.gd",
@@ -2693,7 +2693,7 @@
       "in_code_map": true,
       "test_func_count": 5,
       "status": "mapped",
-      "v2_target": "v2/crates/sim-story/tests/story_engine.rs"
+      "v2_target": "v2/crates/sim-story/tests/v1_migrated_event_graph_and_content_lint.rs"
     },
     {
       "path": "tests/unit/events/event_story_stages_and_capstones_test.gd",
@@ -2706,7 +2706,7 @@
       "in_code_map": true,
       "test_func_count": 21,
       "status": "mapped",
-      "v2_target": "v2/crates/sim-story/tests/story_engine.rs"
+      "v2_target": "v2/crates/sim-story/tests/v1_migrated_special_branch_and_story_stages.rs"
     },
     {
       "path": "tests/unit/events/player_dao_world_content_test.gd",
@@ -2719,7 +2719,7 @@
       "in_code_map": true,
       "test_func_count": 6,
       "status": "mapped",
-      "v2_target": "v2/crates/sim-story/tests/story_engine.rs"
+      "v2_target": "v2/crates/sim-story/tests/v1_migrated_event_graph_and_content_lint.rs"
     },
     {
       "path": "tests/unit/events/special_branch_choices_test.gd",
@@ -2732,7 +2732,7 @@
       "in_code_map": true,
       "test_func_count": 36,
       "status": "mapped",
-      "v2_target": "v2/crates/sim-story/tests/story_engine.rs"
+      "v2_target": "v2/crates/sim-story/tests/v1_migrated_special_branch_and_story_stages.rs"
     },
     {
       "path": "tests/unit/interaction/dialogue_voice_registers_and_spouses_test.gd",
@@ -2745,7 +2745,7 @@
       "in_code_map": true,
       "test_func_count": 12,
       "status": "mapped",
-      "v2_target": "v2/crates/sim-story/tests/story_engine.rs"
+      "v2_target": "v2/crates/sim-story/tests/v1_migrated_quests_romance_and_cycle_gates.rs"
     },
     {
       "path": "tests/unit/interaction/interaction_data_voice_test.gd",
@@ -2758,7 +2758,7 @@
       "in_code_map": true,
       "test_func_count": 8,
       "status": "mapped",
-      "v2_target": "v2/crates/sim-story/tests/story_engine.rs"
+      "v2_target": "v2/crates/sim-story/tests/v1_migrated_quests_romance_and_cycle_gates.rs"
     },
     {
       "path": "tests/unit/interaction/interaction_rules_test.gd",
@@ -2771,7 +2771,7 @@
       "in_code_map": true,
       "test_func_count": 11,
       "status": "mapped",
-      "v2_target": "v2/crates/sim-story/tests/story_engine.rs"
+      "v2_target": "v2/crates/sim-story/tests/v1_migrated_quests_romance_and_cycle_gates.rs"
     },
     {
       "path": "tests/unit/interaction/interaction_session_test.gd",
@@ -2784,7 +2784,7 @@
       "in_code_map": true,
       "test_func_count": 18,
       "status": "mapped",
-      "v2_target": "v2/crates/sim-story/tests/story_engine.rs"
+      "v2_target": "v2/crates/sim-story/tests/story_engine_stories.rs"
     },
     {
       "path": "tests/unit/interaction/romance_eligibility_and_social_status_test.gd",
@@ -2797,7 +2797,7 @@
       "in_code_map": true,
       "test_func_count": 7,
       "status": "mapped",
-      "v2_target": "v2/crates/sim-story/tests/story_engine.rs"
+      "v2_target": "v2/crates/sim-story/tests/v1_migrated_quests_romance_and_cycle_gates.rs"
     },
     {
       "path": "tests/unit/items/consumable_effects_test.gd",
@@ -3200,7 +3200,7 @@
       "in_code_map": true,
       "test_func_count": 2,
       "status": "mapped",
-      "v2_target": "v2/crates/sim-story/tests/story_engine.rs"
+      "v2_target": "v2/crates/sim-story/tests/v1_migrated_quests_romance_and_cycle_gates.rs"
     },
     {
       "path": "tests/unit/quests/quest_lifecycle_endings_test.gd",
@@ -3213,7 +3213,7 @@
       "in_code_map": true,
       "test_func_count": 10,
       "status": "mapped",
-      "v2_target": "v2/crates/sim-story/tests/story_engine.rs"
+      "v2_target": "v2/crates/sim-story/tests/story_engine_stories.rs"
     },
     {
       "path": "tests/unit/quests/quest_reactions_outcomes_test.gd",
@@ -3226,7 +3226,7 @@
       "in_code_map": true,
       "test_func_count": 3,
       "status": "mapped",
-      "v2_target": "v2/crates/sim-story/tests/story_engine.rs"
+      "v2_target": "v2/crates/sim-story/tests/v1_migrated_quests_romance_and_cycle_gates.rs"
     },
     {
       "path": "tests/unit/quests/quest_rules_validator_test.gd",
@@ -3239,7 +3239,7 @@
       "in_code_map": true,
       "test_func_count": 10,
       "status": "mapped",
-      "v2_target": "v2/crates/sim-story/tests/story_engine.rs"
+      "v2_target": "v2/crates/sim-story/tests/v1_migrated_quests_romance_and_cycle_gates.rs"
     },
     {
       "path": "tests/unit/ranking/rating_ladder_clone_parity_test.gd",

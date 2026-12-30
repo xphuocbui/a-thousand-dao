@@ -19,6 +19,7 @@ import {
   type L6Locale,
   type L6RouteSpec,
 } from "./helpers/l6_matrix_helpers.js";
+import { waitForRenderSettle } from "./helpers/wait_helpers.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const EVIDENCE_DIR = path.resolve(
@@ -111,68 +112,66 @@ async function openRoute(page: Page, spec: L6RouteSpec): Promise<string> {
   return '[data-testid="l6-fullscreen-host"]';
 }
 
-test("Wave 5 Lane 5A (1/2): Full L6 Matrix — 24 routes + fight + 8 overlays × 1080p/720p × en/vi/zh_CN", async ({
-  page,
-}) => {
-  test.setTimeout(1_080_000);
-  const { consoleErrors, webglWarnings, pageErrors } = attachErrorCollectors(page);
-  await installWorkerCounter(page);
-  fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
-
-  await page.setViewportSize({ width: 1920, height: 1080 });
-  await page.goto("/?e2e=1", { waitUntil: "domcontentloaded" });
-  await expect(page.getByTestId("stat-transport")).toHaveText("wasm-worker", { timeout: 60_000 });
-  await page.getByTestId("btn-import-y200").click();
-  await expect(page.getByTestId("stat-living")).toHaveText("5,112", { timeout: 45_000 });
-
-  await installL6Host(page);
-
-  // Verify Wave 4 P2 #4 fix: every full-screen title is cleanly formatted/localized in en/vi/zh_CN.
+// Sharded L6 Matrix: 6 independent (viewport x locale) cells so Playwright `--shard=k/N` and
+// parallel CI workers distribute the 24 routes + fight + 8 overlays cleanly without an 18m monolith.
+for (const vp of L6_VIEWPORTS) {
   for (const loc of L6_LOCALES) {
-    for (const kind of RAW_SNAKE_KINDS) {
-      const title = await page.evaluate(
-        ({ k, l }) => window.__ttdL6Host!.getLocalizedFullScreenTitle(k, l),
-        { k: kind, l: loc },
-      );
-      expect(title.trim().length, `${loc}/${kind} empty title`).toBeGreaterThan(0);
-      expect(title, `${loc}/${kind} raw snake_case title "${title}"`).not.toBe(kind);
-      expect(title, `${loc}/${kind} contains underscore "${title}"`).not.toContain("_");
-      if (loc === "en" || loc === "vi") {
-        expect(title, `${loc}/${kind} lowercase raw title "${title}"`).not.toBe(kind.replace(/_/g, " "));
-      }
-    }
-  }
+    test(`Wave 5 Lane 5A L6 Matrix [${vp.tag}/${loc}]: 24 routes + fight + 8 overlays`, async ({
+      page,
+    }) => {
+      test.setTimeout(300_000);
+      const { consoleErrors, webglWarnings, pageErrors } = attachErrorCollectors(page);
+      await installWorkerCounter(page);
+      fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
 
-  const layoutDefects: Array<{ ctx: string; issue: LayoutIssue }> = [];
-  const localeDefects: string[] = [];
-  const zhMissingSummary: Record<string, number> = {};
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.goto("/?e2e=1", { waitUntil: "domcontentloaded" });
+      await expect(page.getByTestId("stat-transport")).toHaveText("wasm-worker", { timeout: 60_000 });
+      await page.getByTestId("btn-import-y200").click();
+      await expect(page.getByTestId("stat-living")).toHaveText("5,112", { timeout: 45_000 });
 
-  const recordAudit = async (ctx: string, loc: L6Locale, selectors: readonly string[]) => {
-    const issues = await auditLayout(page, selectors);
-    for (const issue of issues) {
-      layoutDefects.push({ ctx, issue });
-    }
-    for (const sel of selectors) {
-      if ((await page.locator(sel).count()) === 0) continue;
-      const summary = await auditLocaleText(page, sel);
-      if (summary.rawTokens.length > 0) {
-        localeDefects.push(`${ctx} ${sel} rawTokens=${summary.rawTokens.join(",")}`);
-      }
-      if (loc === "en" || loc === "vi") {
-        if (summary.missingCount > 0) {
-          localeDefects.push(`${ctx} ${sel} missing=${summary.sampleMissing.join(",")}`);
+      await installL6Host(page);
+
+      // Verify Wave 4 P2 #4 fix: every full-screen title is cleanly formatted/localized in this locale.
+      for (const kind of RAW_SNAKE_KINDS) {
+        const title = await page.evaluate(
+          ({ k, l }) => window.__ttdL6Host!.getLocalizedFullScreenTitle(k, l),
+          { k: kind, l: loc },
+        );
+        expect(title.trim().length, `${loc}/${kind} empty title`).toBeGreaterThan(0);
+        expect(title, `${loc}/${kind} raw snake_case title "${title}"`).not.toBe(kind);
+        expect(title, `${loc}/${kind} contains underscore "${title}"`).not.toContain("_");
+        if (loc === "en" || loc === "vi") {
+          expect(title, `${loc}/${kind} lowercase raw title "${title}"`).not.toBe(kind.replace(/_/g, " "));
         }
-      } else if (summary.missingCount > 0) {
-        zhMissingSummary[`${ctx} ${sel}`] = summary.missingCount;
       }
-    }
-  };
 
-  for (const vp of L6_VIEWPORTS) {
-    await page.setViewportSize({ width: vp.width, height: vp.height });
-    await page.waitForTimeout(150);
+      const layoutDefects: Array<{ ctx: string; issue: LayoutIssue }> = [];
+      const localeDefects: string[] = [];
+      const zhMissingSummary: Record<string, number> = {};
 
-    for (const loc of L6_LOCALES) {
+      const recordAudit = async (ctx: string, auditLoc: L6Locale, selectors: readonly string[]) => {
+        const issues = await auditLayout(page, selectors);
+        for (const issue of issues) {
+          layoutDefects.push({ ctx, issue });
+        }
+        for (const sel of selectors) {
+          if ((await page.locator(sel).count()) === 0) continue;
+          const summary = await auditLocaleText(page, sel);
+          if (summary.rawTokens.length > 0) {
+            localeDefects.push(`${ctx} ${sel} rawTokens=${summary.rawTokens.join(",")}`);
+          }
+          if (auditLoc === "en" || auditLoc === "vi") {
+            if (summary.missingCount > 0) {
+              localeDefects.push(`${ctx} ${sel} missing=${summary.sampleMissing.join(",")}`);
+            }
+          } else if (summary.missingCount > 0) {
+            zhMissingSummary[`${ctx} ${sel}`] = summary.missingCount;
+          }
+        }
+      };
+
+      await waitForRenderSettle(page);
       console.info(`[l6-phase] ${vp.tag}/${loc} start`);
       await switchLocale(page, loc);
 
@@ -192,7 +191,7 @@ test("Wave 5 Lane 5A (1/2): Full L6 Matrix — 24 routes + fight + 8 overlays ×
       ]);
 
       if (vp.tag === "1080p" && loc === "en") {
-        await page.waitForTimeout(250);
+        await waitForRenderSettle(page);
         await page.screenshot({
           path: path.join(EVIDENCE_DIR, "l6_map_1080p_en.png"),
           fullPage: false,
@@ -200,7 +199,7 @@ test("Wave 5 Lane 5A (1/2): Full L6 Matrix — 24 routes + fight + 8 overlays ×
         });
       }
       if (vp.tag === "720p" && loc === "vi") {
-        await page.waitForTimeout(250);
+        await waitForRenderSettle(page);
         await page.screenshot({
           path: path.join(EVIDENCE_DIR, "l6_map_720p_vi.png"),
           fullPage: false,
@@ -218,7 +217,7 @@ test("Wave 5 Lane 5A (1/2): Full L6 Matrix — 24 routes + fight + 8 overlays ×
           await waitForDaoDoReady(page);
           if (vp.tag === "1080p" && loc === "en") {
             await page.evaluate(() => window.__ttdDaoDoControls?.fitView());
-            await page.waitForTimeout(250);
+            await waitForRenderSettle(page);
             await page.screenshot({
               path: path.join(EVIDENCE_DIR, "l6_dao_do_1080p.png"),
               fullPage: false,
@@ -230,9 +229,9 @@ test("Wave 5 Lane 5A (1/2): Full L6 Matrix — 24 routes + fight + 8 overlays ×
           if (vp.tag === "1080p" && loc === "en") {
             const playBtn = page.getByTestId("btn-fight-play-pause");
             if ((await playBtn.textContent())?.trim() === "Pause") await playBtn.click();
-            const midMs = Math.min(durationMs, Math.max(200, Math.round(durationMs * 0.5)));
+            const midMs = Math.min(durationMs, Math.max(200, Math.round((durationMs * 0.5) / 10) * 10));
             await page.evaluate((ms) => window.__ttdFightControls?.setTimeMs(ms), midMs);
-            await page.waitForTimeout(300);
+            await waitForRenderSettle(page);
             await page.screenshot({
               path: path.join(EVIDENCE_DIR, "l6_fight_1080p.png"),
               fullPage: false,
@@ -240,7 +239,7 @@ test("Wave 5 Lane 5A (1/2): Full L6 Matrix — 24 routes + fight + 8 overlays ×
             });
           }
         } else {
-          await page.waitForTimeout(100);
+          await waitForRenderSettle(page);
         }
 
         if (spec.surface === "full_screen") {
@@ -254,7 +253,7 @@ test("Wave 5 Lane 5A (1/2): Full L6 Matrix — 24 routes + fight + 8 overlays ×
         }
 
         if (vp.tag === "1080p" && loc === "zh_CN" && spec.kind === "character") {
-          await page.waitForTimeout(200);
+          await waitForRenderSettle(page);
           await page.screenshot({
             path: path.join(EVIDENCE_DIR, "l6_character_1080p_zh.png"),
             fullPage: false,
@@ -262,7 +261,7 @@ test("Wave 5 Lane 5A (1/2): Full L6 Matrix — 24 routes + fight + 8 overlays ×
           });
         }
         if (vp.tag === "1080p" && loc === "en" && spec.kind === "abode") {
-          await page.waitForTimeout(200);
+          await waitForRenderSettle(page);
           await page.screenshot({
             path: path.join(EVIDENCE_DIR, "l6_abode_1080p_en.png"),
             fullPage: false,
@@ -282,54 +281,54 @@ test("Wave 5 Lane 5A (1/2): Full L6 Matrix — 24 routes + fight + 8 overlays ×
         );
         const ovSel = `[data-testid="overlay-${ov.id}"]`;
         await expect(page.locator(ovSel)).toBeVisible({ timeout: 20_000 });
-        await page.waitForTimeout(80);
+        await waitForRenderSettle(page);
         await recordAudit(`${vp.tag}/${loc}/overlay/${ov.id}`, loc, [ovSel]);
         await page.evaluate((id) => window.__ttdL6Host!.closeOverlay(id), ov.id);
         await expect(page.locator(ovSel)).toHaveCount(0, { timeout: 10_000 });
       }
-    }
-  }
 
-  const workerStats = await page.evaluate(() => ({
-    active: window.__ttdL6ActiveWorkers ?? 0,
-    spawns: window.__ttdL6Spawns ?? 0,
-  }));
-  await page.evaluate(() => window.__ttdL6Host?.dispose());
+      const workerStats = await page.evaluate(() => ({
+        active: window.__ttdL6ActiveWorkers ?? 0,
+        spawns: window.__ttdL6Spawns ?? 0,
+      }));
+      await page.evaluate(() => window.__ttdL6Host?.dispose());
 
-  console.info(
-    `[wave5_l6_matrix] ${JSON.stringify({
-      routes: L6_ALL_ROUTES.length,
-      overlays: L6_ALL_OVERLAYS.length,
-      viewports: L6_VIEWPORTS.map((v) => v.tag),
-      locales: L6_LOCALES,
-      activeWorkers: workerStats.active,
-      workerSpawns: workerStats.spawns,
-      layoutDefectCount: layoutDefects.length,
-      localeDefectCount: localeDefects.length,
-      zhMissingBuckets: Object.keys(zhMissingSummary).length,
-    })}`,
-  );
-  if (layoutDefects.length > 0) {
-    console.error("[L6 layout defects sample]", layoutDefects.slice(0, 40));
-  }
-  if (localeDefects.length > 0) {
-    console.error("[L6 locale defects sample]", localeDefects.slice(0, 40));
-  }
-  if (Object.keys(zhMissingSummary).length > 0) {
-    console.info("[L6 zh_CN Beta missing summary]", zhMissingSummary);
-  }
+      console.info(
+        `[wave5_l6_matrix:${vp.tag}/${loc}] ${JSON.stringify({
+          routes: L6_ALL_ROUTES.length,
+          overlays: L6_ALL_OVERLAYS.length,
+          viewport: vp.tag,
+          locale: loc,
+          activeWorkers: workerStats.active,
+          workerSpawns: workerStats.spawns,
+          layoutDefectCount: layoutDefects.length,
+          localeDefectCount: localeDefects.length,
+          zhMissingBuckets: Object.keys(zhMissingSummary).length,
+        })}`,
+      );
+      if (layoutDefects.length > 0) {
+        console.error("[L6 layout defects sample]", layoutDefects.slice(0, 40));
+      }
+      if (localeDefects.length > 0) {
+        console.error("[L6 locale defects sample]", localeDefects.slice(0, 40));
+      }
+      if (Object.keys(zhMissingSummary).length > 0) {
+        console.info("[L6 zh_CN Beta missing summary]", zhMissingSummary);
+      }
 
-  expect(workerStats.active, "Single shared PortGameClient worker only").toBeLessThanOrEqual(1);
-  expect(workerStats.spawns, "No duplicate worker spawns beyond StrictMode").toBeLessThanOrEqual(2);
-  expect(localeDefects, `Locale defects:\n${localeDefects.slice(0, 25).join("\n")}`).toEqual([]);
-  expect(
-    layoutDefects,
-    `Layout defects:\n${layoutDefects.slice(0, 25).map((d) => `${d.ctx} [${d.issue.kind}] ${d.issue.detail}`).join("\n")}`,
-  ).toEqual([]);
-  expect(consoleErrors).toEqual([]);
-  expect(pageErrors).toEqual([]);
-  expect(webglWarnings).toEqual([]);
-});
+      expect(workerStats.active, "Single shared PortGameClient worker only").toBeLessThanOrEqual(1);
+      expect(workerStats.spawns, "No duplicate worker spawns beyond StrictMode").toBeLessThanOrEqual(2);
+      expect(localeDefects, `Locale defects:\n${localeDefects.slice(0, 25).join("\n")}`).toEqual([]);
+      expect(
+        layoutDefects,
+        `Layout defects:\n${layoutDefects.slice(0, 25).map((d) => `${d.ctx} [${d.issue.kind}] ${d.issue.detail}`).join("\n")}`,
+      ).toEqual([]);
+      expect(consoleErrors).toEqual([]);
+      expect(pageErrors).toEqual([]);
+      expect(webglWarnings).toEqual([]);
+    });
+  }
+}
 
 test("Wave 5 Lane 5A (2/2): Photosensitivity (<=3 flash/s + reduced_motion), F1 Wiki suspend/resume, EscRouter unwind, and 30-cycle ResourceScope leak gate", async ({
   page,
@@ -386,7 +385,7 @@ test("Wave 5 Lane 5A (2/2): Photosensitivity (<=3 flash/s + reduced_motion), F1 
   expect(fightMaxFlashes).toBeLessThanOrEqual(3);
 
   await page.getByTestId("btn-fight-reduced-motion").click();
-  await expect(page.getByTestId("btn-fight-reduced-motion")).toContainText("Calm ✓");
+  await expect(page.getByTestId("btn-fight-reduced-motion")).toHaveClass(/ttd-btn-active/);
   await page.waitForFunction(
     () => window.__ttdFightControls?.getStats().info.reducedMotion === true,
     { timeout: 10_000 },

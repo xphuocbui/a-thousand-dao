@@ -150,6 +150,7 @@ pub fn set_diagram(preset_slot: &str, diagram_id: &str, ctx: &mut ActionCtx<'_>)
     if !is_known {
         return err("diagram_not_known", "You do not know that formation.");
     }
+    let no_ground = crate::actions::dao::ctx_way_close_restrictions(pid, ctx).no_ground_formations;
     *ctx.active_diagram_preset = preset_slot.to_owned();
     update_diagram_field(ctx, preset_slot, |diag| {
         let changed = resolve_diagram_id(diag).as_deref() != Some(diagram_id);
@@ -160,8 +161,8 @@ pub fn set_diagram(preset_slot: &str, diagram_id: &str, ctx: &mut ActionCtx<'_>)
             diag.slots.clear();
             diag.placement.clear();
         }
-        // The ambush preset is always carried, never laid.
-        diag.lay = preset_slot != "ambush";
+        // The ambush preset (and Ways forbidding ground formations) is always carried, never laid.
+        diag.lay = preset_slot != "ambush" && !no_ground;
     })
 }
 
@@ -196,6 +197,11 @@ pub fn set_diagram_lay(preset_slot: &str, lay_mode: &str, ctx: &mut ActionCtx<'_
     let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
         return err("no_player", "no active character");
     };
+    if !is_lay_off(trimmed.as_str())
+        && let Err(r) = crate::actions::dao::check_no_ground_formations_lay(pid, ctx)
+    {
+        return *r;
+    }
     let has_owned = ctx.db.people.get(pid).is_some_and(|p| {
         let cur = match preset_slot {
             "foreseen" => p.diagram_preset_foreseen.as_ref().or(p.diagram.as_ref()),

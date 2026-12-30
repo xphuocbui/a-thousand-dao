@@ -1,5 +1,9 @@
 //! Typed DTOs for `QuestsState`, `NewsFeed`, `Relationships`, and `WikiIndex` (zero `Value`).
 
+#[path = "view_story_wiki.rs"]
+mod view_story_wiki;
+pub use view_story_wiki::{WikiEntryDto, WikiLinkDto, WikiView};
+
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
@@ -719,54 +723,4 @@ pub struct RelationshipsView {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub adoptable_child_candidates: Option<Vec<AdoptableCandidateDto>>,
-}
-
-/// Related or opposed cross-reference link attached to a Wiki entry.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct WikiLinkDto {
-    /// Target wiki slug (e.g. `"trait/cautious"` or `"realm/truc_co"`).
-    pub key: String,
-    /// Localized display title for the link target.
-    pub title: String,
-    /// Link relation kind (`"related"` or `"opposed"`).
-    #[serde(default)]
-    #[ts(optional = nullable)]
-    pub kind: Option<String>,
-}
-
-/// Single codex/glossary entry inside `WikiView`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct WikiEntryDto {
-    /// Canonical lookup slug (e.g. `"glossary/dao_do"`).
-    pub slug: String,
-    /// Category (`"glossary"`, `"trait"`, `"realm"`, `"art"`, `"effect"`).
-    pub category: String,
-    /// Primary localized title.
-    pub title: String,
-    /// Concise body markup supporting `[[key|shown]]` cross-links.
-    pub body_markup: String,
-    /// Vietnamese title/term displayed alongside English/Hanzi headers when distinct.
-    #[serde(default)]
-    #[ts(optional = nullable)]
-    pub name_vi: Option<String>,
-    /// Structured related and opposed cross-reference links.
-    #[serde(default)]
-    #[ts(optional = nullable)]
-    pub links: Option<Vec<WikiLinkDto>>,
-}
-
-/// Live searchable Wiki/Codex index view.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct WikiView {
-    /// Applied search query echoed back.
-    pub query: Option<String>,
-    /// Applied category filter echoed back.
-    pub category: Option<String>,
-    /// Total matching entries.
-    pub total: u32,
-    /// Matching wiki entries.
-    pub entries: Vec<WikiEntryDto>,
 }

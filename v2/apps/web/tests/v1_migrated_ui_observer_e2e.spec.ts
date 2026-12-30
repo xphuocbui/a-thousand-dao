@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { attachErrorCollectors } from "./helpers/l6_matrix_helpers.js";
+import { waitForRenderSettle } from "./helpers/wait_helpers.js";
 
 interface RectBox {
   readonly id: string;
@@ -186,7 +187,7 @@ test("U22 (2/3): Observer Mode launch, 720p/1080p zero-overlap HUD, shortcuts, l
   expect(layout1080.overlaps, `1080p overlaps: ${layout1080.overlaps.join("; ")}`).toEqual([]);
 
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.waitForTimeout(200);
+  await waitForRenderSettle(page);
   const layout720 = await measureObserverChromeRects(page);
   expect(layout720.outOfBounds, `720p out-of-bounds: ${layout720.outOfBounds.join("; ")}`).toEqual([]);
   expect(layout720.overlaps, `720p overlaps: ${layout720.overlaps.join("; ")}`).toEqual([]);
@@ -207,7 +208,7 @@ test("U22 (2/3): Observer Mode launch, 720p/1080p zero-overlap HUD, shortcuts, l
   const legendsWin = page.getByTestId("window-world_legends");
   await expect(legendsWin).toBeVisible({ timeout: 15_000 });
   await page.getByTestId("legends-tab-ledger").click();
-  await page.waitForTimeout(150);
+  await waitForRenderSettle(page);
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("window-host-drawer")).toHaveCount(0, { timeout: 10_000 });
 
@@ -220,7 +221,7 @@ test("U22 (2/3): Observer Mode launch, 720p/1080p zero-overlap HUD, shortcuts, l
   await expect(drawer).toHaveCount(0, { timeout: 10_000 });
 
   await page.keyboard.press("f");
-  await page.waitForTimeout(200);
+  await waitForRenderSettle(page);
   await expect(page.getByTestId("full-screen-host")).toHaveCount(0);
 
   // Cycle Grand-Sim v2 canonical lenses with Shift+1..0 chords matching MAP_LENS_OPTIONS.
@@ -255,7 +256,7 @@ test("U22 (3/3): God Mode drawer sandbox gate, tab input clearing (RC15-8A-P2-05
 
   // God Mode requires Observer Mode (hotkey G is guarded when mortal).
   await page.keyboard.press("g");
-  await page.waitForTimeout(150);
+  await waitForRenderSettle(page);
   await expect(page.getByTestId("overlay-god_mode")).toHaveCount(0);
 
   await toggleObserverModeViaGameMenu(page, true);

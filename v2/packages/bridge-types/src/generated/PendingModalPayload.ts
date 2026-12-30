@@ -47,7 +47,11 @@ check_talisman_name?: string | null,
 /**
  * Difficulty bonus points granted by the eligible check talisman (`T-109`).
  */
-check_talisman_bonus?: number | null, } | { "kind": "mercy", 
+check_talisman_bonus?: number | null, 
+/**
+ * Recorded fight replay ID when a chained event follows a live event duel (`T-060`).
+ */
+last_duel_fight_id?: string | null, } | { "kind": "mercy", 
 /**
  * Fight record ID.
  */
@@ -75,7 +79,11 @@ target_close_ties?: number | null,
 /**
  * Dynamic speaker ID matching `opponent_id` for unified EventDialogue portrait routing (`T-109`).
  */
-speaker_id?: string | null, } | { "kind": "perk_picker", 
+speaker_id?: string | null, 
+/**
+ * True when `fight_id` maps to a recorded live replay fetchable via `ViewReq::FightPlayback` (`T-060`).
+ */
+has_replay?: boolean | null, } | { "kind": "perk_picker", 
 /**
  * Reason or milestone label.
  */

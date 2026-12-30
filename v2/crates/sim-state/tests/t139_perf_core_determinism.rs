@@ -9,16 +9,15 @@ use std::path::PathBuf;
 
 use serde_json::json;
 use sim_core::{
-    ArcId, AuctionId, BeastId, ClanId, EventId, EventInstanceId, IdKey, ItemId, MAX_TABLE_ID,
-    OrdMap, PersonId, PlaceId, ProvinceId, RegionId, SectId, SimError, TieId, WarId,
-    parse_prefixed_id,
+    parse_prefixed_id, ArcId, AuctionId, BeastId, ClanId, EventId, EventInstanceId, IdKey, ItemId,
+    OrdMap, PersonId, PlaceId, ProvinceId, RegionId, SectId, SimError, TieId, WarId, MAX_TABLE_ID,
 };
 use sim_data::{
+    discover_active_stems, load_logical_stem, parse_json_strict, parse_json_strict_ordered,
     AssetSource, DataVal, EventFlagRecord, FsAssetSource, GameData, ItemRecord, LoadedSourceKind,
-    MemoryAssetSource, PersonRecord, PlaceRecord, StrictValue, TieRecord, discover_active_stems,
-    load_logical_stem, parse_json_strict, parse_json_strict_ordered,
+    MemoryAssetSource, PersonRecord, PlaceRecord, StrictValue, TieRecord,
 };
-use sim_state::{EventStore, WorldDb, import_godot_json_save};
+use sim_state::{import_godot_json_save, EventStore, WorldDb};
 
 fn repo_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..")
@@ -404,18 +403,14 @@ fn import_godot_json_rejects_legacy_place_and_province_table_keys_and_collisions
     let mp = rmp_serde::to_vec(&imported.db).expect("encode db");
     let decoded: WorldDb = rmp_serde::from_slice(&mp).expect("decode db");
     decoded.audit().expect("decoded audit");
-    assert!(
-        decoded
-            .places
-            .get(PlaceId::from_u32(220).expect("l220"))
-            .is_some()
-    );
-    assert!(
-        decoded
-            .provinces
-            .get(ProvinceId::from_u32(12).expect("v12"))
-            .is_some()
-    );
+    assert!(decoded
+        .places
+        .get(PlaceId::from_u32(220).expect("l220"))
+        .is_some());
+    assert!(decoded
+        .provinces
+        .get(ProvinceId::from_u32(12).expect("v12"))
+        .is_some());
 
     // 6. Strict-vs-legacy parser contract across parse_prefixed_id, parse_str, FromStr, Deserialize.
     let l220 = PlaceId::from_u32(220).expect("l220");
@@ -653,8 +648,10 @@ fn sim_data_order_insensitive_bypass_and_indexed_asset_sources_are_byte_identica
 
 #[test]
 fn y200_prestate_dense_items_by_person_and_roundtrip_parity() {
-    let fixture = repo_root().join("v2/tests/sim-oracle-tests/fixtures/y200_prestate.json");
-    let bytes = std::fs::read(&fixture).expect("read y200_prestate.json");
+    let fixtures = FsAssetSource::new(repo_root().join("v2/tests/sim-oracle-tests/fixtures"), None);
+    let bytes = fixtures
+        .read_bytes("y200_prestate.json")
+        .expect("read y200_prestate.json");
     let imported = import_godot_json_save(&bytes).expect("import y200_prestate.json");
 
     imported.db.audit().expect("y200 audit");

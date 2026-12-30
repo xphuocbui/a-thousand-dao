@@ -20,7 +20,7 @@ use sim_rules::cultivation::attempt::{
 use sim_rules::cultivation::ladder::at_bottleneck;
 use sim_rules::cultivation::rules::{
     breakthrough_chance, breakthrough_extras_breakdown, breakthrough_talisman_bonus,
-    failure_insight, gate_factor,
+    failure_insight, failure_insight_cap_pp, failure_insight_next_step_pp, gate_factor,
 };
 use sim_rules::dao::{capability_param_f64, person_capabilities};
 use sim_state::WorldDb;
@@ -210,7 +210,7 @@ fn best_matching_pill(
             .as_ref()
             .and_then(|v| v.as_i64().or_else(|| v.as_f64().map(|f| f as i64)))
             .unwrap_or(0)
-            .clamp(0, 3);
+            .max(0);
         let q_int = qty.floor().max(0.0) as i64;
         let better = best.as_ref().is_none_or(|(bid, br, _)| {
             rank > *br || (rank == *br && it.id.as_str() < bid.as_str())
@@ -220,6 +220,20 @@ fn best_matching_pill(
         }
     }
     best
+}
+
+fn has_available_pha_canh_talisman(person: &PersonRecord, db: &WorldDb) -> bool {
+    db.items_by_owner(&person.id).iter().any(|&iid| {
+        db.items.get(iid).is_some_and(|it| {
+            it.kind.as_deref() == Some("talisman")
+                && it.is_phu_bao != Some(true)
+                && !it.reserved.unwrap_or(false)
+                && !it.consigned.unwrap_or(false)
+                && is_item_not_lost_or_destroyed(it)
+                && it.qty.unwrap_or(1.0) > 0.0
+                && item_template_id(it) == Some("pha_canh")
+        })
+    })
 }
 
 fn cap_used_flag(person: &PersonRecord, key: &str) -> bool {
@@ -373,14 +387,14 @@ pub(crate) fn compute_breakthrough_quote(
     let lethal_chance_pct = (1.0 - odds) * lethal_given_fail * 100.0;
 
     let burn_age_cost = burn_cost(person, gd);
-    let burn_life_available = is_pill
+    let burn_life_eligible = is_pill
         && caps.contains(&23)
         && !step_used
         && !cap22_active
         && burn_age_cost > 0.0
         && life_left > burn_age_cost;
     let projected_fail_tam_ma = sim_p.tam_ma;
-    let (retry_chance, combined_chance) = if burn_life_available {
+    let (raw_retry, raw_comb) = if burn_life_eligible {
         let mut retry_p = sim_p;
         retry_p.age += burn_age_cost;
         let retry_sh = build_full_sheet(&retry_p, db, gd, graphs);
@@ -401,6 +415,87 @@ pub(crate) fn compute_breakthrough_quote(
         (r_c, comb)
     } else {
         (0.0, odds)
+    };
+    let burn_life_available = burn_life_eligible && raw_retry > 1e-9;
+    let (retry_chance, combined_chance) = if burn_life_available {
+        (raw_retry, raw_comb)
+    } else {
+        (0.0, odds)
+    };
+
+    let cracking_bonus_pp = failure_insight(gd, person.failed_pills) * 100.0;
+    let cracking_effective_pp = cracking_bonus_pp * gate;
+    let cracking_cap_pp = failure_insight_cap_pp(gd);
+    let cracking_next_step_effective_pp =
+        failure_insight_next_step_pp(gd, person.failed_pills) * gate;
+    let next_er = gd
+        .realms
+        .iter()
+        .nth((person.realm_index.max(0) as usize) + 1)
+        .and_then(|(_, _, r)| r.entry_requirement.as_ref());
+    let raw_base_frac = if is_pill {
+        next_er
+            .and_then(|er| er.get("pill_chance"))
+            .and_then(DataVal::as_f64)
+            .unwrap_or(0.02)
+    } else {
+        next_er
+            .and_then(|er| er.get("base_chance"))
+            .and_then(DataVal::as_f64)
+            .unwrap_or(0.003)
+    };
+    let post_suppression_base_pp = raw_base_frac * gate * 100.0;
+    let post_suppression_extras_pp = if is_pill {
+        eb.effective_extras_pp * gate
+    } else {
+        0.0
+    };
+    let perk_pp = if is_pill {
+        let srcs = sheet.perk_breakthrough_sources();
+        if !srcs.is_empty() {
+            srcs.iter().map(|(_, v)| *v).sum()
+        } else {
+            sheet.perk_breakthrough()
+        }
+    } else {
+        0.0
+    };
+    let post_suppression_perk_pp = perk_pp * gate;
+    let cond_pts = if cond.met { 25.0 } else { 0.0 };
+    let pill_pts = if is_pill {
+        25.0 + 10.0 * (pill_rank.clamp(0, 3) as f64 / 3.0)
+    } else {
+        0.0
+    };
+    let extras_pts = if is_pill && eb.ceiling_pp > 0.0 {
+        20.0 * (eb.effective_extras_pp / eb.ceiling_pp).clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    let cracking_pts = if cracking_cap_pp > 0.0 {
+        10.0 * (cracking_bonus_pp / cracking_cap_pp).clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    let has_tal = is_pill && !tal_used && has_available_pha_canh_talisman(person, db);
+    let support_pts = if has_tal { 6.0 } else { 0.0 }
+        + if use_pav { 5.0 } else { 0.0 }
+        + if protector_name.is_some() { 5.0 } else { 0.0 }
+        + if !failure_is_lethal && projected_fail_tam_ma < 60.0 {
+            4.0
+        } else {
+            0.0
+        };
+    let readiness_score_pct =
+        (cond_pts + pill_pts + extras_pts + cracking_pts + support_pts).clamp(0.0, 100.0);
+    let readiness_band = if readiness_score_pct >= 85.0 {
+        "primed"
+    } else if readiness_score_pct >= 60.0 {
+        "prepared"
+    } else if readiness_score_pct >= 35.0 {
+        "risky"
+    } else {
+        "unprepared"
     };
 
     Some(BreakthroughQuoteDto {
@@ -441,5 +536,16 @@ pub(crate) fn compute_breakthrough_quote(
         protector_name,
         protector_tu_vi_loss_mult: prot_tu_vi_mult,
         protector_tam_ma_gain_mult: prot_tam_ma_mult,
+        gate_factor: Some(gate),
+        failed_pill_attempts: Some(person.failed_pills.max(0) as u32),
+        cracking_bonus_pp: Some(cracking_bonus_pp),
+        cracking_effective_pp: Some(cracking_effective_pp),
+        cracking_cap_pp: Some(cracking_cap_pp),
+        cracking_next_step_effective_pp: Some(cracking_next_step_effective_pp),
+        readiness_score_pct: Some(readiness_score_pct),
+        readiness_band: Some(readiness_band.to_owned()),
+        post_suppression_base_pp: Some(post_suppression_base_pp),
+        post_suppression_extras_pp: Some(post_suppression_extras_pp),
+        post_suppression_perk_pp: Some(post_suppression_perk_pp),
     })
 }

@@ -991,7 +991,7 @@ fn rc18_5a_06_resolved_player_event_stamps_bilingual_l10n_and_en_toast_adr0007()
         .events
         .iter()
         .filter_map(|(_, e)| (e.kind.as_deref() == Some("ev_a7h_201")).then_some(e))
-        .last()
+        .next_back()
         .ok_or("persisted story EventRecord missing")?;
     let tp = ev.text_params.as_ref().ok_or("text_params missing")?;
     let tp_en = tp.get("en").and_then(Value::as_str).unwrap_or("");
@@ -1153,6 +1153,7 @@ fn rc18_5a_08_open_abode_skips_digging_season_upkeep_and_unpaid() -> Res {
             custom_talents: None,
             custom_purities: None,
             custom_variants: None,
+            starting_sect_id: None,
         },
     );
     assert!(matches!(ng, Reply::WorldSummary(_)), "got {ng:?}");
@@ -1300,6 +1301,7 @@ fn rc18_5a_09_teleport_blink_and_new_game_refresh_local_quest_board() -> Res {
             custom_talents: None,
             custom_purities: None,
             custom_variants: None,
+            starting_sect_id: None,
         },
     );
     assert!(matches!(ng, Reply::WorldSummary(_)), "got {ng:?}");

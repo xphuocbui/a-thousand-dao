@@ -518,6 +518,8 @@ pub(super) fn codex_achievement_eligibility_dto(
     let mode = session.playthrough_mode.clone();
     let mut reasons = Vec::new();
     let sandbox_latched = is_sandbox_latched(db);
+    let storyteller_tainted =
+        crate::actions::observer::observer_reclaim::is_storyteller_tainted(db);
     let observer_status = session.playthrough_status == "observer";
     let mode_blocked = matches!(mode.as_str(), "observer" | "sandbox") || observer_status;
     let fated = birth_mode == "thien_dinh";
@@ -530,6 +532,9 @@ pub(super) fn codex_achievement_eligibility_dto(
     if sandbox_latched {
         reasons.push("sandbox_latched".to_owned());
     }
+    if storyteller_tainted {
+        reasons.push("storyteller_tainted".to_owned());
+    }
     if mode_blocked {
         if observer_status && mode != "observer" {
             reasons.push("mode_observer".to_owned());
@@ -537,7 +542,8 @@ pub(super) fn codex_achievement_eligibility_dto(
             reasons.push(format!("mode_{mode}"));
         }
     }
-    let can_earn_normal = fated && !session.cheated && !sandbox_latched && !mode_blocked;
+    let can_earn_normal =
+        fated && !session.cheated && !sandbox_latched && !storyteller_tainted && !mode_blocked;
     if mode == "continue" {
         reasons.push("continue_mode".to_owned());
     } else if mode == "one_life" {

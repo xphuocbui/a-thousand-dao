@@ -22,6 +22,7 @@ use sim_world::economy::{
 };
 use sim_world::sects::economy_treasury::treasury_stock_for;
 
+#[cfg(test)]
 fn load_gd() -> Arc<GameData> {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../assets/data");
     let gd = GameData::load(&FsAssetSource::new(dir, None)).expect("load GameData");
@@ -29,6 +30,7 @@ fn load_gd() -> Arc<GameData> {
     Arc::new(gd)
 }
 
+#[cfg(test)]
 fn post_cmd(host: &mut SimHost, command: Command) -> Reply {
     let bytes = serde_json::to_vec(&WireRequest::Command {
         command,
@@ -38,6 +40,7 @@ fn post_cmd(host: &mut SimHost, command: Command) -> Reply {
     serde_json::from_slice(&host.post(&bytes)).expect("decode reply")
 }
 
+#[cfg(test)]
 fn post_view(host: &mut SimHost, view: ViewReq) -> Reply {
     let bytes = serde_json::to_vec(&WireRequest::View {
         view,
@@ -47,8 +50,9 @@ fn post_view(host: &mut SimHost, view: ViewReq) -> Reply {
     serde_json::from_slice(&host.post(&bytes)).expect("decode reply")
 }
 
+#[cfg(test)]
 fn seed_two_market_host(gd: Arc<GameData>) -> SimHost {
-    let mut host = SimHost::new(2026_041_042);
+    let mut host = SimHost::new(2_026_041_042);
     host.attach_game_data(gd);
     let db = host.db_mut();
 

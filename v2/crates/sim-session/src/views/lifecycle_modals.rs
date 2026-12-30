@@ -49,6 +49,18 @@ pub fn build_pending_modal_with_locale(
     build_pending_modal_for(session, db, gd, locale, observer_mode)
 }
 
+/// Live host replay cache handle `(practice_fights, last_fight_id)` used to filter stale
+/// persisted replay IDs after `TTD2` reload or FIFO eviction (`RC-W6AR2-07`).
+pub(crate) type StoredReplays<'a> = (
+    &'a sim_core::OrdMap<String, sim_api::FightPlaybackView>,
+    Option<&'a str>,
+);
+
+pub(super) fn is_replay_live(fid: &str, stored_replays: Option<StoredReplays<'_>>) -> bool {
+    !fid.is_empty()
+        && stored_replays.is_none_or(|(map, last)| map.contains_key(fid) || last == Some(fid))
+}
+
 /// Builds live [`PendingModalView`] with explicit `observer_mode` flag from `SimHost` (`RC16-5C-03`).
 #[must_use]
 pub fn build_pending_modal_for(
@@ -57,6 +69,19 @@ pub fn build_pending_modal_for(
     gd: Option<&GameData>,
     locale: &str,
     observer_mode: bool,
+) -> PendingModalView {
+    build_pending_modal_with_replays(session, db, gd, locale, observer_mode, None)
+}
+
+/// Host-aware [`PendingModalView`] builder validating replay links against live host cache (`RC-W6AR2-07`).
+#[must_use]
+pub(crate) fn build_pending_modal_with_replays(
+    session: &SessionState,
+    db: &WorldDb,
+    gd: Option<&GameData>,
+    locale: &str,
+    observer_mode: bool,
+    stored_replays: Option<StoredReplays<'_>>,
 ) -> PendingModalView {
     let lang = Lang::of(locale);
     let player_opt = session
@@ -67,7 +92,14 @@ pub fn build_pending_modal_for(
     let suppress_life_over =
         observer_mode || (session.player_id.is_empty() && session.playthrough_status == "observer");
 
+    let last_duel_replay =
+        crate::ticker::turn_verbs::turn_leads::read_last_event_duel_replay(session);
     if !suppress_life_over && (session.life_over || player_opt.is_some_and(|p| !p.alive)) {
+        let fatal_replay = last_duel_replay.filter(|m| {
+            !m.player_won
+                && matches!(m.source.as_str(), "event_combat" | "provoke_duel")
+                && is_replay_live(&m.fight_id, stored_replays)
+        });
         return PendingModalView {
             has_pending: true,
             payload: PendingModalPayload::LifeOver {
@@ -84,6 +116,7 @@ pub fn build_pending_modal_for(
                     }),
                 sandbox_active: crate::ticker::helpers_state::is_sandbox_authorized(session, db),
             },
+            last_duel_replay: fatal_replay,
         };
     }
 
@@ -110,6 +143,7 @@ pub fn build_pending_modal_for(
                     offers,
                     resumed: Some(resumed),
                 },
+                last_duel_replay: None,
             };
         }
     }
@@ -120,6 +154,7 @@ pub fn build_pending_modal_for(
         return PendingModalView {
             has_pending: true,
             payload: PendingModalPayload::WayGlimpse { offers, way_id },
+            last_duel_replay: None,
         };
     }
 
@@ -145,6 +180,7 @@ pub fn build_pending_modal_for(
                 target_realm_index,
                 rewards,
             },
+            last_duel_replay: None,
         };
     }
 
@@ -155,7 +191,14 @@ pub fn build_pending_modal_for(
         if let Some(data) = gd {
             sim_story::events::localize_pending_event_json(&mut localized, data, locale);
         }
-        return lifecycle_modals_event::build_event_modal_view(&localized, session, db, gd, lang);
+        return lifecycle_modals_event::build_event_modal_view(
+            &localized,
+            session,
+            db,
+            gd,
+            lang,
+            stored_replays,
+        );
     }
 
     if let Some(mercy_obj) = session.pending_mercy.as_object()
@@ -192,6 +235,19 @@ pub fn build_pending_modal_for(
                 .and_then(|oid| db.people.get(oid))
                 .is_some())
         .then(|| opponent_id.clone());
+        let live = is_replay_live(&fight_id, stored_replays);
+        let has_replay = Some(
+            live && (session
+                .pending_mercy
+                .get("has_replay")
+                .and_then(Value::as_bool)
+                .unwrap_or(false)
+                || last_duel_replay
+                    .as_ref()
+                    .is_some_and(|m| m.fight_id == fight_id)),
+        );
+        let mercy_replay = last_duel_replay
+            .filter(|m| m.fight_id == fight_id && is_replay_live(&m.fight_id, stored_replays));
         return PendingModalView {
             has_pending: true,
             payload: PendingModalPayload::Mercy {
@@ -202,13 +258,16 @@ pub fn build_pending_modal_for(
                 effect_lines: (!effect_lines.is_empty()).then_some(effect_lines),
                 target_close_ties: Some(target_close_ties),
                 speaker_id: mercy_speaker_id,
+                has_replay,
             },
+            last_duel_replay: mercy_replay,
         };
     }
 
     PendingModalView {
         has_pending: false,
         payload: PendingModalPayload::None,
+        last_duel_replay: None,
     }
 }
 

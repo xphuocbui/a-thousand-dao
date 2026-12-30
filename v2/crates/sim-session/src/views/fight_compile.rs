@@ -60,7 +60,7 @@ use self::fight_compile_loadout::{
     npc_power_mult, resolve_compile_now_season, strip_body_as_l3_if_worn,
 };
 use self::fight_compile_phu_bao::{append_way_arts, build_purity_map, compute_own_l2};
-use self::fight_compile_sheet::compute_full_sheet_bundle;
+use self::fight_compile_sheet::compute_full_sheet_bundle_for_fight;
 use self::fight_compile_slots::{
     ArtPushCtx, FreeSlotTracker, TrackCPreCtx, apply_track_c_pre_json, prune_companion_hooks,
     push_lib_art_with_free, resolve_fight_mode, scan_effect_flags,
@@ -190,7 +190,8 @@ pub fn person_to_sim_build_full_with_ctx(
         .filter(|it| crate::views::is_item_not_lost_or_destroyed(it))
         .cloned()
         .collect();
-    let bundle = compute_full_sheet_bundle(person, db, gd, owned_items, graphs);
+    let bundle =
+        compute_full_sheet_bundle_for_fight(person, db, gd, owned_items, graphs, &compile_ctx);
     let wc_ref = graphs.way_catalog.or(bundle.owned_wc.as_ref());
     let fallback_cp_cfg;
     let cp_cfg = match graphs.cong_phap_config.or(bundle.cp_cfg_owned.as_ref()) {
@@ -672,7 +673,7 @@ fn assemble_build_file_json(b: &BuildBundle<'_>) -> Value {
     let (counts, tags, mut life, meters) =
         build_counts_tags_life_meters(person, gd, sheet, owned_items, used_ids, lx);
     let (mut comps, mut comp_effects) =
-        collect_companions_json(person, db, gd, sheet, beasts_by_owner);
+        collect_companions_json(person, db, gd, sheet, &held_effects, beasts_by_owner);
     let caps = person_capabilities(person);
     let max_companions = caps.contains(&17).then(|| {
         sim_rules::dao::capability_param_f64(gd, 17, "max_combat_companions", 1.0).max(0.0) as usize

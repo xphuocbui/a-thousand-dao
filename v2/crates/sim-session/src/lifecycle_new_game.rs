@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 
 use serde_json::Value;
 use sim_api::{Reply, U64Str, WireError};
+use sim_core::IdKey;
 use sim_data::PersonRecord;
 
 use crate::SimHost;
@@ -16,9 +17,9 @@ use crate::worldgen::{WorldGenOptions, generate_world_with_custom_birth, normali
 mod lifecycle_custom_birth;
 
 pub(crate) use lifecycle_custom_birth::{
-    CustomBirthSpec, apply_custom_birth_to_person, apply_custom_talents,
-    pick_compatible_starting_sect, resolve_player_linh_can, seed_birth_perk_offer,
-    select_player_start_and_elements, select_starter_cong_phap,
+    CustomBirthSpec, StartingSectPickArgs, apply_custom_birth_to_person, apply_custom_talents,
+    pick_compatible_starting_sect, resolve_or_pick_starting_sect, resolve_player_linh_can,
+    seed_birth_perk_offer, select_player_start_and_elements, select_starter_cong_phap,
 };
 
 /// Canonical D7 player birth presets paired with their verified youth type portrait keys.
@@ -165,6 +166,7 @@ pub(crate) struct NewGameRequest<'a> {
     pub(crate) custom_talents: Option<BTreeMap<String, f64>>,
     pub(crate) custom_purities: Option<BTreeMap<String, f64>>,
     pub(crate) custom_variants: Option<Vec<String>>,
+    pub(crate) starting_sect_id: Option<String>,
 }
 
 /// Handles `Command::NewGame` through the [`crate::worldgen::generate_world`] seam.
@@ -195,6 +197,7 @@ pub fn handle_new_game(
             custom_talents: None,
             custom_purities: None,
             custom_variants: None,
+            starting_sect_id: None,
         },
     )
 }
@@ -230,6 +233,31 @@ pub(crate) fn handle_new_game_with_opts(host: &mut SimHost, req: NewGameRequest<
             }
         }
     };
+    let clean_starting_sect = req
+        .starting_sect_id
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| {
+            !s.is_empty() && !s.eq_ignore_ascii_case("auto") && !s.eq_ignore_ascii_case("random")
+        })
+        .map(str::to_owned);
+    if let Some(ref raw_sect) = clean_starting_sect
+        && !req.observer_start
+        && crate::worldgen::worldgen_player::parse_origin_cfg(&gd, &req.origin_id).join_sect
+        && !gd.sects.is_empty()
+    {
+        let valid_by_key = gd.sects.iter().any(|(_, k, st)| {
+            k.eq_ignore_ascii_case(raw_sect) || st.key.eq_ignore_ascii_case(raw_sect)
+        });
+        let valid_by_id = lifecycle_custom_birth::parse_starting_sect_numeric_id(raw_sect)
+            .is_some_and(|id| (id.get() as usize) <= gd.sects.len());
+        if !valid_by_key && !valid_by_id {
+            return err(
+                "unknown_starting_sect",
+                format!("Unknown starting sect '{raw_sect}'"),
+            );
+        }
+    }
     let carryover =
         crate::ticker::helpers_state::extract_carryover_profile(&host.session, &host.db);
     let norm_birth_mode = req.birth_mode.as_deref().and_then(normalize_birth_mode);
@@ -252,6 +280,7 @@ pub(crate) fn handle_new_game_with_opts(host: &mut SimHost, req: NewGameRequest<
         gender: req.gender,
         fighter_preset: req.fighter_preset,
         portrait_key: req.portrait_key,
+        starting_sect_id: clean_starting_sect,
     };
     match generate_world_with_custom_birth(&gd, parsed_seed, &opts, custom_birth_opt) {
         Ok((mut session, mut db)) => {
@@ -261,6 +290,8 @@ pub(crate) fn handle_new_game_with_opts(host: &mut SimHost, req: NewGameRequest<
             let rng_state = session.rng_state.parse::<u64>().unwrap_or(parsed_seed);
             if canon_preset == "sandbox" {
                 session.playthrough_mode = "sandbox".to_owned();
+                session.cheated = true;
+            } else if canon_preset == "custom" {
                 session.cheated = true;
             }
             crate::ticker::helpers_state::apply_carryover_profile(carryover, &mut session, &mut db);

@@ -504,7 +504,7 @@ describe("T-154 wheel and keyboard", () => {
 
   it("previews Shift+Arrow steps without touching the planned route; Enter plans the previewed mark", () => {
     const screen = readWeb("ui/windows/dao_do/DaoDoScreen.tsx").split("handlersRef.current = {")[1] ?? "";
-    const step = /onStepSelection: \(dx, dy\) => \{([\s\S]*?)\n    \},/.exec(screen)?.[1] ?? "";
+    const step = /onStepSelection: \(dx, dy\) => \{([\s\S]*?)\n {4}\},/.exec(screen)?.[1] ?? "";
     assert.match(step, /hoverCard\.handleStepNode\(nextId/);
     assert.doesNotMatch(step, /handleSelectNode|setPlannedRoute/);
     assert.match(screen, /readOnly \|\| hoverCard\.planSteppedNode\(selectedNodeId\)\) return;/);

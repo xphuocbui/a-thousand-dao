@@ -361,7 +361,7 @@ pub(crate) fn resolve_outliner_entry(pin: &str, ctx: &OutlinerCtx<'_>) -> Outlin
         .strip_prefix("colony:")
         .or_else(|| pin.strip_prefix("insect:"))
     {
-        return resolve_colony_pin(pin, rest, ctx).unwrap_or_else(|| note(pin));
+        return resolve_colony_pin(pin, rest, true, ctx).unwrap_or_else(|| note(pin));
     }
     if let Some(rest) = pin
         .strip_prefix("work:")
@@ -572,6 +572,8 @@ pub(crate) fn resolve_outliner_entry(pin: &str, ctx: &OutlinerCtx<'_>) -> Outlin
             place_id = s.hq_place_id.clone();
         }
         ("sect", s.name.clone(), s.kind.clone(), stile)
+    } else if let Some(col_entry) = resolve_colony_pin(pin, pin, false, ctx) {
+        return col_entry;
     } else {
         return note(pin);
     };

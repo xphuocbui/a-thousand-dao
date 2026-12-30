@@ -26,6 +26,14 @@ pub fn join_sect_cmd(sect_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
     let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
         return err("no_player", "no active character");
     };
+    let restr = crate::actions::dao::ctx_way_close_restrictions(pid, ctx);
+    if restr.never_join_sect {
+        let src = restr.never_join_sect_source.as_deref().unwrap_or("Way vow");
+        return err(
+            "way_close_forbidden",
+            format!("{src} forbids joining any sect."),
+        );
+    }
     let Some(sid) = parse_sect_id(sect_id) else {
         return err("unknown_sect", "You cannot join: there is no such sect.");
     };
@@ -476,6 +484,14 @@ pub fn adopt_disciple_cmd(person_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
     let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
         return err("no_player", "no active character");
     };
+    let restr = crate::actions::dao::ctx_way_close_restrictions(pid, ctx);
+    if restr.no_bonds {
+        let src = restr.no_bonds_source.as_deref().unwrap_or("Way vow");
+        return err(
+            "way_close_forbidden",
+            format!("{src} forbids forming master-disciple bonds."),
+        );
+    }
     let Some(target) = parse_person_id(person_id) else {
         return err("unknown_person", format!("unknown person '{person_id}'"));
     };
@@ -558,6 +574,14 @@ pub fn adopt_disciple_as_child_cmd(person_id: &str, ctx: &mut ActionCtx<'_>) -> 
     let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
         return err("no_player", "no active character");
     };
+    let restr = crate::actions::dao::ctx_way_close_restrictions(pid, ctx);
+    if restr.no_bonds {
+        let src = restr.no_bonds_source.as_deref().unwrap_or("Way vow");
+        return err(
+            "way_close_forbidden",
+            format!("{src} forbids forming family or disciple bonds."),
+        );
+    }
     let Some(target) = parse_person_id(person_id) else {
         return err("unknown_person", format!("unknown person '{person_id}'"));
     };

@@ -15,4 +15,24 @@ name: string,
 /**
  * Short description.
  */
-summary: string, };
+summary: string, 
+/**
+ * True when this preset preserves Fated (`thien_dinh`) Achievement & One-Life eligibility (`T-029`).
+ */
+fated_compatible?: boolean | null, 
+/**
+ * World mortality multiplier (`T-029`).
+ */
+mortality_mult?: number | null, 
+/**
+ * Sect war frequency multiplier (`T-029`).
+ */
+war_mult?: number | null, 
+/**
+ * Emergent arc tempo multiplier (`T-029`).
+ */
+arc_tempo_mult?: number | null, 
+/**
+ * World crisis frequency multiplier (`T-029`).
+ */
+crisis_freq_mult?: number | null, };

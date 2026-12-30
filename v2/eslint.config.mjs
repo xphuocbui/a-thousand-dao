@@ -23,6 +23,24 @@ const BANNED_SYNTAX = [
     message:
       "Bans `as unknown as`. Use explicit types or runtime type guards.",
   },
+  {
+    selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+    message: "dangerouslySetInnerHTML is banned; use safe React markup nodes (parseMarkup).",
+  },
+  {
+    selector:
+      "AssignmentExpression[left.type='MemberExpression'][left.property.name='innerHTML']",
+    message: "Direct .innerHTML assignment is banned; use textContent or React elements.",
+  },
+];
+
+const BANNED_TEST_SLEEP_SYNTAX = [
+  {
+    selector:
+      "CallExpression[callee.type='MemberExpression'][callee.property.name='waitForTimeout']",
+    message:
+      "page.waitForTimeout() sleeps are banned in Playwright specs. Use deterministic condition waits (expect/waitForFunction/waitForRenderSettle).",
+  },
 ];
 
 const BANNED_THREE_ALLOC_SYNTAX = [
@@ -69,10 +87,13 @@ export default tseslint.config(
     ignores: [
       "**/node_modules/**",
       "**/dist/**",
+      "**/.targets/**",
+      "**/target/**",
       "**/playwright-report/**",
       "**/test-results/**",
       "packages/bridge-types/src/generated/**",
       "edge/sim-wasm/pkg/**",
+      "tools/qa/**",
     ],
   },
   js.configs.recommended,
@@ -80,6 +101,8 @@ export default tseslint.config(
   {
     files: ["**/*.{ts,tsx,mts,cts}"],
     rules: {
+      "no-eval": "error",
+      "no-debugger": "error",
       "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/ban-ts-comment": [
         "error",
@@ -171,6 +194,17 @@ export default tseslint.config(
             },
           ],
         },
+      ],
+    },
+  },
+  {
+    files: ["apps/web/tests/**/*.{ts,tsx,mts,cts}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...BANNED_SYNTAX,
+        ...BANNED_THREE_ALLOC_SYNTAX,
+        ...BANNED_TEST_SLEEP_SYNTAX,
       ],
     },
   },

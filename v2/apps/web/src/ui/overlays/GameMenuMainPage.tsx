@@ -111,7 +111,7 @@ export async function executeSaveAndQuitFlow(opts: {
   readonly quitDesktop: () => void;
   readonly onSaveFailed: () => void;
 }): Promise<SaveAndQuitFlowResult> {
-  let saved = false;
+  let saved: boolean;
   try {
     saved = await opts.saveExitSlot();
   } catch {

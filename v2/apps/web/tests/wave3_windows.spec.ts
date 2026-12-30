@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
+import { waitForLocaleApplied, waitForRenderSettle } from "./helpers/wait_helpers.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const EVIDENCE_DIR = path.resolve(
@@ -105,7 +106,7 @@ test("Wave 3a Lane 3F: 10 auto-registered WindowHost panels, live Y200 data, his
       await expect(page.getByTestId("character-name")).toBeVisible({
         timeout: 45_000,
       });
-      await page.waitForTimeout(300);
+      await waitForRenderSettle(page);
       await page.screenshot({ path: PNG_CHARACTER, fullPage: false, timeout: 20_000 });
     } else if (kind === "sect") {
       // Rogue start opens loose-cultivator view (`SectRogueView`); wait for either the rogue view
@@ -126,12 +127,12 @@ test("Wave 3a Lane 3F: 10 auto-registered WindowHost panels, live Y200 data, his
         (await page.getByTestId("sect-roster-virtual").getAttribute("data-total-rows")) ?? "0",
       );
       expect(sectRows).toBeGreaterThan(100);
-      await page.waitForTimeout(250);
+      await waitForRenderSettle(page);
       await page.screenshot({ path: PNG_SECT, fullPage: false, timeout: 20_000 });
     } else if (kind === "market") {
       await expect(page.getByTestId("market-name")).toBeVisible({ timeout: 20_000 });
       await expect(page.getByTestId("market-player-balance")).toBeVisible();
-      await page.waitForTimeout(250);
+      await waitForRenderSettle(page);
       await page.screenshot({ path: PNG_MARKET, fullPage: false, timeout: 20_000 });
     } else if (kind === "inventory") {
       await expect(page.getByTestId("inventory-total")).toBeVisible({ timeout: 20_000 });
@@ -191,14 +192,14 @@ test("Wave 3a Lane 3F: 10 auto-registered WindowHost panels, live Y200 data, his
   await page.getByTestId("btn-open-settings").click();
   await expect(page.getByTestId("settings-modal")).toBeVisible();
   await page.getByTestId("btn-locale-vi").click();
-  await page.waitForTimeout(300);
+  await waitForLocaleApplied(page, "vi");
   await page.getByTestId("btn-close-settings").click();
   await expect(page.getByTestId("settings-modal")).toHaveCount(0);
 
   for (const kind of PANEL_KINDS) {
     await openRailWindow(page, kind);
     await waitForWindowSettled(page, kind);
-    await page.waitForTimeout(150);
+    await waitForRenderSettle(page);
     await assertNoMissingOrRawTokens(page, `vi/${kind}`);
   }
 
@@ -209,9 +210,10 @@ test("Wave 3a Lane 3F: 10 auto-registered WindowHost panels, live Y200 data, his
   await expect(invInput).toBeVisible();
   await invInput.fill("Kiếm");
   await expect(invInput).toHaveValue("Kiếm");
-  await page.waitForTimeout(250);
+  await waitForRenderSettle(page);
   await invInput.fill("");
-  await page.waitForTimeout(200);
+  await expect(invInput).toHaveValue("");
+  await waitForRenderSettle(page);
 
   // Test UncontrolledTextInput Vietnamese filtering in Wiki + F1 suspend/resume.
   await openRailWindow(page, "wiki");

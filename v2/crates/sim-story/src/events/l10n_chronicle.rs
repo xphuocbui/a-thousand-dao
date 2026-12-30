@@ -5,8 +5,15 @@ use std::borrow::Cow;
 
 use serde_json::Value;
 use sim_core::OrdMap;
-use sim_data::{DataVal, EventRecord, Tier2L10nStore};
+use sim_data::{DataVal, EventRecord, GameData, Tier2L10nStore};
 use sim_state::WorldDb;
+
+#[path = "l10n_chronicle_fact.rs"]
+mod fact;
+pub use fact::{
+    ChronicleHooks, extract_chronicle_hooks, format_fact_first_chronicle,
+    sanitize_chronicle_placeholders,
+};
 
 use crate::events::conditions::render_text;
 use crate::events::l10n_overlay::{
@@ -226,6 +233,22 @@ pub(crate) fn resolve_event_l10n_text(
     store: &Tier2L10nStore,
     locale: &str,
 ) -> Option<String> {
+    resolve_event_l10n_text_with_context(ev, store, None, None, locale)
+}
+
+/// Resolves localized Fact-First chronicle text with live `WorldDb` and `GameData` build/history
+/// hooks (`T-085`), sanitizing any broken placeholders across EN/VI/ZH.
+#[must_use]
+pub fn resolve_event_l10n_text_with_context(
+    ev: &EventRecord,
+    store: &Tier2L10nStore,
+    db: Option<&WorldDb>,
+    gd: Option<&GameData>,
+    locale: &str,
+) -> Option<String> {
+    if let Some(fact) = format_fact_first_chronicle(ev, db, gd, locale) {
+        return Some(fact);
+    }
     let vi = is_vi_locale(locale);
     let zh = is_zh_locale(locale);
     let tp_keys: &[&str] = if vi {
@@ -236,7 +259,9 @@ pub(crate) fn resolve_event_l10n_text(
         &["en", locale]
     };
     if let Some(s) = first_tp_str(ev.text_params.as_ref(), tp_keys) {
-        return Some(clean_py_list_literal(s).trim().to_owned());
+        return Some(sanitize_chronicle_placeholders(
+            clean_py_list_literal(s).trim(),
+        ));
     }
     let data_keys: &[&str] = if vi {
         &["headline_vi", "text_vi"]
@@ -246,7 +271,9 @@ pub(crate) fn resolve_event_l10n_text(
         &["headline_en", "text_en"]
     };
     if let Some(s) = first_data_str(ev.data.as_ref(), data_keys) {
-        return Some(clean_py_list_literal(s).trim().to_owned());
+        return Some(sanitize_chronicle_placeholders(
+            clean_py_list_literal(s).trim(),
+        ));
     }
     if (!vi || ev.text.trim().is_empty())
         && let Some(rendered) = resolve_data_l10n_record(ev, store, locale, zh)
@@ -257,7 +284,9 @@ pub(crate) fn resolve_event_l10n_text(
         && let Some(s) = first_tp_str(ev.text_params.as_ref(), &["en"])
             .or_else(|| first_data_str(ev.data.as_ref(), &["headline_en", "text_en"]))
     {
-        return Some(clean_py_list_literal(s).trim().to_owned());
+        return Some(sanitize_chronicle_placeholders(
+            clean_py_list_literal(s).trim(),
+        ));
     }
     None
 }
@@ -310,7 +339,7 @@ fn resolve_data_l10n_record(
     {
         subs.insert("story_name".to_owned(), st_name.to_owned());
     }
-    let rendered = render_text(&tpl, &subs);
+    let rendered = sanitize_chronicle_placeholders(&render_text(&tpl, &subs));
     let trimmed = rendered.trim();
     (!trimmed.is_empty()).then(|| trimmed.to_owned())
 }

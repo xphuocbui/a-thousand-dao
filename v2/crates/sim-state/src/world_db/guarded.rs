@@ -5,9 +5,11 @@
 //! silently dropping rows, and all `mutate_*` closures snapshot indexed keys so mutations cannot
 //! leave any of the 10 private secondary indices or [`WorldDb::places_tile_epoch`] out of sync.
 
+#[cfg(debug_assertions)]
+use sim_core::Table;
 use sim_core::{
     AuctionId, EventId, IdKey, ItemId, MAX_TABLE_ID, PersonId, PlaceId, ProvinceId, RegionId,
-    SectId, SimError, SimResult, Table, TieId,
+    SectId, SimError, SimResult, TieId,
 };
 use sim_data::{
     AuctionRecord, EventRecord, ItemRecord, PersonRecord, PlaceRecord, ProvinceRecord,

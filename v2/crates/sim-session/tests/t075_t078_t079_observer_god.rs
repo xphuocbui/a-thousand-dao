@@ -68,6 +68,7 @@ fn new_game_host(seed: u64, observer_start: bool, origin_id: &str) -> TestRes<Si
             custom_talents: None,
             custom_purities: None,
             custom_variants: None,
+            starting_sect_id: None,
         },
     )?;
     assert!(

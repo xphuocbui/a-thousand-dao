@@ -6,6 +6,10 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+#[path = "view_god_catalog.rs"]
+mod god_catalog;
+pub use god_catalog::{GodModeCatalogDto, GodModeOptionDto, GodModeOwnedItemDto};
+
 #[path = "view_observer_extra.rs"]
 mod extra;
 pub use extra::{

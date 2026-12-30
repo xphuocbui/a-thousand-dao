@@ -410,6 +410,7 @@ fn rc19_5a_02_stage1_dan_lo_alchemy_charges_f5_fee_without_stage3_discount() -> 
             recipe_id: recipe_id.clone(),
             qty: 1,
             target_item_id: None,
+            herb_picks: None,
         },
     ));
 
@@ -453,6 +454,7 @@ fn rc19_5a_02_stage1_dan_lo_alchemy_charges_f5_fee_without_stage3_discount() -> 
             recipe_id,
             qty: 1,
             target_item_id: None,
+            herb_picks: None,
         },
     ));
     let sect_after_low = host.db().ledger.sect_treasury(sect_s14);

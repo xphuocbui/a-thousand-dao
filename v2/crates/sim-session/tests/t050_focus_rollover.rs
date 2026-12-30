@@ -1227,6 +1227,7 @@ fn t050_rollover_supports_all_1season_refining_ops_and_alchemy_craft() {
                 recipe_id: recipe_id.to_owned(),
                 qty: 1,
                 target_item_id: None,
+                herb_picks: None,
             },
             "craft_alchemy",
         ),
@@ -1236,6 +1237,7 @@ fn t050_rollover_supports_all_1season_refining_ops_and_alchemy_craft() {
                 recipe_id: String::new(),
                 qty: 1,
                 target_item_id: Some("i30".to_owned()),
+                herb_picks: None,
             },
             "craft_tier_raise",
         ),
@@ -1317,6 +1319,7 @@ fn t050_rollover_supports_all_1season_refining_ops_and_alchemy_craft() {
                 recipe_id: "__missing_recipe".to_owned(),
                 qty: 1,
                 target_item_id: None,
+                herb_picks: None,
             },
         ),
         "unknown_recipe",
@@ -1330,6 +1333,7 @@ fn t050_rollover_supports_all_1season_refining_ops_and_alchemy_craft() {
                 recipe_id: "tu_khi_dan".to_owned(),
                 qty: 1,
                 target_item_id: None,
+                herb_picks: None,
             },
         ),
         "missing_ingredients",
@@ -1359,6 +1363,7 @@ fn t050_rollover_supports_all_1season_refining_ops_and_alchemy_craft() {
             recipe_id: recipe_id.to_owned(),
             qty: 1,
             target_item_id: None,
+            herb_picks: None,
         },
     );
     assert!(
@@ -1383,6 +1388,7 @@ fn t050_rollover_supports_all_1season_refining_ops_and_alchemy_craft() {
             recipe_id: recipe_id.to_owned(),
             qty: 2,
             target_item_id: None,
+            herb_picks: None,
         },
     );
     assert!(
@@ -1416,6 +1422,7 @@ fn t050_rollover_supports_all_1season_refining_ops_and_alchemy_craft() {
             recipe_id: "linh_chi".to_owned(),
             qty: 1,
             target_item_id: None,
+            herb_picks: None,
         },
     );
     assert!(

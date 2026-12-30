@@ -15,6 +15,7 @@ pub mod tree;
 mod tree_ops;
 mod tree_path;
 pub mod way;
+pub mod way_closes;
 mod way_exclusions;
 pub mod way_glimpse;
 pub mod way_tables;

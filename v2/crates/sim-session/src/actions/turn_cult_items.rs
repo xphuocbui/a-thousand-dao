@@ -139,6 +139,12 @@ pub(super) fn apply_real_pill_effect(
     }
 
     // Pre-consume refusal guards (never waste pills, dan_doc, or pill_uses for zero effect).
+    let close_restr = crate::actions::dao::person_way_close_restrictions(
+        &person,
+        ctx.db,
+        Some(gd),
+        ctx.way_catalog,
+    );
     let lc_check = LinhCan::from_person(&person);
     match fx_type {
         "stat" => {
@@ -193,14 +199,33 @@ pub(super) fn apply_real_pill_effect(
                 format!("{} can do nothing: đan độc is already clear.", recipe.name),
             ));
         }
-        "tam_ma"
-            if fx.get("value").and_then(DataVal::as_f64).unwrap_or(0.0) < 0.0
-                && person.tam_ma <= 0.0 =>
-        {
-            return Err((
-                "already_clear",
-                format!("{} can do nothing: tâm ma is already clear.", recipe.name),
-            ));
+        "tam_ma" if fx.get("value").and_then(DataVal::as_f64).unwrap_or(0.0) < 0.0 => {
+            if close_restr.heart_demon_no_meditate {
+                return Err((
+                    "way_close_forbidden",
+                    format!(
+                        "{} cannot quiet a heart demon bound by your Way's vow.",
+                        recipe.name
+                    ),
+                ));
+            }
+            if close_restr.heart_demon_floor > 0.0
+                && person.tam_ma <= close_restr.heart_demon_floor + 1e-9
+            {
+                return Err((
+                    "way_close_forbidden",
+                    format!(
+                        "{} cannot lower heart demon below {:.0}.",
+                        recipe.name, close_restr.heart_demon_floor
+                    ),
+                ));
+            }
+            if person.tam_ma <= 0.0 {
+                return Err((
+                    "already_clear",
+                    format!("{} can do nothing: tâm ma is already clear.", recipe.name),
+                ));
+            }
         }
         "heal_pct"
             if fx.get("value").and_then(DataVal::as_f64).unwrap_or(0.0) > 0.0
@@ -211,14 +236,29 @@ pub(super) fn apply_real_pill_effect(
                 format!("{} can do nothing: vitality is already full.", recipe.name),
             ));
         }
-        "dual_cleanse" if person.dan_doc <= 0.0 && person.tam_ma <= 0.0 => {
-            return Err((
-                "nothing_to_cleanse",
-                format!(
-                    "{} can do nothing: đan độc and tâm ma are already clear.",
-                    recipe.name
-                ),
-            ));
+        "dual_cleanse" if person.dan_doc <= 0.0 => {
+            if person.tam_ma <= 0.0 {
+                return Err((
+                    "nothing_to_cleanse",
+                    format!(
+                        "{} can do nothing: đan độc and tâm ma are already clear.",
+                        recipe.name
+                    ),
+                ));
+            }
+            if !crate::actions::dao::can_reduce_tam_ma_with_closes(
+                person.tam_ma,
+                -1.0,
+                &close_restr,
+            ) {
+                return Err((
+                    "way_close_forbidden",
+                    format!(
+                        "{} cannot quiet a heart demon bound by your Way's vow.",
+                        recipe.name
+                    ),
+                ));
+            }
         }
         "tu_vi" | "dan_doc" | "tam_ma" | "heal_pct" | "lifespan" | "dual_cleanse" => {}
         _ => {
@@ -302,7 +342,15 @@ pub(super) fn apply_real_pill_effect(
         }
         "tam_ma" => {
             let before = p.tam_ma;
-            p.tam_ma = (p.tam_ma + val * m).max(0.0);
+            let raw = (p.tam_ma + val * m).max(0.0);
+            p.tam_ma = if val < 0.0 {
+                sim_rules::dao::way_closes::apply_heart_demon_floor(
+                    raw,
+                    close_restr.heart_demon_floor,
+                )
+            } else {
+                raw
+            };
             format!(
                 "consumed {}: tam_ma {before:.1} -> {:.1}",
                 recipe.name, p.tam_ma
@@ -370,7 +418,17 @@ pub(super) fn apply_real_pill_effect(
             let dd = fx.get("dan_doc").and_then(DataVal::as_f64).unwrap_or(0.0) * m;
             let tm = fx.get("tam_ma").and_then(DataVal::as_f64).unwrap_or(0.0) * m;
             p.dan_doc = (p.dan_doc + dd).max(0.0);
-            p.tam_ma = (p.tam_ma + tm).max(0.0);
+            if !(tm < 0.0 && close_restr.heart_demon_no_meditate) {
+                let raw = (p.tam_ma + tm).max(0.0);
+                p.tam_ma = if tm < 0.0 {
+                    sim_rules::dao::way_closes::apply_heart_demon_floor(
+                        raw,
+                        close_restr.heart_demon_floor,
+                    )
+                } else {
+                    raw
+                };
+            }
             format!(
                 "consumed {}: dan_doc {:.1}, tam_ma {:.1}",
                 recipe.name, p.dan_doc, p.tam_ma
@@ -459,13 +517,23 @@ pub(super) fn apply_dao_glimpse_slip(
                 person_snap.realm_index,
                 person_snap.stage,
             );
+        let close_restr = crate::actions::dao::person_way_close_restrictions(
+            person_snap,
+            ctx.db,
+            Some(gd),
+            ctx.way_catalog,
+        );
         let Some(p) = ctx.db.people.get_mut(pid) else {
             return Err(("no_player", "character missing".to_owned()));
         };
         if tv_gain > 0.0 {
             let _ = apply_tu_vi_gain(p, gd, tv_gain);
         }
-        p.tam_ma = (p.tam_ma + tm_delta).max(0.0);
+        p.tam_ma = crate::actions::dao::apply_tam_ma_reduction_with_closes(
+            p.tam_ma,
+            tm_delta,
+            &close_restr,
+        );
         return Ok(format!(
             "absorbed repeat {}: +{tv_gain:.0} tu_vi, tam_ma {tm_delta:.0}",
             tdef.name

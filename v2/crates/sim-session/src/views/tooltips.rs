@@ -3,7 +3,7 @@
 #[path = "tooltips_items.rs"]
 mod tooltips_items;
 #[path = "tooltips_traits.rs"]
-mod tooltips_traits;
+pub(crate) mod tooltips_traits;
 
 use sim_api::{SettingsView, TooltipView};
 use sim_core::{Breakdown, PersonId, PlaceId, ProvinceId, RegionId, SectId};

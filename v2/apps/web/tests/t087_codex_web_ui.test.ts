@@ -355,6 +355,7 @@ async function withLiveDomShim<T>(fn: (shim: {
   }
   const savedActive = Object.getOwnPropertyDescriptor(document, "activeElement");
   let activeEl: Element | null = document.body;
+  const setActive = (el: Element | null): void => { activeEl = el; };
   const selectedNodes = new Set<object>();
   const overlays: HTMLElement[] = [];
 
@@ -374,7 +375,8 @@ async function withLiveDomShim<T>(fn: (shim: {
     get(this: Node) { return document.body.contains(this); },
   });
   proto["closest"] = function (this: Element, sel: string): Element | null {
-    for (let cur: Node | null = this; cur !== null; cur = cur.parentNode) {
+    if (this.nodeType === 1 && matchesSelector(this, sel)) return this;
+    for (let cur: Node | null = this.parentNode; cur !== null; cur = cur.parentNode) {
       if (cur instanceof Element && cur.nodeType === 1 && matchesSelector(cur, sel)) return cur;
     }
     return null;
@@ -390,7 +392,7 @@ async function withLiveDomShim<T>(fn: (shim: {
     return out[0] ?? null;
   };
   proto["focus"] = function (this: Element): void {
-    activeEl = this;
+    setActive(this);
     reactPropsOf(this)["onFocus"]?.({ currentTarget: this, target: this });
   };
   proto["blur"] = function (this: Element): void {
@@ -415,7 +417,7 @@ async function withLiveDomShim<T>(fn: (shim: {
   };
 
   try {
-    return await fn({ setActive: (el) => { activeEl = el; }, selectedNodes, mountOverlay });
+    return await fn({ setActive, selectedNodes, mountOverlay });
   } finally {
     closeAllWindowTooltips();
     for (const o of overlays) o.remove();

@@ -23,7 +23,7 @@ use sim_core::{GodotPcg32, OrdMap};
 
 use crate::types::{
     Constants, Context, EventId, FightOptions, FightResult, HitKind, MAX_LAYERS, ModKeyId, Profile,
-    Side, SideEnd, StackBatch, TAG_NONE,
+    Side, SideEnd, StackBatch, TAG_NONE, WardModel,
 };
 
 /// Opening cooldown multiplier applied to each fighter's fastest active non-escape art.
@@ -482,7 +482,9 @@ impl Fight {
             return tn;
         }
         for (i, &r) in s.ready.iter().enumerate() {
-            if s.art_stock.get(i).copied().unwrap_or(-1) == 0 {
+            if s.art_removed.get(i).copied().unwrap_or(0) != 0
+                || s.art_stock.get(i).copied().unwrap_or(-1) == 0
+            {
                 continue;
             }
             if r > self.t && r < tn {
@@ -495,6 +497,24 @@ impl Fight {
         for &c in &s.comp_ready {
             if c > self.t && c < tn {
                 tn = c;
+            }
+        }
+        for sm in &s.summons {
+            if sm.next_ms > self.t && sm.next_ms < sm.until_ms && sm.next_ms < tn {
+                tn = sm.next_ms;
+            }
+        }
+        for xw in &s.xwards {
+            if let Some(w) = s.profile.wards.get(xw.def_idx)
+                && w.model == WardModel::Cast
+            {
+                if xw.up {
+                    if xw.until > self.t && xw.until < tn {
+                        tn = xw.until;
+                    }
+                } else if xw.ready > self.t && xw.ready < tn {
+                    tn = xw.ready;
+                }
             }
         }
         if s.pb_windup_until >= self.t && s.pb_windup_until < tn {

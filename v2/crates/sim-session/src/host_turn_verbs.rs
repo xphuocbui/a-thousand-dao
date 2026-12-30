@@ -1,15 +1,15 @@
 //! Multi-season `Command::RunTurnVerb` execution extracted from `host_commands.rs`.
 
-use serde_json::{Value, json};
+use serde_json::Value;
 use sim_api::{Reply, TurnVerb};
 use sim_core::{PersonId, PlaceId};
-use sim_data::DataVal;
-use sim_state::{Holder, MarketKey, MoneyCause, parse_prefixed_id};
+use sim_state::parse_prefixed_id;
 
 use crate::host::SimHost;
 use crate::ticker::turn_verbs::{
-    evaluate_wake_stop_reason, exec_draw_talisman_turn_verb, exec_explore_turn_verb,
-    exec_mission_turn_verb, player_has_active_travel, player_has_ripe_herb, start_travel_turn_verb,
+    evaluate_wake_stop_reason, exec_draw_talisman_turn_verb, exec_explore_lead_verb,
+    exec_mission_contract_verb, player_has_active_travel, player_has_ripe_herb,
+    start_travel_turn_verb,
 };
 
 #[path = "host_turn_verbs_digest.rs"]
@@ -19,155 +19,10 @@ mod host_turn_verbs_receipt;
 #[path = "host_turn_verbs_rollover.rs"]
 mod host_turn_verbs_rollover;
 use host_turn_verbs_digest::SeclusionTracker;
-use host_turn_verbs_receipt::{current_year_mission_count, mission_max_per_year, verb_err};
-
-/// Pays a sectless wanderer (or visitor at a bounty board) from the local market pool (`RC5A-P1-01`).
-/// Returns `true` iff a mission was executed (guards against burning seasons past cap, `RC14-5A-14`).
-fn exec_sectless_bounty_mission(host: &mut SimHost) -> bool {
-    let Ok(pid) = host.session.player_id.parse::<PersonId>() else {
-        return false;
-    };
-    let max_per_year = mission_max_per_year(host);
-    let cur_cnt = current_year_mission_count(host, pid);
-    if cur_cnt >= max_per_year {
-        return false;
-    }
-    let max_r = host
-        .game_data
-        .as_deref()
-        .map_or(4_usize, |gd| gd.realms.len().saturating_sub(1));
-    let Some(person_snap) = host.db.people.get(pid).cloned() else {
-        return false;
-    };
-    let realm_idx = (person_snap.realm_index.max(0) as usize).min(max_r);
-    let loc = person_snap.location_id.clone().unwrap_or_default();
-    let scales = [1.0, 8.0, 60.0, 400.0, 3_000.0];
-    let (base_income, scale, injury_p, loss_pct) = host
-        .game_data
-        .as_deref()
-        .and_then(|gd| {
-            let m = gd.session_actions.sections.get("mission")?;
-            let slug = gd
-                .realms
-                .iter()
-                .nth(realm_idx)
-                .map(|(_, _, r)| r.id.as_str())
-                .unwrap_or("luyen_khi");
-            Some((
-                m.get("bounty_base_income")
-                    .and_then(DataVal::as_f64)
-                    .unwrap_or(8.0),
-                m.get("income_realm_scale")
-                    .and_then(|s| s.get(slug))
-                    .and_then(DataVal::as_f64)
-                    .unwrap_or(scales[realm_idx]),
-                m.get("injury_chance")
-                    .and_then(DataVal::as_f64)
-                    .unwrap_or(0.1),
-                m.get("injury_khi_huyet_loss_pct")
-                    .and_then(DataVal::as_f64)
-                    .unwrap_or(20.0),
-            ))
-        })
-        .unwrap_or((8.0, scales[realm_idx], 0.1, 20.0));
-    // RC14-5A-37 / RC17-5A-02: Strictly local market key (never fall back to an unrelated world
-    // market), filtering non-empty sect/holder IDs before falling back to `market_of_region`.
-    let has_market = |s: &str| !s.is_empty() && host.db.markets.contains_key(&format!("mk:{s}"));
-    let pool_key = parse_prefixed_id::<PlaceId>("l", &loc)
-        .and_then(|lid| host.db.places.get(lid))
-        .and_then(|pl| {
-            pl.sect_id
-                .as_deref()
-                .filter(|s| has_market(s))
-                .map(str::to_owned)
-                .or_else(|| {
-                    pl.holder
-                        .as_ref()
-                        .and_then(Value::as_str)
-                        .filter(|s| has_market(s))
-                        .map(str::to_owned)
-                })
-                .or_else(|| {
-                    let rid = pl.region_id.as_deref().filter(|s| !s.is_empty())?;
-                    let reg_holder = parse_prefixed_id::<sim_core::RegionId>("r", rid)
-                        .and_then(|r| host.db.regions.get(r))
-                        .and_then(|reg| reg.holder.as_ref().and_then(Value::as_str))
-                        .filter(|s| has_market(s))
-                        .map(str::to_owned);
-                    if reg_holder.is_some() {
-                        return reg_holder;
-                    }
-                    let mk_id = sim_world::economy::market_of_region(&host.db, rid);
-                    if let Some(ms) = mk_id.strip_prefix("mk:")
-                        && host.db.markets.contains_key(&mk_id)
-                    {
-                        return Some(ms.to_owned());
-                    }
-                    host.db
-                        .markets
-                        .iter()
-                        .find(|(_, m)| match m.fields.get("regions") {
-                            Some(Value::Array(arr)) => arr.iter().any(|v| v.as_str() == Some(rid)),
-                            Some(Value::Object(map)) => map.contains_key(rid),
-                            _ => false,
-                        })
-                        .and_then(|(k, _)| k.strip_prefix("mk:").map(str::to_owned))
-                })
-        });
-    let income_mult = host.game_data.as_deref().map_or(1.0, |gd| {
-        let cache_arc = std::sync::Arc::clone(&host.graph_cache);
-        let graphs = crate::views::fight::fight_compile::CompileGraphs {
-            dao_graph: cache_arc.dao_graph(),
-            mastery_idx: cache_arc.mastery_index(),
-            way_catalog: cache_arc.way_catalog_if_loaded(),
-            ..Default::default()
-        };
-        let sheet = crate::views::fight::fight_compile::build_full_sheet(
-            &person_snap,
-            &host.db,
-            gd,
-            graphs,
-        );
-        let lc = sim_rules::character::LinhCan::from_person(&person_snap);
-        sim_rules::character::mission_income(&lc, gd, &sheet)
-            .total
-            .max(0.0)
-    });
-    let want_pay = base_income * scale * income_mult;
-    if let Some(mk) = pool_key {
-        let holder = Holder::Pool(MarketKey(mk));
-        let pay = want_pay.min(host.db.ledger.balance(&holder).max(0.0));
-        if pay > 0.0 {
-            let _ = host.db.ledger.transfer(
-                &holder,
-                &Holder::Player,
-                pay,
-                &MoneyCause::Moved("bounty_mission".to_owned()),
-            );
-        }
-    }
-    if let Some(p) = host.db.people.get_mut(pid) {
-        p.extras
-            .insert("mission_year".to_owned(), json!(i64::from(host.year)));
-        p.extras
-            .insert("mission_count_year".to_owned(), json!(cur_cnt + 1));
-    }
-    if f64::from(host.rng.randf()) < injury_p
-        && let Some(p) = host.db.people.get_mut(pid)
-    {
-        // RC16-5A-26 (`IC-W16-M3-INT-02`): defer vitality loss via `pending_mission_injury`
-        // so `mortal_pre_tick` applies it AFTER `+0.25` natural recovery instead of erasing it.
-        let loss = (loss_pct / 100.0).clamp(0.05, 0.5);
-        let prev = p
-            .extras
-            .get("pending_mission_injury")
-            .and_then(Value::as_f64)
-            .unwrap_or(0.0);
-        p.extras
-            .insert("pending_mission_injury".to_owned(), json!(prev + loss));
-    }
-    true
-}
+use host_turn_verbs_receipt::{
+    current_year_mission_count, exec_sectless_bounty_mission_with_mult, mission_max_per_year,
+    verb_err,
+};
 
 impl SimHost {
     pub(crate) fn handle_run_turn_verb(
@@ -253,6 +108,8 @@ impl SimHost {
         let mut max_steps = count.clamp(1, 400);
         let mut sectless_bounty = false;
         let mut last_craft_outcome: Option<sim_api::CraftOutcomeDto> = None;
+        let mut last_lead_receipt =
+            crate::ticker::turn_verbs::turn_leads::TurnVerbLeadReceipt::default();
         let mode = match verb {
             TurnVerb::Cultivate => {
                 max_steps = host_turn_verbs_receipt::cultivate_max_steps(self, count, target_id);
@@ -260,14 +117,15 @@ impl SimHost {
             }
             TurnVerb::ClosedDoor => "closed_door",
             TurnVerb::Explore => {
-                if let Some(t) = target_id.map(str::trim).filter(|s| !s.is_empty()) {
-                    let cur_loc = player_snap.location_id.as_deref().unwrap_or("");
-                    if t != cur_loc {
-                        return r_err(
-                            "not_at_place",
-                            "Travel to that location before exploring it.".into(),
-                        );
-                    }
+                if let Err((code, msg)) =
+                    crate::ticker::turn_verbs::turn_leads::validate_explore_target(
+                        self,
+                        player_pid,
+                        target_id,
+                        rolled_to.is_some(),
+                    )
+                {
+                    return r_err(code, msg);
                 }
                 "explore"
             }
@@ -318,6 +176,17 @@ impl SimHost {
                     }
                 } else {
                     sectless_bounty = true;
+                }
+                if let Err((code, msg)) =
+                    crate::ticker::turn_verbs::turn_leads::validate_mission_target(
+                        self,
+                        player_pid,
+                        target_id,
+                        rolled_to.is_some(),
+                        false,
+                    )
+                {
+                    return r_err(code, msg);
                 }
                 "mission"
             }
@@ -422,7 +291,19 @@ impl SimHost {
         let mut stop_reason: &'static str = "completed";
         for step_idx in 0..max_steps {
             match verb {
-                TurnVerb::Explore => exec_explore_turn_verb(self),
+                TurnVerb::Explore => {
+                    let rec = exec_explore_lead_verb(
+                        self,
+                        if step_idx == 0 { target_id } else { None },
+                        rolled_to.is_some(),
+                    );
+                    if rec.fight_id.is_some()
+                        || rec.way_mastery_way_id.is_some()
+                        || rec.selected_target_id.is_some()
+                    {
+                        last_lead_receipt = rec;
+                    }
+                }
                 TurnVerb::Mission => {
                     if step_idx > 0
                         && current_year_mission_count(self, player_pid)
@@ -431,16 +312,23 @@ impl SimHost {
                         stop_reason = "mission_cap";
                         break;
                     }
-                    if sectless_bounty {
-                        if !exec_sectless_bounty_mission(self) {
-                            stop_reason = "mission_cap";
-                            break;
+                    let before_cnt = current_year_mission_count(self, player_pid);
+                    match exec_mission_contract_verb(
+                        self,
+                        if step_idx == 0 { target_id } else { None },
+                        sectless_bounty,
+                        rolled_to.is_some(),
+                        exec_sectless_bounty_mission_with_mult,
+                    ) {
+                        Ok(rec) if current_year_mission_count(self, player_pid) > before_cnt => {
+                            if rec.fight_id.is_some()
+                                || rec.way_mastery_way_id.is_some()
+                                || rec.selected_target_id.is_some()
+                            {
+                                last_lead_receipt = rec;
+                            }
                         }
-                    } else {
-                        let before_cnt = current_year_mission_count(self, player_pid);
-                        if exec_mission_turn_verb(self).is_err()
-                            || current_year_mission_count(self, player_pid) <= before_cnt
-                        {
+                        _ => {
                             stop_reason = "mission_cap";
                             break;
                         }
@@ -634,7 +522,7 @@ impl SimHost {
                     stop_reason,
                     blk_kind,
                 );
-                host_turn_verbs_receipt::attach_report_receipt(
+                let mut rep = host_turn_verbs_receipt::attach_report_receipt(
                     self.outcome_to_season_report(out),
                     verb,
                     seasons_elapsed + rolled_seasons,
@@ -642,7 +530,17 @@ impl SimHost {
                     stop_reason,
                     last_craft_outcome,
                     digest_pair,
-                )
+                );
+                if let Reply::SeasonReport {
+                    turn_receipt: Some(ref mut tr),
+                    ..
+                } = rep
+                {
+                    tr.fight_id = last_lead_receipt.fight_id;
+                    tr.way_mastery_way_id = last_lead_receipt.way_mastery_way_id;
+                    tr.selected_target_id = last_lead_receipt.selected_target_id;
+                }
+                rep
             }
             None => verb_err("no_step", "no season executed"),
         }

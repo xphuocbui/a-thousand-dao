@@ -648,6 +648,7 @@ fn rc16_5a_25_save_slots_survive_load_rating_frontend_cleared_and_new_game_opts(
             custom_talents: None,
             custom_purities: None,
             custom_variants: None,
+            starting_sect_id: None,
         },
     );
     assert!(matches!(ng, Reply::WorldSummary(_)), "got {ng:?}");

@@ -97,6 +97,8 @@ pub(crate) struct PlaybackBuildArgs<'a> {
     pub db: &'a WorldDb,
     pub gd: &'a GameData,
     pub tribulation_boss_id: Option<&'a str>,
+    pub ironman_lethal: bool,
+    pub lang: crate::views::Lang,
 }
 
 /// Converts a completed [`FightResult`] and both compiled fighter profiles into a replayable
@@ -115,6 +117,8 @@ pub(crate) fn build_playback_from_result(args: PlaybackBuildArgs<'_>) -> FightPl
         db,
         gd,
         tribulation_boss_id,
+        ironman_lethal,
+        lang,
     } = args;
     let mut vfx_set: OrdMap<String, ()> = OrdMap::new();
     let mut sfx_set: OrdMap<String, ()> = OrdMap::new();
@@ -160,41 +164,55 @@ pub(crate) fn build_playback_from_result(args: PlaybackBuildArgs<'_>) -> FightPl
     let mut bd_b = Breakdown::new("fight.side_b.dealt");
     bd_b.base("dealt", res.b_end.dealt);
 
+    let side_a = Box::new(build_fighter_look_with_ctx(
+        "A",
+        a_rec,
+        &res.a_end,
+        FighterLookBuildCtx {
+            db,
+            gd: Some(gd),
+            tribulation_boss_id: None,
+            profile_ctx: Some((pa, k)),
+            log: &res.log,
+        },
+    ));
+    let side_b = Box::new(build_fighter_look_with_ctx(
+        "B",
+        b_rec,
+        &res.b_end,
+        FighterLookBuildCtx {
+            db,
+            gd: Some(gd),
+            tribulation_boss_id,
+            profile_ctx: Some((pb, k)),
+            log: &res.log,
+        },
+    ));
+    let realm_gap_omen = Some(
+        crate::views::lifecycle::lifecycle_achievements::lifecycle_one_life::compute_realm_gap_omen(
+            a_rec.realm_index,
+            b_rec.realm_index,
+            side_a.combat_power.or(a_rec.power),
+            side_b.combat_power.or(b_rec.power),
+            ironman_lethal,
+            lang,
+        ),
+    );
+
     FightPlaybackView {
         fight_id,
         seed: U64Str::from_u64(seed),
         win_code: res.win_code().to_owned(),
         ending: res.ending,
         duration_ms: res.t_ms as i32,
-        side_a: Box::new(build_fighter_look_with_ctx(
-            "A",
-            a_rec,
-            &res.a_end,
-            FighterLookBuildCtx {
-                db,
-                gd: Some(gd),
-                tribulation_boss_id: None,
-                profile_ctx: Some((pa, k)),
-                log: &res.log,
-            },
-        )),
-        side_b: Box::new(build_fighter_look_with_ctx(
-            "B",
-            b_rec,
-            &res.b_end,
-            FighterLookBuildCtx {
-                db,
-                gd: Some(gd),
-                tribulation_boss_id,
-                profile_ctx: Some((pb, k)),
-                log: &res.log,
-            },
-        )),
+        side_a,
+        side_b,
         log_rows,
         autopsy: vec![bd_a, bd_b],
         missed_casts,
         vfx_recipe_keys: vfx_set.keys().cloned().collect(),
         sfx_cue_keys: sfx_set.keys().cloned().collect(),
+        realm_gap_omen,
     }
 }
 
@@ -208,6 +226,7 @@ pub(crate) struct SampleSparArgs<'a> {
     pub db: &'a WorldDb,
     pub gd: &'a GameData,
     pub graphs: CompileGraphs<'a>,
+    pub locale: &'a str,
 }
 
 /// Runs a deterministic Sample Spar against the realm-matched `"typical"` or `"top_end"`
@@ -228,6 +247,7 @@ pub(crate) fn run_sample_spar_with_graphs(
         db,
         gd,
         graphs,
+        locale,
     } = args;
     let norm_tier = opponent_tier.trim().to_ascii_lowercase();
     if !matches!(norm_tier.as_str(), "typical" | "top_end") {
@@ -294,6 +314,8 @@ pub(crate) fn run_sample_spar_with_graphs(
         db,
         gd,
         tribulation_boss_id: None,
+        ironman_lethal: false,
+        lang: crate::views::Lang::of(locale),
     }))
 }
 

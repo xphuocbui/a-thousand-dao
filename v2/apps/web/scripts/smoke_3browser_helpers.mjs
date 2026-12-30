@@ -28,7 +28,7 @@ export const PREVIEW_URL = `http://127.0.0.1:${PREVIEW_PORT}`;
 export const SEASONS_TO_STEP = 4;
 export const MAX_EVENT_BLOCKERS_PER_SEASON = 8;
 export const EXPECTED_ACTIVE_DATA_FILES = 85;
-export const EXPECTED_TIER2_L10N_FILES = 32;
+export const EXPECTED_TIER2_L10N_FILES = 35;
 
 const SEASON_NAMES = ["Spring", "Summer", "Autumn", "Winter"];
 const EXCLUDED_DATA = new Set(["services_llm.json", "events_prompts.json", "combat_rating_workers.json"]);
@@ -62,6 +62,52 @@ export function runBundleBudget() {
   };
 }
 
+const RUST_SCAN_SKIP = new Set([".targets", "target", "node_modules", "dist", "pkg", "__pycache__"]);
+
+export function maxRustCompileInputMtimeMs(baseV2Root, edgeMember) {
+  let latest = 0;
+  const consider = (fp) => {
+    if (fs.existsSync(fp) && fs.statSync(fp).isFile()) {
+      latest = Math.max(latest, fs.statSync(fp).mtimeMs);
+    }
+  };
+  consider(path.join(baseV2Root, "Cargo.toml"));
+  consider(path.join(baseV2Root, "Cargo.lock"));
+  consider(path.join(path.dirname(baseV2Root), "assets", "portraits", "portraits.json"));
+
+  const members = [];
+  const cratesDir = path.join(baseV2Root, "crates");
+  if (fs.existsSync(cratesDir)) {
+    for (const ent of fs.readdirSync(cratesDir, { withFileTypes: true })) {
+      if (ent.isDirectory() && !RUST_SCAN_SKIP.has(ent.name)) {
+        members.push(path.join(cratesDir, ent.name));
+      }
+    }
+  }
+  const edgeDir = path.join(baseV2Root, "edge", edgeMember);
+  if (fs.existsSync(edgeDir)) {
+    members.push(edgeDir);
+  }
+
+  const walkSrc = (dir) => {
+    if (!fs.existsSync(dir)) return;
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (ent.isDirectory()) {
+        if (!RUST_SCAN_SKIP.has(ent.name)) walkSrc(path.join(dir, ent.name));
+      } else if (ent.isFile() && (ent.name.endsWith(".rs") || ent.name.endsWith(".toml"))) {
+        latest = Math.max(latest, fs.statSync(path.join(dir, ent.name)).mtimeMs);
+      }
+    }
+  };
+
+  for (const member of members) {
+    consider(path.join(member, "Cargo.toml"));
+    consider(path.join(member, "build.rs"));
+    walkSrc(path.join(member, "src"));
+  }
+  return latest;
+}
+
 export function findSimCliPath() {
   const exe = process.platform === "win32" ? "sim-cli.exe" : "sim-cli";
   const candidates = [];
@@ -92,9 +138,17 @@ export function findSimCliPath() {
       candidates.push(path.join(targetsDir, slot.name, "release", exe), path.join(targetsDir, slot.name, "debug", exe));
     }
   }
-  const found = candidates.find((c) => fs.existsSync(c));
-  if (found) return found;
-  throw new Error("Could not locate sim-cli in CARGO_TARGET_DIR, v2/target, or any v2/.targets/slot-* directory");
+  const existing = candidates.filter((c) => fs.existsSync(c));
+  if (existing.length === 0) {
+    throw new Error("Could not locate sim-cli in CARGO_TARGET_DIR, v2/target, or any v2/.targets/slot-* directory");
+  }
+  const maxSrcMs = maxRustCompileInputMtimeMs(v2Root, "sim-cli");
+  const fresh = existing.find((c) => fs.statSync(c).mtimeMs + 1000 >= maxSrcMs);
+  if (fresh) return fresh;
+  throw new Error(
+    `All discovered sim-cli binaries are stale relative to Rust sources (newest checked: ${existing[0]}). ` +
+      "Rebuild with `cargo build --manifest-path v2/Cargo.toml -p sim-cli` before running smoke.",
+  );
 }
 
 function parseJsonManifest(filePath, constName, expectedCount) {

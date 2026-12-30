@@ -19,6 +19,7 @@ use sim_state::{
 };
 
 /// Reads the top-level MessagePack array length from positional `rmp_serde::encode::to_vec` bytes.
+#[cfg(test)]
 fn msgpack_array_len(bytes: &[u8]) -> usize {
     assert!(!bytes.is_empty(), "empty msgpack buffer");
     match bytes[0] {
@@ -29,6 +30,7 @@ fn msgpack_array_len(bytes: &[u8]) -> usize {
     }
 }
 
+#[cfg(test)]
 fn check_rmp_arity<T>(name: &str, empty: &T, populated: &T)
 where
     T: Serialize + for<'de> Deserialize<'de> + PartialEq + fmt::Debug,
@@ -211,6 +213,7 @@ fn money_ledger_normalizes_neg_zero_and_rejects_nan_inf_preserving_conservation(
     l.check_finite().expect("ledger finite");
 }
 
+#[cfg(test)]
 fn minimal_v1_json_save(overrides: serde_json::Map<String, Value>) -> Vec<u8> {
     let mut root = json!({
         "version": 3,
@@ -272,7 +275,8 @@ fn session_state_validate_rejects_corrupt_states_and_preserves_valid_imports() {
     );
 
     // Corrupt direct SessionState checks:
-    let cases: Vec<(&str, Box<dyn Fn(&mut SessionState)>)> = vec![
+    type SessionMutator<'a> = (&'a str, Box<dyn Fn(&mut SessionState)>);
+    let cases: Vec<SessionMutator<'_>> = vec![
         ("bad_season_neg", Box::new(|s| s.season = -1)),
         ("bad_season_hi", Box::new(|s| s.season = 4)),
         ("bad_year_neg", Box::new(|s| s.year = -5)),

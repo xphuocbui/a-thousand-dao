@@ -10,6 +10,19 @@ use crate::SimHost;
 use crate::host::MAX_PROVINCE_LIST_LIMIT;
 
 impl SimHost {
+    /// Returns `true` when `fight_id` is currently stored in this host's live replay cache
+    /// (`practice_fights` or `last_fight`), preventing stale 404 replay links after `TTD2` reload
+    /// or FIFO eviction (`RC-W6AR2-07`).
+    #[must_use]
+    pub(crate) fn has_stored_fight_replay(&self, fight_id: &str) -> bool {
+        !fight_id.is_empty()
+            && (self.practice_fights.contains_key(fight_id)
+                || self
+                    .last_fight
+                    .as_ref()
+                    .is_some_and(|f| f.fight_id == fight_id))
+    }
+
     /// Builds the live [`WorldSummaryView`] from current `SessionState`, `WorldDb`, and `MoneyLedger`.
     #[must_use]
     pub fn world_summary(&self) -> WorldSummaryView {
@@ -108,6 +121,43 @@ impl SimHost {
             abs_season,
             Some(beasts_idx),
         );
+        let active_mortal_pid = (!self.observer_mode)
+            .then(|| self.session.player_id.parse::<sim_core::PersonId>().ok())
+            .flatten()
+            .filter(|&pid| self.db.people.get(pid).is_some_and(|p| p.alive));
+        let mission_contracts = active_mortal_pid
+            .map(|pid| {
+                crate::ticker::turn_verbs::turn_leads::build_local_mission_contracts(
+                    &self.db,
+                    self.game_data.as_deref(),
+                    pid,
+                    self.year,
+                    self.season,
+                )
+            })
+            .filter(|v| !v.is_empty());
+        let explore_leads = active_mortal_pid
+            .map(|pid| {
+                crate::ticker::turn_verbs::turn_leads::build_local_explore_leads(
+                    &self.db,
+                    self.game_data.as_deref(),
+                    pid,
+                    self.year,
+                    self.season,
+                )
+            })
+            .filter(|v| !v.is_empty());
+        let last_event_duel_replay = (!self.observer_mode)
+            .then(|| {
+                crate::ticker::turn_verbs::turn_leads::read_last_event_duel_replay(&self.session)
+            })
+            .flatten()
+            .filter(|m| self.has_stored_fight_replay(&m.fight_id));
+        let reclaim = crate::actions::observer::compute_observer_reclaim_status(
+            &self.session,
+            &self.db,
+            self.observer_mode,
+        );
 
         WorldSummaryView {
             year: self.year,
@@ -146,6 +196,29 @@ impl SimHost {
             retreat_wake_open_secret_realm: wake_flag("open_secret_realm"),
             retreat_wake_ripe_herb: wake_flag("ripe_herb"),
             advisor,
+            season_time_used: Some({
+                let used = self
+                    .session
+                    .player_id
+                    .parse::<sim_core::PersonId>()
+                    .ok()
+                    .and_then(|pid| self.db.people.get(pid))
+                    .and_then(|p| p.season_time_used)
+                    .unwrap_or(self.session.season_time_used);
+                if used.is_finite() {
+                    used.clamp(0.0, 1.0)
+                } else {
+                    0.0
+                }
+            }),
+            can_return_to_god_view: Some(reclaim.can_return_to_god_view),
+            temporary_incarnation: Some(reclaim.temporary_incarnation),
+            can_clean_reclaim: Some(reclaim.can_clean_reclaim),
+            reclaim_person_id: reclaim.reclaim_person_id,
+            deferred_succession_open: Some(reclaim.deferred_succession_open),
+            mission_contracts,
+            explore_leads,
+            last_event_duel_replay,
         }
     }
 

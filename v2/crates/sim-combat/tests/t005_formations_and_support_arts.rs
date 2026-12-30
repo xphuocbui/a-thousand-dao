@@ -61,6 +61,7 @@ fn data_val_to_json(v: &DataVal) -> Value {
     }
 }
 
+#[cfg(test)]
 fn diagram_record_json(gd: &GameData, diag_id: &str) -> Value {
     let def = gd
         .crafting_diagrams

@@ -595,6 +595,12 @@ pub(super) fn run_tribulation_step(
         sanctuary_prep_mult,
         bonus_rest_pulses,
         fight_stock_cap,
+        ironman_lethal: crate::views::lifecycle::lifecycle_achievements::lifecycle_one_life::is_ironman_one_life_intact(
+            person,
+            ctx.session,
+            ctx.db,
+        ),
+        lang: crate::views::Lang::of(ctx.locale),
     });
     if !tk_res.survived {
         if let Some(p) = ctx.db.people.get_mut(pid) {

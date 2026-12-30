@@ -20,6 +20,10 @@ pub(super) struct ActionVector {
     pub(super) args: Vec<Value>,
     pub(super) ok: bool,
     pub(super) error_or_reason: String,
+    #[serde(default)]
+    pub(super) key_state_delta: BTreeMap<String, Value>,
+    #[serde(default)]
+    pub(super) money_ledger_delta: f64,
 }
 
 fn s_arg(v: &ActionVector, i: usize) -> String {
@@ -68,7 +72,7 @@ pub(super) fn map_vector_to_command(
             travel_talismans: None,
             manual_material_ids: None,
             catalyst_id: None,
-},
+        },
         "closed_door" => Command::RunTurnVerb {
             verb: TurnVerb::ClosedDoor,
             count: 1,
@@ -77,7 +81,7 @@ pub(super) fn map_vector_to_command(
             travel_talismans: None,
             manual_material_ids: None,
             catalyst_id: None,
-},
+        },
         "explore" => Command::RunTurnVerb {
             verb: TurnVerb::Explore,
             count: 1,
@@ -86,7 +90,7 @@ pub(super) fn map_vector_to_command(
             travel_talismans: None,
             manual_material_ids: None,
             catalyst_id: None,
-},
+        },
         "mission" => Command::RunTurnVerb {
             verb: TurnVerb::Mission,
             count: 1,
@@ -95,7 +99,7 @@ pub(super) fn map_vector_to_command(
             travel_talismans: None,
             manual_material_ids: None,
             catalyst_id: None,
-},
+        },
         "travel" => Command::RunTurnVerb {
             verb: TurnVerb::Travel,
             count: 1,
@@ -104,7 +108,7 @@ pub(super) fn map_vector_to_command(
             travel_talismans: None,
             manual_material_ids: None,
             catalyst_id: None,
-},
+        },
         "draw_talisman" => Command::RunTurnVerb {
             verb: TurnVerb::DrawTalisman,
             count: 1,
@@ -113,7 +117,7 @@ pub(super) fn map_vector_to_command(
             travel_talismans: None,
             manual_material_ids: None,
             catalyst_id: None,
-},
+        },
         "retreat_until_ripe" => Command::RunTurnVerb {
             verb: TurnVerb::RetreatUntilRipe,
             count: 1,
@@ -122,7 +126,7 @@ pub(super) fn map_vector_to_command(
             travel_talismans: None,
             manual_material_ids: None,
             catalyst_id: None,
-},
+        },
         "meditate_heart_demon" => Command::MeditateHeartDemon,
         "breakthrough" | "attempt_breakthrough" | "attempt_ascension" => {
             Command::AttemptBreakthrough {
@@ -193,6 +197,7 @@ pub(super) fn map_vector_to_command(
         "equip" => Command::EquipItem {
             item_id: s_arg(v, 0),
             slot: None,
+            replace_item_id: None,
         },
         "unequip" => Command::UnequipItem { slot: s_arg(v, 0) },
         "use_item" => Command::UseItem {
@@ -438,7 +443,7 @@ pub(super) fn map_vector_to_command(
             rebirth_custom_talents: None,
             rebirth_custom_purities: None,
             rebirth_custom_variants: None,
-},
+        },
         "end_playthrough" => Command::EndPlaythrough {
             retire_peacefully: false,
         },
@@ -450,18 +455,21 @@ pub(super) fn map_vector_to_command(
             recipe_id: s_arg(v, 0),
             qty: 1,
             target_item_id: None,
+            herb_picks: None,
         },
         "slot_talisman" => Command::CraftAction {
             action: "slot_talisman".to_owned(),
             recipe_id: obj_str(v, 0, "template_id"),
             qty: 1,
             target_item_id: Some(obj_str(v, 0, "item_id")),
+            herb_picks: None,
         },
         "tier_raise" => Command::CraftAction {
             action: "tier_raise".to_owned(),
             recipe_id: String::new(),
             qty: 1,
             target_item_id: Some(s_arg(v, 0)),
+            herb_picks: None,
         },
         "custom_forge" | "named_forge" => Command::RefiningOp {
             op: v.action.clone(),
@@ -543,24 +551,28 @@ pub(super) fn map_vector_to_command(
             recipe_id: String::new(),
             qty: 1,
             target_item_id: None,
+            herb_picks: None,
         },
         "plant" => Command::CraftAction {
             action: "plant".to_owned(),
             recipe_id: s_arg(v, 0),
             qty: 1,
             target_item_id: None,
+            herb_picks: None,
         },
         "harvest" => Command::CraftAction {
             action: "harvest".to_owned(),
             recipe_id: String::new(),
             qty: 1,
             target_item_id: v.args.first().map(Value::to_string),
+            herb_picks: None,
         },
         "set_beast_active" => Command::CraftAction {
             action: "set_beast_active".to_owned(),
             recipe_id: String::new(),
             qty: 1,
             target_item_id: Some(s_arg(v, 0)),
+            herb_picks: None,
         },
         "open_abode" => Command::AbodeOp {
             op: "open_abode".to_owned(),
@@ -670,7 +682,7 @@ pub(super) fn map_vector_to_command(
                 .and_then(Value::as_bool)
                 .or_else(|| v.args.get(2).and_then(Value::as_bool)),
             use_treasury_copay: false,
-},
+        },
         "enable_sandbox_mode" => Command::EnableSandboxMode,
         "finalize_sandbox_death" => Command::FinalizeSandboxDeath,
         "enter_observer_mode" | "detach_to_observer" => Command::SetObserverMode {

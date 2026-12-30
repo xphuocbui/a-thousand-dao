@@ -112,6 +112,20 @@ fn soak_35_checks_multi_seed_covers_exact_envelope_keys() {
         apply_checkpoint_load_timing(&mut rep, t0.elapsed().as_secs_f64());
         loaded.db.audit().expect("decoded audit");
         assert!(loaded.db.ledger_gap().abs() < 1e-5);
+        assert_eq!(
+            loaded.year, 1203,
+            "12 seasons from Y1200 must advance clock to Y1203 (seed={seed})"
+        );
+        assert!(
+            loaded.db.living().len() >= 4_000,
+            "soak living population collapsed: {} (seed={seed})",
+            loaded.db.living().len()
+        );
+        assert!(
+            archive.len() > 100_000,
+            "soak checkpoint archive unexpectedly small: {}B (seed={seed})",
+            archive.len()
+        );
         assert!(rep.max_abs_ledger_gap < 1e-5);
         assert_eq!(rep.audit_violations, 0);
         assert_eq!(rep.relationship_violations, 0);
@@ -136,4 +150,42 @@ fn soak_35_checks_multi_seed_covers_exact_envelope_keys() {
     assert_eq!(env.total_checks, 35);
     assert_eq!(env.checks.len(), 35);
     assert_eq!(env.seeds, 2);
+}
+
+#[cfg(feature = "parallel")]
+#[test]
+fn soak_real_gamedata_parallel_is_bit_deterministic_across_runs() {
+    let gd = load_gd().expect("load_gd");
+    let cfg = SoakConfig {
+        seeds: 1,
+        seasons: 8,
+        ratings_mode: "compact".to_owned(),
+        ratings_budget: 2_400,
+    };
+    let (rep_a, arc_a) =
+        run_seed_soak(Arc::clone(&gd), 777_u64, &cfg, None, None).expect("parallel soak A");
+    let (rep_b, arc_b) =
+        run_seed_soak(Arc::clone(&gd), 777_u64, &cfg, None, None).expect("parallel soak B");
+    assert_eq!(rep_a.audit_violations, 0);
+    assert_eq!(rep_b.audit_violations, 0);
+    assert_eq!(rep_a.ratings_batches_run, rep_b.ratings_batches_run);
+    assert!(rep_a.ratings_batches_run >= 1);
+    assert_eq!(
+        rep_a.final_sim_hash, rep_b.final_sim_hash,
+        "parallel soak final_sim_hash must match across runs"
+    );
+    assert_eq!(
+        rep_a.ratings_digest, rep_b.ratings_digest,
+        "parallel soak ratings_digest must match across runs"
+    );
+    assert_eq!(
+        arc_a.len(),
+        arc_b.len(),
+        "parallel soak TTD2 archive length mismatch"
+    );
+    assert!(
+        arc_a == arc_b,
+        "parallel soak TTD2 archives must be bit-identical across runs (sim_hash={})",
+        rep_a.final_sim_hash
+    );
 }

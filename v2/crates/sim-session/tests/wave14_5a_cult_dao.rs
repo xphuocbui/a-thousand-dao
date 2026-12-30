@@ -468,7 +468,8 @@ fn rc14_5a_20_60_31_57_equip_slots_fallthrough_lethal_tech_and_phu_bao_pattern()
             &mut host,
             Command::EquipItem {
                 item_id: w1.to_string(),
-                slot: None
+                slot: None,
+                replace_item_id: None,
             }
         ))
         .contains("weapon")
@@ -478,7 +479,8 @@ fn rc14_5a_20_60_31_57_equip_slots_fallthrough_lethal_tech_and_phu_bao_pattern()
             &mut host,
             Command::EquipItem {
                 item_id: w2.to_string(),
-                slot: None
+                slot: None,
+                replace_item_id: None,
             }
         ))
         .contains("extra")
@@ -488,7 +490,8 @@ fn rc14_5a_20_60_31_57_equip_slots_fallthrough_lethal_tech_and_phu_bao_pattern()
             &mut host,
             Command::EquipItem {
                 item_id: e1.to_string(),
-                slot: None
+                slot: None,
+                replace_item_id: None,
             }
         ))
         .contains("extra")
@@ -499,6 +502,7 @@ fn rc14_5a_20_60_31_57_equip_slots_fallthrough_lethal_tech_and_phu_bao_pattern()
             Command::EquipItem {
                 item_id: e2.to_string(),
                 slot: None,
+                replace_item_id: None,
             },
         ),
         "slot_full",
@@ -513,7 +517,8 @@ fn rc14_5a_20_60_31_57_equip_slots_fallthrough_lethal_tech_and_phu_bao_pattern()
             &mut host,
             Command::EquipItem {
                 item_id: e2.to_string(),
-                slot: None
+                slot: None,
+                replace_item_id: None,
             }
         ))
         .contains("extra")

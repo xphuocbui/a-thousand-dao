@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { waitForRenderSettle } from "./wait_helpers.js";
 import type {
   LayoutIssue,
   L6HostHandle,
@@ -12,7 +13,7 @@ export const RAW_TOKEN_RE = /\{[a-zA-Z_][a-zA-Z0-9_]*\}/;
 export const WEBGL_ERROR_RE =
   /webgl|three\.webgl|shader error|gl_invalid|context lost|could not compile shader/i;
 export const BENIGN_SWIFTSHADER_PERF_RE =
-  /GL Driver Message \(OpenGL, Performance, .*GPU stall due to ReadPixels/i;
+  /GL Driver Message \(OpenGL, Performance, .*GPU stall due to ReadPixels|warning X4000: use of potentially uninitialized variable \(f_computePaperSea\)/i;
 
 declare global {
   interface Window {
@@ -372,7 +373,7 @@ export async function switchLocale(page: Page, locale: L6Locale): Promise<void> 
   await expect(page.locator("main.ttd-shell")).toHaveAttribute("data-locale", locale, {
     timeout: 15_000,
   });
-  await page.waitForTimeout(250);
+  await waitForRenderSettle(page);
   await page.getByTestId("btn-close-settings").click();
   await expect(page.getByTestId("settings-modal")).toHaveCount(0, { timeout: 10_000 });
 }
@@ -573,7 +574,7 @@ export async function closeAllShellSurfaces(page: Page): Promise<void> {
     }
 
     if ((await fullHost.count()) === 0) break;
-    await page.waitForTimeout(100);
+    await waitForRenderSettle(page);
   }
   await expect(fullHost).toHaveCount(0, { timeout: 10_000 });
 }

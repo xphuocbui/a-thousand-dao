@@ -7,6 +7,27 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::breakdown_wire as bw;
+use crate::view_fight::RealmGapOmenDto;
+
+/// Permanent battle scar, near-death brush, or ordeal mark on `CharacterView` (`T-029`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct CharacterScarDto {
+    /// Canonical scar identifier (e.g. `"duel_narrow_escape"`, `"qi_deviation"`, `"tribulation_mark"`).
+    pub id: String,
+    /// Localized display label.
+    pub label: String,
+    /// Calendar year incurred (`0` when unknown).
+    pub year: i32,
+    /// Optional opponent or cause display name.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub source_name: Option<String>,
+    /// Severity tag (`"minor"`, `"grave"`, `"mortal"`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub severity: Option<String>,
+}
 
 /// One Destiny Perk (`thiên mệnh`) entry displayed on `CharacterView.fate` (`T-031`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -251,6 +272,10 @@ pub struct CharacterInteractDto {
     pub can_co_reside_dao_lu: bool,
     /// Complete prevalidated 37-verb social interaction list (36 authored + `call_favour`).
     pub verbs: Vec<InteractVerbDto>,
+    /// Realm-gap combat danger omen comparing the active player against this NPC (`T-029`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub realm_gap_omen: Option<RealmGapOmenDto>,
 }
 
 /// Dedicated per-person chronicle biography row attached to `CharacterView.biography_events` (`T-081`).

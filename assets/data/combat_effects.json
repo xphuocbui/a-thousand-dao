@@ -1034,7 +1034,16 @@
           ]
         }
       ],
-      "carried_ground": true
+      "carried_ground": true,
+      "closes": {
+        "kind": "hybrid",
+        "combat_rules": {
+          "no_ground_formations": true
+        },
+        "life_rules": {
+          "no_ground_formations": true
+        }
+      }
     },
     "A Hair Light": {
       "rule": "The House Weight (ck-house-weight): once a fight, you may make one roll that weighs against you come out slightly in your favour (a dodge, a resist or a crit).",
@@ -1729,7 +1738,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "dan_doc_decay_mult": 0.5
+        }
+      }
     },
     "All Birds Bow": {
       "rule": "The Bird Mother, full set (2 pieces): each time your bird companions strike a foe, your next fan art throws one more feather (a free Fire hit of 0.375 and 1 Fire stack per feather). When three bird companion strikes land in 2 s, the foe gains 2 Slowed Time stacks.",
@@ -2282,12 +2297,15 @@
           ]
         }
       ],
-      "static": [
-        {
-          "key": "defense_pct",
-          "value": -15
-        }
-      ]
+      "closes": {
+        "kind": "stat",
+        "stat_mods": [
+          {
+            "key": "defense_pct",
+            "value": -15.0
+          }
+        ]
+      }
     },
     "Array Discs": {
       "rule": "Formation crafting materials cost 20% less.",
@@ -4065,7 +4083,13 @@
           ],
           "fixed": true
         }
-      ]
+      ],
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "no_weapon_equip": true
+        }
+      }
     },
     "Borrow the Beast": {
       "rule": "Your basic attack gains the beast tag and L5 up to +25 from your companion's share (companion stops attacking).",
@@ -4210,7 +4234,13 @@
           ]
         }
       ],
-      "approx": "the first crit taken is half undone by healing back 40 % of it (a crit's extra share at the default 1.5x is a third); stones are not in the sim"
+      "approx": "the first crit taken is half undone by healing back 40 % of it (a crit's extra share at the default 1.5x is a third); stones are not in the sim",
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "flip_stone_burn_pct": 5.0
+        }
+      }
     },
     "Bound Fates": {
       "rule": "Your companion's power share rises by +5%.",
@@ -4268,7 +4298,14 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "never_join_sect": true,
+          "flee_grants_renown": true
+        }
+      }
     },
     "Boundless Sea": {
       "rule": "Your linh lực pool doubles but no longer regenerates on its own. Closes: linh lực on hit gives nothing.",
@@ -5274,7 +5311,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "fight_lifespan_cost_pct": 2.0
+        }
+      }
     },
     "Call of the Luan": {
       "rule": "Blue Luan Whistle: once per fight when your health falls to 80 % or below, your bonded birds answer the whistle: you regain 8 % of your maximum health (companions have no HP in Combat rule 19, so the shared roosting meridian heals the holder) and your next Loose the Flock sends one more bird.",
@@ -5447,7 +5490,16 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "stat",
+        "stat_mods": [
+          {
+            "key": "cultivation_speed_pct",
+            "value": -15.0
+          }
+        ]
+      }
     },
     "Carried Array": {
       "rule": "Loom of Letters Seal (Văn Cơ Ấn): a formation you have laid before in the same fight is laid again in half the time; once a fight, your array Field's duration is refreshed.",
@@ -7263,7 +7315,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "fight_lifespan_cost_months": 2.0
+        }
+      }
     },
     "Debt Stone": {
       "rule": "Mountain Heart Canon (passive art, layer 1, authored wish d11): every 20 % of maximum health lost in a fight counts (approximated as 6 damaging hits); your next hit deals +25 % of that threshold (approximated as a free c 0.75 Physical hit). Also arms Fished from the Shallows when Debt Stone is ready.",
@@ -8960,7 +9018,13 @@
           ]
         }
       ],
-      "approx": "the closing is not run (no ward in the sim cleanses its wearer)"
+      "approx": "the closing is not run (no ward in the sim cleanses its wearer)",
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "no_ward_cleanse": true
+        }
+      }
     },
     "Embers in the Chest": {
       "rule": "Once per fight on falling below 50% health, gain 15 Fire buff stacks for 10 pulses.",
@@ -15009,6 +15073,12 @@
       "records": [],
       "free_slots": {
         "artifact_active": 2
+      },
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "artifact_burden_pct": 40.0
+        }
       }
     },
     "Heaven's Craftsmanship": {
@@ -17252,7 +17322,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "max_arts": 3
+        }
+      }
     },
     "Know the Value": {
       "rule": "Inspect items' true quality before buying.",
@@ -17696,7 +17772,16 @@
           ],
           "fixed": true
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "forbid_elements": [
+            "water",
+            "ice"
+          ]
+        }
+      }
     },
     "Layered Against the Tide": {
       "rule": "The Breakwater, full set (3 pieces: vtd-breakwater-seal, vtd-sea-wall-shield, vtd-jetty-stone): each blow your shield or wards turn adds a layer that fades after 5 s, and each layer cuts the damage you take by a further 4 %. At five or more layers your next seal spends them all and lays 2 Heavy Breath on the foe, and one more for every five layers past five.",
@@ -19239,7 +19324,16 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "stat",
+        "stat_mods": [
+          {
+            "key": "than_thuc_pct",
+            "value": -15.0
+          }
+        ]
+      }
     },
     "Living Forge": {
       "rule": "Each weapon artifact active fired grants that weapon +2% artifact attack for the fight (cap +40%).",
@@ -20856,6 +20950,12 @@
       "records": [],
       "free_slots": {
         "pill": 3
+      },
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "pill_toxicity_mult": 1.5
+        }
       }
     },
     "Nine Heavens": {
@@ -22735,7 +22835,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "max_damaging_arts": 2
+        }
+      }
     },
     "Old Wood": {
       "rule": "Wood and Earth buff stacks you hold last 2 pulses longer.",
@@ -23292,7 +23398,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "max_sword_arts": 1
+        }
+      }
     },
     "One Thread of Wind": {
       "rule": "Horse Lord of the Plain, full set (3 pieces): each time you (art or basic) and your companion land hits within 1 s, you heal 2 % of your health (companions have no health bar, Combat rule 19) and gain 1 Wind buff stack for 10 s (once a pulse). At 5 or more Wind stacks, your next Physical art hit spends 5 Wind stacks to knock the foe down for 1 s (foe clock stops 1 s and Off Guard 1 s). Your companion's hits deal 15 % more against a foe bearing any of your statuses.",
@@ -24629,7 +24741,13 @@
           ]
         }
       ],
-      "approx": "cost reduction stops at the engine's 95 %; the slot rule is the build's to keep"
+      "approx": "cost reduction stops at the engine's 95 %; the slot rule is the build's to keep",
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "only_talisman_ward_escape": true
+        }
+      }
     },
     "Paid in Full": {
       "rule": "Golden Valley Ledger Seal (Kim Cốc Trướng Ấn): a debuff you apply cannot be cleansed until half its duration has run.",
@@ -26181,7 +26299,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "max_damaging_arts": 1
+        }
+      }
     },
     "Planted Banner": {
       "rule": "Your Earth parts deal 2 % more for every 4 Earth buff stacks you hold.",
@@ -26561,7 +26685,13 @@
           ]
         }
       ],
-      "approx": "the closing is not run (a filter cannot say 'neither soul nor song')"
+      "approx": "the closing is not run (a filter cannot say 'neither soul nor song')",
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "non_soul_song_dmg_pct": -15.0
+        }
+      }
     },
     "Poet's Breath": {
       "rule": "Arts released from your living scroll (and your first 2 arts) deal L5 +15.",
@@ -29814,7 +29944,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "max_arts": 2
+        }
+      }
     },
     "Salvage": {
       "rule": "Dismantling an artifact returns 30% more materials.",
@@ -33195,7 +33331,13 @@
     "Spirit Garden": {
       "rule": "Herbs in your spirit fields ripen a season sooner. Closes: you can keep at most one spirit beast.",
       "source": "Đạo Đồ",
-      "host": "herb_field"
+      "host": "herb_field",
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "max_beasts": 1
+        }
+      }
     },
     "Spirit Servant": {
       "rule": "Your companion's power share scales from your thần thức ratio over the foe's.",
@@ -34318,7 +34460,13 @@
           ]
         }
       ],
-      "approx": "applies to every sword art, not only artifact ones; the closing is not run (a filter cannot say 'not sword')"
+      "approx": "applies to every sword art, not only artifact ones; the closing is not run (a filter cannot say 'not sword')",
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "non_sword_dmg_pct": -15.0
+        }
+      }
     },
     "Sword Swarm": {
       "rule": "Your sword arts deal L5 +3 per sword art slotted (cap +15).",
@@ -34769,7 +34917,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "only_tag": "sword"
+        }
+      }
     },
     "Ten Thousand Swords Return": {
       "rule": "Your sword arts deal L5 +8 for each sword artifact you carry, cap +32. Closes: only arts with the sword tag may be slotted; your wards are 30 % weaker.",
@@ -34795,12 +34949,18 @@
           ]
         }
       ],
-      "lines": [
-        {
-          "key": "defense_pct",
-          "value": -30
+      "closes": {
+        "kind": "hybrid",
+        "stat_mods": [
+          {
+            "key": "defense_pct",
+            "value": -30.0
+          }
+        ],
+        "combat_rules": {
+          "only_tag": "sword"
         }
-      ]
+      }
     },
     "Ten Thousand Talismans": {
       "rule": "Talisman Barrage's cap doubles to +48 and Talisman Sleeve covers 4 free talisman slots. Closes: Your non-talisman arts deal 30% less (L2 -30).",
@@ -38122,7 +38282,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "forbid_consume_wood_buffs": true
+        }
+      }
     },
     "The Furnace Never Cools": {
       "rule": "Your Fire buff batches do not expire while you fired a Fire art in the last 3 s. Closes: Your Fire arts cost 25% more linh lực.",
@@ -43835,7 +44001,17 @@
           ],
           "fixed": true
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "forbid_dtypes": [
+            "phys",
+            "force",
+            "lightning"
+          ]
+        }
+      }
     },
     "The Unfinished Pill": {
       "rule": "Nine-Cycle Gourd (Cửu Chuyển Hồ Lô): once a fight (at 75 % health or below, or from 8 s), drink from the gourd: heal a third of your health and gain +30 attack points for 10 s, then take 4 lingering uncleansable Poison stacks until the fight ends (sent to the foe instead when A Room Full of Fume is active).",
@@ -45296,7 +45472,13 @@
           ],
           "fixed": true
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "max_arts": 2
+        }
+      }
     },
     "Tide": {
       "rule": "Your Water damage rises and falls in a 6-pulse cycle: L5 +0 to +20.",
@@ -47340,15 +47522,18 @@
           ]
         }
       ],
-      "static": [
-        {
-          "key": "stack_duration_pct",
-          "value": -25,
-          "scope": [
-            "buff"
-          ]
-        }
-      ]
+      "closes": {
+        "kind": "stat",
+        "stat_mods": [
+          {
+            "key": "stack_duration_pct",
+            "value": -25.0,
+            "scope": [
+              "buff"
+            ]
+          }
+        ]
+      }
     },
     "Unmoved Stance": {
       "rule": "The art-speed and basic-speed penalties of your stances do not apply to you. Closes: your evade is 0 while a stance is on.",
@@ -48109,7 +48294,13 @@
           ]
         }
       ],
-      "approx": "held from the first status landed while Slowed; the closing is not run"
+      "approx": "held from the first status landed while Slowed; the closing is not run",
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "unslowed_thunder_dur_pct": -25.0
+        }
+      }
     },
     "Vigil": {
       "rule": "After 20 s of fight, your ward shields refill 5% of their value each pulse.",
@@ -50244,7 +50435,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "formation_upkeep_mult": 2.0
+        }
+      }
     },
     "Wind at Your Back": {
       "rule": "When you evade, you gain 1 Wind buff stack for 4 s, at most 2 a pulse.",
@@ -51807,7 +52004,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "off_shrine_ward_pct": -20.0
+        }
+      }
     },
     "A Sea of Hatred": {
       "rule": "Vengeance's cap rises to L5 +50. Closes: You cannot heal at all, leech included.",
@@ -51989,7 +52192,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "tipsiness_cap": 20
+        }
+      }
     },
     "A Thousand Cuts": {
       "rule": "Quick-tagged Wind arts apply 1 Bleed and 1 Wind debuff stack (4 pulses); Bleed stacks up to 8.",
@@ -52178,7 +52387,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "oath_break_lifespan_years": 10.0
+        }
+      }
     },
     "A Word in Time": {
       "rule": "Helping NPCs removes 3 heart demon.",
@@ -52577,7 +52792,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "max_non_feint_arts": 1
+        }
+      }
     },
     "All Five Turn as One": {
       "rule": "Every art grants 1 buff stack of its child element and the next art always counts as its child. Closes: Your stacks of any single element cannot exceed 12.",
@@ -52673,7 +52894,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "higher_realm_dmg_taken_pct": 15.0
+        }
+      }
     },
     "Allure": {
       "rule": "Foes not above your realm deal 10% less to you, and their crits against you deal 20% less.",
@@ -52753,7 +52980,17 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "hybrid",
+        "combat_rules": {
+          "no_companions": true
+        },
+        "life_rules": {
+          "never_join_sect": true,
+          "no_companions": true
+        }
+      }
     },
     "Always the Right Season": {
       "rule": "Choose one season: its facet's in-season Effects apply all year (half strength out of season). Closes: The other three seasonal facets' Effects never apply.",
@@ -52777,7 +53014,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "single_season_facet_only": true
+        }
+      }
     },
     "Ambush Stance": {
       "rule": "Your first hit after entering Motion crits for certain.",
@@ -52950,7 +53193,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "max_arts": 2
+        }
+      }
     },
     "Answer Move": {
       "rule": "Name one foe art pre-fight; your paired art fires immediately when it fires at 70% damage.",
@@ -53235,7 +53484,16 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "stat",
+        "stat_mods": [
+          {
+            "key": "cultivation_speed_pct",
+            "value": -10.0
+          }
+        ]
+      }
     },
     "Asura": {
       "rule": "Mutual Ruin scales at L5 +1 per 5% lost (cap +60). Closes: Your max health is 20% lower and your regeneration is dampened by 100.",
@@ -54399,7 +54657,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "single_artifact_no_armour": true
+        }
+      }
     },
     "Bleed in the Dark": {
       "rule": "Your crits apply 1 Bleed stack.",
@@ -55621,7 +55885,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "unjust_fight_righteousness_cost": 20.0
+        }
+      }
     },
     "Bow Before Me": {
       "rule": "The foe's first hit each fight is dampened by 30%.",
@@ -57015,7 +57285,19 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "hybrid",
+        "stat_mods": [
+          {
+            "key": "khi_van",
+            "value": -25.0
+          }
+        ],
+        "life_rules": {
+          "fortune_mult": 0.5
+        }
+      }
     },
     "Change of Stance": {
       "rule": "Start in your chosen stance and switch on your guard (minimum 4 s per stance; default every 8 s).",
@@ -57168,7 +57450,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "forbid_counted_chance": true
+        }
+      }
     },
     "Chill Touch": {
       "rule": "Every 4th companion hit applies 1 Slackened Soul stack.",
@@ -57279,7 +57567,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "rivals_grudge_mult": 2.0
+        }
+      }
     },
     "Clean Breath": {
       "rule": "Immune to Stagnation dampening your recovery.",
@@ -57844,7 +58138,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "no_knockout_wins": true
+        }
+      }
     },
     "Cloud Cushion": {
       "rule": "The first hit each fight taking you below 30% health is halved.",
@@ -61545,7 +61845,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "unrepaid_kindness_hd_years": 10.0
+        }
+      }
     },
     "Drink of the Springs": {
       "rule": "Foes bearing 20+ Ice and 20+ Poison stacks have their linh lực regeneration halved.",
@@ -62365,7 +62671,14 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "heart_demon_no_decay": true,
+          "no_righteous_sect_trade": true
+        }
+      }
     },
     "Emptiness Is Form": {
       "rule": "Your hits gain L5 +1 per 2% of your max linh lực missing (cap +30).",
@@ -62500,7 +62813,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "no_weapon_equip": true
+        }
+      }
     },
     "Empty Hand Calm": {
       "rule": "With no damaging art slotted, +20% resist all.",
@@ -62790,7 +63109,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "full_phase_dur_s": 3.0
+        }
+      }
     },
     "Endless Spring": {
       "rule": "Your health regeneration ignores Stagnation below 30 stacks.",
@@ -63286,7 +63611,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "loss_calamity_marks_lost": 6
+        }
+      }
     },
     "Every Feeling, Mastered": {
       "rule": "Hold Joy, Anger, Sorrow, and Love simultaneously at 40% harmonious resonance (+8% speed, +12 L5, +8% healing). Closes: No individual mood ever reaches full peak value.",
@@ -63312,7 +63643,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "no_mood_full_peak": true
+        }
+      }
     },
     "Every Move Was Planned": {
       "rule": "Set two guards per art and name 2 foe arts with Answer Move. Closes: Your art speed bonuses count at half.",
@@ -65053,7 +65390,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "max_arts": 3
+        }
+      }
     },
     "Five Turning": {
       "rule": "One chosen art rotates element and damage type through the generating cycle on every firing.",
@@ -65393,7 +65736,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "no_artifact_equip": true
+        }
+      }
     },
     "Flourish": {
       "rule": "Your sword crits grant 2 Spin.",
@@ -65923,7 +66272,14 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "never_join_sect": true,
+          "can_found_own_sect_only": true
+        }
+      }
     },
     "Four Together": {
       "rule": "With all 4 Beauties, crit damage you take is dampened 20%.",
@@ -67333,7 +67689,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "max_arts": 3
+        }
+      }
     },
     "Gu Swarm": {
       "rule": "Your companion's hits apply 1 Poison stack per 10% of its power share (cap 6 per hit).",
@@ -67901,7 +68263,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "heart_demon_defeat_mult": 2.0
+        }
+      }
     },
     "Heart Ward": {
       "rule": "While your Dao Heart holds steady, Charmed effects are refused.",
@@ -68316,7 +68684,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "no_deceit_choices": true
+        }
+      }
     },
     "Heaven Prison": {
       "rule": "Foes cannot escape, use talismans, or take pills in fights against you. Closes: You cannot escape, use talismans, or take pills either.",
@@ -68888,7 +69262,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "max_damaging_arts": 1
+        }
+      }
     },
     "Heavenly Demon": {
       "rule": "Corruption converts 50% to Chaos and its crits also apply Slackened Soul. Closes: You take 30% more Light damage.",
@@ -69453,7 +69833,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "defeat_streak_lifespan_per_10": 1.0
+        }
+      }
     },
     "Hunger": {
       "rule": "Each pulse without landing an art hit builds 1 Hunger (cap 15); your next art hit spends it for L5 +4 and +1% health leech each.",
@@ -70233,7 +70619,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "max_buff_elements": 2
+        }
+      }
     },
     "Jade Resonance": {
       "rule": "When your body shield breaks, the attacker becomes Exposed for 1 pulse.",
@@ -71445,7 +71837,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "max_arts": 2
+        }
+      }
     },
     "Lesser Tribute": {
       "rule": "Protected villages deliver spirit herbs each season.",
@@ -72555,7 +72953,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "friendly_fortune_mult": 0.5
+        }
+      }
     },
     "Lone Wolf": {
       "rule": "With no companion attached, gain +10% art speed.",
@@ -72847,7 +73251,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "no_escape": true
+        }
+      }
     },
     "Lord of the Four Seas": {
       "rule": "Call the Rain grants L5 +35 and triggers from 10 Water stacks. Closes: You cannot apply Burn.",
@@ -73384,7 +73794,14 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "heart_demon_no_decay": true,
+          "heart_demon_no_meditate": true
+        }
+      }
     },
     "Madness": {
       "rule": "Your hits deal L5 +1 per 2 heart demon (cap +40); qi deviation chance is +50% at breakthroughs.",
@@ -73643,7 +74060,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "max_arts": 3
+        }
+      }
     },
     "Master's Notes": {
       "rule": "Gain +10% technique mastery speed.",
@@ -73846,7 +74269,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "no_kill_beaten": true
+        }
+      }
     },
     "Mind Bow": {
       "rule": "Spirit Arrows applies to every art you slot. Closes: Your artifacts cost 50% more thần thức.",
@@ -73869,7 +74298,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "artifact_burden_pct": 50.0
+        }
+      }
     },
     "Mind Link": {
       "rule": "Your Clone's power share rises by +3%.",
@@ -75103,7 +75538,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "heart_demon_floor": 50.0
+        }
+      }
     },
     "Never Out": {
       "rule": "Stagnation cannot reduce regeneration gained from Slow Burn.",
@@ -75499,7 +75940,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "min_arts_for_dragon_stacks": 4
+        }
+      }
     },
     "Nine Lives": {
       "rule": "Once per fight, refuse Down at 1 health.",
@@ -75568,7 +76015,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "no_soul_arts": true
+        }
+      }
     },
     "Ninefold Lantern": {
       "rule": "Soul charges cap at 18 and each spent charge grants +5% x_soul. Closes: Your non-soul hits deal 30% less (L2 -30).",
@@ -75718,7 +76171,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "no_heart_demon_power": true
+        }
+      }
     },
     "No Escape": {
       "rule": "Foes cannot escape from you (their escape roll is skipped).",
@@ -75789,7 +76248,14 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "max_damaging_arts": 0,
+          "no_talismans": true
+        }
+      }
     },
     "No Forms Beat All Forms": {
       "rule": "With no damaging art slotted, your basic attack deals L5 +50 and has 20% shorter cooldown.",
@@ -78030,7 +78496,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "ambush_blind_l2": -20.0
+        }
+      }
     },
     "Perjurer's Bane": {
       "rule": "Curses you lay on oath-breakers resist cleansing (curse_fast).",
@@ -78911,7 +79383,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "possession_lockout_s": 12.0
+        }
+      }
     },
     "Puppet's Fumble": {
       "rule": "When you land a soul hit, apply Heavy Breath so the foe's arts cost 25% more.",
@@ -79669,7 +80147,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "forbid_duplicate_form_element": true
+        }
+      }
     },
     "Read Twice": {
       "rule": "Technique mastery from study is 15% faster while heart demon is below 20.",
@@ -80524,7 +81008,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "max_ways": 2
+        }
+      }
     },
     "Return to the Living": {
       "rule": "Up to twice per fight, rising above 50% health from below 25% grants L5 +30 for 6 s and cleanses 5 debuff stacks.",
@@ -80934,7 +81424,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "must_answer_help": true
+        }
+      }
     },
     "Ripple Step": {
       "rule": "When a Decoy breaks, gain +10 pp evade for 1 pulse.",
@@ -81090,7 +81586,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "only_curse_silence": true
+        }
+      }
     },
     "Roar": {
       "rule": "At 20 Fury, your next saber hit crits for certain and resets Fury to 10.",
@@ -82302,7 +82804,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "max_arts": 3
+        }
+      }
     },
     "Seal the Meridian": {
       "rule": "Your seal crits apply Sealed Meridian on the foe's highest layer from its last hit.",
@@ -82782,7 +83290,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "lotus_seed_interval_s": 9.0
+        }
+      }
     },
     "Send On": {
       "rule": "Your Soul hits gain +1% x_soul per 2 pp of foe health below 50% (cap +25%).",
@@ -83794,7 +84308,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "no_quick_arts": true
+        }
+      }
     },
     "Short Nights": {
       "rule": "In the Summer phase of your 24-pulse cycle (pulses 6-11), your art speed is +10%.",
@@ -85269,7 +85789,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "defeat_treasury_loss_pct": 20.0
+        }
+      }
     },
     "Soothing": {
       "rule": "Fear and charm effects cannot take hold on you.",
@@ -88029,7 +88555,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "no_slow_arts": true
+        }
+      }
     },
     "Ten Thousand Changes": {
       "rule": "Set up to 3 Forms with guards; switch once per 4 s, cleansing 3 debuff stacks and gaining L5 +15 for 1 s.",
@@ -88214,7 +88746,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "monthly_stone_upkeep_pct": 2.0
+        }
+      }
     },
     "Ten Thousand Images": {
       "rule": "Afterimages cap at 10 and may exceed evade_cap by 5 pp. Closes: Your max health is 25% lower.",
@@ -88396,7 +88934,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "breakthrough_lifespan_cost_pct": 2.0
+        }
+      }
     },
     "Terrible Face": {
       "rule": "Foe Wind and Thunder buff stacks grow 25% slower.",
@@ -88480,7 +89024,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "max_arts": 1
+        }
+      }
     },
     "The Avatar Walks": {
       "rule": "Your Avatar holds a fifth Dao glimpse of its own and resonates every 10 s to restore 5% Spiritual Power. Closes: Your Avatar's Dao counts at 50% for stat lines.",
@@ -88506,7 +89056,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "avatar_way_stat_scale": 0.5
+        }
+      }
     },
     "The Burning Gourd": {
       "rule": "Breathe Fire converts 2% per Tipsiness (cap 50%). Closes: Your heals are halved.",
@@ -88773,7 +89329,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "no_soul_arts": true
+        }
+      }
     },
     "The Dipper Guides": {
       "rule": "Once per season, preview which event choice leads to a fortunate encounter.",
@@ -89479,7 +90041,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "fortune_mult": 0.0
+        }
+      }
     },
     "The Hidden Dragon": {
       "rule": "Hide Your Strength lowers display power by 80% and raises its first-art bonus to L5 +80. Closes: Your stat lines from all Daos count at 85%.",
@@ -89527,7 +90095,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "dao_stat_scale": 0.85
+        }
+      }
     },
     "The Highest Forget Feeling": {
       "rule": "Curses on you are cut short (+50 status resistance and Charmed/Silence immunity). Closes: You cannot form bonds (Dao partners, sworn siblings, disciples, or companions).",
@@ -89580,7 +90154,17 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "hybrid",
+        "combat_rules": {
+          "no_companions": true
+        },
+        "life_rules": {
+          "no_bonds": true,
+          "no_companions": true
+        }
+      }
     },
     "The Hoard": {
       "rule": "Gain +1% artifact power per 10% of realm stone wealth carried (cap +25%).",
@@ -89938,7 +90522,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "vow_break_heart_demon": 20.0
+        }
+      }
     },
     "The Mirror Returns": {
       "rule": "Reflect 20% of each art hit fully stopped by your wards back to the attacker.",
@@ -90148,7 +90738,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "seal_mark_idle_decay": 1
+        }
+      }
     },
     "The One": {
       "rule": "One Art, One Ward rises to L5 +60 and +60% ward strength. Closes: You may slot only one art and one ward, nothing else (no talismans, no escape).",
@@ -90177,7 +90773,16 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "max_arts": 1,
+          "max_wards": 1,
+          "no_talismans": true,
+          "no_escape": true
+        }
+      }
     },
     "The Opening": {
       "rule": "Your first 3 damaging non-talisman arts fire in sequence from 1 s, 0.4 s apart, once per fight.",
@@ -90231,7 +90836,14 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "flee_counts_as_defeat_hd": true,
+          "heart_demon_defeat_mult": 2.0
+        }
+      }
     },
     "The Pen Cuts Deeper": {
       "rule": "Written Art may inscribe 2 arts with a +50% cap. Closes: Your non-inscribed arts deal 20% less (L2 -20).",
@@ -90384,7 +90996,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "sacrifice_lifespan_cost_months": 1.0
+        }
+      }
     },
     "The Real One": {
       "rule": "Each feint landed adds L5 +6 to your next non-feint art hit (cap +48).",
@@ -90699,7 +91317,16 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "hybrid",
+        "combat_rules": {
+          "no_ground_formations": true
+        },
+        "life_rules": {
+          "no_ground_formations": true
+        }
+      }
     },
     "The Spider Queen": {
       "rule": "Bind applies double Slowed Time stacks and strips enemy evade (-10 pp evade). Closes: Your curses last half as long (-50% status duration).",
@@ -90956,7 +91583,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "max_arts": 1
+        }
+      }
     },
     "The Thousand-Facet Gem": {
       "rule": "Refract splits into 5 hits of 22% each (110% total). Closes: Your crits deal 30% less extra damage.",
@@ -91487,7 +92120,16 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "hybrid",
+        "combat_rules": {
+          "no_companions": true
+        },
+        "life_rules": {
+          "no_companions": true
+        }
+      }
     },
     "Thick Blood": {
       "rule": "Bleed ticks on you are 40% weaker.",
@@ -91773,7 +92415,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "no_slow_arts": true
+        }
+      }
     },
     "Thousand-Year Seal": {
       "rule": "Break the Seal may be held up to 15 s (cap +100). Closes: You take 25% more damage while sealed.",
@@ -92739,7 +93387,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "min_stance_dur_s": 8.0
+        }
+      }
     },
     "Two as One": {
       "rule": "Dual-element arts grant buff stacks of both elements.",
@@ -94242,7 +94896,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "min_trials_foreseen": 1
+        }
+      }
     },
     "Walk on Clouds": {
       "rule": "Pursuer realm never lowers your escape chance, and a failed escape veils you for 4 s.",
@@ -95213,7 +95873,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "life",
+        "life_rules": {
+          "failed_bt_season_loss": 4
+        }
+      }
     },
     "Which Blow Was Real": {
       "rule": "Up to 3 Feint arts take no art slot (free_slots[feint] +3). Closes: Your non-feint arts cost 30% more linh lực.",
@@ -151158,7 +151824,14 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "max_vow_stacks": 9,
+          "reset_vow_on_activation": true
+        }
+      }
     },
     "Miraculous Aftershock": {
       "rule": "When you fire an art, unleash a secondary aftershock hit (c_trig 0.35, once per 3 s).",
@@ -155517,7 +156190,16 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "forbid_debuff_elements": [
+            "ice",
+            "water"
+          ]
+        }
+      }
     },
     "Nine-Ring Heaven-Locking Chain": {
       "rule": "Hits cycle Bound, Snared, and Hooked stacks and deal +22% damage to Bound targets; art cast speed is reduced by 15%.",
@@ -203949,7 +204631,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "forbid_solitude_bonuses": true
+        }
+      }
     },
     "Unrushed": {
       "rule": "Your buffs last +10% longer.",
@@ -219193,7 +219881,13 @@
             }
           ]
         }
-      ]
+      ],
+      "closes": {
+        "kind": "combat",
+        "combat_rules": {
+          "disable_above_active_arts": 4
+        }
+      }
     },
     "Steeped to Saturation": {
       "rule": "Water arts cost +100 % more linh lực and gain +3 % more damage per 10 % bonus max linh lực (up to +45 % more at +150 %). When linh lực overflows (cooldown 2 s), bank a 4 % body shield and +12 % more Water damage for 4 s. Closes: -25 % health regeneration.",

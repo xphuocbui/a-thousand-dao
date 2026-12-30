@@ -348,6 +348,28 @@ pub fn build_full_sheet_with_items(
     compute_full_sheet_bundle(person, db, gd, owned_items.to_vec(), graphs).sheet
 }
 
+/// Executes the unified 8-phase [`StatSheet`] pipeline for a combat compile context, honoring
+/// foreseen `no_extra_artifacts` vow truncation before Phase 7 (`RC-W6AR1-04`).
+pub(super) fn compute_full_sheet_bundle_for_fight(
+    person: &PersonRecord,
+    db: &WorldDb,
+    gd: &GameData,
+    owned_items: Vec<ItemRecord>,
+    graphs: CompileGraphs<'_>,
+    compile_ctx: &super::FightCompileContext<'_>,
+) -> SheetBundle {
+    let (_is_blind, extra_ranking, situation) =
+        super::fight_compile_slots::resolve_fight_mode(person, compile_ctx.situation);
+    let cap_one = crate::actions::dao::person_has_active_thien_vow(
+        person,
+        situation,
+        compile_ctx.for_ranking || extra_ranking,
+        compile_ctx.pure_arena,
+        "no_extra_artifacts",
+    );
+    compute_full_sheet_bundle_inner(person, db, gd, owned_items, graphs, cap_one)
+}
+
 /// Executes the unified 8-phase [`StatSheet`] pipeline once, returning the sheet plus
 /// resolved Dao/Way/item context for `fight_compile.rs`.
 pub(super) fn compute_full_sheet_bundle(
@@ -357,8 +379,22 @@ pub(super) fn compute_full_sheet_bundle(
     owned_items: Vec<ItemRecord>,
     graphs: CompileGraphs<'_>,
 ) -> SheetBundle {
+    compute_full_sheet_bundle_inner(person, db, gd, owned_items, graphs, false)
+}
+
+fn compute_full_sheet_bundle_inner(
+    person: &PersonRecord,
+    db: &WorldDb,
+    gd: &GameData,
+    owned_items: Vec<ItemRecord>,
+    graphs: CompileGraphs<'_>,
+    cap_one_artifact: bool,
+) -> SheetBundle {
     let eq_map = equipped_slot_map(person);
-    let equipped_ids: Vec<String> = eq_map.values().cloned().collect();
+    let mut equipped_ids: Vec<String> = eq_map.values().cloned().collect();
+    if cap_one_artifact && equipped_ids.len() > 1 {
+        equipped_ids.truncate(1);
+    }
     let root = extract_root_state(person);
     let open_nodes = extract_open_tree_nodes(person);
 
@@ -645,11 +681,14 @@ fn collect_side_tree_item_mods_with_ranks(
     item_ranks: &OrdMap<String, OrdMap<String, u32>>,
 ) -> Vec<ModSource> {
     use sim_rules::dao::side_tree::{LoadoutView, collect_mods as side_tree_collect_mods};
-    use sim_rules::items::{LinearControlOptions, controlled_linear};
+    use sim_rules::items::{LinearControlOptions, slots::controlled_linear_with_burden};
     let (tech_views, item_views, slotted_cp) = build_side_tree_views(person, gd, owned_items);
     let raw_tt = sim_rules::character::rules::than_thuc_unscaled(person, gd, pre_sheet);
     let non_item_tt_pct = pre_sheet.total_except_kind("than_thuc_pct", ModKind::Item);
-    let pre_ctrl = controlled_linear(
+    let burden_pct =
+        sim_rules::dao::way_closes::collect_way_close_restrictions(gd, pre_sheet.held_effects())
+            .artifact_burden_pct;
+    let pre_ctrl = controlled_linear_with_burden(
         person,
         gd,
         owned_items,
@@ -661,6 +700,7 @@ fn collect_side_tree_item_mods_with_ranks(
             single_artifact: pre_sheet.has_flag("single_artifact"),
             cfg: eq_cfg,
         },
+        burden_pct,
     );
     let lv = LoadoutView {
         owner_id: &person.id,

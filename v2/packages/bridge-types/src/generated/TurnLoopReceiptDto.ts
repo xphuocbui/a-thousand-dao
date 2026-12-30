@@ -46,4 +46,16 @@ digest?: SeclusionDigestDto | null,
 /**
  * Per-season receipt summary items accumulated across the loop (`T-059`).
  */
-season_receipts?: Array<SeclusionSeasonReceiptDto> | null, };
+season_receipts?: Array<SeclusionSeasonReceiptDto> | null, 
+/**
+ * Recorded live combat replay ID when `mission()` or `explore()` ran a duel/spar (`T-060`).
+ */
+fight_id?: string | null, 
+/**
+ * Dao Way ID mastered via first-win-per-Way sparring bonus during this verb, if any (`T-060`).
+ */
+way_mastery_way_id?: string | null, 
+/**
+ * Selected contract or exploration lead ID executed during this turn verb (`T-060`).
+ */
+selected_target_id?: string | null, };

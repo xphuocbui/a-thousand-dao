@@ -189,6 +189,7 @@ fn rc16_5a_03_and_33_herb_seed_lt_fit_transplant_and_early_harvest() -> Res {
             recipe_id: herb_id.clone(),
             target_item_id: None,
             qty: 1,
+            herb_picks: None,
         },
     ));
     assert!(
@@ -208,6 +209,7 @@ fn rc16_5a_03_and_33_herb_seed_lt_fit_transplant_and_early_harvest() -> Res {
                 recipe_id: "all".to_owned(),
                 target_item_id: None,
                 qty: 1,
+                herb_picks: None,
             },
         ),
         "not_mature",
@@ -219,6 +221,7 @@ fn rc16_5a_03_and_33_herb_seed_lt_fit_transplant_and_early_harvest() -> Res {
             recipe_id: "0".to_owned(),
             target_item_id: None,
             qty: 1,
+            herb_picks: None,
         },
     ));
     let harvested_opt = host
@@ -255,6 +258,7 @@ fn rc16_5a_03_and_33_herb_seed_lt_fit_transplant_and_early_harvest() -> Res {
             recipe_id: herb_id.clone(),
             target_item_id: Some("i50".to_owned()),
             qty: 1,
+            herb_picks: None,
         },
     ));
     let planted_aged = host
@@ -282,6 +286,7 @@ fn rc16_5a_03_and_33_herb_seed_lt_fit_transplant_and_early_harvest() -> Res {
                 recipe_id: herb_id,
                 target_item_id: None,
                 qty: 1,
+                herb_picks: None,
             },
         ),
         "unplantable_climate",
@@ -932,6 +937,7 @@ fn rc16_5a_21_talisman_guard_validation_and_world_in_a_sleeve_slot_cap() -> Res 
                     recipe_id: tpl.to_owned(),
                     target_item_id: Some(format!("i{}", 100 + slot_i)),
                     qty: 1,
+                    herb_picks: None,
                 },
             ));
         }
@@ -945,6 +951,7 @@ fn rc16_5a_21_talisman_guard_validation_and_world_in_a_sleeve_slot_cap() -> Res 
                     recipe_id: extra_tpl.to_owned(),
                     target_item_id: Some(format!("i{}", 100 + base_cap as u32)),
                     qty: 1,
+                    herb_picks: None,
                 },
             ),
             "pouch_full",
@@ -961,6 +968,7 @@ fn rc16_5a_21_talisman_guard_validation_and_world_in_a_sleeve_slot_cap() -> Res 
                 recipe_id: extra_tpl.to_owned(),
                 target_item_id: Some(format!("i{}", 100 + base_cap as u32)),
                 qty: 1,
+                herb_picks: None,
             },
         ));
     }
@@ -1005,6 +1013,7 @@ fn rc16_5a_22_skip_linh_thach_khoang_by_template_and_stage1_dan_lo() -> Res {
             recipe_id: "i97".to_owned(),
             target_item_id: Some("i97".to_owned()),
             qty: 1,
+            herb_picks: None,
         },
     ));
     assert_eq!(
@@ -1077,6 +1086,7 @@ fn rc16_5a_22_skip_linh_thach_khoang_by_template_and_stage1_dan_lo() -> Res {
                 recipe_id: rec_id.clone(),
                 target_item_id: None,
                 qty: 2,
+                herb_picks: None,
             },
         ));
         let after_pills = host

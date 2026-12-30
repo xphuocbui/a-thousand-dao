@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import type { CharacterView, CombatSustainDto } from "@ttd/bridge-types";
+import { waitForRenderSettle } from "./helpers/wait_helpers.js";
 
 const EVIDENCE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../production/qa/evidence/v2");
 
@@ -117,7 +118,7 @@ for (const [name, width, height] of [["720p", 1280, 720], ["1080p", 1920, 1080]]
     expect((await postsOf(page, "set_diagram_lay")).at(-1)).toContain('"lay_mode":"unlaid"');
     await section.scrollIntoViewIfNeeded();
     await page.mouse.move(2, 2);
-    await page.waitForTimeout(400);
+    await waitForRenderSettle(page);
     await page.screenshot({ path: path.join(EVIDENCE, `t011_formation_carried_${name}.png`) });
     await lay.click();
     await expect(lay).toContainText("ON (100% Laid)", { timeout: 15_000 });
@@ -131,7 +132,7 @@ for (const [name, width, height] of [["720p", 1280, 720], ["1080p", 1920, 1080]]
     await expect(page.getByTestId("character-other-stats").getByTestId("stat-row-ngo_tinh")).toBeAttached();
     await page.getByTestId("character-other-stats").scrollIntoViewIfNeeded();
     await page.mouse.move(2, 2);
-    await page.waitForTimeout(400);
+    await waitForRenderSettle(page);
     await page.screenshot({ path: path.join(EVIDENCE, `t011_combat_stats_${name}.png`) });
 
     // Sample Spar: tier and consumables reach the command, and the fight opens.
@@ -141,7 +142,7 @@ for (const [name, width, height] of [["720p", 1280, 720], ["1080p", 1920, 1080]]
     await prep.check();
     await sustainSection.evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
     await page.mouse.move(2, 2);
-    await page.waitForTimeout(400);
+    await waitForRenderSettle(page);
     // Top to bottom, the card is inside the scroll area: heading, status badge and the last control.
     await expect(sustainSection.getByText("COMBAT SUSTAIN & CAP TELEMETRY")).toBeInViewport({ ratio: 1 });
     await expect(page.getByTestId("sustain-status-badge")).toBeInViewport({ ratio: 1 });

@@ -175,7 +175,9 @@ person_id: string | null, } | { "kind": "wiki_index",
  */
 query: string | null, 
 /**
- * Optional category filter (`"glossary"`, `"trait"`, `"realm"`, `"art"`, `"effect"`).
+ * Optional category filter (`"glossary"`, `"trait"`, `"realm"`, `"art"`, `"effect"`,
+ * `"dao_node"`, `"dao_way"`, `"item"`, `"sect"`, `"formation"`, `"element"`, `"tie"`,
+ * `"guide"`, or `"all"`).
  */
 category: string | null, 
 /**
@@ -185,7 +187,12 @@ offset?: number | null,
 /**
  * Maximum number of entries to return.
  */
-limit?: number | null, } | { "kind": "title_state" } | { "kind": "save_slots" } | { "kind": "succession_detail" } | { "kind": "tribulation_detail" } | { "kind": "codex_state" } | { "kind": "pending_modal" } | { "kind": "abode_detail" } | { "kind": "auction_detail", 
+limit?: number | null, 
+/**
+ * Optional server-side sub-category filter (`T-086`, e.g. one of the 10 canonical
+ * `traits.json` categories or an item sub-group).
+ */
+sub_category?: string | null, } | { "kind": "title_state" } | { "kind": "save_slots" } | { "kind": "succession_detail" } | { "kind": "tribulation_detail" } | { "kind": "codex_state" } | { "kind": "pending_modal" } | { "kind": "abode_detail" } | { "kind": "auction_detail", 
 /**
  * Auction session to open (`"c12"`), or `null` for the default one.
  */

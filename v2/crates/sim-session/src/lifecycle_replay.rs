@@ -304,6 +304,17 @@ pub(super) fn reconstruct_spectator_replay(host: &SimHost, replay_id: &str) -> R
         .filter(|s| s.starts_with("tk_"))
         .or_else(|| b_id.starts_with("tk_").then_some(b_id));
 
+    let is_real_stakes = trib_boss_id.is_some()
+        || (!desc_rid.starts_with("spar_")
+            && !desc_rid.starts_with("rank_challenge_")
+            && !desc_rid.starts_with("practice_"));
+    let ironman_lethal = is_real_stakes
+        && crate::views::lifecycle::lifecycle_achievements::lifecycle_one_life::is_ironman_one_life_intact(
+            &rec_a,
+            &host.session,
+            &host.db,
+        );
+
     Reply::FightPlayback(build_playback_from_result(PlaybackBuildArgs {
         fight_id: desc_rid,
         seed: chosen_seed,
@@ -316,5 +327,7 @@ pub(super) fn reconstruct_spectator_replay(host: &SimHost, replay_id: &str) -> R
         db: &host.db,
         gd,
         tribulation_boss_id: trib_boss_id,
+        ironman_lethal,
+        lang: crate::views::Lang::of(&host.settings.locale),
     }))
 }

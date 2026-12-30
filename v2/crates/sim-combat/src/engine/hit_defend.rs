@@ -13,7 +13,34 @@ impl Fight {
         ctx: &mut Context,
         am: bool,
         mut tel: Option<&mut HitDefendTelemetry>,
-    ) -> f64 {
+        rem_cap: &mut Option<f64>,
+    ) -> (f64, bool) {
+        let run_part = |f: &mut Self,
+                        amount: f64,
+                        dtype: i32,
+                        part_ctx: &mut Context,
+                        t: Option<&mut HitDefendTelemetry>,
+                        cap: &mut Option<f64>|
+         -> (f64, bool) {
+            let (got, cl) = f.defend_ctx_capped(
+                crate::defence::DefendCall {
+                    att_idx: args.att_idx,
+                    dfn_idx: args.dfn_idx,
+                    amount,
+                    dtype,
+                    art: args.art,
+                    is_tick: false,
+                    is_companion: args.is_comp,
+                },
+                part_ctx,
+                t,
+                *cap,
+            );
+            if let Some(c) = cap.as_mut() {
+                *c = (*c - got).max(0.0);
+            }
+            (got, cl)
+        };
         let conv_share = args.art.map_or(0.0, |a| a.base.convert_share);
         let mut conv_to = args.art.map_or(-1, |a| a.base.convert_to);
         let ctx_p = self.fx.then_some(&*ctx);
@@ -38,38 +65,26 @@ impl Fight {
         };
 
         let mut dealt = 0.0;
+        let mut clipped = false;
         if clr > 0.0 && conv_share == 0.0 {
             let lr_dt = self.least_resisted_dtype(args.dfn_idx);
             let cd_part = d * clr;
             if d - cd_part > 1e-12 {
-                dealt += self.defend_ctx(
-                    crate::defence::DefendCall {
-                        att_idx: args.att_idx,
-                        dfn_idx: args.dfn_idx,
-                        amount: d - cd_part,
-                        dtype: args.dtype,
-                        art: args.art,
-                        is_tick: false,
-                        is_companion: args.is_comp,
-                    },
+                let (g, cl) = run_part(
+                    self,
+                    d - cd_part,
+                    args.dtype,
                     ctx,
                     tel.as_deref_mut(),
+                    rem_cap,
                 );
+                dealt += g;
+                clipped |= cl;
             }
             let mut ctx2 = make_part_ctx(self.fx, ctx, lr_dt, args.pass_shields);
-            dealt += self.defend_ctx(
-                crate::defence::DefendCall {
-                    att_idx: args.att_idx,
-                    dfn_idx: args.dfn_idx,
-                    amount: cd_part,
-                    dtype: lr_dt,
-                    art: args.art,
-                    is_tick: false,
-                    is_companion: args.is_comp,
-                },
-                &mut ctx2,
-                tel,
-            );
+            let (g, cl) = run_part(self, cd_part, lr_dt, &mut ctx2, tel, rem_cap);
+            dealt += g;
+            clipped |= cl;
         } else if conv_share != 0.0 {
             let cd_part = d * conv_share;
             let main_part = d - cd_part;
@@ -78,141 +93,86 @@ impl Fight {
                 if main_part >= cd_part {
                     let shifted = main_part * clr;
                     if main_part - shifted > 1e-12 {
-                        dealt += self.defend_ctx(
-                            crate::defence::DefendCall {
-                                att_idx: args.att_idx,
-                                dfn_idx: args.dfn_idx,
-                                amount: main_part - shifted,
-                                dtype: args.dtype,
-                                art: args.art,
-                                is_tick: false,
-                                is_companion: args.is_comp,
-                            },
+                        let (g, cl) = run_part(
+                            self,
+                            main_part - shifted,
+                            args.dtype,
                             ctx,
                             tel.as_deref_mut(),
+                            rem_cap,
                         );
+                        dealt += g;
+                        clipped |= cl;
                     }
                     let mut ctx2 = make_part_ctx(self.fx, ctx, conv_to, args.pass_shields);
-                    dealt += self.defend_ctx(
-                        crate::defence::DefendCall {
-                            att_idx: args.att_idx,
-                            dfn_idx: args.dfn_idx,
-                            amount: cd_part,
-                            dtype: conv_to,
-                            art: args.art,
-                            is_tick: false,
-                            is_companion: args.is_comp,
-                        },
+                    let (g, cl) = run_part(
+                        self,
+                        cd_part,
+                        conv_to,
                         &mut ctx2,
                         tel.as_deref_mut(),
+                        rem_cap,
                     );
+                    dealt += g;
+                    clipped |= cl;
                     let mut ctx3 = make_part_ctx(self.fx, ctx, lr_dt, args.pass_shields);
-                    dealt += self.defend_ctx(
-                        crate::defence::DefendCall {
-                            att_idx: args.att_idx,
-                            dfn_idx: args.dfn_idx,
-                            amount: shifted,
-                            dtype: lr_dt,
-                            art: args.art,
-                            is_tick: false,
-                            is_companion: args.is_comp,
-                        },
-                        &mut ctx3,
-                        tel,
-                    );
+                    let (g, cl) = run_part(self, shifted, lr_dt, &mut ctx3, tel, rem_cap);
+                    dealt += g;
+                    clipped |= cl;
                 } else {
                     let shifted = cd_part * clr;
-                    dealt += self.defend_ctx(
-                        crate::defence::DefendCall {
-                            att_idx: args.att_idx,
-                            dfn_idx: args.dfn_idx,
-                            amount: main_part,
-                            dtype: args.dtype,
-                            art: args.art,
-                            is_tick: false,
-                            is_companion: args.is_comp,
-                        },
+                    let (g, cl) = run_part(
+                        self,
+                        main_part,
+                        args.dtype,
                         ctx,
                         tel.as_deref_mut(),
+                        rem_cap,
                     );
+                    dealt += g;
+                    clipped |= cl;
                     if cd_part - shifted > 1e-12 {
                         let mut ctx2 = make_part_ctx(self.fx, ctx, conv_to, args.pass_shields);
-                        dealt += self.defend_ctx(
-                            crate::defence::DefendCall {
-                                att_idx: args.att_idx,
-                                dfn_idx: args.dfn_idx,
-                                amount: cd_part - shifted,
-                                dtype: conv_to,
-                                art: args.art,
-                                is_tick: false,
-                                is_companion: args.is_comp,
-                            },
+                        let (g, cl) = run_part(
+                            self,
+                            cd_part - shifted,
+                            conv_to,
                             &mut ctx2,
                             tel.as_deref_mut(),
+                            rem_cap,
                         );
+                        dealt += g;
+                        clipped |= cl;
                     }
                     let mut ctx3 = make_part_ctx(self.fx, ctx, lr_dt, args.pass_shields);
-                    dealt += self.defend_ctx(
-                        crate::defence::DefendCall {
-                            att_idx: args.att_idx,
-                            dfn_idx: args.dfn_idx,
-                            amount: shifted,
-                            dtype: lr_dt,
-                            art: args.art,
-                            is_tick: false,
-                            is_companion: args.is_comp,
-                        },
-                        &mut ctx3,
-                        tel,
-                    );
+                    let (g, cl) = run_part(self, shifted, lr_dt, &mut ctx3, tel, rem_cap);
+                    dealt += g;
+                    clipped |= cl;
                 }
             } else {
                 if main_part > 1e-12 || conv_share < 1.0 - 1e-12 {
-                    dealt = self.defend_ctx(
-                        crate::defence::DefendCall {
-                            att_idx: args.att_idx,
-                            dfn_idx: args.dfn_idx,
-                            amount: main_part,
-                            dtype: args.dtype,
-                            art: args.art,
-                            is_tick: false,
-                            is_companion: args.is_comp,
-                        },
+                    let (g, cl) = run_part(
+                        self,
+                        main_part,
+                        args.dtype,
                         ctx,
                         tel.as_deref_mut(),
+                        rem_cap,
                     );
+                    dealt = g;
+                    clipped |= cl;
                 }
                 let mut ctx2 = make_part_ctx(self.fx, ctx, conv_to, args.pass_shields);
-                dealt += self.defend_ctx(
-                    crate::defence::DefendCall {
-                        att_idx: args.att_idx,
-                        dfn_idx: args.dfn_idx,
-                        amount: cd_part,
-                        dtype: conv_to,
-                        art: args.art,
-                        is_tick: false,
-                        is_companion: args.is_comp,
-                    },
-                    &mut ctx2,
-                    tel,
-                );
+                let (g, cl) = run_part(self, cd_part, conv_to, &mut ctx2, tel, rem_cap);
+                dealt += g;
+                clipped |= cl;
             }
         } else {
-            dealt = self.defend_ctx(
-                crate::defence::DefendCall {
-                    att_idx: args.att_idx,
-                    dfn_idx: args.dfn_idx,
-                    amount: d,
-                    dtype: args.dtype,
-                    art: args.art,
-                    is_tick: false,
-                    is_companion: args.is_comp,
-                },
-                ctx,
-                tel,
-            );
+            let (g, cl) = run_part(self, d, args.dtype, ctx, tel, rem_cap);
+            dealt = g;
+            clipped |= cl;
         }
-        dealt
+        (dealt, clipped)
     }
 
     pub(super) fn apply_post_defend_parts(
@@ -222,9 +182,11 @@ impl Fight {
         ctx: &mut Context,
         mods: (bool, bool),
         mut tel: Option<&mut HitDefendTelemetry>,
-    ) -> f64 {
+        rem_cap: &mut Option<f64>,
+    ) -> (f64, bool) {
         let [d, d_in, soul_d, mut dealt] = vals;
         let (am, dm) = mods;
+        let mut clipped = false;
         let uv_el = self.side(args.att_idx).profile.untaught_variant_elem;
         if uv_el >= 0
             && args.dtype == self.k.dt_phys
@@ -251,7 +213,7 @@ impl Fight {
                     if args.pass_shields {
                         ex_ctx.pass_shields = true;
                     }
-                    dealt += self.defend_ctx(
+                    let (g, cl) = self.defend_ctx_capped(
                         crate::defence::DefendCall {
                             att_idx: args.att_idx,
                             dfn_idx: args.dfn_idx,
@@ -263,7 +225,13 @@ impl Fight {
                         },
                         &mut ex_ctx,
                         tel.as_deref_mut(),
+                        *rem_cap,
                     );
+                    if let Some(c) = rem_cap.as_mut() {
+                        *c = (*c - g).max(0.0);
+                    }
+                    dealt += g;
+                    clipped |= cl;
                 }
             }
         }
@@ -285,6 +253,14 @@ impl Fight {
             let bsoak_soul = apply_body_soul_soak(self, args.dfn_idx, &mut sd, Some(ctx));
             if let Some(t) = tel {
                 t.body_sh += bsoak_soul;
+            }
+            if let Some(c) = rem_cap.as_mut() {
+                let cap_nn = (*c).max(0.0);
+                if sd > cap_nn {
+                    sd = cap_nn;
+                    clipped = true;
+                }
+                *c = (*c - sd).max(0.0);
             }
             self.sides[args.dfn_idx & 1].hp -= sd;
             dealt += sd;
@@ -329,6 +305,6 @@ impl Fight {
                 dfn.stagger_pool += stag;
             }
         }
-        dealt
+        (dealt, clipped)
     }
 }

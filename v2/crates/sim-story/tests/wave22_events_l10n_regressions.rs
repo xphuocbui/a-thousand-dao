@@ -818,7 +818,7 @@ fn p1_st05_quest_stage_events_l10n_authored_and_synthetic() -> Res {
         .events
         .iter()
         .map(|(_, ev)| ev)
-        .last()
+        .next_back()
         .must("chronicle event")?;
     assert!(
         chron.text.contains("Report your findings"),

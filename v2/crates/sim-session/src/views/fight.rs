@@ -267,6 +267,7 @@ pub(crate) struct PracticeFightOpts<'a> {
     pub db: &'a WorldDb,
     pub gd: &'a GameData,
     pub graphs: CompileGraphs<'a>,
+    pub locale: &'a str,
 }
 
 /// Executes a deterministic practice duel reusing caller-provided cached Dao/Mastery/Way graphs
@@ -289,6 +290,7 @@ pub fn run_live_practice_fight_with_graphs(
         db,
         gd,
         graphs,
+        locale: "en",
     })
 }
 
@@ -305,6 +307,7 @@ pub(crate) fn run_live_practice_fight_with_opts(
         db,
         gd,
         graphs,
+        locale,
     } = opts;
     let a_id = resolve_person_id(None, session, db)
         .or_else(|| db.living().first().copied())
@@ -336,8 +339,8 @@ pub(crate) fn run_live_practice_fight_with_opts(
         setup: Setup::default(),
     };
     let res = run_fight(&pa, &pb, &k, seed, &opt);
-    Ok(fight_sample_spar::build_playback_from_result(
-        fight_sample_spar::PlaybackBuildArgs {
+    let playback =
+        fight_sample_spar::build_playback_from_result(fight_sample_spar::PlaybackBuildArgs {
             fight_id,
             seed,
             a_rec,
@@ -349,8 +352,10 @@ pub(crate) fn run_live_practice_fight_with_opts(
             db,
             gd,
             tribulation_boss_id: None,
-        },
-    ))
+            ironman_lethal: false,
+            lang: crate::views::Lang::of(locale),
+        });
+    Ok(playback)
 }
 
 fn resolve_opponent(requested: Option<&str>, a_id: PersonId, db: &WorldDb) -> Option<PersonId> {

@@ -468,6 +468,88 @@ pub(crate) fn select_starter_cong_phap<'a>(
     })
 }
 
+/// Bundled arguments for [`resolve_or_pick_starting_sect`] (zero `#[allow]`).
+pub(crate) struct StartingSectPickArgs<'a> {
+    pub(crate) gd: &'a GameData,
+    pub(crate) db: &'a WorldDb,
+    pub(crate) home_pool: &'a [PlaceId],
+    pub(crate) sect_key_to_id: &'a OrdMap<String, SectId>,
+    pub(crate) initial_home: Option<PlaceId>,
+    pub(crate) linh_can: &'a Value,
+    pub(crate) explicit_raw: Option<&'a str>,
+}
+
+/// Resolves an explicit player-selected starting sect (`T-028`) or falls back to a compatible
+/// active starting sect for the player's resolved `linh_can`.
+pub(crate) fn resolve_or_pick_starting_sect(
+    args: &StartingSectPickArgs<'_>,
+    rng: &mut GodotPcg32,
+) -> (Option<SectId>, Option<String>) {
+    if let Some((sid, place)) =
+        resolve_explicit_starting_sect(args.db, args.sect_key_to_id, args.explicit_raw)
+    {
+        return (Some(sid), place);
+    }
+    pick_compatible_starting_sect(
+        args.gd,
+        args.db,
+        args.home_pool,
+        args.sect_key_to_id,
+        args.initial_home,
+        args.linh_can,
+        rng,
+    )
+}
+
+/// Parses a numeric starting sect ID (`"s1"`, `"S1"`, `"s01"`) strictly rejecting signs (`"s+1"`)
+/// and zero (`"s0"`) so validation and worldgen resolution agree (`RC-W6AR4-06`).
+pub(crate) fn parse_starting_sect_numeric_id(raw: &str) -> Option<SectId> {
+    let digits = raw.strip_prefix('s').or_else(|| raw.strip_prefix('S'))?;
+    if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    digits.parse::<u32>().ok().and_then(SectId::from_u32)
+}
+
+/// Resolves an explicit player-selected starting sect key or `s<N>` ID (`T-028`) and its HQ place.
+/// Returns `None` when absent, `"auto"`/`"random"`, or not matching an active sect.
+pub(crate) fn resolve_explicit_starting_sect(
+    db: &WorldDb,
+    sect_key_to_id: &OrdMap<String, SectId>,
+    raw_opt: Option<&str>,
+) -> Option<(SectId, Option<String>)> {
+    let raw = raw_opt.map(str::trim).filter(|s| {
+        !s.is_empty() && !s.eq_ignore_ascii_case("auto") && !s.eq_ignore_ascii_case("random")
+    })?;
+    let sid = sect_key_to_id
+        .get(&raw.to_owned())
+        .copied()
+        .or_else(|| {
+            sect_key_to_id
+                .iter()
+                .find(|(k, _)| k.eq_ignore_ascii_case(raw))
+                .map(|(_, &id)| id)
+        })
+        .or_else(|| parse_starting_sect_numeric_id(raw))
+        .filter(|&id| {
+            db.sects
+                .get(id)
+                .is_some_and(|s| s.status.as_deref() == Some("active"))
+        })?;
+    let sid_str = sid.to_string();
+    let place = db
+        .sects
+        .get(sid)
+        .and_then(|s| s.hq_place_id.clone())
+        .or_else(|| {
+            db.places.iter().find_map(|(lid, pl)| {
+                (pl.holder.as_ref().and_then(Value::as_str) == Some(sid_str.as_str()))
+                    .then(|| format!("l{}", lid.get()))
+            })
+        });
+    Some((sid, place))
+}
+
 /// Picks an active starting sect (and its seat place) compatible with the player's resolved `linh_can`.
 pub(crate) fn pick_compatible_starting_sect(
     gd: &GameData,

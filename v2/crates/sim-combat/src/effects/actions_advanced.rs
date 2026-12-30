@@ -99,7 +99,7 @@ pub fn run_advanced_verb(
             let _ = f.stop_clock(tgt_idx, gmath::ms(sec));
         }
         VerbId::GroundTag => exec_ground_tag(f, side_idx, a),
-        VerbId::SwapLoadout => f.swap_loadout(side_idx),
+        VerbId::SwapLoadout => f.swap_loadout_with_min_cd(side_idx, a.min_cd),
         VerbId::RemoveArt => f.remove_art(side_idx, a.min_cd, a.slot, a.refund_qi_share),
         VerbId::CopyFoeArt => {
             f.copy_foe_art(
@@ -597,6 +597,9 @@ fn exec_meter(f: &mut Fight, side_idx: usize, e: &EffectDef, a: &ActionDef, n: f
 }
 
 fn exec_burn_pill(f: &mut Fight, side_idx: usize, foe_idx: usize, a: &ActionDef, n: f64) {
+    if f.side(side_idx).profile.no_pills {
+        return;
+    }
     if a.belt_pill_mode > 0 {
         if f.side(side_idx).belt_pill_used {
             return;

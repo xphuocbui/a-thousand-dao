@@ -43,6 +43,8 @@ pub(super) struct TribResultBuildArgs<'a> {
     pub sanctuary_prep_mult: f64,
     pub bonus_rest_pulses: usize,
     pub fight_stock_cap: i32,
+    pub ironman_lethal: bool,
+    pub lang: crate::views::Lang,
 }
 
 /// Builds the persisted `last_tribulation_result` JSON including real per-wave `result_waves`
@@ -64,6 +66,8 @@ pub(super) fn build_summary_and_record_playbacks(args: TribResultBuildArgs<'_>) 
         sanctuary_prep_mult,
         bonus_rest_pulses,
         fight_stock_cap,
+        ironman_lethal,
+        lang,
     } = args;
 
     let record_replays = is_recording_trib_playbacks();
@@ -114,6 +118,8 @@ pub(super) fn build_summary_and_record_playbacks(args: TribResultBuildArgs<'_>) 
                 db,
                 gd,
                 tribulation_boss_id: Some(&w.boss_id),
+                ironman_lethal,
+                lang,
             });
             push_recorded_trib_playback(playback);
             last_replay_id = Some(fid.clone());

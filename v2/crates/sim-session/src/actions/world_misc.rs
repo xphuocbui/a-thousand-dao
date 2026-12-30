@@ -283,6 +283,12 @@ pub fn handle_world_misc_op(
             op, target_id, aux_id, flag, ctx,
         );
     }
+    if matches!(
+        op.trim(),
+        "reclaim_original_body" | "return_to_god_view" | "finalize_deferred_succession"
+    ) {
+        return crate::actions::observer::handle_observer_reclaim_misc_op(op, ctx);
+    }
     if op.trim() == "debug_flag" {
         return op_debug_flag(target_id, aux_id, flag, ctx);
     }

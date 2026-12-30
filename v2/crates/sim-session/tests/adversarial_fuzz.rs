@@ -1,14 +1,12 @@
-//! Adversarial `TTD2` fuzz payloads & 200-chain Formula H conservation test.
-//!
-//! Note: `proptest` is not in `sim-session/Cargo.toml` (which is read-only for Lane 4A),
-//! so the 200 multi-season random tick/state chains are driven by deterministic `GodotPcg32`
-//! fuzzing across both synthetic minimal worlds and live `GameData` worlds.
+//! Adversarial `TTD2` fuzz payloads, 200-chain Formula H conservation test, and real-`GameData`
+//! `proptest!` property checks over multi-season world ticks & `TTD2` roundtrips.
 
 use std::io::{Read, Write};
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use lz4_flex::frame::{BlockSize, FrameDecoder, FrameEncoder, FrameInfo};
+use proptest::prelude::*;
 use sha2::{Digest, Sha256};
 use sim_api::FrontendBlock;
 use sim_core::{GodotPcg32, OrdMap};
@@ -67,15 +65,20 @@ fn build_raw_archive(
     Ok(out)
 }
 
+fn shared_live_gd() -> Result<Arc<GameData>, String> {
+    static GD: OnceLock<Result<Arc<GameData>, String>> = OnceLock::new();
+    GD.get_or_init(load_gd).clone()
+}
+
 #[test]
 fn conservation_fuzz_200_random_multi_season_chains() {
     let empty_gd = Arc::new(GameData::empty());
-    let live_gd = load_gd().expect("load_gd");
+    let live_gd = shared_live_gd().expect("load live GameData");
 
     for chain in 0..200_u64 {
         let mut fuzz_rng = GodotPcg32::from_seed(0xC05E_F022_u64 ^ chain.wrapping_mul(1_337));
         let seed = (u64::from(fuzz_rng.next_u32()) << 32) | u64::from(fuzz_rng.next_u32());
-        let use_live = chain < 2;
+        let use_live = chain < 6;
         let gd = if use_live {
             Arc::clone(&live_gd)
         } else {
@@ -404,4 +407,83 @@ fn adversarial_ttd2_10_payloads_rejected_cleanly_without_panics() {
     let mut trailing = valid_bytes;
     trailing.extend_from_slice(b"GARBAGE");
     assert!(decode_ttd2(&trailing).is_err(), "10: trailing garbage");
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(4))]
+
+    #[test]
+    fn proptest_real_gamedata_multi_season_conservation_and_ttd2(
+        seed in 1_u64..100_000_u64,
+        transfer_frac_bp in 1_u32..500_u32,
+        observer_start in any::<bool>(),
+        seasons in 2_usize..=3_usize,
+    ) {
+        let gd = shared_live_gd().expect("load live GameData");
+        let opts = WorldGenOptions {
+            observer_start,
+            ..WorldGenOptions::default()
+        };
+        let (session, db) = generate_world(&gd, seed, &opts).expect("generate_world");
+        let mut host = SimHost::new(seed);
+        host.attach_game_data(gd);
+        let rs = session.rng_state.parse::<u64>().unwrap_or(seed);
+        host.install_world_state(WORLD_START_YEAR, 0, seed, rs, db, observer_start);
+
+        let living: Vec<_> = host.db().living().iter().copied().take(4).collect();
+        if living.len() >= 2 {
+            let bal = host.db().ledger.balance(&Holder::Npc(living[0]));
+            if bal > 1.0 {
+                let amt = (bal * f64::from(transfer_frac_bp) / 10_000.0).min(50.0);
+                if amt > 0.0 {
+                    let _ = host.db_mut().ledger.transfer(
+                        &Holder::Npc(living[0]),
+                        &Holder::Npc(living[1]),
+                        amt,
+                        &MoneyCause::Moved("proptest".to_owned()),
+                    );
+                }
+            }
+        }
+
+        for s in 0..seasons {
+            let out = host.step_with_observer(true, "observer", None);
+            prop_assert!(
+                out.money_gap.abs() < 1e-5,
+                "season={s} gap={}",
+                out.money_gap
+            );
+            prop_assert!(host.db().audit().is_ok(), "season={s} audit failed");
+        }
+
+        let meta = SaveMeta {
+            schema_version: 1,
+            year: host.year(),
+            season: host.season(),
+            seed: seed.to_string(),
+            label: "proptest_live".to_owned(),
+        };
+        let fe = FrontendBlock::default();
+        let arc = encode_world_ttd2(
+            &meta,
+            &WorldSaveInput {
+                year: host.year(),
+                season: host.season(),
+                seed,
+                rng_state: host.rng_state(),
+                frontend: &fe,
+                session: host.session(),
+                db: host.db(),
+            },
+        )
+        .expect("encode proptest ttd2");
+        let (_m, loaded) = decode_world_ttd2(&arc).expect("decode proptest ttd2");
+        prop_assert!(loaded.db.audit().is_ok());
+        prop_assert!(loaded.db.ledger_gap().abs() < 1e-5);
+        prop_assert_eq!(loaded.year, host.year());
+        prop_assert_eq!(loaded.season, host.season());
+        prop_assert_eq!(loaded.rng_state, host.rng_state());
+        prop_assert_eq!(loaded.seed, seed);
+        prop_assert_eq!(loaded.db.living().len(), host.db().living().len());
+    }
 }

@@ -18,6 +18,7 @@ Exit codes: 0 all selected gates passed/skipped, 1 a gate failed, 2 bad usage.
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import dataclasses
 import difflib
 import fnmatch
@@ -117,12 +118,15 @@ APPROVED_CLIPPY_ALLOWS: frozenset[tuple[str, str]] = frozenset({
 
 SLOTMAP_RE = re.compile(r"\bslotmap\b")
 DENY_TOML_CRATE_RE = re.compile(
-    r"(?m)^\s*(zstd(?:-safe|-sys)?|openssl(?:-sys)?|getrandom|rand|tsify(?:-next)?|tokio|chrono)\s*="
-    r"|\bpackage\s*=\s*\"(zstd(?:-safe|-sys)?|openssl(?:-sys)?|getrandom|rand|tsify(?:-next)?|tokio|chrono)\""
+    r"(?m)^\s*(zstd(?:-safe|-sys)?|openssl(?:-sys)?|getrandom|rand|tsify(?:-next)?|tokio|async-std|smol|chrono|time|uuid|reqwest|hyper|curl|parking_lot)\s*="
+    r"|\bpackage\s*=\s*\"(zstd(?:-safe|-sys)?|openssl(?:-sys)?|getrandom|rand|tsify(?:-next)?|tokio|async-std|smol|chrono|time|uuid|reqwest|hyper|curl|parking_lot)\""
 )
 STD_HASH_TYPE_RE = re.compile(r"\bstd::collections::(?:Hash(?:Map|Set)\b|\{[^}]*\bHash(?:Map|Set)\b)")
 BUFFER_FROM_EXT_RE = re.compile(r"\bBuffer::from_external\b")
 SEND_SYNC_RE = re.compile(r"\.\s*sendSync\s*\(")
+WAIT_FOR_TIMEOUT_RE = re.compile(r"\.\s*waitForTimeout\s*\(")
+INNER_HTML_ASSIGN_RE = re.compile(r"\.\s*innerHTML\s*=")
+DANGEROUSLY_SET_INNER_HTML_RE = re.compile(r"\bdangerouslySetInnerHTML\b")
 SHARED_ARRAY_BUFFER_RE = re.compile(r"\bSharedArrayBuffer\b")
 NODE_INTEGRATION_TRUE_RE = re.compile(r"\bnodeIntegration\s*:\s*true\b")
 ATTR_IGNORE_RE = re.compile(r"#\[\s*ignore(?:\s*=\s*[^\]]*)?\s*\]")
@@ -137,6 +141,14 @@ TS_NOCHECK_RE = re.compile(r"@ts-nocheck\b")
 
 # T-115 / RC24-118: raw controlled text inputs drop Unikey / EVKey Vietnamese keystrokes.
 WEB_SRC_PREFIX = "v2/apps/web/src/"
+WEB_TESTS_PREFIX = "v2/apps/web/tests/"
+COVERAGE_SUMMARY_JSON = V2_ROOT / "parity" / "coverage_summary.json"
+WASM_PKG_BIN = V2_ROOT / "edge" / "sim-wasm" / "pkg" / "sim_wasm_bg.wasm"
+CARGO_LOCK_GATES = frozenset({
+    "cargo", "cargo-clippy", "cargo-nextest", "validate-data", "wasm-check", "ts-rs-drift",
+    "binary-freshness", "perf-release",
+})
+JS_LOCK_GATES = frozenset({"bridge-types-dist", "pnpm-typecheck", "pnpm-lint"})
 IME_WAIVER_RE = re.compile(r"(?://|/\*)[ \t]*IME-WAIVER:[ \t]*(?!\*/)\S")
 JSX_TEXT_TAG_RE = re.compile(r"<(input|textarea)(?=[\s/>])")
 CREATE_TEXT_ELEMENT_RE = re.compile(r"\bcreateElement\(\s*([\"'])(input|textarea)\1\s*,\s*(?=\{)")
@@ -464,10 +476,17 @@ def gate_banned() -> GateResult:
         code = strip_js_comments_and_strings(raw, blank_strings=True)
         for m in SEND_SYNC_RE.finditer(code):
             errors.append(f"{rel}:{_line_of_offset(code, m.start())}: banned '.sendSync('")
+        for m in INNER_HTML_ASSIGN_RE.finditer(code):
+            errors.append(f"{rel}:{_line_of_offset(code, m.start())}: banned '.innerHTML =' assignment")
+        for m in DANGEROUSLY_SET_INNER_HTML_RE.finditer(code):
+            errors.append(f"{rel}:{_line_of_offset(code, m.start())}: banned 'dangerouslySetInnerHTML'")
         for m in SHARED_ARRAY_BUFFER_RE.finditer(code):
             errors.append(f"{rel}:{_line_of_offset(code, m.start())}: banned 'SharedArrayBuffer'")
         for m in NODE_INTEGRATION_TRUE_RE.finditer(code):
             errors.append(f"{rel}:{_line_of_offset(code, m.start())}: banned 'nodeIntegration: true'")
+        if rel.startswith(WEB_TESTS_PREFIX):
+            for m in WAIT_FOR_TIMEOUT_RE.finditer(code):
+                errors.append(f"{rel}:{_line_of_offset(code, m.start())}: banned '.waitForTimeout(' sleep in Playwright tests")
         if path.suffix in TS_EXTS:
             for m in AS_ANY_RE.finditer(code):
                 errors.append(f"{rel}:{_line_of_offset(code, m.start())}: banned 'as any'")
@@ -810,6 +829,153 @@ def gate_cargo_deny(ci: bool) -> GateResult:
     return _run_cmd("cargo-deny", [cargo, "deny", "check"], V2_ROOT, env=_cargo_env())
 
 
+def _rust_compile_inputs(v2_root: Path, edge_member: str) -> tuple[tuple[Path, ...], tuple[Path, ...]]:
+    """Return explicit `(src_roots, extra_files)` compile inputs for `edge/<edge_member>`."""
+    src_roots: list[Path] = []
+    extra_files: list[Path] = [v2_root / "Cargo.toml", v2_root / "Cargo.lock"]
+    portraits_json = v2_root.parent / "assets" / "portraits" / "portraits.json"
+    if portraits_json.is_file():
+        extra_files.append(portraits_json)
+
+    members: list[Path] = []
+    crates_dir = v2_root / "crates"
+    if crates_dir.is_dir():
+        members.extend(sorted(p for p in crates_dir.iterdir() if p.is_dir() and p.name not in SKIP_DIRS))
+    edge_dir = v2_root / "edge" / edge_member
+    if edge_dir.is_dir():
+        members.append(edge_dir)
+
+    for member in members:
+        manifest = member / "Cargo.toml"
+        if manifest.is_file():
+            extra_files.append(manifest)
+        build_rs = member / "build.rs"
+        if build_rs.is_file():
+            extra_files.append(build_rs)
+        src_dir = member / "src"
+        if src_dir.is_dir():
+            src_roots.append(src_dir)
+
+    return tuple(src_roots), tuple(extra_files)
+
+
+def _latest_source_mtime(roots: tuple[Path, ...], extra_files: tuple[Path, ...], exts: frozenset[str]) -> tuple[float, Optional[Path]]:
+    """Return `(max_mtime, newest_path)` across `roots` (excluding `SKIP_DIRS`) and `extra_files`."""
+    latest = 0.0
+    newest: Optional[Path] = None
+    for fp in extra_files:
+        try:
+            if fp.is_file():
+                mt = fp.stat().st_mtime
+                if mt > latest:
+                    latest, newest = mt, fp
+        except OSError:
+            continue
+    for root in roots:
+        if not root.is_dir():
+            continue
+        for dirpath, dirnames, filenames in os.walk(root):
+            dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
+            for fname in filenames:
+                fp = Path(dirpath) / fname
+                if fp.suffix not in exts:
+                    continue
+                try:
+                    mt = fp.stat().st_mtime
+                    if mt > latest:
+                        latest, newest = mt, fp
+                except OSError:
+                    continue
+    return latest, newest
+
+
+def _check_binary_fresh(
+    binary: Path,
+    roots: tuple[Path, ...],
+    extra_files: tuple[Path, ...],
+    exts: frozenset[str],
+    rebuild_hint: str,
+) -> Optional[str]:
+    """Return an error string if `binary` predates any source file, or None if fresh."""
+    if not binary.is_file():
+        return None
+    latest, newest = _latest_source_mtime(roots, extra_files, exts)
+    if latest <= 0.0:
+        return None
+    if binary.stat().st_mtime + 1.0 < latest:
+        bin_rel = _rel_posix(binary) if binary.resolve().is_relative_to(REPO_ROOT.resolve()) else str(binary)
+        src_rel = _rel_posix(newest) if newest and newest.resolve().is_relative_to(REPO_ROOT.resolve()) else str(newest)
+        return f"stale binary {bin_rel} predates source {src_rel} (rebuild: {rebuild_hint})"
+    return None
+
+
+def gate_binary_freshness() -> GateResult:
+    """Fail fast if prebuilt validation binaries (`sim-cli`, `sim_wasm_bg.wasm`) predate Rust compile inputs."""
+    started = time.monotonic()
+    rust_exts = frozenset({".rs", ".toml"})
+    cli_roots, cli_files = _rust_compile_inputs(V2_ROOT, "sim-cli")
+    wasm_roots, wasm_files = _rust_compile_inputs(V2_ROOT, "sim-wasm")
+    env = _cargo_env()
+    target_dir = Path(env["CARGO_TARGET_DIR"])
+    exe_name = "sim-cli.exe" if sys.platform == "win32" else "sim-cli"
+
+    errors: list[str] = []
+    checked = 0
+    for profile in ("release", "debug"):
+        cand = target_dir / profile / exe_name
+        if cand.is_file():
+            checked += 1
+            hint = f"cargo build --manifest-path v2/Cargo.toml {'--release ' if profile == 'release' else ''}-p sim-cli"
+            err = _check_binary_fresh(cand, cli_roots, cli_files, rust_exts, hint)
+            if err:
+                errors.append(err)
+
+    if WASM_PKG_BIN.is_file():
+        checked += 1
+        err_wasm = _check_binary_fresh(
+            WASM_PKG_BIN,
+            wasm_roots,
+            wasm_files,
+            rust_exts,
+            "pnpm --dir v2 build:wasm",
+        )
+        if err_wasm:
+            errors.append(err_wasm)
+
+    note = f"{checked} binary artifact(s) checked, {len(errors)} stale"
+    return GateResult("binary-freshness", FAIL if errors else PASS, time.monotonic() - started, note, errors=errors)
+
+
+def gate_coverage_refs() -> GateResult:
+    """Verify every non-retired `v2_target` in `v2/parity/coverage_summary.json` exists on disk."""
+    started = time.monotonic()
+    if not COVERAGE_SUMMARY_JSON.is_file():
+        msg = "missing v2/parity/coverage_summary.json"
+        return GateResult("coverage-refs", FAIL, time.monotonic() - started, msg, errors=[msg])
+    try:
+        data = json.loads(_read_text(COVERAGE_SUMMARY_JSON))
+    except json.JSONDecodeError as exc:
+        msg = f"invalid JSON in v2/parity/coverage_summary.json: {exc}"
+        return GateResult("coverage-refs", FAIL, time.monotonic() - started, msg, errors=[msg])
+    suites = data.get("suites") if isinstance(data, dict) else None
+    if not isinstance(suites, list):
+        msg = "v2/parity/coverage_summary.json missing suites list"
+        return GateResult("coverage-refs", FAIL, time.monotonic() - started, msg, errors=[msg])
+    errors: list[str] = []
+    checked = 0
+    for entry in suites:
+        if not isinstance(entry, dict):
+            continue
+        target = entry.get("v2_target")
+        if not isinstance(target, str) or not target or target.startswith("retired:"):
+            continue
+        checked += 1
+        if not (REPO_ROOT / target).is_file():
+            errors.append(f"broken v2_target '{target}' for {entry.get('path', '<unknown>')}")
+    note = f"{checked} suite target(s) checked, {len(errors)} broken"
+    return GateResult("coverage-refs", FAIL if errors else PASS, time.monotonic() - started, note, errors=errors)
+
+
 def gate_validate_data(ci: bool) -> GateResult:
     data_dir = REPO_ROOT / "assets" / "data"
     if not data_dir.is_dir():
@@ -818,10 +984,24 @@ def gate_validate_data(ci: bool) -> GateResult:
     env = _cargo_env()
     target_dir = Path(env["CARGO_TARGET_DIR"])
     exe_name = "sim-cli.exe" if sys.platform == "win32" else "sim-cli"
+    rust_exts = frozenset({".rs", ".toml"})
+    cli_roots, cli_files = _rust_compile_inputs(V2_ROOT, "sim-cli")
+    stale_errors: list[str] = []
     for profile in ("release", "debug"):
         cand = target_dir / profile / exe_name
         if cand.is_file():
-            return _run_cmd("validate-data", [str(cand), "validate-data", "--data-dir", str(data_dir)], V2_ROOT, env=env)
+            stale = _check_binary_fresh(
+                cand,
+                cli_roots,
+                cli_files,
+                rust_exts,
+                f"cargo build --manifest-path v2/Cargo.toml {'--release ' if profile == 'release' else ''}-p sim-cli",
+            )
+            if stale is None:
+                return _run_cmd("validate-data", [str(cand), "validate-data", "--data-dir", str(data_dir)], V2_ROOT, env=env)
+            stale_errors.append(stale)
+    if stale_errors:
+        return GateResult("validate-data", FAIL, 0.0, "stale sim-cli binary", errors=stale_errors)
     cargo, err = _require_tool("cargo", "validate-data", ci)
     if err is not None or cargo is None:
         return err or GateResult("validate-data", FAIL if ci else SKIP, 0.0, "cargo not found on PATH")
@@ -831,6 +1011,20 @@ def gate_validate_data(ci: bool) -> GateResult:
         V2_ROOT,
         env=env,
     )
+
+
+def gate_smoke_wasm(ci: bool) -> GateResult:
+    wasm_roots, wasm_files = _rust_compile_inputs(V2_ROOT, "sim-wasm")
+    stale_wasm = _check_binary_fresh(
+        WASM_PKG_BIN,
+        wasm_roots,
+        wasm_files,
+        frozenset({".rs", ".toml"}),
+        "pnpm --dir v2 build:wasm",
+    )
+    if stale_wasm:
+        return GateResult("smoke-wasm", FAIL, 0.0, "stale wasm binary", errors=[stale_wasm])
+    return gate_node_script("smoke-wasm", "apps/web/scripts/smoke_3browser_wasm.mjs", ci)
 
 
 def gate_node_script(name: str, rel_script: str, ci: bool) -> GateResult:
@@ -847,32 +1041,70 @@ def gate_node_script(name: str, rel_script: str, ci: bool) -> GateResult:
 def build_gate_registry(crate: Optional[str], ci: bool) -> dict[str, tuple[str, Callable[[], GateResult]]]:
     return {
         "sizes": ("production file-size caps (<=780 .rs / <=600 .ts,.tsx,.css,desktop src .js; 1500 LOC-WAIVER; excludes #[cfg(test)], tests/**, test/spec files, crates/*/bindings/**)", gate_sizes),
-        "banned": ("banned patterns (slotmap, deny.toml crates, HashMap/HashSet in crates/, .sendSync(, SharedArrayBuffer, nodeIntegration:true, Buffer::from_external, #[ignore], allow/expect/cfg_attr clippy/unsafe_code/warnings, as any, as unknown as, @ts-ignore, @ts-nocheck, controlled text <input value> in web/src)", gate_banned),
+        "banned": ("banned patterns (slotmap, deny.toml crates, HashMap/HashSet in crates/, .sendSync(, .waitForTimeout( in web/tests, .innerHTML=, dangerouslySetInnerHTML, SharedArrayBuffer, nodeIntegration:true, Buffer::from_external, #[ignore], allow/expect/cfg_attr clippy/unsafe_code/warnings, as any, as unknown as, @ts-ignore, @ts-nocheck, controlled text <input value> in web/src)", gate_banned),
         "code-map": ("validate v2/code-map.json and verify v2/code-map.md sync", gate_code_map),
+        "coverage-refs": ("verify every non-retired v2_target in v2/parity/coverage_summary.json exists", gate_coverage_refs),
+        "binary-freshness": ("fail fast if prebuilt sim-cli or sim_wasm_bg.wasm predates Rust sources", gate_binary_freshness),
         "bridge-types-dist": ("verify v2/packages/bridge-types/dist/ declarations match src/", gate_bridge_types_dist),
         "locks": ("verify no locked paths touched without ALLOW_LOCK_EDIT=1", gate_locks),
         "cargo": ("fast cargo check (or check+clippy when --crate is set)", lambda: gate_cargo_fast(crate, ci)),
         "cargo-fmt": ("cargo fmt --check (CI)", lambda: gate_cargo_simple("cargo-fmt", ["fmt", "--check"], ci)),
         "cargo-clippy": ("cargo clippy --workspace --all-targets -- -D warnings (CI)", lambda: gate_cargo_simple("cargo-clippy", ["clippy", "--workspace", "--all-targets", "--", "-D", "warnings"], ci)),
         "cargo-deny": ("cargo deny check (CI)", lambda: gate_cargo_deny(ci)),
-        "cargo-nextest": ("cargo nextest run (CI)", lambda: gate_cargo_simple("cargo-nextest", ["nextest", "run", "--workspace"], ci, require_nextest=True)),
-        "validate-data": ("sim-cli validate-data 88-JSON roundtrip (CI)", lambda: gate_validate_data(ci)),
+        "cargo-nextest": ("cargo nextest run (CI)", lambda: gate_cargo_simple("cargo-nextest", ["nextest", "run", "--workspace", "--exclude", "napi-sim", "--exclude", "napi-steam"], ci, require_nextest=True)),
+        "validate-data": ("sim-cli validate-data 88-JSON roundtrip with source freshness check (CI)", lambda: gate_validate_data(ci)),
         "wasm-check": ("cargo check -p sim-wasm --target wasm32-unknown-unknown (CI)", lambda: gate_cargo_simple("wasm-check", ["check", "-p", "sim-wasm", "--target", "wasm32-unknown-unknown"], ci)),
         "pnpm-typecheck": ("pnpm typecheck (CI)", lambda: gate_pnpm("pnpm-typecheck", "typecheck", ci)),
         "pnpm-lint": ("pnpm lint (CI)", lambda: gate_pnpm("pnpm-lint", "lint", ci)),
         "ts-rs-drift": (f"read-only ts-rs tempdir export + .js rewrite diff against {GENERATED_BRIDGE_REL} (CI)", lambda: gate_ts_rs_drift(ci)),
         "perf-release": ("release perf_ratchet best-of-3 (<=10ms mean, <=20ms p99, <=100ms TTD2, <=300MiB RSS)", lambda: gate_perf_release(ci)),
         "bundle-budget": ("web gzip core bundle budget (<=20.0 MiB)", lambda: gate_node_script("bundle-budget", "apps/web/scripts/check_bundle_budget.mjs", ci)),
-        "smoke-wasm": ("headless browser WASM parity smoke", lambda: gate_node_script("smoke-wasm", "apps/web/scripts/smoke_3browser_wasm.mjs", ci)),
+        "smoke-wasm": ("headless browser WASM parity smoke with WASM freshness check", lambda: gate_smoke_wasm(ci)),
         "desktop-rss": ("packaged real-GPU desktop RSS incl. 8 live seasons (<=1400 MiB)", lambda: gate_node_script("desktop-rss", "apps/desktop/scripts/measure_desktop_rss.mjs", ci)),
     }
+
+
+def _execute_gates(
+    selected: list[str],
+    registry: dict[str, tuple[str, Callable[[], GateResult]]],
+    *,
+    parallel: bool,
+) -> list[GateResult]:
+    """Run selected gates, parallelizing non-conflicting lanes while serializing Cargo and JS dist/build lanes."""
+    if not parallel or len(selected) <= 1:
+        return [registry[name][1]() for name in selected]
+
+    cargo_lane = [name for name in selected if name in CARGO_LOCK_GATES]
+    js_lane = [name for name in selected if name in JS_LOCK_GATES]
+    free_lane = [name for name in selected if name not in CARGO_LOCK_GATES and name not in JS_LOCK_GATES]
+    out: dict[str, GateResult] = {}
+
+    def _run_serial_lane(lane: list[str]) -> list[tuple[str, GateResult]]:
+        return [(name, registry[name][1]()) for name in lane]
+
+    serial_count = (1 if cargo_lane else 0) + (1 if js_lane else 0)
+    max_workers = min(6, max(1, len(free_lane) + serial_count))
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as pool:
+        cargo_future = pool.submit(_run_serial_lane, cargo_lane) if cargo_lane else None
+        js_future = pool.submit(_run_serial_lane, js_lane) if js_lane else None
+        free_futures = {pool.submit(registry[name][1]): name for name in free_lane}
+        for fut, name in free_futures.items():
+            out[name] = fut.result()
+        if cargo_future is not None:
+            for name, res in cargo_future.result():
+                out[name] = res
+        if js_future is not None:
+            for name, res in js_future.result():
+                out[name] = res
+    return [out[name] for name in selected]
 
 
 def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Fast inner-loop and CI checker for v2/.")
     parser.add_argument("--crate", help="Scope fast cargo check+clippy to a single crate name.")
     parser.add_argument("--check-locks", action="store_true", help="Run the write-lock guard check.")
-    parser.add_argument("--ci", action="store_true", help="Run full CI gate suite.")
+    parser.add_argument("--ci", action="store_true", help="Run full CI gate suite (parallelized across non-conflicting lanes).")
+    parser.add_argument("--serial", action="store_true", help="Disable parallel lane execution in --ci mode.")
     parser.add_argument("--budgets", action="store_true", help="Run release budget & live smoke gates.")
     parser.add_argument("--only", help="Comma-separated list of gate names to run.")
     parser.add_argument("--json", action="store_true", dest="as_json", help="Emit a single JSON report to stdout.")
@@ -899,10 +1131,11 @@ def main(argv: Optional[list[str]] = None) -> int:
         if args.check_locks and "locks" not in selected:
             selected.append("locks")
     elif args.budgets:
-        selected = ["perf-release", "bundle-budget", "smoke-wasm", "desktop-rss"]
+        selected = ["binary-freshness", "perf-release", "bundle-budget", "smoke-wasm", "desktop-rss"]
     elif args.ci:
         selected = [
-            "sizes", "banned", "code-map", "bridge-types-dist", "locks",
+            "sizes", "banned", "code-map", "coverage-refs", "binary-freshness",
+            "bridge-types-dist", "locks",
             "cargo-fmt", "cargo-clippy", "cargo-deny", "cargo-nextest",
             "validate-data", "wasm-check", "pnpm-typecheck", "pnpm-lint", "ts-rs-drift",
         ]
@@ -911,7 +1144,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         if args.check_locks:
             selected.append("locks")
 
-    results: list[GateResult] = [registry[name][1]() for name in selected]
+    results: list[GateResult] = _execute_gates(selected, registry, parallel=args.ci and not args.serial)
     failed = any(r.status == FAIL for r in results)
 
     if args.as_json:

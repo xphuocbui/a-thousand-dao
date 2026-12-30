@@ -285,10 +285,24 @@ pub fn controlled(
 #[must_use]
 pub fn controlled_linear(
     person: &PersonRecord,
+    gd: &GameData,
+    items: &[ItemRecord],
+    equipped_ids: &[String],
+    opts: &LinearControlOptions<'_>,
+) -> ControlResult {
+    controlled_linear_with_burden(person, gd, items, equipped_ids, opts, 0.0)
+}
+
+/// Resolves equipped item slot assignments with an optional `artifact_burden_pct` multiplier
+/// (from Way capstone `closes.life_rules.artifact_burden_pct`, `RC-W6AR1-06`).
+#[must_use]
+pub fn controlled_linear_with_burden(
+    person: &PersonRecord,
     _gd: &GameData,
     items: &[ItemRecord],
     equipped_ids: &[String],
     opts: &LinearControlOptions<'_>,
+    artifact_burden_pct: f64,
 ) -> ControlResult {
     let raw_than_thuc = opts.raw_than_thuc;
     let non_item_than_thuc_pct = opts.non_item_than_thuc_pct;
@@ -404,7 +418,12 @@ pub fn controlled_linear(
     } else {
         (raw_than_thuc * tt_mult).max(0.0)
     };
-    let sense_step = cfg.artifact_slot_sense_step * ds_ref;
+    let burden_mult = if artifact_burden_pct.is_finite() && artifact_burden_pct > 0.0 {
+        1.0 + artifact_burden_pct / 100.0
+    } else {
+        1.0
+    };
+    let sense_step = cfg.artifact_slot_sense_step * ds_ref * burden_mult;
     let sense_slots = if tt_mult <= 0.0 || sense_step <= 0.0 {
         0
     } else {

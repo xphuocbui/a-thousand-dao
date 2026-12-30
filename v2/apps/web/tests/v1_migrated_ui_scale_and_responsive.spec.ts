@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { attachErrorCollectors, auditLayout } from "./helpers/l6_matrix_helpers.js";
+import { waitForRenderSettle } from "./helpers/wait_helpers.js";
 
 const SCALE_STOPS = [75, 100, 125, 150] as const;
 
@@ -333,7 +334,7 @@ test("U20 (2/3): --ttd-ui-scale cascades across rosewood shell, drawer, settings
 
   // Verify persistence in localStorage and rehydration on reload.
   await setUiScaleSlider(page, 125);
-  await page.waitForTimeout(150);
+  await expect.poll(() => readSavedUiScale(page), { timeout: 10_000 }).toBe(125);
   const storedRaw = await page.evaluate((key) => localStorage.getItem(key), SETTINGS_STORAGE_KEY);
   expect(storedRaw, "localStorage must persist settings").not.toBeNull();
   const storedParsed = JSON.parse(storedRaw ?? "{}") as { ui_scale?: number };
@@ -387,7 +388,7 @@ for (const vp of VIEWPORTS) {
       await openSettings(page);
       await setUiScaleSlider(page, scalePct);
       await closeSettings(page);
-      await page.waitForTimeout(120);
+      await waitForRenderSettle(page);
       await waitForAppliedScale(page, String(expectedUiScaleFactor(scalePct, vp.width, vp.height)));
       await expect.poll(() => readSavedUiScale(page), { message: `${vp.tag}@${scalePct}% must stay saved as chosen` }).toBe(scalePct);
 
@@ -427,7 +428,7 @@ for (const vp of VIEWPORTS) {
       // Verify Character (0.62) & Economy (v1 880px desktop / 72% compact) drawer widths match computePanelDrawerWidthPx bounds.
       for (const kind of ["character", "economy"] as const) {
         await openDrawer(page, kind);
-        await page.waitForTimeout(120);
+        await waitForRenderSettle(page);
         const drawerMetrics = await page.evaluate((k) => {
           const el = document.querySelector('[data-testid="window-host-drawer"]');
           if (!(el instanceof HTMLElement)) return null;

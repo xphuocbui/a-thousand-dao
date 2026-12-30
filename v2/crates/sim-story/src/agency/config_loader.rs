@@ -207,6 +207,14 @@ pub fn agency_config_from_game_data(gd: &GameData) -> AgencyConfig {
             parsed.push(AmbitionDef {
                 id: id.to_owned(),
                 base_weight,
+                calm_base_weight: amb
+                    .get("calm_base_weight")
+                    .and_then(DataVal::as_f64)
+                    .filter(|v| v.is_finite() && *v > 0.0),
+                hotspot_base_weight: amb
+                    .get("hotspot_base_weight")
+                    .and_then(DataVal::as_f64)
+                    .filter(|v| v.is_finite() && *v > 0.0),
                 realm_min,
                 realm_max,
                 tier_gates,

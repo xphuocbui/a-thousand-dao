@@ -165,7 +165,12 @@ pub(super) fn apply_diagram_payload(
         return Ok(());
     };
     let level = j_f64(pay, "level", 99.0) as i32;
-    let slots = j_f64(pay, "slots", 0.0) as i32;
+    let raw_slots = j_f64(pay, "slots", 0.0) as i32;
+    let slots = if p.max_art_slots > 0 {
+        raw_slots.min(p.max_art_slots)
+    } else {
+        raw_slots
+    };
     let eff = j_f64(pay, "eff", 0.0);
     let s_val = j_f64(pay, "s", 1.0);
     let share = j_f64(pay, "share", 1.0);

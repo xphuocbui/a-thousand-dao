@@ -15,4 +15,20 @@ name: string,
 /**
  * Primary elements summary.
  */
-elements_label: string, };
+elements_label: string, 
+/**
+ * Number of base elements in this preset (`1..=5`, `T-028`).
+ */
+element_count?: number | null, 
+/**
+ * Canonical base element slugs (e.g. `["kim"]`, `["tho", "moc"]`, `T-028`).
+ */
+elements?: Array<string> | null, 
+/**
+ * Qi Refining early cultivation speed multiplier from `element_count_curve` (`T-028`).
+ */
+early_speed_mult?: number | null, 
+/**
+ * Late-game (Deity Transformation) cultivation speed multiplier from `element_count_curve` (`T-028`).
+ */
+late_speed_mult?: number | null, };

@@ -62,6 +62,13 @@ pub(super) struct BuildState {
     pub(super) stage_mult: Option<f64>,
     pub(super) reserved: f64,
     pub(super) no_ward: bool,
+    pub(super) no_healing: bool,
+    pub(super) no_pills: bool,
+    pub(super) no_talismans: bool,
+    pub(super) no_fire: bool,
+    pub(super) no_curses: bool,
+    pub(super) max_arts_override: Option<i32>,
+    pub(super) close_rules: super::build_vows::CloseCombatRules,
     pub(super) diagram_always: bool,
     pub(super) stack_eff: [[f64; 3]; MAXEL + 1],
     pub(super) has_stack_eff: bool,
@@ -133,6 +140,13 @@ impl BuildState {
             stage_mult: None,
             reserved: 0.0,
             no_ward: false,
+            no_healing: false,
+            no_pills: false,
+            no_talismans: false,
+            no_fire: false,
+            no_curses: false,
+            max_arts_override: None,
+            close_rules: super::build_vows::CloseCombatRules::default(),
             diagram_always: false,
             stack_eff: [[0.0; 3]; MAXEL + 1],
             has_stack_eff: false,
@@ -415,6 +429,9 @@ impl BuildState {
         for rule in &le.art_tag_grants {
             self.art_tag_grants.push(rule.clone());
         }
+        if let Some(cr) = le.close_rules.as_deref() {
+            self.close_rules.merge(cr);
+        }
         if le.is_pptb {
             let h = fnv1a_64_nz("playing_past_the_break");
             if !self.meter_idx.contains_key(&h) {
@@ -559,7 +576,7 @@ pub fn compile_build_json(k: &Constants, lib: &LibraryData, d: &Value) -> Result
             st.push_effect(pe);
         }
     }
-    let worn_ids: Vec<String> = d
+    let mut worn_ids: Vec<String> = d
         .get("items")
         .and_then(Value::as_array)
         .map(|a| {
@@ -569,6 +586,9 @@ pub fn compile_build_json(k: &Constants, lib: &LibraryData, d: &Value) -> Result
                 .collect()
         })
         .unwrap_or_default();
+    if super::build_vows::has_no_extra_artifacts_vow(k, lib, d) && worn_ids.len() > 1 {
+        worn_ids.truncate(1);
+    }
     let worn_ptrs: Vec<Option<&LibItemEntry>> =
         worn_ids.iter().map(|id| lib.items.get(id)).collect();
     let empty_counts: OrdMap<String, f64> = OrdMap::new();
@@ -685,8 +705,10 @@ pub fn compile_build_json(k: &Constants, lib: &LibraryData, d: &Value) -> Result
     } else {
         st.body_as_l3 = false;
     }
-    let ord_arts = validate_free_slots_and_art_caps(k, lib, &st)?;
     apply_prep_choices(k, lib, d, &mut st);
+    super::build_vows::enforce_thien_vows_on_state(k, lib, d, &mut st);
+    super::build_vows::enforce_close_combat_rules(k, &mut st);
+    let ord_arts = validate_free_slots_and_art_caps(k, lib, &st)?;
     apply_unscoped_to_scope(k, d, &mut st);
     apply_art_guards_and_plain_order(k, d, &mut st)?;
     let mut p = finalize_profile(k, lib, d, st, &counts, ord_arts)?;

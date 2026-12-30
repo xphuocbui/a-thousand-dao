@@ -47,13 +47,18 @@ pub(super) fn build_sheet_for(ctx: &ActionCtx<'_>, gd: &GameData, p: &PersonReco
     )
 }
 
-/// Resolves active local `dan_lo` Master Kiln terms via M2 SSOT (`IC-W14-M2-06`, `RC14-5A-16`).
-pub(crate) fn active_dan_lo_terms(pid: PersonId, ctx: &ActionCtx<'_>) -> Option<DanLoTerms> {
-    let loc_id = ctx.db.people.get(pid)?.location_id.as_deref().unwrap_or("");
+/// Resolves active local `dan_lo` Master Kiln terms from `(db, gd, pid)` (`IC-W14-M2-06`,
+/// `RC14-5A-16`, `RC-W6AR6-06`).
+pub(crate) fn active_dan_lo_terms_from_db(
+    db: &sim_state::WorldDb,
+    gd: Option<&sim_data::GameData>,
+    pid: PersonId,
+) -> Option<DanLoTerms> {
+    let loc_id = db.people.get(pid)?.location_id.as_deref().unwrap_or("");
     if loc_id.is_empty() {
         return None;
     }
-    let rec = ctx.db.great_projects.get(loc_id)?;
+    let rec = db.great_projects.get(loc_id)?;
     if rec.kind != "dan_lo" {
         return None;
     }
@@ -64,7 +69,7 @@ pub(crate) fn active_dan_lo_terms(pid: PersonId, ctx: &ActionCtx<'_>) -> Option<
     }
     let complete = is_gp_complete_active(rec);
     let access_ok = if complete {
-        check_gp_access(ctx.db, rec, pid).is_ok()
+        check_gp_access(db, rec, pid).is_ok()
     } else {
         // `check_gp_access` refuses unfinished monuments outright, so evaluate its owner,
         // openness, and standing rules against a completed copy.
@@ -72,18 +77,16 @@ pub(crate) fn active_dan_lo_terms(pid: PersonId, ctx: &ActionCtx<'_>) -> Option<
         finished.stage = i64::from(i32::MAX);
         finished.damaged_stage = 0;
         finished.standing_state = "intact".to_owned();
-        check_gp_access(ctx.db, &finished, pid).is_ok()
+        check_gp_access(db, &finished, pid).is_ok()
     };
     if !access_ok {
         return None;
     }
-    let fee = compute_gp_use_fee(ctx.db, ctx.game_data, rec, pid).max(0);
-    let holding_sect = paying_sect(ctx.db, rec);
+    let fee = compute_gp_use_fee(db, gd, rec, pid).max(0);
+    let holding_sect = paying_sect(db, rec);
     let r_eff = rec.refinement.max(0) as f64;
     let eff_n = 1.0 + r_eff;
-    let kd = ctx
-        .game_data
-        .and_then(|gd| gd.great_projects.kinds.get_by_key("dan_lo"));
+    let kd = gd.and_then(|d| d.great_projects.kinds.get_by_key("dan_lo"));
     let perk = kd.and_then(|k| k.perk.as_map());
     let per_stage = kd
         .and_then(|k| k.fields.get("per_stage"))
@@ -140,6 +143,11 @@ pub(crate) fn active_dan_lo_terms(pid: PersonId, ctx: &ActionCtx<'_>) -> Option<
         )),
         holding_sect,
     })
+}
+
+/// Resolves active local `dan_lo` Master Kiln terms via M2 SSOT (`IC-W14-M2-06`, `RC14-5A-16`).
+pub(crate) fn active_dan_lo_terms(pid: PersonId, ctx: &ActionCtx<'_>) -> Option<DanLoTerms> {
+    active_dan_lo_terms_from_db(ctx.db, ctx.game_data, pid)
 }
 
 /// Parameters for constructing a [`RefineRequest`].

@@ -184,6 +184,7 @@ fn rc14_5a_01_pending_event_and_mercy_guard_split() -> Result<(), String> {
         Command::EquipItem {
             item_id: art.to_string(),
             slot: None,
+            replace_item_id: None,
         },
     ));
     let _ = assert_ack(cmd(
@@ -208,6 +209,7 @@ fn rc14_5a_01_pending_event_and_mercy_guard_split() -> Result<(), String> {
                 recipe_id: pill_tpl,
                 qty: 1,
                 target_item_id: None,
+                herb_picks: None,
             },
         ),
         "event_waiting",
@@ -248,6 +250,7 @@ fn rc14_5a_01_pending_event_and_mercy_guard_split() -> Result<(), String> {
         Command::EquipItem {
             item_id: art2.to_string(),
             slot: None,
+            replace_item_id: None,
         },
     ));
     Ok(())

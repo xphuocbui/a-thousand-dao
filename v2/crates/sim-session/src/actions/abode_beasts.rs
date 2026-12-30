@@ -30,10 +30,19 @@ pub(crate) use abode_open::{commit_open_abode, validate_open_abode};
 mod abode_works;
 use abode_works::op_build_work;
 #[path = "beasts_colonies.rs"]
-mod beasts_colonies;
+pub(crate) mod beasts_colonies;
 use beasts_colonies::{
-    op_advance_beast, op_beast_mut, op_colony_mut, op_disband_colony, op_evolve_swarm,
-    op_feed_beast_core, op_hatch_egg, op_release_beast, op_reorder_colony, op_tend_beast,
+    op_advance_beast, op_colony_mut, op_disband_colony, op_evolve_swarm, op_feed_beast_core,
+    op_hatch_egg, op_release_beast, op_tend_beast,
+};
+#[path = "beasts_bulk.rs"]
+mod beasts_bulk;
+pub use beasts_bulk::rename_beast_cmd;
+pub(crate) use beasts_bulk::{
+    colony_matches_id, herb_matches_beast_diet, is_authored_beast, is_beast_feed_material,
+};
+use beasts_bulk::{
+    op_bulk_feed_beasts, op_bulk_tend_beasts, op_rename_beast, op_reorder_beast, op_reorder_colony,
 };
 #[path = "beasts_active.rs"]
 mod beasts_active;
@@ -106,55 +115,18 @@ pub fn handle_beast_colony_op(
             set_beast_flag(pid, entity_id, "unbind_natal_beast", true, false, ctx)
         }
         "tend_beast" => op_tend_beast(pid, entity_id, ctx),
-        "rename_beast" => {
-            // RC16-5A-23 (`game_session.gd:6486-6515`): refuse authored beasts, strip control chars,
-            // cap at 24 chars, store in `nickname` leaving `b.name` intact, allow `""` reset.
-            let bid = match beasts_colonies::require_owned_beast(ctx, pid, entity_id, "not_owned") {
-                Ok(b) => b,
-                Err(r) => return *r,
-            };
-            let is_authored = ctx.db.people.get(bid).is_some_and(|b| {
-                b.cast_key.as_deref().is_some_and(|s| !s.is_empty())
-                    || b.extras.get("is_authored").and_then(Value::as_bool) == Some(true)
-                    || b.extras
-                        .get("key")
-                        .and_then(Value::as_str)
-                        .is_some_and(|s| !s.is_empty())
-            });
-            if is_authored {
-                return err(
-                    "authored_beast",
-                    "Authored spirit beasts cannot be renamed.",
-                );
-            }
-            let cleaned: String = target_id
-                .unwrap_or("")
-                .chars()
-                .filter(|c| !c.is_control())
-                .collect::<String>()
-                .trim()
-                .chars()
-                .take(24)
-                .collect();
-            op_beast_mut(
-                pid,
-                entity_id,
-                "rename_beast",
-                move |b| {
-                    if cleaned.is_empty() {
-                        b.nickname = None;
-                        b.extras.shift_remove("nickname");
-                        "cleared beast nickname".to_owned()
-                    } else {
-                        b.nickname = Some(cleaned.clone());
-                        b.extras
-                            .insert("nickname".to_owned(), Value::String(cleaned.clone()));
-                        format!("nicknamed beast '{cleaned}'")
-                    }
-                },
-                ctx,
-            )
+        "bulk_tend_beasts" | "tend_all_beasts" => op_bulk_tend_beasts(pid, material_ids, ctx),
+        "bulk_feed_beasts" | "feed_all_beasts" => {
+            op_bulk_feed_beasts(pid, target_id, value_i32.unwrap_or(1), material_ids, ctx)
         }
+        "rename_beast" => op_rename_beast(pid, entity_id, target_id.unwrap_or(""), ctx),
+        "reorder_beast" => op_reorder_beast(
+            pid,
+            entity_id,
+            target_id,
+            value_i32.unwrap_or(0).max(0) as usize,
+            ctx,
+        ),
         "toggle_beast_active" => set_beast_flag(
             pid,
             entity_id,
@@ -168,9 +140,13 @@ pub fn handle_beast_colony_op(
             op_feed_beast_core(pid, entity_id, target_id, value_i32.unwrap_or(1), ctx)
         }
         "release_beast" => op_release_beast(pid, entity_id, ctx),
-        "reorder_colony" => {
-            op_reorder_colony(pid, entity_id, value_i32.unwrap_or(0).max(0) as usize, ctx)
-        }
+        "reorder_colony" => op_reorder_colony(
+            pid,
+            entity_id,
+            target_id,
+            value_i32.unwrap_or(0).max(0) as usize,
+            ctx,
+        ),
         "set_colony_deploy" => {
             let d = value_i32.unwrap_or(0).max(0);
             let abs_s = ctx.abs_season();
@@ -250,7 +226,8 @@ pub fn handle_beast_colony_op(
                 let arr = p.insect_colonies.as_ref()?.as_array()?;
                 let c = arr
                     .iter()
-                    .find(|v| v.get("id").and_then(Value::as_str) == Some(entity_id))?;
+                    .enumerate()
+                    .find_map(|(i, v)| colony_matches_id(v, i, entity_id).then_some(v))?;
                 let is_dorm = c.get("dormant").and_then(Value::as_bool).unwrap_or(false)
                     || c.get("mode").and_then(Value::as_str) == Some("dormant");
                 let lock_s = c
@@ -284,7 +261,7 @@ pub fn handle_beast_colony_op(
                             "This heirloom colony exceeds your realm and cannot be woken yet.",
                         )));
                     }
-                    let fee = colony_maintain_feed_lt(ctx, p, c, col_tier);
+                    let fee = colony_maintain_feed_lt(ctx, pid, p, c, col_tier);
                     return Some(Ok(fee));
                 }
                 None
@@ -486,6 +463,7 @@ pub(crate) fn sync_person_home_works(db: &mut sim_state::WorldDb, pid: PersonId)
 /// (`insect_colony_keeper.gd:499-530`, `companion_rules.gd:157-180`, `RC14-5A-08`).
 pub(super) fn colony_maintain_feed_lt(
     ctx: &ActionCtx<'_>,
+    pid: PersonId,
     owner: &sim_data::PersonRecord,
     col: &Value,
     col_tier: i64,
@@ -517,21 +495,7 @@ pub(super) fn colony_maintain_feed_lt(
         .and_then(|lc| lc.get("elements")?.get("moc")?.as_f64())
         .unwrap_or(0.0)
         .max(0.0);
-    let at_home = owner
-        .home_id
-        .as_deref()
-        .is_some_and(|h| !h.is_empty() && owner.location_id.as_deref() == Some(h));
-    let pen_lv = if at_home {
-        owner
-            .extras
-            .get("abode_work_levels")
-            .and_then(|m| m.get("beast_pen"))
-            .and_then(Value::as_i64)
-            .unwrap_or(0)
-            .max(0) as f64
-    } else {
-        0.0
-    };
+    let pen_lv = crate::actions::refining::home_work_eff_level(ctx.db, pid, "beast_pen") as f64;
     let has_craft_beasts = owner.npc_traits.as_ref().is_some_and(|nt| {
         let is_cb = |s: &str| matches!(s, "beast_tamer" | "beast_bonded" | "wild_raised");
         nt.calling.as_deref().is_some_and(is_cb)
@@ -586,7 +550,7 @@ pub(super) fn try_burn_lt(
     None
 }
 
-pub(super) fn realm_lt_max_for(gd_opt: Option<&sim_data::GameData>, realm_idx: i64) -> f64 {
+pub(crate) fn realm_lt_max_for(gd_opt: Option<&sim_data::GameData>, realm_idx: i64) -> f64 {
     const FALLBACK: [f64; 5] = [80.0, 600.0, 5_000.0, 40_000.0, 300_000.0];
     let idx = realm_idx.clamp(0, 4) as usize;
     if let Some(gd) = gd_opt {

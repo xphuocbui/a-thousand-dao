@@ -128,7 +128,7 @@ export function InsectsTab({
     return (
       <div style={FILTER_ROW_STYLE}>
         <select
-          className="ttd-input" value={col.mode} disabled={busy || col.heirloom_locked}
+          className="ttd-input" value={col.mode} disabled={busy || Boolean(col.heirloom_locked)}
           aria-label={`Colony mode for ${col.name}`}
           onChange={(ev) => {
             const nextMode = ev.currentTarget.value;

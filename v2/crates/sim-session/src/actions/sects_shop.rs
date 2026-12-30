@@ -130,6 +130,9 @@ pub fn buy_item_cmd(item_id: &str, qty: u32, ctx: &mut ActionCtx<'_>) -> Reply {
         Err(r) => return *r,
     };
     let (pid, sid, sect_key) = (sc.pid, sc.sid, sc.sect_key.as_str());
+    if let Err(r) = crate::actions::dao::check_righteous_sect_trade_for_sect(pid, sid, ctx) {
+        return *r;
+    }
     let Some(gd) = ctx.game_data else {
         return err("no_data", "game data not loaded");
     };
@@ -560,6 +563,9 @@ pub fn learn_manual_cmd(manual_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
         Err(r) => return *r,
     };
     let (pid, sid, sect_key) = (sc.pid, sc.sid, sc.sect_key.as_str());
+    if let Err(r) = crate::actions::dao::check_righteous_sect_trade_for_sect(pid, sid, ctx) {
+        return *r;
+    }
     let Some(gd) = ctx.game_data else {
         return err("no_data", "game data not loaded");
     };

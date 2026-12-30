@@ -7,7 +7,7 @@ use sim_data::{DataVal, GameData, TraitDef};
 
 use super::super::{Lang, humanize_stat_or_art_label, zh_name};
 
-fn fmt_signed(v: f64, is_pct: bool) -> String {
+pub(crate) fn fmt_signed(v: f64, is_pct: bool) -> String {
     let abs = v.abs();
     let num = if (abs - abs.round()).abs() < 0.01 {
         format!("{:.0}", abs.round())
@@ -24,7 +24,7 @@ fn fmt_signed(v: f64, is_pct: bool) -> String {
     }
 }
 
-fn localized_stat_label(stat: &str, lang: Lang, gd: &GameData) -> String {
+pub(crate) fn localized_stat_label(stat: &str, lang: Lang, gd: &GameData) -> String {
     let mapped = match (stat, lang) {
         ("accuracy_pct", Lang::Vi) => Some("Chính xác"),
         ("accuracy_pct", Lang::Zh) => Some("命中"),
@@ -196,7 +196,7 @@ fn trait_locale_tag(lang: Lang) -> &'static str {
     }
 }
 
-fn trait_display_name(tr: &TraitDef, lang: Lang, gd: &GameData) -> String {
+pub(crate) fn trait_display_name(tr: &TraitDef, lang: Lang, gd: &GameData) -> String {
     if let Some(s) = gd.l10n_str(trait_locale_tag(lang), "traits", &tr.id, "name")
         && !s.trim().is_empty()
     {
@@ -209,7 +209,7 @@ fn trait_display_name(tr: &TraitDef, lang: Lang, gd: &GameData) -> String {
     }
 }
 
-fn is_pct_stat(stat: &str, gd: &GameData) -> bool {
+pub(crate) fn is_pct_stat(stat: &str, gd: &GameData) -> bool {
     stat.ends_with("_pct")
         || matches!(
             stat,
@@ -222,7 +222,11 @@ fn is_pct_stat(stat: &str, gd: &GameData) -> bool {
             .is_some_and(|l| matches!(l.unit.trim(), "pct" | "%"))
 }
 
-fn format_modifier_entries(entries: &[DataVal], lang: Lang, gd: &GameData) -> Vec<String> {
+pub(crate) fn format_modifier_entries(
+    entries: &[DataVal],
+    lang: Lang,
+    gd: &GameData,
+) -> Vec<String> {
     let mut lines = Vec::new();
     for entry in entries {
         let Some(stat) = entry.get("stat").and_then(DataVal::as_str) else {
@@ -262,7 +266,7 @@ fn format_modifier_entries(entries: &[DataVal], lang: Lang, gd: &GameData) -> Ve
     lines
 }
 
-fn format_regard_lines(tr: &TraitDef, lang: Lang) -> Vec<String> {
+pub(crate) fn format_regard_lines(tr: &TraitDef, lang: Lang) -> Vec<String> {
     let mut out = Vec::new();
     if let Some(num) = tr
         .regard
@@ -304,7 +308,7 @@ fn format_regard_lines(tr: &TraitDef, lang: Lang) -> Vec<String> {
     out
 }
 
-fn format_talent_tiers(tr: &TraitDef, lang: Lang, gd: &GameData) -> Vec<String> {
+pub(crate) fn format_talent_tiers(tr: &TraitDef, lang: Lang, gd: &GameData) -> Vec<String> {
     let Some(DataVal::List(tiers)) = tr.fields.get("tiers") else {
         return Vec::new();
     };
@@ -380,7 +384,7 @@ fn collect_opposed_ids(tr: &TraitDef, gd: &GameData) -> Vec<String> {
     set.into_iter().collect()
 }
 
-fn localize_trait_category(cat: &str, lang: Lang) -> String {
+pub(crate) fn localize_trait_category(cat: &str, lang: Lang) -> String {
     match (cat, lang) {
         ("personality", Lang::Vi) => "Tính cách".to_owned(),
         ("personality", Lang::Zh) => "性格".to_owned(),
@@ -416,7 +420,12 @@ fn localize_trait_category(cat: &str, lang: Lang) -> String {
     }
 }
 
-fn localized_trait_desc(tr: &TraitDef, title: &str, lang: Lang, gd: &GameData) -> Option<String> {
+pub(crate) fn localized_trait_desc(
+    tr: &TraitDef,
+    title: &str,
+    lang: Lang,
+    gd: &GameData,
+) -> Option<String> {
     let clean = |s: &str| {
         let t = s.trim();
         (!t.is_empty() && t != title).then(|| t.to_owned())

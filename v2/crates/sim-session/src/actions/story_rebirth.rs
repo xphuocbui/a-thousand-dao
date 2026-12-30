@@ -609,11 +609,19 @@ pub(super) fn execute_rebirth_succession(
         "name": prev_name, "realm": prev_realm, "age": prev_age,
         "death_cause": prev_cause, "origin": prev_origin,
     }));
-    crate::codex_discovery::record_codex_knowledge_secrets(ctx.session, ctx.db);
+    crate::codex_discovery::record_codex_knowledge_secrets_for_predecessor(
+        ctx.session,
+        ctx.db,
+        old_pid,
+    );
     *ctx.observer_mode = false;
     ctx.session.playthrough_mode = "continue".to_owned();
     ctx.session.playthrough_status = "active".to_owned();
     ctx.session.player_id = new_pid.to_string();
+    crate::actions::observer::clear_deferred_continue_succession(ctx.db);
+    if ctx.db.world.w_observer_state.is_some() {
+        crate::lifecycle::sync_observer_session_mode(ctx.db, ctx.session, false);
+    }
     ctx.session.start_realm_this_life = 0;
     ctx.session.life_over = false;
     ctx.session.is_heir_life = false;

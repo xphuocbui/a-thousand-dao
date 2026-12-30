@@ -7,8 +7,9 @@ use sim_world::sects::wars::{WarRecord, open_war};
 
 use crate::SimHost;
 use crate::god_mode::{
-    GodModeArgs, VALID_SECT_POLITICS_ACTIONS, VALID_SECT_RELATIONS, abs_season,
-    mark_sect_divine_touched, parse_living_person, parse_place, parse_sect, place_key,
+    GodModeArgs, VALID_SECT_POLITICS_ACTIONS, VALID_SECT_RELATIONS, abs_season, display,
+    log_divine_event_with_data, mark_sect_divine_touched, parse_living_person, parse_place,
+    parse_sect, place_key,
 };
 
 use super::divine_finish;
@@ -257,13 +258,23 @@ pub(super) fn op_edit_sect_politics(
             set_sect_rel_entry(host, oid, sid, &rel);
             mark_sect_divine_touched(host, sid);
             mark_sect_divine_touched(host, oid);
-            divine_finish(
+            let s_name = display::sect_label(&host.db, sid);
+            let o_name = display::sect_label(&host.db, oid);
+            let rel_lbl =
+                display::sect_relation_label(&rel, crate::views::Lang::of(&host.settings.locale));
+            let msg =
+                format!("Divine decree set diplomacy between {s_name} and {o_name} to {rel_lbl}.");
+            log_divine_event_with_data(
                 host,
                 "divine_edit_sect_politics",
                 Vec::new(),
-                format!("Divine decree set relation {sid} <-> {oid} = {rel}."),
+                msg.clone(),
                 None,
-            )
+                Some(
+                    json!({"sect_id": sid.to_string(), "secondary_sect_id": oid.to_string(), "divine": true}),
+                ),
+            );
+            Ok(msg)
         }
         "force_succession" => {
             let explicit = args
@@ -312,13 +323,23 @@ pub(super) fn op_edit_sect_politics(
             )
             .map_err(|e| ("succession_failed", e.to_string()))?;
             mark_sect_divine_touched(host, sid);
-            divine_finish(
+            let s_name = display::sect_label(&host.db, sid);
+            let msg = match chosen {
+                Some(npid) => format!(
+                    "Divine decree enthroned {} as leader of {s_name}.",
+                    display::person_label(&host.db, npid)
+                ),
+                None => format!("Divine decree forced leadership succession in {s_name}."),
+            };
+            log_divine_event_with_data(
                 host,
                 "divine_edit_sect_politics",
                 chosen.map(|p| vec![p.to_string()]).unwrap_or_default(),
-                format!("Divine decree forced succession in {sid}."),
+                msg.clone(),
                 None,
-            )
+                Some(json!({"sect_id": sid.to_string(), "divine": true})),
+            );
+            Ok(msg)
         }
         "force_rebellion" => {
             let lord_sid = host
@@ -366,13 +387,18 @@ pub(super) fn op_edit_sect_politics(
             set_sect_rel_entry(host, lord_sid, sid, "war");
             mark_sect_divine_touched(host, sid);
             mark_sect_divine_touched(host, lord_sid);
-            divine_finish(
+            let s_name = display::sect_label(&host.db, sid);
+            let l_name = display::sect_label(&host.db, lord_sid);
+            let msg = format!("Divine decree incited {s_name} to rebel against {l_name}.");
+            log_divine_event_with_data(
                 host,
                 "divine_edit_sect_politics",
                 Vec::new(),
-                format!("Divine decree incited rebellion in {sid} against {lord_sid}."),
+                msg.clone(),
                 None,
-            )
+                Some(json!({"sect_id": sid.to_string(), "divine": true})),
+            );
+            Ok(msg)
         }
         "set_vassal_loyalty" => {
             if host
@@ -399,13 +425,17 @@ pub(super) fn op_edit_sect_politics(
                 s.loyalty = Some(loy);
             }
             mark_sect_divine_touched(host, sid);
-            divine_finish(
+            let s_name = display::sect_label(&host.db, sid);
+            let msg = format!("Divine decree set vassal loyalty of {s_name} to {loy:.0}.");
+            log_divine_event_with_data(
                 host,
                 "divine_edit_sect_politics",
                 Vec::new(),
-                format!("Divine decree set vassal loyalty of {sid} to {loy:.0}."),
+                msg.clone(),
                 None,
-            )
+                Some(json!({"sect_id": sid.to_string(), "divine": true})),
+            );
+            Ok(msg)
         }
         _ => Err(("invalid_action", format!("Invalid sect action '{action}'."))),
     }
@@ -444,13 +474,17 @@ pub(super) fn op_edit_sect_treasury(
         }
     }
     mark_sect_divine_touched(host, sid);
-    divine_finish(
+    let s_name = display::sect_label(&host.db, sid);
+    let msg = format!("Divine decree adjusted {s_name} treasury by {delta:+.0} spirit stones.");
+    log_divine_event_with_data(
         host,
         "divine_edit_sect_treasury",
         Vec::new(),
-        format!("Divine decree adjusted {sid} treasury by {delta:+.0} LT."),
+        msg.clone(),
         None,
-    )
+        Some(json!({"sect_id": sid.to_string(), "divine": true})),
+    );
+    Ok(msg)
 }
 
 pub(super) fn op_shift_land_qi(
@@ -492,11 +526,12 @@ pub(super) fn op_shift_land_qi(
         1.0
     };
     let pk = place_key(lid);
+    let pl_name = display::place_label(&host.db, lid);
     divine_finish(
         host,
         "divine_shift_land_qi",
         Vec::new(),
-        format!("Divine decree shifted Qi multiplier at {pk} to {new_mult:.2}x."),
+        format!("Divine decree shifted Qi multiplier at {pl_name} to {new_mult:.2}x."),
         Some(pk),
     )
 }

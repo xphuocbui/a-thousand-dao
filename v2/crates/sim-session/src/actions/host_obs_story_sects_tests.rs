@@ -314,12 +314,14 @@ fn guard_wave3_blocks_unembodied_empty_player_id() {
         Command::EquipItem {
             item_id: "i20".to_owned(),
             slot: None,
+            replace_item_id: None,
         },
         Command::CraftAction {
             action: "craft".to_owned(),
             recipe_id: "hoi_khi_dan".to_owned(),
             qty: 1,
             target_item_id: None,
+            herb_picks: None,
         },
         Command::AbodeOp {
             op: "open_abode".to_owned(),

@@ -5,6 +5,7 @@ import type { CharacterAmbitionDto } from "./CharacterAmbitionDto.js";
 import type { CharacterBiographyEventDto } from "./CharacterBiographyEventDto.js";
 import type { CharacterFateDto } from "./CharacterFateDto.js";
 import type { CharacterInteractDto } from "./CharacterInteractDto.js";
+import type { CharacterScarDto } from "./CharacterScarDto.js";
 import type { CharacterTieSummaryDto } from "./CharacterTieSummaryDto.js";
 import type { CombatSustainDto } from "./CombatSustainDto.js";
 import type { CongPhapSlotDto } from "./CongPhapSlotDto.js";
@@ -293,4 +294,28 @@ biography_total?: number | null,
 /**
  * Fog-of-War gated NPC ambition and travel intent readout (`T-081`).
  */
-ambition?: CharacterAmbitionDto | null, };
+ambition?: CharacterAmbitionDto | null, 
+/**
+ * True when inspecting the active player in an unbroken One-Life Ironman run (`T-029`).
+ */
+ironman_one_life?: boolean | null, 
+/**
+ * Current consecutive real duel win streak (`T-029`).
+ */
+duel_win_streak?: number | null, 
+/**
+ * Highest consecutive real duel win streak recorded in this life (`T-029`).
+ */
+duel_best_streak?: number | null, 
+/**
+ * Total real duel victories recorded in this life (`T-029`).
+ */
+duel_wins?: number | null, 
+/**
+ * Total real duel defeats/flights recorded in this life (`T-029`).
+ */
+duel_losses?: number | null, 
+/**
+ * Permanent battle scar & ordeal ledger (`T-029`).
+ */
+scars?: Array<CharacterScarDto> | null, };

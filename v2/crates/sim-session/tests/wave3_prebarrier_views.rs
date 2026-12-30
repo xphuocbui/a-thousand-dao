@@ -227,6 +227,7 @@ fn all_wave3a_live_views_and_practice_fight_run_on_real_y200()
             category: None,
             offset: None,
             limit: None,
+            sub_category: None,
         },
     )? {
         Reply::WikiIndex(wiki) => assert!(wiki.total > 0),

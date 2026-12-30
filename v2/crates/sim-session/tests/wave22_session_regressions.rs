@@ -419,6 +419,7 @@ fn p1_s3_event_waiting_emits_readable_prose_while_keeping_wire_code() {
                 recipe_id: "l1".to_owned(),
                 qty: 1,
                 target_item_id: None,
+                herb_picks: None,
             },
         ),
         (

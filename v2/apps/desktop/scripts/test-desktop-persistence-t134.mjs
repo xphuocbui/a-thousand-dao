@@ -515,3 +515,78 @@ test("rc_w1a_07_unsigned_neg_zero_rejected_in_js_and_ts_meta_validators", () => 
   assert.equal(persistence.isValidTtd2Buffer(negZeroYear), true);
   assert.equal(slots.validateTtd2ArchiveBuffer(negZeroYear).ok, true);
 });
+
+test("rc_w6ar7_03_detach_sim_port_clears_pending_restart_delivery_before_reloaded_renderer_handshake", () => {
+  const Module = require("node:module");
+  const origLoad = Module._load;
+  const children = [];
+  const createdPorts = [];
+  const postedToWin = [];
+  const win = {
+    isDestroyed: () => false,
+    webContents: {
+      postMessage: (ch, data, ports) => postedToWin.push({ ch, data, ports }),
+      send: () => {},
+    },
+  };
+  const electron = {
+    app: { isPackaged: false },
+    MessageChannelMain: class {
+      constructor() {
+        this.port1 = { closed: false, close() { this.closed = true; } };
+        this.port2 = { closed: false, close() { this.closed = true; } };
+        createdPorts.push({ port1: this.port1, port2: this.port2 });
+      }
+    },
+    utilityProcess: {
+      fork: () => {
+        const handlers = {};
+        const posted = [];
+        const child = {
+          posted,
+          on: (ev, cb) => { handlers[ev] = cb; },
+          emit: (ev, arg) => handlers[ev]?.(arg),
+          postMessage: (m, ports) => posted.push({ m, ports }),
+          kill() {},
+        };
+        children.push(child);
+        return child;
+      },
+    },
+  };
+  Module._load = function (request, parent, isMain) {
+    if (request === "electron") return electron;
+    if (request === "./app-protocol.js") return { resolveAssetsRoot: () => "assets", resolveY200FixturePath: () => null };
+    return origLoad.call(this, request, parent, isMain);
+  };
+  delete require.cache[dist("sim-broker.js")];
+  try {
+    const broker = require(dist("sim-broker.js")).createSimBroker({
+      isSpikeMode: false, getMainWindow: () => win, isQuitting: () => false,
+      resolveSavesDir: () => "saves", resolveCrashRecoveryPath: () => "crash-recovery.ttd2",
+    });
+    broker.spawnInitial();
+    // Simulate simProcess crashing while 2nd-crash renderer dialog is open -> arms pendingRestartDelivery!
+    children[0].emit("exit", 139);
+    assert.equal(broker.hasPendingRestartDelivery(), true, "unexpected sim exit must arm pendingRestartDelivery");
+    const orphanedPort2 = createdPorts[createdPorts.length - 1].port2;
+
+    // User clicks "Restart" -> detachSimPort clears pendingRestartDelivery, unbrokers, and sends detach-port.
+    broker.clearPendingRestartDelivery();
+    broker.markPortUnbrokered();
+    broker.getSimProcess().postMessage({ type: "detach-port", reason: "renderer-restart" });
+
+    assert.equal(broker.hasPendingRestartDelivery(), false, "detachSimPort must clear pendingRestartDelivery");
+    assert.equal(orphanedPort2.closed, true, "orphaned restart port2 must be closed");
+
+    // Reloaded renderer sends ttd:request-sim-port -> brokers a fresh live port (does NOT coalesce onto orphaned port2).
+    const ok = broker.brokerSimPort(win, true, false, "sim-reloaded");
+    assert.equal(ok, true);
+    assert.equal(postedToWin.length, 1);
+    assert.equal(postedToWin[0].data.nonce, "sim-reloaded");
+    assert.notEqual(postedToWin[0].ports[0], orphanedPort2);
+  } finally {
+    Module._load = origLoad;
+    delete require.cache[dist("sim-broker.js")];
+  }
+});

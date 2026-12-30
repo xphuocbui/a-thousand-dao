@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
+import { waitForRenderSettle } from "./helpers/wait_helpers.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DAO_DO_PNG = path.resolve(
@@ -111,13 +112,17 @@ test("Wave 3E Dao Do: 8,066-node InstancedMesh, 8,933 edges, hover/search/path/a
   // Confirm live RAF spinning wheels (Start Vortex ±0.14 rad/s, cluster halos ±0.09 rad/s,
   // border notables ±0.07 rad/s) emit animation frames under default motion.
   const idleBefore = initialStats.renderCount;
-  await page.waitForTimeout(450);
+  await page.waitForFunction(
+    (prev) => (window.__ttdDaoDoStats?.().renderCount ?? 0) >= prev + 2,
+    idleBefore,
+    { timeout: 5_000 },
+  );
   const idleAfter = await page.evaluate(() => window.__ttdDaoDoStats!().renderCount);
   expect(idleAfter).toBeGreaterThan(idleBefore);
   expect(idleAfter - idleBefore).toBeGreaterThanOrEqual(2);
 
   // Capture the default zoomed-in Start Vortex view BEFORE calling fitView() for the whole-tree check.
-  await page.waitForTimeout(200);
+  await waitForRenderSettle(page);
 
   fs.mkdirSync(path.dirname(DAO_DO_PNG), { recursive: true });
   const mainShot = await page.screenshot({ path: DAO_DO_PNG, fullPage: false, timeout: 25_000 });
@@ -129,7 +134,7 @@ test("Wave 3E Dao Do: 8,066-node InstancedMesh, 8,933 edges, hover/search/path/a
 
   // Verify whole-tree framing via fitView().
   await page.evaluate(() => window.__ttdDaoDoControls?.fitView());
-  await page.waitForTimeout(200);
+  await waitForRenderSettle(page);
 
   // Test Vietnamese folded search ("hon don" matches "Hỗn Độn").
   const searchInput = page.getByLabel("Search Dao Do nodes");
@@ -141,7 +146,8 @@ test("Wave 3E Dao Do: 8,066-node InstancedMesh, 8,933 edges, hover/search/path/a
   );
   expect(matchCount).toBeGreaterThan(0);
   await searchInput.fill("");
-  await page.waitForTimeout(250);
+  await expect(searchInput).toHaveValue("");
+  await waitForRenderSettle(page);
 
   // Test live hover TooltipChain + BreakdownTable + shortest-path preview + DaoAllocatePlan + DaoRespecSubtree.
   await expect(page.getByTestId("dao-open-count")).toHaveText("1");
@@ -197,7 +203,7 @@ test("Wave 3E Dao Do: 8,066-node InstancedMesh, 8,933 edges, hover/search/path/a
     { timeout: 20_000 },
   );
   await expect(page.getByTestId("dao-active-way-card")).toBeVisible();
-  await page.waitForTimeout(250);
+  await waitForRenderSettle(page);
 
   const wayStatsSnapshot = await page.evaluate(() => window.__ttdDaoDoStats!());
   const wayShot = await page.screenshot({ path: DAO_WAY_PNG, fullPage: false, timeout: 25_000 });

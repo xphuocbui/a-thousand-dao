@@ -66,6 +66,18 @@ pub struct AdvisorSummaryDto {
     /// True when the player is at realm `>= 2` and ready for a Heavenly Tribulation.
     #[serde(default)]
     pub tribulation_ready: bool,
+    /// Exact ripe planted herb plot indices for 1-click Harvest All (`T-106`, Free action).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional = nullable)]
+    pub ripe_herb_plot_indices: Option<Vec<u32>>,
+    /// Best currently brewable known pill recipe ID for 1-click Quick Brew (`T-106`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional = nullable)]
+    pub quick_brew_recipe_id: Option<String>,
+    /// Display name of `quick_brew_recipe_id` for the Quick Brew action chip (`T-106`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional = nullable)]
+    pub quick_brew_recipe_name: Option<String>,
 }
 
 /// Real live world summary DTO backed by `SessionState`, `WorldDb`, and `MoneyLedger`.
@@ -178,6 +190,46 @@ pub struct WorldSummaryView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional = nullable)]
     pub advisor: Option<AdvisorSummaryDto>,
+    /// Fraction of the current season's turn budget already consumed (`0.0..=1.0`, `T-106`).
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub season_time_used: Option<f64>,
+    /// True when an embodied Sandbox temporary incarnation can return to God View cleanly (`T-101`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional = nullable)]
+    pub can_return_to_god_view: Option<bool>,
+    /// True when the active embodied player is a temporary Sandbox incarnation (`T-101`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional = nullable)]
+    pub temporary_incarnation: Option<bool>,
+    /// True when a living detached player with 0 decrees can cleanly reclaim their original body (`T-101`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional = nullable)]
+    pub can_clean_reclaim: Option<bool>,
+    /// Person ID of the living original body eligible for clean zero-decree reclaim (`T-101`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional = nullable)]
+    pub reclaim_person_id: Option<String>,
+    /// True when watching post-death in Continue mode with deferred estate/rebirth open (`T-101`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional = nullable)]
+    pub deferred_succession_open: Option<bool>,
+    /// Selectable 2–3 local mission contracts with adversary kit & reward preview (`T-060`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional = nullable)]
+    pub mission_contracts: Option<Vec<crate::view_turn_leads::MissionContractDto>>,
+    /// Selectable 2–3 local exploration leads with guarded loot & adversary preview (`T-060`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional = nullable)]
+    pub explore_leads: Option<Vec<crate::view_turn_leads::ExploreLeadDto>>,
+    /// Latest recorded live event/mission/explore duel replay metadata for Watch Duel Replay (`T-060`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional = nullable)]
+    pub last_event_duel_replay: Option<crate::view_turn_leads::EventDuelReplayMetaDto>,
 }
 
 /// Paginated province summary row extracted from `WorldDb`.

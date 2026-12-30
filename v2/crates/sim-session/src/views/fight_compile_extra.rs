@@ -496,6 +496,10 @@ pub(crate) struct DiagramPayloadCtx<'a> {
     pub for_ranking: bool,
     /// Pure arena: the diagram is carried but never laid (`game_session.gd:12750-12790`).
     pub pure_arena: bool,
+    /// Structured Way `closes.life_rules.no_ground_formations`: carried only, never laid (`RC-W6AR1-02`).
+    pub no_ground_formations: bool,
+    /// Carried formation share from `life.carried_ground_share` (`A Formation within the Body`, `The Sky Is Your Array`).
+    pub carried_ground_share: Option<f64>,
 }
 
 /// Emits the exact `panel_payload` JSON schema required by `sim-combat/src/compiler/build_diagram.rs:19-46`.
@@ -511,6 +515,8 @@ pub(crate) fn build_diagram_panel_payload(ctx: DiagramPayloadCtx<'_>) -> Option<
         situation,
         for_ranking,
         pure_arena,
+        no_ground_formations,
+        carried_ground_share,
     } = ctx;
     let is_blind = situation == "blind";
     let is_foreseen = situation == "foreseen";
@@ -591,9 +597,17 @@ pub(crate) fn build_diagram_panel_payload(ctx: DiagramPayloadCtx<'_>) -> Option<
     };
     let affordable = for_ranking || purse + 1e-9 >= need;
     // Honor explicit `diag.lay == false` even when `diagram_always` is set (`diagrams.gd:197-201`).
-    let laid = !pure_arena && diag.lay && (diagram_always || is_foreseen) && affordable;
+    let laid = !pure_arena
+        && !no_ground_formations
+        && diag.lay
+        && (diagram_always || is_foreseen)
+        && affordable;
     let s_val = diagram_strength(gd, def.grade, level_eff, sheet.total("formation_power_pct"));
-    let share = diagram_share(gd, laid, is_blind);
+    let share = if !laid {
+        carried_ground_share.unwrap_or_else(|| diagram_share(gd, false, is_blind))
+    } else {
+        diagram_share(gd, true, is_blind)
+    };
     Some(json!({
         "record": Value::Object(rec_map),
         "placement": placement,

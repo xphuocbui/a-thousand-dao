@@ -4,6 +4,8 @@
 mod observer_finder_helpers;
 #[path = "observer_flashpoints.rs"]
 pub(crate) mod observer_flashpoints;
+#[path = "observer_god_catalog.rs"]
+mod observer_god_catalog;
 #[path = "observer_god_helpers.rs"]
 mod observer_god_helpers;
 #[path = "observer_legends_helpers.rs"]
@@ -677,7 +679,7 @@ pub fn build_observer_dashboard_with_gd(
 
     let era_info = resolve_active_era_info(db, year, lang);
     let living_count = len_u32(db.living().len());
-    let tel = collect_observer_telemetry(db, obs_state, living_count);
+    let tel = collect_observer_telemetry(db, obs_state, living_count, gd, locale);
     let headline_dramas: Vec<sim_api::ObserverWatchlistItemDto> = arcs
         .iter()
         .filter(|a| a.is_headline == Some(true))
@@ -709,6 +711,10 @@ pub fn build_observer_dashboard_with_gd(
         },
         None => (false, Some("no_session".to_owned())),
     };
+
+    let reclaim = session.map(|sess| {
+        crate::actions::observer::compute_observer_reclaim_status(sess, db, observer_mode)
+    });
 
     ObserverDashboardView {
         observer_mode,
@@ -754,5 +760,14 @@ pub fn build_observer_dashboard_with_gd(
         watchlist_refill_suggestions: Some(watchlist_refill_suggestions),
         can_birth_into_era: Some(can_birth_into_era),
         birth_into_era_reason,
+        can_return_to_god_view: reclaim.as_ref().map(|r| r.can_return_to_god_view),
+        temporary_incarnation: reclaim.as_ref().map(|r| r.temporary_incarnation),
+        can_clean_reclaim: reclaim.as_ref().map(|r| r.can_clean_reclaim),
+        reclaim_person_id: reclaim.as_ref().and_then(|r| r.reclaim_person_id.clone()),
+        clean_reclaim_reason: reclaim
+            .as_ref()
+            .and_then(|r| r.clean_reclaim_reason.clone()),
+        deferred_succession_open: reclaim.as_ref().map(|r| r.deferred_succession_open),
+        deferred_succession_pid: reclaim.and_then(|r| r.deferred_succession_pid),
     }
 }

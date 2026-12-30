@@ -14,6 +14,7 @@ use sim_data::{
 use sim_session::actions::observer::charge_formation_lay_fuel;
 use sim_state::{Holder, MoneyCause, WorldDb};
 
+#[cfg(test)]
 fn gd() -> Arc<GameData> {
     static CELL: OnceLock<Arc<GameData>> = OnceLock::new();
     CELL.get_or_init(|| {
@@ -23,10 +24,12 @@ fn gd() -> Arc<GameData> {
     .clone()
 }
 
+#[cfg(test)]
 fn pid(n: u32) -> PersonId {
     PersonId::new(NonZeroU32::new(n).expect("nonzero"))
 }
 
+#[cfg(test)]
 fn mk_realm0_player_db(g: &GameData) -> WorldDb {
     let mut db = WorldDb::default();
     let p_id = pid(1);

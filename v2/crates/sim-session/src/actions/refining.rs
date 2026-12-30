@@ -27,6 +27,7 @@ mod refining_shared;
 mod refining_talisman;
 use refining_commission::{masterwork_art_tag, masterwork_authored_art};
 use refining_outcomes::{CustomGradeInput, roll_custom_grade};
+pub(crate) use refining_quotes::active_dan_lo_terms_from_db;
 pub use refining_quotes::add_skill_xp;
 use refining_quotes::{
     RefineReqInput, artifact_base_def, artifact_stats_and_value, furnace_level_for,

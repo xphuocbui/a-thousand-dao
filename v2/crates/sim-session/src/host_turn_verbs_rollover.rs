@@ -133,13 +133,9 @@ impl SimHost {
         let loc = player_snap.location_id.as_deref().unwrap_or("");
         match verb {
             TurnVerb::Cultivate | TurnVerb::ClosedDoor => Ok(()),
-            TurnVerb::Explore => match target_id.map(str::trim).filter(|s| !s.is_empty()) {
-                Some(t) if t != loc => Err((
-                    "not_at_place",
-                    "Travel to that location before exploring it.".to_owned(),
-                )),
-                _ => Ok(()),
-            },
+            TurnVerb::Explore => crate::ticker::turn_verbs::turn_leads::validate_explore_target(
+                self, player_pid, target_id, false,
+            ),
             TurnVerb::Mission => {
                 let has_bounty = parse_prefixed_id::<PlaceId>("l", loc)
                     .and_then(|lid| self.db.places.get(lid))
@@ -196,7 +192,13 @@ impl SimHost {
                         ));
                     }
                 }
-                Ok(())
+                crate::ticker::turn_verbs::turn_leads::validate_mission_target(
+                    self,
+                    player_pid,
+                    target_id,
+                    false,
+                    self.season.saturating_add(1) >= spy,
+                )
             }
             TurnVerb::Travel => {
                 let dest = target_id

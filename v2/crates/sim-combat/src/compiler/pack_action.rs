@@ -245,7 +245,10 @@ pub fn unpack_action(
                 out.set_val = sv.as_f64().unwrap_or(0.0);
             }
         }
-        VerbId::Bank | VerbId::SwapLoadout => {}
+        VerbId::Bank => {}
+        VerbId::SwapLoadout => {
+            out.min_cd = j_f64(arg, "min_cd", 0.0);
+        }
         VerbId::Timer => {
             out.side_foe = parse_side_foe(arg, "own", "timer action")?;
             out.by = j_f64(arg, "by", 0.0);

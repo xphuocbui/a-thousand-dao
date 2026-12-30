@@ -593,8 +593,12 @@ fn cultivation_ladder_soft_knee_overflow_and_resolve_attempt() {
     let g2 = mk_gate(g, 2, "hoa=50", 50.0);
     let b1 = cult::breakthrough_chance(&g1, g, &sh1, 5, true, 0.0).total;
     let b2 = cult::breakthrough_chance(&g2, g, &sh_of(g, &g2), -1, true, 0.0).total;
-    assert!(n5(b1, 0.379_525) && eq(b2, 0.001_184) && eq(cult::failure_insight(g, 4), 0.04));
-    assert!((att::q_retry(g, 0.5, 0.0, 0.5, 0.32) - (0.10 - 0.0064) / 0.5).abs() < 1e-9);
+    // T-025 calibrated FE->CF `pill_chance = 0.037`, escalating `failure_insight`: 1 fail = +0.03,
+    // 4 fails = 3+5+7+9 = +0.24, cap = 0.36.
+    // `b1 = 0.037 + 0.14452536 + 0.12 + 0.03 + 0.05 = 0.38152536`.
+    assert!(n5(b1, 0.381_525) && eq(b2, 0.001_184) && eq(cult::failure_insight(g, 4), 0.24));
+    assert!(eq(cult::failure_insight(g, 10), 0.36));
+    assert!((att::q_retry(g, 0.5, 0.0, 0.5, 0.32) - (0.10 - 0.0096) / 0.5).abs() < 1e-9);
     assert!(!att::breakthrough_condition(&g1, g, 1.39).met);
     assert!(att::breakthrough_condition(&g1, g, 1.4).met);
     let rng = GodotPcg32::from_seed;
@@ -766,7 +770,8 @@ fn cong_phap_and_progression_edges_itemized_kind_perk_breakdown() {
         (tp.ngo_tinh, tp.dao_tam) = (80.0, 90.0);
     }
     let eff0 = cult::soft_knee_extras_pp(6.25, 10.0, 0.6);
-    assert!((bt(&pd, &sh_of(g, &pd), true).total - (0.39 + eff0 / 100.0)).abs() < 1e-6);
+    // T-025 calibrated QR->FE `pill_chance = 0.032` (+ 0.18 protag + 0.12 dao_cot + 0.05 tal = 0.382).
+    assert!((bt(&pd, &sh_of(g, &pd), true).total - (0.382 + eff0 / 100.0)).abs() < 1e-6);
     let mut p_npc = mk_p("kim=95,hoa=95|loi=80,phong=80", 50.0, 0, 0);
     p_npc.sect_rank = Some("tong_chu".into());
     p_npc.background = Some(parse_json_strict(b"\"rich_family\"", "b").expect("bg"));

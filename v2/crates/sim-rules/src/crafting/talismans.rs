@@ -444,7 +444,7 @@ pub fn plan_draw(gd: &GameData, input: &TalismanDrawInput<'_>) -> CraftPlan {
                 Breakdown::new("talisman_success_pct"),
             );
         }
-    } else if facts.is_scaled && (input.tier < -1 || input.tier > max_tier) {
+    } else if input.tier < 0 || (facts.is_scaled && input.tier > max_tier) {
         return CraftPlan::refused(
             "invalid_tier",
             format!("talisman tier {} is outside 0..{max_tier}", input.tier),

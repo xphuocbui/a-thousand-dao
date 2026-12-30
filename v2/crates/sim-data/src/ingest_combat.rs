@@ -8,8 +8,8 @@ use crate::def_id::Interner;
 use crate::defs::{
     ArtTagGrantDef, CombatArtDef, CombatBaseDef, CombatEffectDef, CombatEngineDef, CombatItemDef,
     CombatLibraryMetaDef, CombatModDef, CombatStatusDef, CombatTechEffectDef, CombatWardDef,
-    EffectActionDef, EffectCondDef, EffectCounterDef, EffectFilterDef, EffectLineDef,
-    EffectRecordDef, EffectStateDef, PrepChoiceSpecDef, SheetFromDef,
+    EffectActionDef, EffectClosesDef, EffectCondDef, EffectCounterDef, EffectFilterDef,
+    EffectLineDef, EffectRecordDef, EffectStateDef, PrepChoiceSpecDef, SheetFromDef,
 };
 use crate::defs_combat::EffectCountDef;
 use crate::ingest_util::{
@@ -46,6 +46,7 @@ pub fn ingest_combat_effects(data: &mut GameData, value: &Value) -> SimResult<()
         let art_tag_grant = parse_art_tag_grants(v.get("art_tag_grant"));
         let free_slots = parse_u32_map(v.get("free_slots"));
         let records = parse_effect_records(v.get("records"));
+        let closes = parse_effect_closes(v.get("closes"));
         let counter_count = u16::try_from(counters.len()).unwrap_or(u16::MAX);
         let record_count = u16::try_from(records.len()).unwrap_or(u16::MAX);
         let (not_run, not_run_reason) = parse_flag_or_note(v.get("not_run"));
@@ -92,6 +93,7 @@ pub fn ingest_combat_effects(data: &mut GameData, value: &Value) -> SimResult<()
                 free_slots,
                 unscoped_to_scope: v.get("unscoped_to_scope").map(DataVal::from_json),
                 records,
+                closes,
                 counter_count,
                 record_count,
             },
@@ -303,6 +305,30 @@ pub fn parse_combat_engine(value: &Value, order: Option<&OrderedKeyTree>) -> Com
             })
             .unwrap_or_default(),
     }
+}
+
+fn parse_effect_closes(value: Option<&Value>) -> Option<EffectClosesDef> {
+    let obj = value.and_then(Value::as_object)?;
+    let kind = obj
+        .get("kind")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_owned();
+    let stat_mods = parse_effect_lines(obj.get("stat_mods"));
+    let combat_rules = obj
+        .get("combat_rules")
+        .map(json_obj_to_dataval_map)
+        .unwrap_or_default();
+    let life_rules = obj
+        .get("life_rules")
+        .map(json_obj_to_dataval_map)
+        .unwrap_or_default();
+    Some(EffectClosesDef {
+        kind,
+        stat_mods,
+        combat_rules,
+        life_rules,
+    })
 }
 
 fn parse_effect_lines(value: Option<&Value>) -> Vec<EffectLineDef> {

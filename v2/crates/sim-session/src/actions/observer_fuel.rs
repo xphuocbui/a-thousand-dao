@@ -91,6 +91,11 @@ pub(crate) fn charge_formation_lay_fuel_with_sheet(
             return false;
         }
     }
+    if crate::actions::dao::person_way_close_restrictions(&person, db, Some(gd), None)
+        .no_ground_formations
+    {
+        return false;
+    }
     let laid = diag.lay && (diagram_always || !eff_blind);
     if !laid {
         return false;

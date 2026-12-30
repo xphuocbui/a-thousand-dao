@@ -680,13 +680,14 @@ pub(super) fn execute_story_seed(
             ));
         }
     };
+    let title = super::display::seed_title(seed_id, &host.settings.locale);
     if steps == 0 {
         Ok(GodOpOutcome::NoOp(format!(
-            "story seed '{seed_id}' had no eligible targets (no-op)"
+            "Story seed '{title}' had no eligible targets (no change)."
         )))
     } else {
         Ok(GodOpOutcome::Applied(format!(
-            "story seed '{seed_id}' executed ({steps} steps)"
+            "Story seed '{title}' unfolded ({steps} decrees)."
         )))
     }
 }

@@ -27,52 +27,35 @@ export const DEFAULT_SHARE_FLOOR = 0.45;
 
 /** Extended Beast DTO capturing optional v1 metadata fields without unsafe casts. */
 export type ExtendedBeastDto = BeastDto & {
-  readonly alive?: boolean;
-  readonly is_authored?: boolean;
-  readonly is_unique?: boolean;
   readonly is_cross_realm?: boolean;
-  readonly stage?: number;
   readonly stage_label?: string | null;
-  readonly tu_vi?: number;
-  readonly tu_vi_req?: number;
   readonly tu_vi_gain?: number;
-  readonly age?: number;
-  readonly lifespan?: number;
   readonly beast_lifespan?: number;
   readonly lifespan_warn?: boolean;
   readonly loyalty_min?: number;
   readonly loyalty_floor?: number;
-  readonly injured_seasons?: number;
   readonly injured_this_season?: boolean;
   readonly hatched_this_season?: boolean;
   readonly bond_years?: number;
   readonly natal_bond_pct?: number;
   readonly tend_cost?: number;
   readonly tend_enabled?: boolean;
-  readonly upkeep_lt?: number;
   readonly upkeep_waived?: boolean;
   readonly art_synergy?: boolean;
   readonly excluded_slot?: boolean;
   readonly prepaid_lt?: number;
-  readonly element?: string | null;
   readonly atk?: number;
   readonly def?: number;
   readonly hp?: number;
   readonly share_mult?: number;
   readonly p_sovereign?: number;
-  readonly evolve_fuel_lt?: number;
-  readonly evolve_value_req?: number;
 };
 
 /** Extended Colony DTO capturing optional v1 metadata fields without unsafe casts. */
 export type ExtendedColonyDto = InsectColonyDto & {
-  readonly element?: string | null;
   readonly tier_realm_name?: string | null;
-  readonly deploy_count?: number;
   readonly n_deploy_min?: number;
-  readonly sovereign?: boolean;
   readonly pack_resonance?: boolean;
-  readonly heirloom_locked?: boolean;
   readonly heirloom_req_realm_name?: string | null;
   readonly prepaid_feed_lt?: number;
   readonly hatched_this_season?: boolean;
@@ -90,9 +73,6 @@ export type ExtendedColonyDto = InsectColonyDto & {
   readonly load?: number;
   readonly wake_fee_lt?: number;
   readonly dormant_grace_seasons?: number;
-  readonly evolve_fuel_lt?: number;
-  readonly evolve_value_req?: number;
-  readonly p_sovereign?: number;
   readonly c_comp?: number;
   readonly cd_ms?: number;
 };
@@ -446,7 +426,7 @@ export function sumFeedCoreQty(feedIds: readonly string[], items: readonly Pick<
 
 /** Computes honest DTO-backed counts for the 4 v1 summary tiles. */
 export function computeBeastsSummary(
-  beasts: readonly (Pick<ExtendedBeastDto, "name" | "active_in_combat" | "is_natal"> & { readonly injured_seasons?: number; readonly alive?: boolean })[],
+  beasts: readonly (Pick<ExtendedBeastDto, "name" | "active_in_combat" | "is_natal"> & { readonly injured_seasons?: number | null; readonly alive?: boolean })[],
   colonies: readonly { readonly deployed: boolean }[],
   feedCoreCount: number,
   eggCount: number,

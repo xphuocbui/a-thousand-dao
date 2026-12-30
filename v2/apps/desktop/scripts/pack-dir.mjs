@@ -69,7 +69,7 @@ export const EXCLUDED_ASSET_FILES = new Set([
   "data/combat_rating_workers.json",
 ]);
 
-/** Exact 71 Tier-2 `l10n/` overlays: 32 loaded by Rust `Tier2L10nStore`+`DialogueOverlays` + 39 live browser UI overlays. */
+/** Exact 74 Tier-2 `l10n/` overlays: 35 loaded by Rust `Tier2L10nStore`+`DialogueOverlays` + 39 live browser UI overlays. */
 export const KEPT_TIER2_L10N_FILES = new Set([
   "data/l10n/en/meta_achievements.json",
   "data/l10n/en/meta_codex.json",
@@ -85,6 +85,7 @@ export const KEPT_TIER2_L10N_FILES = new Set([
   "data/l10n/en/observer_mode.json",
   "data/l10n/en/traits.json",
   "data/l10n/en/npc_dialogue_lines.json",
+  "data/l10n/en/crafting_diagrams.json",
   "data/l10n/en/items_named.json",
   "data/l10n/en/items_sets.json",
   "data/l10n/en/items_herbs.json",
@@ -110,6 +111,7 @@ export const KEPT_TIER2_L10N_FILES = new Set([
   "data/l10n/zh_CN/cast_life_events.json",
   "data/l10n/zh_CN/traits.json",
   "data/l10n/zh_CN/npc_dialogue_lines.json",
+  "data/l10n/zh_CN/crafting_diagrams.json",
   "data/l10n/zh_CN/items_named.json",
   "data/l10n/zh_CN/items_sets.json",
   "data/l10n/zh_CN/items_herbs.json",
@@ -129,6 +131,7 @@ export const KEPT_TIER2_L10N_FILES = new Set([
   "data/l10n/vi/ui_terms.json",
   "data/l10n/vi/observer_mode.json",
   "data/l10n/vi/traits.json",
+  "data/l10n/vi/crafting_diagrams.json",
   "data/l10n/vi/items_named.json",
   "data/l10n/vi/items_sets.json",
   "data/l10n/vi/items_herbs.json",

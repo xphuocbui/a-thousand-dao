@@ -738,6 +738,7 @@ fn ic_w16_m1_01_to_04_wire_contracts_and_non_finite_float_sanitization() {
         custom_talents: None,
         custom_purities: None,
         custom_variants: None,
+        starting_sect_id: None,
     };
     assert_eq!(from_mini::<Command>(to_mini(&ng)), ng);
 
@@ -896,6 +897,8 @@ fn ic_w16_m1_01_to_04_wire_contracts_and_non_finite_float_sanitization() {
         auto_harvest_replant: false,
         last_auto_harvested: 0,
         last_auto_replanted: 0,
+        dual_furnace_available: None,
+        max_brews: None,
     };
     let abode_wire = to_mini(&dirty_abode);
     assert_all_floats_finite(&abode_wire);
@@ -958,6 +961,10 @@ fn rc16_1a_p2_01_and_p3_03_to_05_static_schema_and_doc_invariants() {
             include_str!("view_character.rs"),
         ),
         (
+            "sim-api/src/view_inventory.rs",
+            include_str!("view_inventory.rs"),
+        ),
+        (
             "sim-api/src/view_craft_abode.rs",
             include_str!("view_craft_abode.rs"),
         ),
@@ -976,12 +983,20 @@ fn rc16_1a_p2_01_and_p3_03_to_05_static_schema_and_doc_invariants() {
             include_str!("view_lifecycle.rs"),
         ),
         (
+            "sim-api/src/view_lifecycle_birth.rs",
+            include_str!("view_lifecycle_birth.rs"),
+        ),
+        (
             "sim-api/src/view_observer_god.rs",
             include_str!("view_observer_god.rs"),
         ),
         (
             "sim-api/src/view_observer_extra.rs",
             include_str!("view_observer_extra.rs"),
+        ),
+        (
+            "sim-api/src/view_god_catalog.rs",
+            include_str!("view_god_catalog.rs"),
         ),
         ("sim-api/src/view_story.rs", include_str!("view_story.rs")),
         ("sim-api/src/view_world.rs", include_str!("view_world.rs")),
@@ -1041,6 +1056,10 @@ fn rc16_1a_p2_01_and_p3_03_to_05_static_schema_and_doc_invariants() {
             include_str!("view_character.rs"),
         ),
         (
+            "sim-api/src/view_inventory.rs",
+            include_str!("view_inventory.rs"),
+        ),
+        (
             "sim-api/src/view_craft_abode.rs",
             include_str!("view_craft_abode.rs"),
         ),
@@ -1059,12 +1078,20 @@ fn rc16_1a_p2_01_and_p3_03_to_05_static_schema_and_doc_invariants() {
             include_str!("view_lifecycle.rs"),
         ),
         (
+            "sim-api/src/view_lifecycle_birth.rs",
+            include_str!("view_lifecycle_birth.rs"),
+        ),
+        (
             "sim-api/src/view_observer_god.rs",
             include_str!("view_observer_god.rs"),
         ),
         (
             "sim-api/src/view_observer_extra.rs",
             include_str!("view_observer_extra.rs"),
+        ),
+        (
+            "sim-api/src/view_god_catalog.rs",
+            include_str!("view_god_catalog.rs"),
         ),
         ("sim-api/src/view_story.rs", include_str!("view_story.rs")),
         ("sim-api/src/view_world.rs", include_str!("view_world.rs")),
@@ -1339,4 +1366,34 @@ fn wave27r_new_game_aliases_and_wire_extensions_deserialize_cleanly() {
     let refill_rt: crate::ObserverWatchlistRefillDto = from_mini(to_mini(&refill));
     assert_eq!(refill_rt.suggestions.len(), 1);
     assert_eq!(refill_rt.replacement_kind.as_deref(), Some("heir"));
+
+    // 6) T-077 GodModeCatalogDto + T-101/T-106 additive DTO round-trip.
+    let mut owned_by = std::collections::BTreeMap::new();
+    owned_by.insert(
+        "p5".to_owned(),
+        vec![crate::GodModeOwnedItemDto {
+            item_id: "i9".to_owned(),
+            name: "Azure Lotus Blade".to_owned(),
+            kind: "artifact".to_owned(),
+            tier: 3,
+            rarity: 4,
+            owner_id: Some("p5".to_owned()),
+            owner_name: Some("Lin Xiao".to_owned()),
+            unique: true,
+        }],
+    );
+    let cat = crate::GodModeCatalogDto {
+        sects: vec![crate::GodModeOptionDto {
+            id: "s1".to_owned(),
+            label: "Azure Cloud Sect".to_owned(),
+            category: Some("great".to_owned()),
+            tier: None,
+        }],
+        transferable_items: owned_by["p5"].clone(),
+        owned_items_by_person: owned_by,
+        ..crate::GodModeCatalogDto::default()
+    };
+    let cat_rt: crate::GodModeCatalogDto = from_mini(to_mini(&cat));
+    assert_eq!(cat_rt.sects.len(), 1);
+    assert_eq!(cat_rt.owned_items_by_person["p5"][0].item_id, "i9");
 }

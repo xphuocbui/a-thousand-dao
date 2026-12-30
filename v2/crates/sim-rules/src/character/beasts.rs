@@ -216,6 +216,20 @@ pub fn beast_slots_total(gd: &GameData, input: &BeastSlotInput) -> i64 {
     total.max(1)
 }
 
+/// Structural spirit beast slot ceiling honoring any structured `closes.life_rules.max_beasts` cap (`RC-W6AR1-06`).
+#[must_use]
+pub fn beast_slots_total_with_closes(
+    gd: &GameData,
+    input: &BeastSlotInput,
+    max_beasts_override: Option<usize>,
+) -> i64 {
+    let mut total = beast_slots_total(gd, input);
+    if let Some(cap) = max_beasts_override {
+        total = total.min((cap as i64).max(1));
+    }
+    total.max(1)
+}
+
 /// Structural insect colony slot ceiling with every source (`insect_colony_keeper.gd`
 /// `colony_slots_breakdown`): base, Ngự thú levels, an active pen and Capability #16.
 #[must_use]

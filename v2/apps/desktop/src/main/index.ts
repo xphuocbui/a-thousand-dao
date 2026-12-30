@@ -188,6 +188,19 @@ const simBroker = createSimBroker({
   },
 });
 
+function detachSimPort(reason: string): void {
+  simBroker.clearPendingRestartDelivery();
+  simBroker.markPortUnbrokered();
+  const proc = simBroker.getSimProcess();
+  if (proc !== null) {
+    try {
+      proc.postMessage({ type: "detach-port", reason });
+    } catch {
+      // Utility process may already be exiting.
+    }
+  }
+}
+
 function cleanupTempUserData(): void {
   if (tempUserDataDir === null) return;
   const dir = tempUserDataDir;
@@ -243,9 +256,9 @@ function createMainWindow(): BrowserWindow {
       return;
     }
     console.error(`[renderer] ${detailText}`);
+    detachSimPort("render-process-gone");
     if (rendererCrashCount < 1) {
       rendererCrashCount += 1;
-      simBroker.markPortUnbrokered();
       win.webContents.reload();
       return;
     }
@@ -263,7 +276,7 @@ function createMainWindow(): BrowserWindow {
         if (win.isDestroyed() || isQuitting) return;
         if (res.response === 0) {
           rendererCrashCount = 0;
-          simBroker.markPortUnbrokered();
+          detachSimPort("renderer-restart");
           win.webContents.reload();
         } else {
           app.quit();
@@ -328,9 +341,8 @@ function createMainWindow(): BrowserWindow {
 
   win.on("closed", () => {
     if (mainWindow === win) {
-      simBroker.clearPendingRestartDelivery();
       mainWindow = null;
-      simBroker.markPortUnbrokered();
+      detachSimPort("window-closed");
     }
   });
 

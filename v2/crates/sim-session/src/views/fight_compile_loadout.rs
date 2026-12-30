@@ -362,6 +362,9 @@ pub(super) fn append_combat_belt_pills(ctx: BeltPillCtx<'_>, inline_effects: &mu
         }
     }
 
+    if crate::actions::dao::belt_pills_vow_blocked(person, is_blind, for_ranking) {
+        return;
+    }
     let mut claimed_qty_by_item: OrdMap<String, i64> = OrdMap::new();
     let mut resolved: Vec<(&ItemRecord, &str, &OrdMap<String, DataVal>)> = Vec::new();
     for tok in &raw_tokens {
@@ -726,6 +729,8 @@ pub(super) struct PostBuildCtx<'a> {
 }
 
 pub(super) fn apply_post_build_steps(out: &mut Value, ctx: PostBuildCtx<'_>) {
+    let close_restr =
+        sim_rules::dao::way_closes::collect_way_close_restrictions(ctx.gd, ctx.held_effects);
     super::fight_compile_slots::apply_track_c_post_json(
         ctx.person,
         ctx.gd,
@@ -748,6 +753,10 @@ pub(super) fn apply_post_build_steps(out: &mut Value, ctx: PostBuildCtx<'_>) {
             out,
         );
     }
+    let carried_ground_share = out
+        .get("life")
+        .and_then(|l| l.get("carried_ground_share"))
+        .and_then(Value::as_f64);
     if let Some(diag_pay) = super::fight_compile_extra::build_diagram_panel_payload(
         super::fight_compile_extra::DiagramPayloadCtx {
             person: ctx.person,
@@ -759,6 +768,8 @@ pub(super) fn apply_post_build_steps(out: &mut Value, ctx: PostBuildCtx<'_>) {
             situation: ctx.situation,
             for_ranking: ctx.for_ranking,
             pure_arena: ctx.pure_arena,
+            no_ground_formations: close_restr.no_ground_formations,
+            carried_ground_share,
         },
     ) {
         out["diagram"] = diag_pay;

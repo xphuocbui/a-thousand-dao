@@ -142,9 +142,9 @@ describe("Wave 17 8A Mandatory P0 + P1 Regression Tests (RC17-8A-01..04)", () =>
     assert.ok(wellBlock.includes("flexShrink: 0"), "wellStyle must set flexShrink: 0");
   });
 
-  it("RC17-8A-02 (P1, IC-W17-M1-02): exact 32 existing Tier-2 l10n overlays exist on disk (0 404s) and load cleanly into Command::LoadGameDataFiles", async () => {
-    assert.equal(SHARED_TIER2_L10N_FILES.length, 32);
-    assert.equal(new Set(SHARED_TIER2_L10N_FILES).size, 32, "must contain 32 unique Tier-2 l10n paths");
+  it("RC17-8A-02 (P1, IC-W17-M1-02): exact 35 existing Tier-2 l10n overlays exist on disk (0 404s) and load cleanly into Command::LoadGameDataFiles", async () => {
+    assert.equal(SHARED_TIER2_L10N_FILES.length, 35);
+    assert.equal(new Set(SHARED_TIER2_L10N_FILES).size, 35, "must contain 35 unique Tier-2 l10n paths");
     for (const relPath of SHARED_TIER2_L10N_FILES) {
       const fullPath = path.join(DATA_DIR, relPath);
       assert.ok(fs.existsSync(fullPath), `Tier-2 overlay missing on disk (would 404): ${relPath}`);
@@ -162,8 +162,9 @@ describe("Wave 17 8A Mandatory P0 + P1 Regression Tests (RC17-8A-01..04)", () =>
     try {
       const files: Record<string, string> = {};
       const loadedCount = await fetchTier2L10nOverlaysIntoMap(files, 8);
-      assert.equal(loadedCount, 32);
-      assert.equal(requestedUrls.length, 32);
+      assert.equal(loadedCount, 35);
+      assert.equal(requestedUrls.length, 35);
+      assert.equal(files["l10n/en/crafting_diagrams.json"], JSON.stringify({ overlay: "l10n/en/crafting_diagrams.json" }));
       assert.equal(files["l10n/en/events_stories.json"], JSON.stringify({ overlay: "l10n/en/events_stories.json" }));
       assert.equal(files["l10n/en/meta_achievements.json"], JSON.stringify({ overlay: "l10n/en/meta_achievements.json" }));
       assert.equal(files["l10n/zh_CN/quest_templates.json"], JSON.stringify({ overlay: "l10n/zh_CN/quest_templates.json" }));

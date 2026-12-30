@@ -7,6 +7,20 @@ use sim_core::OrdMap;
 
 use crate::data_val::DataVal;
 
+/// Structured stat penalties, combat loadout rules, and life restrictions extracted from
+/// a Way capstone (or Dao effect) `Closes:` clause (`T-007`).
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct EffectClosesDef {
+    /// Classification tag (`"stat"`, `"life"`, `"combat"`, or `"hybrid"`).
+    pub kind: String,
+    /// Structured stat penalties applied on `StatSheet` and fight compile.
+    pub stat_mods: Vec<EffectLineDef>,
+    /// Combat loadout / runtime rule restrictions (e.g., `max_arts`, `no_companions`).
+    pub combat_rules: OrdMap<String, DataVal>,
+    /// World / life / progression restrictions (e.g., `never_join_sect`, `heart_demon_floor`).
+    pub life_rules: OrdMap<String, DataVal>,
+}
+
 /// Static stat line inside a combat effect (`lines` array).
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct EffectLineDef {
@@ -246,6 +260,8 @@ pub struct CombatEffectDef {
     pub unscoped_to_scope: Option<DataVal>,
     /// Executable trigger records.
     pub records: Vec<EffectRecordDef>,
+    /// Optional structured `Closes:` stat penalties, combat rules, and life restrictions (`T-007`).
+    pub closes: Option<EffectClosesDef>,
     /// Number of declared counters.
     pub counter_count: u16,
     /// Number of executable effect records.

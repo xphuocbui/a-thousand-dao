@@ -281,6 +281,10 @@ pub struct DaoWayCatalog {
     pub total_nodes: usize,
     /// Total undirected edge count across all Ways.
     pub total_edges: usize,
+    /// Data-driven `closes.life_rules.max_ways` caps keyed by effect name (`RC-W6AR1-10`).
+    pub close_max_ways: OrdMap<String, usize>,
+    /// Data-driven `closes.life_rules.dao_stat_scale` multipliers keyed by effect name (`RC-W6AR1-10`).
+    pub close_dao_stat_scale: OrdMap<String, f64>,
 }
 
 impl DaoWayCatalog {
@@ -306,12 +310,16 @@ impl DaoWayCatalog {
             ways.insert(wid.to_owned(), graph);
         }
         way_ids.sort();
+        let (close_max_ways, close_dao_stat_scale) =
+            super::way_closes::parse_catalog_close_rules(gd);
 
         Self {
             way_ids,
             ways,
             total_nodes,
             total_edges,
+            close_max_ways,
+            close_dao_stat_scale,
         }
     }
 
@@ -495,14 +503,18 @@ pub fn has_avatar_fifth_dao(catalog: &DaoWayCatalog, state: &WayCharState) -> bo
         .any(|&nid| w.effect_of(nid) == Some(AVATAR_CAPSTONE_EFFECT))
 }
 
-/// Maximum number of unlocked Ways (`5` with *The Avatar Walks*, else `4`).
+/// Maximum number of unlocked Ways (`2` with *Return to Simplicity*, `5` with *The Avatar Walks*, else `4`).
 #[must_use]
 pub fn max_ways(catalog: &DaoWayCatalog, state: &WayCharState) -> usize {
-    if has_avatar_fifth_dao(catalog, state) {
+    let base = if has_avatar_fifth_dao(catalog, state) {
         AVATAR_MAX_WAYS
     } else {
         BASE_MAX_WAYS
-    }
+    };
+    held_effects(catalog, state)
+        .iter()
+        .filter_map(|e| catalog.close_max_ways.get(e).copied())
+        .fold(base, usize::min)
 }
 
 /// Stat-line multiplier for `way_id` (`0.5` for the Avatar's 5th Way, else `1.0`).
@@ -697,10 +709,15 @@ pub fn preview_respec(
     })
 }
 
-/// Collects all active stat modifiers across open Way nodes, applying `0.5` scale to `avatar_way_id`.
+/// Collects all active stat modifiers across open Way nodes, applying `0.5` scale to `avatar_way_id`
+/// and `0.85` global Dao stat scale when *The Hidden Dragon* is held (`T-007`).
 #[must_use]
 pub fn add_mods(catalog: &DaoWayCatalog, state: &WayCharState) -> Vec<ScaledMod> {
     let mut out = Vec::new();
+    let global_scale = held_effects(catalog, state)
+        .iter()
+        .filter_map(|e| catalog.close_dao_stat_scale.get(e).copied())
+        .fold(1.0_f64, f64::min);
     let mut wids: Vec<String> = state.way_nodes_open.keys().cloned().collect();
     wids.sort();
     for wid in wids {
@@ -710,7 +727,7 @@ pub fn add_mods(catalog: &DaoWayCatalog, state: &WayCharState) -> Vec<ScaledMod>
         let Some(open) = state.way_nodes_open.get(&wid) else {
             continue;
         };
-        let scale = way_stat_scale(state, &wid);
+        let scale = way_stat_scale(state, &wid) * global_scale;
         for &nid in open {
             let label = w.nodes.get(nid as usize).map_or("?", |n| n.label.as_str());
             let src = if label.is_empty() {

@@ -4,7 +4,11 @@
 #[path = "character_inventory_extra.rs"]
 mod extra;
 
-use extra::{ItemCardExtrasCtx, resolve_item_card_extras};
+pub(crate) use extra::market_for_place_readonly;
+use extra::{
+    ItemCardExtrasCtx, build_item_to_slot_map, is_junk_card_eligible, quote_item_pawn_offer,
+    resolve_item_card_extras,
+};
 use serde_json::Value;
 use sim_api::{InventoryView, ItemCardDto};
 use sim_core::{OrdMap, text_norm};
@@ -113,10 +117,6 @@ pub fn build_inventory_with_graphs_for_locale(
     let empty_gd = GameData::empty();
     let gd = game_data.unwrap_or(&empty_gd);
     let slot_map = equipped_slot_map(person);
-    let mut item_to_slot: OrdMap<String, String> = OrdMap::new();
-    for (slot, iid) in slot_map.iter() {
-        item_to_slot.insert(iid.clone(), slot.clone());
-    }
 
     let mut material_count = 0_u32;
     let mut pill_count = 0_u32;
@@ -146,6 +146,7 @@ pub fn build_inventory_with_graphs_for_locale(
     let sheet = game_data
         .map(|d| build_full_character_sheet_with_graphs(person, db, d, &sheet_items, graphs));
     let ctrl = sheet.as_ref().and_then(StatSheet::cached_control);
+    let mut item_to_slot = build_item_to_slot_map(person, ctrl, &slot_map);
     let protected_ids = sim_world::economy::outbound::protected_item_ids(person);
     let player_loc = person.location_id.as_deref().unwrap_or("");
     let abs_season = resolve_abs_season(session, db);
@@ -232,9 +233,11 @@ pub fn build_inventory_with_graphs_for_locale(
         }
     }
 
-    // Pass 1: count materials/pills, index borrowed `&ItemRecord`s, and collect matching refs
+    // Pass 1: count materials/pills/junk, index borrowed `&ItemRecord`s, and collect matching refs
     // BEFORE pagination so expensive `ItemCardDto` materialization only runs on the visible page (`T-147`).
     let mut matched: Vec<&ItemRecord> = Vec::new();
+    let mut junk_pawn_count = 0_u32;
+    let mut junk_pawn_total_lt = 0.0_f64;
     for &it in &owned_all {
         item_by_id.insert(it.id.as_str(), it);
         let kind_str = it.kind.as_deref().unwrap_or("misc");
@@ -247,6 +250,21 @@ pub fn build_inventory_with_graphs_for_locale(
             material_count = material_count.saturating_add(1);
         } else if k_low == "pill" {
             pill_count = pill_count.saturating_add(1);
+        }
+        let outbound_p1 = !item_to_slot.contains_key(&it.id)
+            && !protected_ids.iter().any(|p| p == &it.id)
+            && !it.bound.unwrap_or(false)
+            && !it.reserved.unwrap_or(false)
+            && !it.consigned.unwrap_or(false)
+            && !sim_world::economy::outbound::is_spent_phu_bao(it);
+        let forb_p1 = !player_loc.is_empty()
+            && sim_world::economy::outbound::is_forbidden_manual_here(db, it, player_loc);
+        if is_junk_card_eligible(it, outbound_p1, forb_p1)
+            && let Some(offer) =
+                quote_item_pawn_offer(db, it, player_loc, outbound_p1, true, forb_p1)
+        {
+            junk_pawn_count = junk_pawn_count.saturating_add(1);
+            junk_pawn_total_lt += offer as f64;
         }
         if let Some(ref cat) = cat_filter {
             let matches_cat = match cat.as_str() {
@@ -304,14 +322,23 @@ pub fn build_inventory_with_graphs_for_locale(
         let eq_slot = item_to_slot.get(&it.id).cloned();
         let is_eq = eq_slot.is_some();
         let is_artifact_eq = slot_map.values().any(|v| v == &it.id);
+        let is_equippable = matches!(
+            k_low.as_str(),
+            "artifact" | "weapon" | "armour" | "armor" | "accessory" | "relic" | "gear"
+        );
         let reserved = it.reserved.unwrap_or(false);
         let consigned = it.consigned.unwrap_or(false);
         let overflow =
             is_artifact_eq && ctrl.is_some_and(|c| c.unslotted.iter().any(|u| u == &it.id));
-        let controlled = !reserved
-            && !consigned
-            && (!is_artifact_eq
-                || ctrl.is_none_or(|c| !overflow && c.used.iter().any(|u| u == &it.id)));
+        // T-051: Only equippable artifacts can ever be uncontrolled; non-equippables (herbs, pills,
+        // manuals, materials) are never flagged uncontrolled even when reserved or consigned.
+        let is_uncontrolled = is_equippable
+            && is_artifact_eq
+            && (overflow
+                || reserved
+                || consigned
+                || ctrl.is_some_and(|c| !c.used.iter().any(|u| u == &it.id)));
+        let controlled = !is_uncontrolled;
         let stat_labels = format_item_stat_labels(it, gd, lang);
         let set_id = it
             .named
@@ -452,6 +479,16 @@ pub fn build_inventory_with_graphs_for_locale(
                 forbidden_here,
             },
         );
+        let is_junk = is_junk_card_eligible(it, outbound_ok, forbidden_here);
+        let pawn_offer_lt = quote_item_pawn_offer(
+            db,
+            it,
+            player_loc,
+            outbound_ok,
+            is_non_fungible,
+            forbidden_here,
+        )
+        .map(|raw| raw as f64);
         page.push(ItemCardDto {
             id: it.id.clone(),
             name,
@@ -508,6 +545,9 @@ pub fn build_inventory_with_graphs_for_locale(
             base_value: item_extras.base_value,
             herb_value: item_extras.herb_value,
             resource_kind: item_extras.resource_kind,
+            uncontrolled: Some(is_uncontrolled),
+            is_junk: Some(is_junk),
+            pawn_offer_lt,
         });
     }
 
@@ -519,6 +559,7 @@ pub fn build_inventory_with_graphs_for_locale(
     let extra_used = ctrl.map(|c| len_u32(c.extra.len())).unwrap_or(0);
     let extra_limit = ctrl.map(|c| c.limit.max(0) as u32).unwrap_or(0);
     let unslotted_count = ctrl.map(|c| len_u32(c.unslotted.len())).unwrap_or(0);
+    let has_cap17 = sim_rules::dao::person_capabilities(person).contains(&17);
 
     InventoryView {
         filter: filter.map(str::to_owned),
@@ -537,6 +578,9 @@ pub fn build_inventory_with_graphs_for_locale(
         extra_used: Some(extra_used),
         extra_limit: Some(extra_limit),
         unslotted_count: Some(unslotted_count),
+        has_cap17: Some(has_cap17),
+        junk_pawn_count: Some(junk_pawn_count),
+        junk_pawn_total_lt: Some(junk_pawn_total_lt),
     }
 }
 
@@ -563,19 +607,22 @@ fn empty_inventory_view(
         extra_used: Some(0),
         extra_limit: Some(0),
         unslotted_count: Some(0),
+        has_cap17: Some(false),
+        junk_pawn_count: Some(0),
+        junk_pawn_total_lt: Some(0.0),
     }
 }
 
 /// Formats an item's modifier lines into human-readable localized labels with units (`+12%`,
-/// `+50`, `+20 yr`), appending a localized `"+N more"` summary when more than 6 lines exist
-/// (`W21-00-W01`).
+/// `+50`, `+20 yr`) and honest scope annotations (`T-051`), appending a localized `"+N more"`
+/// summary when more than 6 lines exist (`W21-00-W01`).
 #[must_use]
 pub(crate) fn format_item_stat_labels(it: &ItemRecord, gd: &GameData, lang: Lang) -> Vec<String> {
     let all = items::all_lines(it);
     let mut out: Vec<String> = all
         .iter()
         .take(6)
-        .map(|line| format_single_stat_line(&line.stat, line.value, gd, lang))
+        .map(|line| format_single_stat_line_scoped(&line.stat, line.value, &line.scope, gd, lang))
         .collect();
     if all.len() > 6 {
         let extra = all.len() - 6;
@@ -586,6 +633,24 @@ pub(crate) fn format_item_stat_labels(it: &ItemRecord, gd: &GameData, lang: Lang
         });
     }
     out
+}
+
+pub(super) fn format_single_stat_line_scoped(
+    stat: &str,
+    value: f64,
+    scope: &[String],
+    gd: &GameData,
+    lang: Lang,
+) -> String {
+    let base = format_single_stat_line(stat, value, gd, lang);
+    if scope.is_empty() {
+        return base;
+    }
+    let tags: Vec<String> = scope
+        .iter()
+        .map(|s| humanize_stat_or_art_label(s))
+        .collect();
+    format!("{base} ({})", tags.join(", "))
 }
 
 fn format_signed_num(v: f64) -> String {

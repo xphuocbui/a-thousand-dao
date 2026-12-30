@@ -270,6 +270,30 @@ fn apply_effect_static_lines(sheet: &mut StatSheet, gd: &GameData) {
                 line.scope.clone(),
             ));
         }
+        if let Some(closes) = eff.closes.as_ref() {
+            for line in &closes.stat_mods {
+                let dup = eff.lines.iter().chain(eff.static_mods.iter()).any(|ex| {
+                    ex.key == line.key
+                        && (ex.value - line.value).abs() <= 1e-9
+                        && ex.scope == line.scope
+                });
+                if dup {
+                    continue;
+                }
+                let src = if numeric {
+                    String::new()
+                } else {
+                    format!("{prefix}: {ename} (Closes)")
+                };
+                sheet.add_mod(ModSource::scoped(
+                    src,
+                    line.key.clone(),
+                    line.value,
+                    kind,
+                    line.scope.clone(),
+                ));
+            }
+        }
     }
 }
 
@@ -494,7 +518,10 @@ pub(super) fn apply_phase7_items(
     } else {
         ctx.equipped_ids
     };
-    let ctrl = items::controlled_linear(
+    let burden_pct =
+        crate::dao::way_closes::collect_way_close_restrictions(gd, sheet.held_effects())
+            .artifact_burden_pct;
+    let ctrl = crate::items::slots::controlled_linear_with_burden(
         person,
         gd,
         ctx.items,
@@ -506,6 +533,7 @@ pub(super) fn apply_phase7_items(
             single_artifact: single_art,
             cfg: &eq_cfg,
         },
+        burden_pct,
     );
     let by_id: OrdMap<&str, &ItemRecord> = ctx.items.iter().fold(OrdMap::new(), |mut acc, it| {
         acc.insert(it.id.as_str(), it);

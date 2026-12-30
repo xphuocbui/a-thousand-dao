@@ -4,6 +4,7 @@ import {
   switchLocale,
   type L6Locale,
 } from "./helpers/l6_matrix_helpers.js";
+import { waitForRenderSettle } from "./helpers/wait_helpers.js";
 
 const SEASON_TURNS = 8;
 
@@ -102,7 +103,7 @@ async function resolveAnyBlockingModal(page: Page): Promise<string | null> {
   const eventModal = page.getByTestId("overlay-event_modal");
   if ((await eventModal.count()) > 0 && (await eventModal.isVisible())) {
     const waitSettled = async (): Promise<void> => {
-      await page.waitForTimeout(250);
+      await waitForRenderSettle(page);
       await page
         .waitForFunction(
           () => {
@@ -158,13 +159,15 @@ async function resolveAnyBlockingModal(page: Page): Promise<string | null> {
       .first();
     if ((await claimBtn.count()) > 0) {
       await claimBtn.click();
-      await page.waitForTimeout(150);
+      await expect(perkOverlay).toHaveCount(0, { timeout: 10_000 }).catch(() => undefined);
+      await waitForRenderSettle(page);
       return "perk_claim";
     }
     const closePerk = page.getByTestId("btn-close-perk_picker");
     if ((await closePerk.count()) > 0 && (await closePerk.isVisible())) {
       await closePerk.click();
-      await page.waitForTimeout(100);
+      await expect(perkOverlay).toHaveCount(0, { timeout: 10_000 }).catch(() => undefined);
+      await waitForRenderSettle(page);
       return "perk_close";
     }
   }
@@ -174,11 +177,13 @@ async function resolveAnyBlockingModal(page: Page): Promise<string | null> {
     const actBtn = wayModal.locator("button.ttd-btn-commit:not([disabled])").first();
     if ((await actBtn.count()) > 0) {
       await actBtn.click();
-      await page.waitForTimeout(150);
+      await expect(wayModal).toHaveCount(0, { timeout: 10_000 }).catch(() => undefined);
+      await waitForRenderSettle(page);
       return "way_glimpse";
     }
     await page.keyboard.press("Escape");
-    await page.waitForTimeout(100);
+    await expect(wayModal).toHaveCount(0, { timeout: 10_000 }).catch(() => undefined);
+    await waitForRenderSettle(page);
     return "way_glimpse_esc";
   }
 
@@ -229,7 +234,7 @@ async function advanceOneSeason(page: Page, seasonStep: number): Promise<{
   for (let attempt = 0; attempt < 5; attempt += 1) {
     modalsResolved.push(...(await resolveModalsUntilClear(page)));
     await expect(nextBtn).toBeEnabled({ timeout: 25_000 });
-    await page.waitForTimeout(250);
+    await waitForRenderSettle(page);
     if (await isModalBackdropOpen(page)) {
       continue;
     }
@@ -270,8 +275,8 @@ async function advanceOneSeason(page: Page, seasonStep: number): Promise<{
     { timeout: 30_000 },
   );
 
-  // Give async modal hydration a brief window, then resolve every queued blocking card.
-  await page.waitForTimeout(350);
+  // Allow modal hydration frames to commit, then resolve every queued blocking card.
+  await waitForRenderSettle(page, 3);
   modalsResolved.push(...(await resolveModalsUntilClear(page)));
   await expect(nextBtn).toBeEnabled({ timeout: 25_000 });
   if (await isModalBackdropOpen(page)) {
@@ -300,7 +305,7 @@ async function openAndAuditDrawer(page: Page, kind: string, key: string, ctx: st
   const drawer = page.getByTestId("window-host-drawer");
   await expect(drawer).toBeVisible({ timeout: 15_000 });
   await expect(drawer).toHaveAttribute("data-window-kind", kind, { timeout: 15_000 });
-  await page.waitForTimeout(150);
+  await waitForRenderSettle(page);
   const defects = await auditVisibleUiText(page, `${ctx}/${kind}`);
   await page.keyboard.press("Escape");
   await expect(drawer).toHaveCount(0, { timeout: 10_000 });
@@ -371,7 +376,7 @@ test("U21 (2/3): 8-season (2 full years) live WASM multi-turn UI soak across 108
     // Switch from 1080p full mode (seasons 1..4) to 720p compact mode (seasons 5..8).
     if (step === 5) {
       await page.setViewportSize({ width: 1280, height: 720 });
-      await page.waitForTimeout(150);
+      await waitForRenderSettle(page);
     }
     const modeTag = step <= 4 ? "1080p" : "720p";
     const turn = await advanceOneSeason(page, step);

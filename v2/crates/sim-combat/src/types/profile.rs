@@ -86,6 +86,11 @@ pub struct Profile {
     pub has_batch_ended_listener: bool,
     pub has_buff_batch_ended_listener: bool,
     pub has_pill: bool,
+    pub no_healing: bool,
+    pub no_pills: bool,
+    pub no_talismans: bool,
+    pub no_fire: bool,
+    pub no_curses: bool,
     pub pill_smoke_el: i32,
     pub pill_grade: i32,
     pub pill_count: i32,
@@ -253,6 +258,11 @@ impl Default for Profile {
             has_batch_ended_listener: false,
             has_buff_batch_ended_listener: false,
             has_pill: false,
+            no_healing: false,
+            no_pills: false,
+            no_talismans: false,
+            no_fire: false,
+            no_curses: false,
             pill_smoke_el: -1,
             pill_grade: 1,
             pill_count: -1,
@@ -361,33 +371,41 @@ pub fn index_effects(k: &Constants, p: &mut Profile) {
     p.has_stack_more = !p.always_by_key[ModKeyId::StackMore as usize].is_empty();
 
     for ki in 0..MK_COUNT {
-        let entries = &p.always_by_key[ki];
-        if entries.is_empty() {
+        if p.always_by_key[ki].is_empty() {
             continue;
         }
-        let mut n_fixed = 0usize;
-        let mut all_unfilt = true;
-        let mut unfilt_sum = 0.0_f64;
-        let mut null_sum = 0.0_f64;
-        for entry in entries {
+        // Stable-partition fixed (unconditional, unscaled) entries before conditional/scaled
+        // entries so `0..n_fixed` captures every fixed modifier even under `suppress_cond_l5`.
+        let mut fixed = Vec::with_capacity(p.always_by_key[ki].len());
+        let mut dynamic = Vec::new();
+        for entry in p.always_by_key[ki].drain(..) {
             let e = &p.effects[entry.eff_idx];
             if e.conds.is_empty() && !e.has_scale {
-                n_fixed += 1;
-                let a = &e.actions[entry.act_idx];
-                if !a.mod_filt_is_empty() {
-                    all_unfilt = false;
-                } else {
-                    unfilt_sum += entry.val;
-                }
-                if a.matches_mod_filt(k, None) {
-                    null_sum += entry.val;
-                }
+                fixed.push(entry);
             } else {
-                all_unfilt = false;
-                break;
+                dynamic.push(entry);
             }
         }
-        let all_fixed = n_fixed == entries.len();
+        let n_fixed = fixed.len();
+        let all_fixed = dynamic.is_empty();
+        fixed.extend(dynamic);
+        p.always_by_key[ki] = fixed;
+
+        let mut all_unfilt = all_fixed;
+        let mut unfilt_sum = 0.0_f64;
+        let mut null_sum = 0.0_f64;
+        for entry in &p.always_by_key[ki][..n_fixed] {
+            let e = &p.effects[entry.eff_idx];
+            let a = &e.actions[entry.act_idx];
+            if !a.mod_filt_is_empty() {
+                all_unfilt = false;
+            } else {
+                unfilt_sum += entry.val;
+            }
+            if a.matches_mod_filt(k, None) {
+                null_sum += entry.val;
+            }
+        }
         let all_unfiltered_fixed = all_fixed && all_unfilt;
         p.always_splits[ki] = ModSplitMeta {
             n_fixed,
@@ -402,7 +420,7 @@ pub fn index_effects(k: &Constants, p: &mut Profile) {
         };
     }
 
-    if !p.has_pill && p.pill_count != 0 {
+    if !p.has_pill && !p.no_pills && p.pill_count != 0 {
         let needs_pill = p.effects.iter().any(|e| {
             e.actions.iter().any(|a| {
                 a.verb == VerbId::BurnPill

@@ -186,6 +186,34 @@ pub(super) fn handle_sold_item(db: &mut WorldDb, ctx: &SoldItemCtx<'_>) -> Strin
     let _ = db.set_item_owner(iid, Some(ctx.winner_id.to_owned()));
     if let Ok(w_pid) = ctx.winner_id.parse::<PersonId>() {
         super::pool_visitors::maybe_auto_equip_npc_item(db, w_pid, iid);
+        // T-073: Feed NPC auction acquisitions of cultivation/treasure lots into S2 catalyst.
+        if let Some(it) = db.items.get(iid) {
+            let kind = it.kind.as_deref().unwrap_or("");
+            let rarity = it.rarity.unwrap_or(0);
+            let is_named = it.named.as_deref().is_some_and(|s| !s.is_empty());
+            if matches!(
+                kind,
+                "pill" | "cong_phap" | "manual" | "artifact" | "treasure"
+            ) || rarity >= 2
+                || is_named
+            {
+                let bonus = if is_named || rarity >= 3 {
+                    0.14
+                } else if kind == "pill" || kind == "cong_phap" || kind == "manual" {
+                    0.10
+                } else {
+                    0.07
+                };
+                let _ = crate::demographics::grant_breakthrough_catalyst(
+                    db,
+                    w_pid,
+                    bonus,
+                    10.0,
+                    10,
+                    "auction_win",
+                );
+            }
+        }
     }
     "npc_inventory".to_owned()
 }

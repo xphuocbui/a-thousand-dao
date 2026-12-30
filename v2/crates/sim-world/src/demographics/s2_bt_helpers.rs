@@ -23,6 +23,15 @@ const LINEAGE_CULT_CAP: f64 = 0.08;
 const LINEAGE_BT_CAP: f64 = 0.03;
 const LINEAGE_MAX_MEMBERS: usize = 16;
 
+#[path = "s2_causality.rs"]
+mod s2_causality;
+pub use s2_causality::{
+    EXTRA_BREAKTHROUGH_CATALYST, EXTRA_BT_CATALYST_REROLL_REALM, EXTRA_DAO_INJURY, S2CatalystMod,
+    S2DaoInjuryMod, clear_breakthrough_catalyst, grant_breakthrough_catalyst, inflict_dao_injury,
+    read_breakthrough_catalyst, read_dao_injury, s2_causality_stage_and_bt_mults,
+    tick_s2_causality_modifiers,
+};
+
 /// Snapshot counts and macro flags needed to evaluate `npc_bt_step_chance`.
 #[derive(Debug, Clone, Copy)]
 pub struct BtStepCtx {
@@ -104,10 +113,15 @@ pub fn s2_lineage_bt_bonus(db: &WorldDb, p: &PersonRecord) -> f64 {
 }
 
 /// Non-stacking `DaoLineages` Formula E cultivation rate bonus in percentage points (`0.0..=8.0`,
-/// matching `world_db.gd:862-893` & `IC-W16-M2-07`).
+/// matching `world_db.gd:862-893` & `IC-W16-M2-07`), plus active `breakthrough_catalyst` (`T-073`).
 #[must_use]
 pub fn s2_extra_cult_pct(db: &WorldDb, p: &PersonRecord) -> f64 {
-    lineage_bonuses_from_store(db, p).0 * 100.0
+    let base = lineage_bonuses_from_store(db, p).0 * 100.0;
+    if p.is_beast {
+        base
+    } else {
+        base + read_breakthrough_catalyst(p).cult_pct
+    }
 }
 
 fn capability_step_add(p: &PersonRecord, gd_opt: Option<&GameData>) -> f64 {
@@ -340,7 +354,18 @@ pub fn npc_bt_step_chance(
         step_p += s2_lineage_bt_bonus(db, p);
     }
     step_p += sect_meditation_chamber_bonus(db, p, gd_opt);
-    step_p = step_p.clamp(lo, hi);
+    if !p.is_beast {
+        let cat = read_breakthrough_catalyst(p);
+        let inj = read_dao_injury(p);
+        if cat.bonus > 0.0 || inj.severity > 0.0 {
+            let eff_lo = (lo * (1.0 - inj.severity)).max(0.001).min(hi);
+            step_p = (step_p + cat.bonus - inj.severity * 0.35).clamp(eff_lo, hi);
+        } else {
+            step_p = step_p.clamp(lo, hi);
+        }
+    } else {
+        step_p = step_p.clamp(lo, hi);
+    }
 
     if (ctx.bt_mult - 1.0).abs() > 1e-9 {
         step_p = (step_p * ctx.bt_mult.max(0.0)).clamp(0.0, 1.0);

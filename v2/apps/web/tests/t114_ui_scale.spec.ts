@@ -4,6 +4,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import { auditLayout } from "./helpers/l6_matrix_helpers.js";
+import { waitForRenderSettle } from "./helpers/wait_helpers.js";
 
 const STORAGE_KEY = "ttd:settings:v1";
 const CASES = [
@@ -48,8 +49,7 @@ async function open(page: Page, html: string, size: { width: number; height: num
   await page.route("**/__t114*", (route) => route.fulfill({ contentType: "text/html", body: html }));
   await page.goto(`/__t114${query}`);
   await expect(page.getByTestId(html === HUD_HTML ? "turn-controls" : "settings-modal")).toBeVisible({ timeout: 45_000 });
-  await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(200);
+  await waitForRenderSettle(page);
 }
 
 /** Text under 11px (10px, the token floor, below 100 %), and any control whose box is shorter or narrower than the text inside it. */

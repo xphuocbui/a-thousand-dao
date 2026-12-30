@@ -149,13 +149,22 @@ fn count_active_story_arcs(db: &WorldDb) -> u64 {
         return 0;
     };
     let is_open = |v: &Value| {
-        v.get("state").or_else(|| v.get("status")).and_then(Value::as_str).is_none_or(|s| {
-            !matches!(
-                s.trim().to_ascii_lowercase().as_str(),
-                "ended" | "cancelled" | "aborted" | "fallback_resolved"
-                    | "completed" | "resolved" | "closed" | "expired"
-            )
-        })
+        v.get("state")
+            .or_else(|| v.get("status"))
+            .and_then(Value::as_str)
+            .is_none_or(|s| {
+                !matches!(
+                    s.trim().to_ascii_lowercase().as_str(),
+                    "ended"
+                        | "cancelled"
+                        | "aborted"
+                        | "fallback_resolved"
+                        | "completed"
+                        | "resolved"
+                        | "closed"
+                        | "expired"
+                )
+            })
     };
     if let Some(active) = w_arcs.get("active") {
         match active {
@@ -692,13 +701,10 @@ pub fn tick_annual_spring(
         }
     }
 
-    let mut series = ledgers
-        .shift_remove("annual_series")
-        .and_then(|v| match v {
-            Value::Object(m) => Some(m),
-            _ => None,
-        })
-        .unwrap_or_default();
+    let mut series = match ledgers.shift_remove("annual_series") {
+        Some(Value::Object(m)) => m,
+        _ => Map::new(),
+    };
     let final_era = ledgers
         .get("active_era_id")
         .and_then(Value::as_str)
@@ -724,29 +730,26 @@ pub fn tick_annual_spring(
 pub fn count_deduped_active_crises(db: &WorldDb) -> usize {
     let mut regions: OrdMap<String, ()> = OrdMap::new();
     let mut anon_crises = 0usize;
-    if let Some(arr) = db
+    let cycles = db
         .world
         .extras
         .get("w_evergreen_cycles")
         .and_then(|m| m.get("active_cycles"))
-        .and_then(Value::as_array)
-    {
-        for c in arr {
-            if matches!(
-                c.get("kind").and_then(Value::as_str),
-                Some("beast_tide" | "demonic_incursion")
-            ) {
-                let rid = c
-                    .get("region_id")
-                    .and_then(Value::as_str)
-                    .unwrap_or("")
-                    .trim();
-                if rid.is_empty() {
-                    anon_crises += 1;
-                } else {
-                    regions.insert(rid.to_owned(), ());
-                }
-            }
+        .and_then(Value::as_array);
+    for c in cycles.into_iter().flatten() {
+        let kind = c.get("kind").and_then(Value::as_str);
+        if !matches!(kind, Some("beast_tide" | "demonic_incursion")) {
+            continue;
+        }
+        let rid = c
+            .get("region_id")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim();
+        if rid.is_empty() {
+            anon_crises += 1;
+        } else {
+            regions.insert(rid.to_owned(), ());
         }
     }
     for (_, r) in db.regions.iter() {
@@ -758,16 +761,12 @@ pub fn count_deduped_active_crises(db: &WorldDb) -> usize {
 }
 
 fn add_u64_field(map: &mut Map<String, Value>, key: &str, delta: u64) {
-    map.insert(
-        key.to_owned(),
-        Value::Number((map.get(key).and_then(Value::as_u64).unwrap_or(0) + delta).into()),
-    );
+    let next = map.get(key).and_then(Value::as_u64).unwrap_or(0) + delta;
+    map.insert(key.to_owned(), Value::Number(next.into()));
 }
 fn add_f64_field(map: &mut Map<String, Value>, key: &str, delta: f64) {
     if delta.is_finite() && delta > 0.0 {
-        map.insert(
-            key.to_owned(),
-            json!(map.get(key).and_then(Value::as_f64).unwrap_or(0.0) + delta),
-        );
+        let next = map.get(key).and_then(Value::as_f64).unwrap_or(0.0) + delta;
+        map.insert(key.to_owned(), json!(next));
     }
 }

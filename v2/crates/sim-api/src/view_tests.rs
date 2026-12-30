@@ -28,6 +28,21 @@ fn requests_without_the_new_fields_still_decode() {
             category: None,
             offset: None,
             limit: None,
+            sub_category: None,
+        }
+    );
+    assert_eq!(
+        request(vec![
+            ("kind", "wiki_index"),
+            ("category", "trait"),
+            ("sub_category", "personality"),
+        ]),
+        ViewReq::WikiIndex {
+            query: None,
+            category: Some("trait".to_owned()),
+            offset: None,
+            limit: None,
+            sub_category: Some("personality".to_owned()),
         }
     );
     assert_eq!(
@@ -188,6 +203,15 @@ fn world_summary_defaults_trailing_flags_and_requires_core_fields() {
         retreat_wake_open_secret_realm: None,
         retreat_wake_ripe_herb: None,
         advisor: None,
+        season_time_used: None,
+        can_return_to_god_view: None,
+        temporary_incarnation: None,
+        can_clean_reclaim: None,
+        reclaim_person_id: None,
+        deferred_succession_open: None,
+        mission_contracts: None,
+        explore_leads: None,
+        last_event_duel_replay: None,
     };
     assert!(kept.player_at_war && kept.in_calamity && kept.observer_mode);
     assert!(old.playthrough_status.is_empty());
@@ -547,6 +571,7 @@ fn pending_modal_serializes_way_glimpse_and_tribulation_reward() {
             offers: vec![offer.clone()],
             way_id: Some("w1".to_owned()),
         },
+        last_duel_replay: None,
     };
     let wg_val = to_mini(&wg_pinned);
     assert_eq!(
@@ -564,6 +589,7 @@ fn pending_modal_serializes_way_glimpse_and_tribulation_reward() {
             offers: vec![offer],
             way_id: None,
         },
+        last_duel_replay: None,
     };
     assert_eq!(from_mini::<PendingModalView>(to_mini(&wg_open)), wg_open);
 
@@ -577,6 +603,7 @@ fn pending_modal_serializes_way_glimpse_and_tribulation_reward() {
                 summary: "+10% qi".to_owned(),
             }],
         },
+        last_duel_replay: None,
     };
     let trib_val = to_mini(&trib);
     assert_eq!(
@@ -736,4 +763,49 @@ fn item_card_abode_and_contract_sync_dtos_match_locked_wire_contract() {
     ]);
     let item: ItemCardDto = from_mini(legacy_item);
     assert_eq!(item.attuned_way_id, None);
+}
+
+#[test]
+fn t086_wiki_view_and_entry_additive_wire_contract() {
+    use crate::view_story::{WikiEntryDto, WikiView};
+
+    let legacy_entry = MiniVal::Map(vec![
+        ("slug".to_owned(), MiniVal::Str("trait/brave".to_owned())),
+        ("category".to_owned(), MiniVal::Str("trait".to_owned())),
+        ("title".to_owned(), MiniVal::Str("Brave".to_owned())),
+        (
+            "body_markup".to_owned(),
+            MiniVal::Str("Category: Personality".to_owned()),
+        ),
+    ]);
+    let entry: WikiEntryDto = from_mini(legacy_entry);
+    assert_eq!(entry.sub_category, None);
+    assert_eq!(entry.name_vi, None);
+    assert_eq!(entry.links, None);
+
+    let legacy_view = MiniVal::Map(vec![
+        ("query".to_owned(), MiniVal::Null),
+        ("category".to_owned(), MiniVal::Str("trait".to_owned())),
+        ("total".to_owned(), MiniVal::Int(1)),
+        ("entries".to_owned(), MiniVal::Seq(Vec::new())),
+    ]);
+    let view: WikiView = from_mini(legacy_view);
+    assert_eq!(view.sub_category, None);
+    assert_eq!(view.offset, None);
+    assert_eq!(view.limit, None);
+    assert_eq!(view.category_counts, None);
+    assert_eq!(view.grand_total, None);
+
+    let entry_ts = export_ts_string::<WikiEntryDto>();
+    assert!(entry_ts.contains("sub_category?: string | null"));
+
+    let view_ts = export_ts_string::<WikiView>();
+    assert!(view_ts.contains("sub_category?: string | null"));
+    assert!(view_ts.contains("offset?: number | null"));
+    assert!(view_ts.contains("limit?: number | null"));
+    assert!(view_ts.contains("category_counts?:"));
+    assert!(view_ts.contains("grand_total?: number | null"));
+
+    let req_ts = export_ts_string::<ViewReq>();
+    assert!(req_ts.contains("sub_category?: string | null"));
 }

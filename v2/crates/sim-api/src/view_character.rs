@@ -9,8 +9,8 @@ mod view_inventory;
 pub use view_character_combat::{BreakthroughQuoteDto, CombatDamageLayerDto, CombatSustainDto};
 pub use view_character_interact::{
     CharacterAmbitionDto, CharacterBiographyEventDto, CharacterFateDto, CharacterFateEdgeDto,
-    CharacterFatePerkDto, CharacterInteractDto, CharacterTribulationPreviewDto, InteractFlagDto,
-    InteractOpenLoanDto, InteractVerbDto,
+    CharacterFatePerkDto, CharacterInteractDto, CharacterScarDto, CharacterTribulationPreviewDto,
+    InteractFlagDto, InteractOpenLoanDto, InteractVerbDto,
 };
 pub use view_inventory::{InventoryView, ItemCardDto, SetBonusDto};
 
@@ -622,4 +622,28 @@ pub struct CharacterView {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub ambition: Option<Box<CharacterAmbitionDto>>,
+    /// True when inspecting the active player in an unbroken One-Life Ironman run (`T-029`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub ironman_one_life: Option<bool>,
+    /// Current consecutive real duel win streak (`T-029`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub duel_win_streak: Option<u32>,
+    /// Highest consecutive real duel win streak recorded in this life (`T-029`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub duel_best_streak: Option<u32>,
+    /// Total real duel victories recorded in this life (`T-029`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub duel_wins: Option<u32>,
+    /// Total real duel defeats/flights recorded in this life (`T-029`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub duel_losses: Option<u32>,
+    /// Permanent battle scar & ordeal ledger (`T-029`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub scars: Option<Vec<CharacterScarDto>>,
 }

@@ -7,6 +7,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Command, FrontendBlock, Locale, SettingsPatch, TooltipView, WireReply } from "@ttd/bridge-types";
 import { createGameClient, detectClientTransport } from "../../client/create_client.js";
 import { ElectronGameClient } from "../../client/electron_client.js";
+import { WasmWorkerGameClient } from "../../client/wasm_worker_client.js";
+import { attachWasmRespawnHandlers } from "../../client/worker_respawn.js";
 import { NON_WORLD_DIRTY_COMMANDS, type PortGameClient, type SimErrorWithDomain } from "../../client/port_protocol.js";
 import { invalidateViewCache } from "../../client/use_view.js";
 import { commandRevisionScope, isStaticTooltipKey, type RevisionBump } from "../../client/use_view_revisions.js";
@@ -240,24 +242,21 @@ export function useWorldSession({ ledgerOpen = false, includeFullCharacterDetail
         }
         activeClient = c;
         clientRef.current = c;
+        const lifecycleDeps = {
+          isCancelled: () => cancelled, mutationQueue: mutationQueueRef.current,
+          getReconnectGen: () => reconnectGenRef.current, bumpReconnectGen: () => ++reconnectGenRef.current,
+          setReconnecting, resetWorldCaches, bumpRevision, setStatusMessage, setErrorMessage,
+          drainQueuedMutations: () => drainQueuedMutationsRef.current(), getLocale: () => activeLocaleRef.current,
+          replayPersistedSettings: () => replayPersistedSettingsToClient(c, () => cancelled), setBootFailed, clearClient: () => { if (clientRef.current === c) { clientRef.current = null; setClient(null); resetSharedSessionCachesIfOwner(c); } },
+        };
         if (c instanceof ElectronGameClient) {
-          attachElectronClientHandlers(c, {
-            isCancelled: () => cancelled,
-            mutationQueue: mutationQueueRef.current,
-            getReconnectGen: () => reconnectGenRef.current,
-            bumpReconnectGen: () => ++reconnectGenRef.current,
-            setReconnecting,
-            resetWorldCaches,
-            bumpRevision,
-            setStatusMessage,
-            setErrorMessage,
-            drainQueuedMutations: () => drainQueuedMutationsRef.current(),
-            getLocale: () => activeLocaleRef.current,
-            replayPersistedSettings: () => replayPersistedSettingsToClient(c, () => cancelled),
-          });
+          attachElectronClientHandlers(c, lifecycleDeps);
           if (c.isDisposed) {
             return;
           }
+        } else if (c instanceof WasmWorkerGameClient) {
+          attachWasmRespawnHandlers(c, lifecycleDeps);
+          if (c.isDisposed) return;
         }
         publishSharedClient(c);
         setClient(c);
@@ -297,8 +296,8 @@ export function useWorldSession({ ledgerOpen = false, includeFullCharacterDetail
   const bootRetryable = bootFailed || summaryView.error !== null;
   useEffect(() => {
     if (reconnecting || isDevOrE2eBoot()) return;
-    setActiveOverlays((prev) => reconcileAutoTitle(prev, settledLivingCount, bootNotice, bootRetryable));
-  }, [activeOverlays, bootNotice, bootRetryable, reconnecting, settledLivingCount]);
+    setActiveOverlays((prev) => reconcileAutoTitle(prev, bootFailed && (client === null || client.isDisposed) ? 0 : settledLivingCount, bootNotice, bootRetryable));
+  }, [activeOverlays, bootFailed, bootNotice, bootRetryable, client, reconnecting, settledLivingCount]);
   const retryBoot = useCallback((): void => {
     const c = clientRef.current;
     setErrorMessage(null);
@@ -445,7 +444,7 @@ export function useWorldSession({ ledgerOpen = false, includeFullCharacterDetail
           bumpRevision("frontend");
           if (effectiveMsg !== undefined) setStatusMessage(effectiveMsg);
         } catch (err: unknown) {
-          if (!isTransientReconnectError(err) && !reconnectingRef.current) {
+          if (clientRef.current === active && !isTransientReconnectError(err) && !reconnectingRef.current) {
             setErrorMessage(err instanceof Error ? err.message : String(err));
           }
         } finally {
@@ -488,7 +487,7 @@ export function useWorldSession({ ledgerOpen = false, includeFullCharacterDetail
             setStatusMessage(formatLocaleSwitchStatus(nextLocale));
           }
         } catch (err: unknown) {
-          if (!isTransientReconnectError(err) && !reconnectingRef.current) {
+          if (clientRef.current === active && !isTransientReconnectError(err) && !reconnectingRef.current) {
             setErrorMessage(err instanceof Error ? err.message : String(err));
           }
         } finally {
@@ -503,7 +502,7 @@ export function useWorldSession({ ledgerOpen = false, includeFullCharacterDetail
   );
 
   drainQueuedMutationsRef.current = () => {
-    if (busyRef.current || reconnectingRef.current || mutationQueueRef.current.isRunning || mutationQueueRef.current.isPaused) return;
+    if (clientRef.current === null || clientRef.current.isDisposed || busyRef.current || reconnectingRef.current || mutationQueueRef.current.isRunning || mutationQueueRef.current.isPaused) return;
     const settingsPatch = pendingSettingsRef.current.take();
     if (settingsPatch !== null) {
       settingsPatch.settleWith(patchSettings(settingsPatch.entry));
@@ -528,7 +527,7 @@ export function useWorldSession({ ledgerOpen = false, includeFullCharacterDetail
         resetWorldCaches();
         setStatusMessage(txStatus("Y200 world imported", "Đã nhập thế giới Y200", "已导入 Y200 世界"));
       } catch (err: unknown) {
-        if (!isTransientReconnectError(err) && !reconnectingRef.current) {
+        if (clientRef.current === c && !isTransientReconnectError(err) && !reconnectingRef.current) {
           setErrorMessage(err instanceof Error ? err.message : String(err));
           setStatusMessage(txStatus("Import failed", "Nhập thế giới thất bại", "导入失败"));
         }
@@ -569,7 +568,7 @@ export function useWorldSession({ ledgerOpen = false, includeFullCharacterDetail
           });
           return out;
         } catch (err: unknown) {
-          if (!isTransientReconnectError(err) && !reconnectingRef.current) setErrorMessage(err instanceof Error ? err.message : String(err));
+          if (clientRef.current === c && !isTransientReconnectError(err) && !reconnectingRef.current) setErrorMessage(err instanceof Error ? err.message : String(err));
           return "stopped";
         } finally { busyRef.current = false; setBusy(false); }
       });

@@ -359,4 +359,16 @@ pub struct TurnLoopReceiptDto {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional = nullable)]
     pub season_receipts: Option<Vec<SeclusionSeasonReceiptDto>>,
+    /// Recorded live combat replay ID when `mission()` or `explore()` ran a duel/spar (`T-060`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional = nullable)]
+    pub fight_id: Option<String>,
+    /// Dao Way ID mastered via first-win-per-Way sparring bonus during this verb, if any (`T-060`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional = nullable)]
+    pub way_mastery_way_id: Option<String>,
+    /// Selected contract or exploration lead ID executed during this turn verb (`T-060`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional = nullable)]
+    pub selected_target_id: Option<String>,
 }

@@ -158,6 +158,14 @@ pub struct AbodeDetailView {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub dual_furnace_unlocked: bool,
+    /// Authoritative Dual-Furnace (Cap #10) availability flag (`T-049`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub dual_furnace_available: Option<bool>,
+    /// Authoritative maximum Alchemy brews per season (`2` with Cap #10, else `1`; `T-049`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub max_brews: Option<u32>,
     /// Authoritative active work/formation slot cap (`grade + 1`, `T-046`).
     #[serde(default)]
     #[ts(optional = nullable)]

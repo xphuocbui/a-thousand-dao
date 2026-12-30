@@ -52,6 +52,7 @@ pub(super) struct HitArgs<'a> {
     pub(super) art: Option<&'a ArtDef>,
     pub(super) kind: HitKind,
     pub(super) trig: bool,
+    pub(super) count_in_trig_budget: bool,
     pub(super) pass_shields: bool,
     pub(super) is_comp: bool,
 }
@@ -80,7 +81,7 @@ pub(super) struct HitFinish<'a> {
 impl Fight {
     /// Restores HP to `side_idx` applying healing bonuses, Withering crossing, and heal cap.
     pub fn heal(&mut self, side_idx: usize, mut amount: f64, source: &str, ignore_taken: bool) {
-        if self.side(side_idx).window_on || self.no_heal {
+        if self.side(side_idx).window_on || self.no_heal || self.side(side_idx).profile.no_healing {
             return;
         }
         let base_h = self.side(side_idx).profile.healing;
@@ -163,6 +164,17 @@ impl Fight {
 
     /// Resolves a direct or triggered hit from `spec.att_idx` onto `spec.dfn_idx`.
     pub fn hit(&mut self, spec: HitSpec<'_>) -> f64 {
+        self.hit_free(spec, None, true).0
+    }
+
+    /// Resolves a hit with an optional pre-subtraction `max_hp_damage` ceiling and
+    /// `count_in_trig_budget` flag (for `exec_free_hit`). Returns `(dealt, was_clipped)`.
+    pub fn hit_free(
+        &mut self,
+        spec: HitSpec<'_>,
+        max_hp_damage: Option<f64>,
+        count_in_trig_budget: bool,
+    ) -> (f64, bool) {
         let HitSpec {
             att_idx,
             dfn_idx,
@@ -176,7 +188,7 @@ impl Fight {
             ctags,
         } = spec;
         if self.side(dfn_idx).window_on {
-            return 0.0;
+            return (0.0, false);
         }
         let mut ctx = self.build_hit_ctx(dtype, art, kind, comp_id, pass_shields, ctags);
         let am = self.has_mods(att_idx);
@@ -200,7 +212,7 @@ impl Fight {
                 let id = hit_label(art);
                 self.log_row(LogKind::Evade, dfn_idx, "untargetable", &id, &[], None);
             }
-            return 0.0;
+            return (0.0, false);
         }
         if !trig
             && kind != HitKind::Companion
@@ -225,7 +237,7 @@ impl Fight {
                 };
                 self.fire_event(dfn_idx, EventId::DecoyStruck, dev);
             }
-            return 0.0;
+            return (0.0, false);
         }
 
         let u_hit = match art {
@@ -281,7 +293,7 @@ impl Fight {
                     None,
                 );
             }
-            return 0.0;
+            return (0.0, false);
         }
 
         if !self.has_off_guard(dfn_idx) && self.roll_randf() < self.evade_chance(att_idx, dfn_idx) {
@@ -297,7 +309,7 @@ impl Fight {
                 self.fire_event(dfn_idx, EventId::Evaded, ctx);
                 self.fire_event(att_idx, EventId::WasEvaded, ctx);
             }
-            return 0.0;
+            return (0.0, false);
         }
 
         if kind != HitKind::Companion {
@@ -319,6 +331,7 @@ impl Fight {
             art,
             kind,
             trig,
+            count_in_trig_budget,
             pass_shields,
             is_comp: kind == HitKind::Companion,
         };
@@ -334,20 +347,25 @@ impl Fight {
 
         self.hit_id += 1;
         let mut hit_tel = HitDefendTelemetry::default();
-        let mut dealt = self.resolve_hit_defend(
+        let mut rem_cap = max_hp_damage;
+        let (mut dealt, mut clipped) = self.resolve_hit_defend(
             &args,
             d,
             &mut ctx,
             am,
             self.log_enabled.then_some(&mut hit_tel),
+            &mut rem_cap,
         );
-        dealt = self.apply_post_defend_parts(
+        let (post_dealt, post_clipped) = self.apply_post_defend_parts(
             &args,
             [d, d_in, soul_d, dealt],
             &mut ctx,
             (am, dm),
             self.log_enabled.then_some(&mut hit_tel),
+            &mut rem_cap,
         );
+        dealt = post_dealt;
+        clipped |= post_clipped;
 
         self.finish_hit(
             &args,
@@ -363,7 +381,7 @@ impl Fight {
                 dm,
             },
         );
-        dealt
+        (dealt, clipped)
     }
 
     fn build_hit_ctx(

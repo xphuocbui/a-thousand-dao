@@ -71,6 +71,7 @@ fn make_new_game_cmd(
         custom_talents: None,
         custom_purities: None,
         custom_variants: None,
+        starting_sect_id: None,
     }
 }
 

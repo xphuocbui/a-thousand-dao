@@ -281,7 +281,16 @@ pub(super) fn finalize_profile(
     ord_arts: i32,
 ) -> Result<Profile, String> {
     let mut p = lib.build_defaults.clone();
-    p.max_art_slots = st.max_art_slots(lib);
+    p.max_art_slots = match st.max_arts_override {
+        Some(cap) => st.max_art_slots(lib).min(cap).max(1),
+        None => st.max_art_slots(lib),
+    };
+    p.no_healing = st.no_healing;
+    p.no_pills = st.no_pills;
+    p.no_talismans = st.no_talismans;
+    p.no_fire = st.no_fire;
+    p.no_curses = st.no_curses;
+    super::build_vows::enforce_vow_flags_on_profile(k, &mut p);
     p.realm = st.realm;
     p.m = st.base_m;
     p.crit = lib.file_crit[0].min(lib.crit_chance_cap);
@@ -441,7 +450,9 @@ pub(super) fn finalize_profile(
             p.has_alias = true;
         }
     }
-    if let Some(comps) = d.get("companions").and_then(Value::as_array) {
+    if !st.close_rules.no_companions
+        && let Some(comps) = d.get("companions").and_then(Value::as_array)
+    {
         let mut beast_indices: Vec<usize> = Vec::new();
         let mut any_dr_applied = false;
         for cd in comps {

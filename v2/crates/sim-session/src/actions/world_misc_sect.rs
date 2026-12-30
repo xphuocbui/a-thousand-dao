@@ -80,6 +80,9 @@ pub(super) fn op_buy_sect_starter_companion(
     if let Err(r) = check_member_standing_ok(ctx, sid, pid) {
         return *r;
     }
+    if let Err(r) = crate::actions::dao::check_righteous_sect_trade_for_sect(pid, sid, ctx) {
+        return *r;
+    }
     if !hq_ok && !my_loc.is_empty() {
         return err(
             "not_at_sect",
@@ -218,6 +221,9 @@ pub(super) fn op_learn_sect_diagram(
     if let Err(r) = check_member_standing_ok(ctx, sid, pid) {
         return *r;
     }
+    if let Err(r) = crate::actions::dao::check_righteous_sect_trade_for_sect(pid, sid, ctx) {
+        return *r;
+    }
     if !at_hq {
         return err(
             "not_at_sect",
@@ -330,6 +336,9 @@ pub(super) fn op_pin_sovereign_priority(
         );
     }
     if let Err(r) = check_member_standing_ok(ctx, sid, pid) {
+        return *r;
+    }
+    if let Err(r) = crate::actions::dao::check_righteous_sect_trade_for_sect(pid, sid, ctx) {
         return *r;
     }
     let sid_s = sid.to_string();

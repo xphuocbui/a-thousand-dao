@@ -7,6 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { waitForRenderSettle } from "./helpers/wait_helpers.js";
 
 test.setTimeout(240_000);
 test.use({ actionTimeout: 30_000 });
@@ -86,7 +87,7 @@ async function shoot(page: Page, name: string, frame: Locator, focus: Locator = 
   for (const size of SIZES) {
     await page.setViewportSize(size);
     await focus.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(350);
+    await waitForRenderSettle(page);
     const bad = await frame.evaluate((root) => {
       const box = root.getBoundingClientRect();
       return [...root.querySelectorAll("button, li, section, strong, [data-testid]")].filter((el) => {

@@ -1,12 +1,14 @@
 //! Multi-season turn-verb stop receipt & open Cultivate cap helpers (`T-058`).
 //! Split from `host_turn_verbs.rs` to keep `host_turn_verbs.rs <= 780` LOC.
 
-use serde_json::Value;
+use serde_json::{Value, json};
 use sim_api::{
     CraftOutcomeDto, Reply, SeclusionDigestDto, SeclusionSeasonReceiptDto, TurnLoopReceiptDto,
     TurnVerb, WireError,
 };
-use sim_core::PersonId;
+use sim_core::{PersonId, PlaceId};
+use sim_data::DataVal;
+use sim_state::{Holder, MarketKey, MoneyCause, parse_prefixed_id};
 
 use crate::host::SimHost;
 use crate::ticker::turn_verbs::RetreatWakeSignals;
@@ -283,5 +285,154 @@ pub(super) fn build_turn_loop_receipt(
         summary,
         digest: None,
         season_receipts: None,
+        fight_id: None,
+        way_mastery_way_id: None,
+        selected_target_id: None,
     }
+}
+
+/// Pays a sectless wanderer (or visitor at a bounty board) from the local market pool (`RC5A-P1-01`),
+/// scaling injury chance by `injury_mult` (`RC-W6AR2-08`).
+pub(crate) fn exec_sectless_bounty_mission_with_mult(host: &mut SimHost, injury_mult: f64) -> bool {
+    let Ok(pid) = host.session.player_id.parse::<PersonId>() else {
+        return false;
+    };
+    let max_per_year = mission_max_per_year(host);
+    let cur_cnt = current_year_mission_count(host, pid);
+    if cur_cnt >= max_per_year {
+        return false;
+    }
+    let max_r = host
+        .game_data
+        .as_deref()
+        .map_or(4_usize, |gd| gd.realms.len().saturating_sub(1));
+    let Some(person_snap) = host.db.people.get(pid).cloned() else {
+        return false;
+    };
+    let realm_idx = (person_snap.realm_index.max(0) as usize).min(max_r);
+    let loc = person_snap.location_id.clone().unwrap_or_default();
+    let scales = [1.0, 8.0, 60.0, 400.0, 3_000.0];
+    let (base_income, scale, injury_p, loss_pct) = host
+        .game_data
+        .as_deref()
+        .and_then(|gd| {
+            let m = gd.session_actions.sections.get("mission")?;
+            let slug = gd
+                .realms
+                .iter()
+                .nth(realm_idx)
+                .map(|(_, _, r)| r.id.as_str())
+                .unwrap_or("luyen_khi");
+            Some((
+                m.get("bounty_base_income")
+                    .and_then(DataVal::as_f64)
+                    .unwrap_or(8.0),
+                m.get("income_realm_scale")
+                    .and_then(|s| s.get(slug))
+                    .and_then(DataVal::as_f64)
+                    .unwrap_or(scales[realm_idx]),
+                m.get("injury_chance")
+                    .and_then(DataVal::as_f64)
+                    .unwrap_or(0.1),
+                m.get("injury_khi_huyet_loss_pct")
+                    .and_then(DataVal::as_f64)
+                    .unwrap_or(20.0),
+            ))
+        })
+        .unwrap_or((8.0, scales[realm_idx], 0.1, 20.0));
+    let has_market = |s: &str| !s.is_empty() && host.db.markets.contains_key(&format!("mk:{s}"));
+    let pool_key = parse_prefixed_id::<PlaceId>("l", &loc)
+        .and_then(|lid| host.db.places.get(lid))
+        .and_then(|pl| {
+            pl.sect_id
+                .as_deref()
+                .filter(|s| has_market(s))
+                .map(str::to_owned)
+                .or_else(|| {
+                    pl.holder
+                        .as_ref()
+                        .and_then(Value::as_str)
+                        .filter(|s| has_market(s))
+                        .map(str::to_owned)
+                })
+                .or_else(|| {
+                    let rid = pl.region_id.as_deref().filter(|s| !s.is_empty())?;
+                    let reg_holder = parse_prefixed_id::<sim_core::RegionId>("r", rid)
+                        .and_then(|r| host.db.regions.get(r))
+                        .and_then(|reg| reg.holder.as_ref().and_then(Value::as_str))
+                        .filter(|s| has_market(s))
+                        .map(str::to_owned);
+                    if reg_holder.is_some() {
+                        return reg_holder;
+                    }
+                    let mk_id = sim_world::economy::market_of_region(&host.db, rid);
+                    if let Some(ms) = mk_id.strip_prefix("mk:")
+                        && host.db.markets.contains_key(&mk_id)
+                    {
+                        return Some(ms.to_owned());
+                    }
+                    host.db
+                        .markets
+                        .iter()
+                        .find(|(_, m)| match m.fields.get("regions") {
+                            Some(Value::Array(arr)) => arr.iter().any(|v| v.as_str() == Some(rid)),
+                            Some(Value::Object(map)) => map.contains_key(rid),
+                            _ => false,
+                        })
+                        .and_then(|(k, _)| k.strip_prefix("mk:").map(str::to_owned))
+                })
+        });
+    let income_mult = host.game_data.as_deref().map_or(1.0, |gd| {
+        let cache_arc = std::sync::Arc::clone(&host.graph_cache);
+        let graphs = crate::views::fight::fight_compile::CompileGraphs {
+            dao_graph: cache_arc.dao_graph(),
+            mastery_idx: cache_arc.mastery_index(),
+            way_catalog: cache_arc.way_catalog_if_loaded(),
+            ..Default::default()
+        };
+        let sheet = crate::views::fight::fight_compile::build_full_sheet(
+            &person_snap,
+            &host.db,
+            gd,
+            graphs,
+        );
+        let lc = sim_rules::character::LinhCan::from_person(&person_snap);
+        sim_rules::character::mission_income(&lc, gd, &sheet)
+            .total
+            .max(0.0)
+    });
+    let want_pay = base_income * scale * income_mult;
+    if let Some(mk) = pool_key {
+        let holder = Holder::Pool(MarketKey(mk));
+        let pay = want_pay.min(host.db.ledger.balance(&holder).max(0.0));
+        if pay > 0.0 {
+            let _ = host.db.ledger.transfer(
+                &holder,
+                &Holder::Player,
+                pay,
+                &MoneyCause::Moved("bounty_mission".to_owned()),
+            );
+        }
+    }
+    if let Some(p) = host.db.people.get_mut(pid) {
+        p.extras
+            .insert("mission_year".to_owned(), json!(i64::from(host.year)));
+        p.extras
+            .insert("mission_count_year".to_owned(), json!(cur_cnt + 1));
+    }
+    let eff_injury_p = (injury_p * injury_mult).clamp(0.0, 1.0);
+    if eff_injury_p > 0.0
+        && f64::from(host.rng.randf()) < eff_injury_p
+        && let Some(p) = host.db.people.get_mut(pid)
+    {
+        let loss = (loss_pct / 100.0).clamp(0.05, 0.5);
+        let prev = p
+            .extras
+            .get("pending_mission_injury")
+            .and_then(Value::as_f64)
+            .unwrap_or(0.0);
+        p.extras
+            .insert("pending_mission_injury".to_owned(), json!(prev + loss));
+    }
+    true
 }

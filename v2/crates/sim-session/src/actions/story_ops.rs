@@ -2,10 +2,6 @@
 
 use serde_json::{Value, json};
 use sim_api::Reply;
-use sim_combat::tribulation::PrepTalismanUse;
-use sim_core::ItemId;
-use sim_data::records_entities::PersonDiagramRecord;
-use sim_data::{DataVal, GameData, ItemRecord, PersonRecord};
 use sim_state::WorldDb;
 use sim_story::events::resolver::{PerkOffer, commit_perk};
 use sim_story::interaction::service::{InteractionVerb, interact_npc_with_locale};
@@ -13,12 +9,12 @@ use sim_story::interaction::verbs::{InteractMeta, interact_npc_with_gd_and_time}
 use sim_story::quests::service::{QuestAction, execute_quest_action};
 
 use crate::actions::combat_settle::{
-    PlayerDuelSpec, apply_spar_loss, is_free_stock, run_and_settle_friendly_spar,
-    run_and_settle_player_duel,
+    PlayerDuelSpec, apply_spar_loss, run_and_settle_friendly_spar, run_and_settle_player_duel,
 };
+pub(crate) use crate::actions::combat_settle_life::{prep_token_str, resolve_duel_prep};
 use crate::actions::story_ack_l10n::humanize_story_error;
 pub(crate) use crate::actions::story_ack_l10n::render_loc_clone;
-use crate::actions::{ActionCtx, ack, err, item_template_id, parse_item_id, parse_person_id};
+use crate::actions::{ActionCtx, ack, err, parse_person_id};
 use crate::views::fight::CompileGraphs;
 use crate::views::resolve_person_id;
 
@@ -472,6 +468,9 @@ pub fn interact_npc_cmd(
     let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
         return err("no_player", "no active character");
     };
+    if let Some(blocked) = crate::actions::dao::check_no_bonds_interaction(pid, verb, ctx) {
+        return blocked;
+    }
     let Some(npc_id) = parse_person_id(target_id) else {
         return err("person_not_found", format!("unknown npc '{target_id}'"));
     };
@@ -567,14 +566,21 @@ pub fn interact_npc_cmd(
                 if let Some(duel) =
                     run_and_settle_friendly_spar(ctx.db, gd, graphs, ctx.seed, abs_s, &spec)
                 {
-                    apply_spar_loss(ctx.db, gd, if duel.player_won { npc_id } else { pid });
-                    if duel.player_won {
-                        let _ = sim_story::quests::stages::on_defeat_npc(ctx.db, pid, npc_id);
-                        duel_note =
-                            Some(format!("You prevailed in a friendly spar with {npc_name}."));
-                    } else {
-                        duel_note = Some(format!("{npc_name} got the better of you in the spar."));
-                    }
+                    duel_note = Some(
+                        crate::ticker::turn_verbs::turn_leads::exec::finish_friendly_spar_outcome(
+                            ctx.db,
+                            ctx.session,
+                            gd,
+                            crate::ticker::turn_verbs::turn_leads::exec::FriendlySparArgs {
+                                pid,
+                                npc_id,
+                                npc_name: &npc_name,
+                                year: ctx.year,
+                                season: ctx.season,
+                                duel: &duel,
+                            },
+                        ),
+                    );
                 }
             }
         } else if ctx.db.event_store.get_flag(&provoke_flag).is_some() {
@@ -582,7 +588,7 @@ pub fn interact_npc_cmd(
             // `"provoke_duel"` combat with full settlement and raise `pending_mercy` on win.
             ctx.db.event_store.flags.shift_remove(&provoke_flag);
             let abs_s = ctx.abs_season();
-            let player_won = if let Some(gd) = ctx.game_data {
+            let duel_opt = ctx.game_data.and_then(|gd| {
                 let spec = PlayerDuelSpec {
                     player_pid: pid,
                     opponent_pid: npc_id,
@@ -595,11 +601,19 @@ pub fn interact_npc_cmd(
                     ground_tags: &[],
                 };
                 run_and_settle_player_duel(ctx.db, gd, graphs, ctx.seed, abs_s, &spec)
-                    .map(|d| d.player_won)
+            });
+            let (player_won, recorded_fid) = if let Some(ref d) = duel_opt {
+                let _ = crate::ticker::turn_verbs::turn_leads::make_and_record_duel_meta(
+                    ctx.db,
+                    ctx.session,
+                    &d.fight_id,
+                    npc_id,
+                    d.player_won,
+                    d.result.t_ms as i32,
+                    "provoke_duel",
+                );
+                (d.player_won, Some(d.fight_id.clone()))
             } else {
-                None
-            }
-            .unwrap_or_else(|| {
                 let pa = ctx
                     .db
                     .people
@@ -612,11 +626,13 @@ pub fn interact_npc_cmd(
                     .get(npc_id)
                     .and_then(|p| p.power)
                     .unwrap_or(100.0);
-                pa >= pb
-            });
+                (pa >= pb, None)
+            };
             if player_won {
+                let has_replay = recorded_fid.is_some();
                 ctx.session.pending_mercy = json!({
-                    "fight_id": format!("provoke_{pid}_{npc_id}_{abs_s}"),
+                    "fight_id": recorded_fid.unwrap_or_else(|| format!("provoke_{pid}_{npc_id}_{abs_s}")),
+                    "has_replay": has_replay,
                     "root_id": pid.to_string(),
                     "npc_id": npc_id.to_string(),
                     "opponent_id": npc_id.to_string(),
@@ -652,126 +668,4 @@ pub fn interact_npc_cmd(
     } else {
         err(&out.reason, humanize_story_error(&out.reason))
     }
-}
-
-pub(super) fn prep_token_str(v: &Value) -> Option<&str> {
-    v.as_str()
-        .or_else(|| v.get("item_id").and_then(Value::as_str))
-        .or_else(|| v.get("template").and_then(Value::as_str))
-        .or_else(|| v.get("template_id").and_then(Value::as_str))
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-}
-
-/// Resolves an armed offense/defense fight-prep talisman matching `fight_compile_talismans` (`RC17-5A-03`).
-pub(crate) fn resolve_duel_prep(
-    p: &PersonRecord,
-    db: &WorldDb,
-    gd: &GameData,
-    eff_sit: &str,
-    is_off: bool,
-    has_ward: bool,
-) -> Option<(PrepTalismanUse, ItemId)> {
-    let (leg_k, want_use) = if is_off {
-        ("offense_prep", "prep_offense")
-    } else {
-        ("defense_prep", "prep_defense")
-    };
-    let has_c = |d: &&PersonDiagramRecord| {
-        d.offense_talisman
-            .as_deref()
-            .is_some_and(|s| !s.trim().is_empty())
-            || d.defense_talisman
-                .as_deref()
-                .is_some_and(|s| !s.trim().is_empty())
-            || d.diagram_id.as_deref().is_some_and(|s| !s.is_empty())
-            || !d.id.is_empty()
-    };
-    let preset = if eff_sit.eq_ignore_ascii_case("ambush") {
-        p.diagram_preset_ambush.as_ref()
-    } else {
-        p.diagram_preset_foreseen.as_ref()
-    }
-    .filter(has_c)
-    .or(p.diagram.as_ref());
-    let slot_raw = preset
-        .and_then(|d| {
-            if is_off {
-                d.offense_talisman.as_deref()
-            } else {
-                d.defense_talisman.as_deref()
-            }
-        })
-        .map(str::trim)
-        .filter(|s| !s.is_empty());
-    let tok = p
-        .extras
-        .get("fight_prep")
-        .and_then(|fp| fp.get(leg_k))
-        .and_then(prep_token_str)
-        .or(slot_raw)
-        .or_else(|| p.extras.get(leg_k).and_then(prep_token_str))?;
-    let p_str = p.id.as_str();
-    let check = |iid: ItemId, it: &ItemRecord| -> Option<(PrepTalismanUse, ItemId)> {
-        if !is_free_stock(it, p_str)
-            || it.kind.as_deref() != Some("talisman")
-            || it.is_phu_bao == Some(true)
-        {
-            return None;
-        }
-        let tpl = item_template_id(it);
-        let tdef = gd.crafting_talismans.talismans.get_by_key(tpl)?;
-        let cat = tdef
-            .fields
-            .get("category")
-            .and_then(DataVal::as_str)
-            .unwrap_or(tdef.category.as_str());
-        let use_k = tdef
-            .fields
-            .get("use")
-            .and_then(DataVal::as_str)
-            .unwrap_or(tdef.use_kind.as_str());
-        let tier = it.tier.or(it.grade).unwrap_or(0);
-        let gate = tdef
-            .fields
-            .get("fight_payload")
-            .and_then(|fp| fp.get("scope_gate"))
-            .and_then(DataVal::as_str)
-            .unwrap_or("");
-        if cat != "fight_prep"
-            || use_k != want_use
-            || tier > p.realm_index
-            || ((tpl == "huyen_thuan_phu" || gate == "has_slotted_shield_ward") && !has_ward)
-        {
-            return None;
-        }
-        Some((
-            PrepTalismanUse {
-                template: tpl.to_owned(),
-                tier: tier as i32,
-            },
-            iid,
-        ))
-    };
-    if let Some(iid) = parse_item_id(tok)
-        && let Some(it) = db.items.get(iid)
-    {
-        return check(iid, it);
-    }
-    let mut best: Option<(i64, String, PrepTalismanUse, ItemId)> = None;
-    for &iid in db.items_by_owner(p_str) {
-        if let Some(it) = db.items.get(iid)
-            && (it.id == tok || item_template_id(it) == tok)
-            && let Some((u, id)) = check(iid, it)
-        {
-            let t = i64::from(u.tier);
-            if best
-                .as_ref()
-                .is_none_or(|(bt, bid, _, _)| t > *bt || (t == *bt && it.id < *bid))
-            {
-                best = Some((t, it.id.clone(), u, id));
-            }
-        }
-    }
-    best.map(|(_, _, u, id)| (u, id))
 }

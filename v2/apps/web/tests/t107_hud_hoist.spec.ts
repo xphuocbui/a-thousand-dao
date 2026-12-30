@@ -3,6 +3,7 @@
  * right rail fits short viewports, and the portrait, toasts, and Vietnamese map bar never collide.
  */
 import { expect, test, type Page } from "@playwright/test";
+import { waitForRenderSettle } from "./helpers/wait_helpers.js";
 
 const HARNESS_HTML = `<!doctype html><html lang="en" data-theme="rosewood"><body><div id="root"></div>
 <script type="module">
@@ -117,7 +118,7 @@ for (const locale of ["en", "vi"] as const) {
 test("season deltas wait for the settled player view and ignore natural ageing", async ({ page }) => {
   await open(page, 1280, 720);
   await call(page, "patch", { summary: { season: 1 }, playerSettled: false });
-  await page.waitForTimeout(150);
+  await waitForRenderSettle(page);
   await expect(page.getByTestId("hud-stones-delta")).toHaveCount(0);
   await call(page, "patch", { player: { balance_lt: 75, age: 20.25 }, playerSettled: true });
   await expect(page.getByTestId("hud-stones-delta")).toHaveText("▲ +45");
@@ -170,7 +171,7 @@ for (const [width, height] of [[1280, 720], [1920, 1080]] as const) {
     await expect(page.getByTestId("toast-item-y")).toBeVisible();
     for (const leftWindowWidthPx of [0, 580]) {
       await call(page, "patch", { leftWindowWidthPx });
-      await page.waitForTimeout(100);
+      await waitForRenderSettle(page);
       const stack = await rect(page, "toast-stack");
       for (const id of ["onboarding-hint-banner", "right-rail-plate", "turn-controls", "map-bottom-bar", "player-portrait-dock"]) {
         expect(overlaps(stack, await rect(page, id)), `toast over ${id}`).toBe(false);
@@ -181,12 +182,14 @@ for (const [width, height] of [[1280, 720], [1920, 1080]] as const) {
 }
 
 test("toast timer pauses while hovered and resumes after the pointer leaves", async ({ page }) => {
+  await page.clock.install();
   await open(page, 1280, 720);
   await call(page, "patch", { toasts: [{ id: "h", kind: "notice", title: "Hover me", durationMs: 1_500 }] });
   await page.getByTestId("toast-item-h").hover();
-  await page.waitForTimeout(2_500);
+  await page.clock.fastForward(2_500);
   await expect(page.getByTestId("toast-item-h")).toBeVisible();
   await page.mouse.move(5, 300);
+  await page.clock.fastForward(2_000);
   await expect(page.getByTestId("toast-item-h")).toHaveCount(0, { timeout: 2_500 });
 });
 
@@ -195,7 +198,7 @@ for (const [width, height] of [[1280, 720], [1500, 860], [1920, 1080]] as const)
     await open(page, width, height);
     for (const observerMode of [false, true]) {
       await call(page, "patch", { locale: "vi", bar: { isNearZoom: true, travelerScope: "arc_leads", observerMode } });
-      await page.waitForTimeout(150);
+      await waitForRenderSettle(page);
       const bar = await rect(page, "map-bottom-bar");
       expect(overlaps(bar, await rect(page, "player-portrait-dock"))).toBe(false);
       expect(overlaps(bar, await rect(page, "turn-controls"))).toBe(false);

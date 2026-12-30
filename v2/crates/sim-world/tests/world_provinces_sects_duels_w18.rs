@@ -328,7 +328,7 @@ fn rc18_3b_01_map_change_transfer_empty_sect_writes_none_and_clean_prose() {
         .events
         .iter()
         .map(|(_, ev)| ev)
-        .last()
+        .next_back()
         .expect("normal transfer event");
     assert!(last_ev.people.iter().any(|v| v.as_str() == Some(&s1_s)));
     assert!(last_ev.text.contains("passed to Thanh Vân Tông"));

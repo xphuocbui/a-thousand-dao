@@ -436,31 +436,52 @@ pub fn attempt_breakthrough_ex(
         );
         let life_left = lifespan_max(&working, gd, &sh_retry).total - working.age;
         if burn > 0.0 && life_left > burn {
-            working.age += burn;
-            mark_cap_used(&mut working, "23");
-            let q =
-                breakthrough_chance(&working, gd, &sh_retry, pill_rank, false, eff_tinh_that_pp)
-                    .total
-                    .clamp(0.0, 1.0);
-            let ins = failure_insight(gd, working.failed_pills);
-            let s_guard = guard_success(&working, gd, (held_pills - 1).max(0), q);
-            let retry_chance = q_retry(gd, q, ins, s_guard, gate).clamp(0.0, 1.0);
-            out = resolve_attempt(
-                &mut working,
+            let mut preview = working.clone();
+            preview.age += burn;
+            let sh_preview = crate::views::fight::fight_compile::build_full_sheet(
+                &preview,
+                ctx.db,
                 gd,
-                &sh_retry,
-                ctx.rng,
-                retry_chance,
-                &AttemptOptions {
-                    is_pill: true,
-                    defer_advance: trib_step.is_some(),
-                    pill_rank,
-                    tinh_that_pp: eff_tinh_that_pp,
-                    pavilion_backlash_mult: eff_pavilion_backlash,
-                    protector,
-                    ..AttemptOptions::default()
+                crate::views::fight::fight_compile::CompileGraphs {
+                    dao_graph: ctx.dao_graph,
+                    mastery_idx: ctx.mastery_idx,
+                    way_catalog: ctx.way_catalog,
+                    ..crate::views::fight::fight_compile::CompileGraphs::default()
                 },
             );
+            let q = breakthrough_chance(
+                &preview,
+                gd,
+                &sh_preview,
+                pill_rank,
+                false,
+                eff_tinh_that_pp,
+            )
+            .total
+            .clamp(0.0, 1.0);
+            let ins = failure_insight(gd, preview.failed_pills);
+            let s_guard = guard_success(&preview, gd, (held_pills - 1).max(0), q);
+            let retry_chance = q_retry(gd, q, ins, s_guard, gate).clamp(0.0, 1.0);
+            if retry_chance > 1e-9 {
+                working.age += burn;
+                mark_cap_used(&mut working, "23");
+                out = resolve_attempt(
+                    &mut working,
+                    gd,
+                    &sh_preview,
+                    ctx.rng,
+                    retry_chance,
+                    &AttemptOptions {
+                        is_pill: true,
+                        defer_advance: trib_step.is_some(),
+                        pill_rank,
+                        tinh_that_pp: eff_tinh_that_pp,
+                        pavilion_backlash_mult: eff_pavilion_backlash,
+                        protector,
+                        ..AttemptOptions::default()
+                    },
+                );
+            }
         }
     }
 
@@ -638,6 +659,18 @@ pub fn attempt_breakthrough_ex(
             "failed with fatal qi deviation.".to_owned(),
         )
     } else {
+        if out.backlash
+            && let Some(p) = ctx.db.people.get_mut(pid)
+        {
+            crate::actions::combat_settle_life::append_person_scar(
+                p,
+                "qi_deviation",
+                "Qi Deviation Meridian Scar",
+                ctx.year,
+                None,
+                "grave",
+            );
+        }
         ack(
             "attempt_breakthrough",
             if out.backlash {

@@ -69,4 +69,16 @@ extra_limit?: number | null,
 /**
  * Number of equipped overflow artifacts currently unslotted/uncontrolled.
  */
-unslotted_count?: number | null, };
+unslotted_count?: number | null, 
+/**
+ * True when the character holds Dao Capability #17 (Beast-Soul Union; `T-051`).
+ */
+has_cap17?: boolean | null, 
+/**
+ * Count of owned eligible low-grade T2 junk items ready for bulk pawn (`T-051`).
+ */
+junk_pawn_count?: number | null, 
+/**
+ * Total Linh Thach offer for bulk-pawning all eligible low-grade T2 junk (`T-051`).
+ */
+junk_pawn_total_lt?: number | null, };

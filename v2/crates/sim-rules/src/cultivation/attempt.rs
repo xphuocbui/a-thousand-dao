@@ -6,7 +6,8 @@ use sim_data::{DataVal, GameData, PersonRecord};
 
 use super::ladder;
 use super::rules::{
-    OVERFLOW_MITIGATION_K, breakthrough_extras_breakdown, bt_f64, overflow_backlash_mitigation,
+    OVERFLOW_MITIGATION_K, breakthrough_extras_breakdown, bt_f64, failure_insight,
+    failure_insight_cap_pp, overflow_backlash_mitigation,
 };
 use crate::character::rules::{add_tam_ma, effective_talent, vitality_floor};
 use crate::character::stat_sheet::StatSheet;
@@ -229,7 +230,7 @@ pub fn q_desperate(gd: &GameData, q: f64, tau: f64, s_guard: f64) -> f64 {
     by_attempt.min(by_guard)
 }
 
-/// Capability #23's extra roll, at most `q` (Dao Do E2).
+/// Capability #23's extra roll, at most `q` (Dao Do E2, updated for escalating cracking `T-025`).
 ///
 /// `insight` is the step's current failure insight; `gate` is the heavenly suppression factor.
 #[must_use]
@@ -237,14 +238,22 @@ pub fn q_retry(gd: &GameData, q: f64, insight: f64, s_guard: f64, gate: f64) -> 
     if s_guard >= 1.0 {
         return 0.0;
     }
-    let cap = bt_f64(gd, "failure_insight_cap", 4.0) / 100.0;
-    let step = bt_f64(gd, "failure_insight_pp", 2.0) / 100.0;
-    let iota = if insight >= cap {
+    let cap = failure_insight_cap_pp(gd) / 100.0;
+    let iota = if insight >= cap - 1e-12 {
         0.0
     } else {
-        gate * step.min(cap - insight)
+        let mut n = 0_i64;
+        while n < 64 && failure_insight(gd, n + 1) <= insight + 1e-12 {
+            n += 1;
+        }
+        let step =
+            (failure_insight(gd, n + 1) - insight.max(0.0)).clamp(0.0, (cap - insight).max(0.0));
+        gate * step
     };
     let delta_max = capability_param_f64(gd, CAP_RETRY, "delta_max", 0.10);
+    if delta_max - iota <= 1e-12 {
+        return 0.0;
+    }
     q.min((delta_max - iota) / (1.0 - s_guard)).max(0.0)
 }
 

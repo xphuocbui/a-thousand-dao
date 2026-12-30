@@ -114,12 +114,17 @@ pub enum Command {
     },
 
     // --- Character / Inventory / Cultivation ---
-    /// Equips an item into an explicit or default slot.
+    /// Equips an item into an explicit or default slot, optionally atomically swapping out an
+    /// occupied piece (`replace_item_id` or indexed slot like `"ring:0"` / `"ring:1"`, `T-051`).
     EquipItem {
         /// Item instance ID (`"i123"`).
         item_id: String,
         /// Optional explicit target slot ID.
         slot: Option<String>,
+        /// Optional equipped item ID to atomically displace (`T-051`).
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        replace_item_id: Option<String>,
     },
     /// Unequips whatever item currently occupies `slot`.
     UnequipItem {
@@ -378,6 +383,15 @@ pub enum Command {
         /// Owned item ID.
         item_id: String,
     },
+    /// Pawns all eligible T2 low-grade junk items (or an explicit ID subset) at a local market (`T-051`).
+    PawnJunkBulk {
+        /// Market or place ID.
+        market_id: String,
+        /// Optional explicit item ID subset; defaults to all eligible T2 junk.
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        item_ids: Option<Vec<String>>,
+    },
     /// Commits a peer-to-peer barter exchange.
     BarterCommit {
         /// Counterparty person ID.
@@ -450,6 +464,10 @@ pub enum Command {
         recipe_id: String,
         qty: u32,
         target_item_id: Option<String>,
+        /// Optional explicit herb item IDs for Alchemy quality targeting (`rho > 1.0`, `T-049`).
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        herb_picks: Option<Vec<String>>,
     },
 
     // --- Events / Quests / Ties / Chronicle / Wiki ---
@@ -572,6 +590,9 @@ pub enum Command {
         #[serde(default, alias = "variants")]
         #[ts(optional = nullable)]
         custom_variants: Option<Box<Vec<String>>>,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        starting_sect_id: Option<String>,
     },
     /// Requests emitting a `TTD2` snapshot for persistence into `slot_id`.
     SaveToSlot {
@@ -638,7 +659,7 @@ pub enum Command {
         plot_index: Option<u32>,
         seasons: Option<u32>,
     },
-    /// Executes one of the 19 spirit beast or insect colony operations.
+    /// Executes one of the spirit beast or insect colony operations.
     BeastColonyOp {
         op: String,
         entity_id: String,
@@ -647,6 +668,8 @@ pub enum Command {
         value_bool: Option<bool>,
         material_ids: Vec<String>,
     },
+    /// Persists or clears a non-authored spirit beast's nickname (`T-052`).
+    RenameBeast { beast_id: String, nickname: String },
     /// Executes extended auction, shadow market, or collector operations.
     AuctionExtraOp {
         op: String,

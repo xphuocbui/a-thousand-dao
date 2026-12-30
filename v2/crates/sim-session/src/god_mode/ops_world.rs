@@ -20,7 +20,7 @@ use ops_world_sects::{
 use ops_world_ties::op_edit_tie;
 
 use super::{
-    GodModeArgs, VALID_CYCLE_IDS, VALID_TIE_KINDS, abs_season, log_divine_event,
+    GodModeArgs, VALID_CYCLE_IDS, VALID_TIE_KINDS, abs_season, display, log_divine_event,
     mark_person_divine_touched, parse_living_person, parse_place, place_key,
 };
 
@@ -106,14 +106,16 @@ fn op_trigger_event(
     sim_story::events::pulse::store_pending_event(&mut host.db, &ev);
     host.session.pending_event = pending;
     let loc = person_loc(host, pid);
+    let p_name = display::person_label(&host.db, pid);
+    let ev_name = display::event_title(host, event_id);
     log_divine_event(
         host,
         "divine_trigger_event",
         vec![pid.to_string()],
-        format!("Divine decree triggered event '{event_id}' for {pid}."),
+        format!("Divine decree triggered '{ev_name}' for {p_name}."),
         loc,
     );
-    Ok(format!("triggered event '{event_id}' for {pid}"))
+    Ok(format!("Triggered '{ev_name}' for {p_name}."))
 }
 
 pub(super) fn divine_finish(
@@ -273,11 +275,14 @@ fn op_trigger_arc(
             );
         }
         mark_person_divine_touched(host, pid);
+        let p_name = display::person_label(&host.db, pid);
+        let arc_lbl =
+            display::arc_family_label(arc_family, crate::views::Lang::of(&host.settings.locale));
         return divine_finish(
             host,
             "divine_trigger_arc",
             vec![pid_s],
-            format!("Divine decree queued arc '{arc_family}' for {pid}."),
+            format!("Divine decree queued '{arc_lbl}' arc for {p_name}."),
             loc,
         );
     };
@@ -385,11 +390,15 @@ fn op_trigger_arc(
         mark_person_divine_touched(host, lead);
     }
     super::auto_pin_actor(host, "arc", &arc_id);
+    let p_name = display::person_label(&host.db, pid);
+    let pb_name = display::person_label(&host.db, pid_b);
+    let arc_lbl =
+        display::arc_family_label(arc_family, crate::views::Lang::of(&host.settings.locale));
     divine_finish(
         host,
         "divine_trigger_arc",
         vec![pid_s, pid_b_s],
-        format!("Divine decree initiated arc '{arc_family}' for {pid} & {pid_b}."),
+        format!("Divine decree initiated '{arc_lbl}' arc for {p_name} and {pb_name}."),
         loc,
     )
 }
@@ -444,11 +453,13 @@ fn op_relocate_npc(
             &pk,
         );
     }
+    let p_name = display::person_label(&host.db, pid);
+    let pl_name = display::place_label(&host.db, lid);
     divine_finish(
         host,
         "divine_relocate_npc",
         vec![pid.to_string()],
-        format!("Divine decree relocated {pid} to {pk}."),
+        format!("Divine decree relocated {p_name} to {pl_name}."),
         Some(pk),
     )
 }
@@ -595,7 +606,16 @@ fn op_force_duel(
         descriptors.drain(0..drop_n);
     }
     obs.insert("replay_descriptors".to_owned(), Value::Array(descriptors));
-    let summary = format!("forced duel {a} vs {b} (replay={replay_id}, winner={winner})");
+    let a_name = display::person_label(&host.db, a);
+    let b_name = display::person_label(&host.db, b);
+    let winner_name = win_pid
+        .map(|wp| display::person_label(&host.db, wp))
+        .unwrap_or_else(|| "Draw".to_owned());
+    let summary = if lethal_killed {
+        format!("{a_name} and {b_name} fought a lethal divine duel; {winner_name} prevailed.")
+    } else {
+        format!("{a_name} and {b_name} clashed in a divine duel; {winner_name} prevailed.")
+    };
     log_divine_event(
         host,
         if lethal_killed {
@@ -646,11 +666,12 @@ fn op_trigger_world_cycle(
         "season": host.season,
     }));
     ledger.insert("forced_cycles".to_owned(), Value::Array(cycles));
+    let cycle_lbl = display::cycle_label(&cycle_id, crate::views::Lang::of(&host.settings.locale));
     divine_finish(
         host,
         "divine_world_cycle",
         Vec::new(),
-        format!("Divine decree ignited world cycle '{cycle_id}'."),
+        format!("Divine decree ignited {cycle_lbl} across the continent."),
         None,
     )
 }

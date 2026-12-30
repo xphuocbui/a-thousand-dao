@@ -223,4 +223,16 @@ herb_value?: number | null,
 /**
  * Material/resource subtype slug (e.g. `"ore"`, `"wood"`, `"beast_core"`, `"herb"`).
  */
-resource_kind?: string | null, };
+resource_kind?: string | null, 
+/**
+ * Equippable-only uncontrolled flag (always `false` for non-equippable items; `T-051`).
+ */
+uncontrolled?: boolean | null, 
+/**
+ * True when this item qualifies as low-grade T2 junk for bulk Pavilion pawn (`T-051`).
+ */
+is_junk?: boolean | null, 
+/**
+ * Honest Pavilion Desk pawn offer in Linh Thach when pawn-eligible (`T-051`).
+ */
+pawn_offer_lt?: number | null, };

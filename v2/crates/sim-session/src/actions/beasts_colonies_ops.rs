@@ -13,8 +13,9 @@ use crate::actions::{
 };
 
 use super::super::{
-    cfg_f, cfg_i, cfg_list_f, cfg_list_i, cfg_str_list, is_planted_herb as is_planted,
-    item_is_available as item_avail, item_tpl_key as item_tpl, realm_lt_max_for, try_burn_lt,
+    cfg_f, cfg_i, cfg_list_f, cfg_list_i, cfg_str_list, colony_matches_id, herb_matches_beast_diet,
+    is_beast_feed_material, is_planted_herb as is_planted, item_is_available as item_avail,
+    item_tpl_key as item_tpl, realm_lt_max_for, try_burn_lt,
 };
 use super::{
     award_ngu_thu_xp, companion_odds, consume_material_plan, op_colony_mut, require_owned_beast,
@@ -26,7 +27,7 @@ fn fail<T>(code: &str, msg: impl Into<String>) -> Result<T, Box<Reply>> {
     Err(Box::new(err(code, msg)))
 }
 
-fn beast_primary_element(gd_opt: Option<&GameData>, b: &PersonRecord) -> String {
+pub(crate) fn beast_primary_element(gd_opt: Option<&GameData>, b: &PersonRecord) -> String {
     if let Some(s) = b
         .combat
         .as_ref()
@@ -67,7 +68,10 @@ fn beast_primary_element(gd_opt: Option<&GameData>, b: &PersonRecord) -> String 
         .to_owned()
 }
 
-fn allowed_beast_elements(gd_opt: Option<&GameData>, b: &PersonRecord) -> BTreeSet<String> {
+pub(crate) fn allowed_beast_elements(
+    gd_opt: Option<&GameData>,
+    b: &PersonRecord,
+) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
     let primary = beast_primary_element(gd_opt, b);
     if !primary.is_empty() {
@@ -97,7 +101,7 @@ fn allowed_beast_elements(gd_opt: Option<&GameData>, b: &PersonRecord) -> BTreeS
     out
 }
 
-fn is_beast_catalyst(gd_opt: Option<&GameData>, tpl: &str) -> bool {
+pub(crate) fn is_beast_catalyst(gd_opt: Option<&GameData>, tpl: &str) -> bool {
     tpl != FORBIDDEN_MAT
         && (gd_opt
             .and_then(|gd| gd.items_materials.get_by_key(tpl))
@@ -105,7 +109,11 @@ fn is_beast_catalyst(gd_opt: Option<&GameData>, tpl: &str) -> bool {
             || matches!(tpl.get(..7), Some("yeu_dan" | "yeu_hon" | "yeu_cot")))
 }
 
-fn herb_elements_of(gd_opt: Option<&GameData>, tpl: &str, item_el: Option<&str>) -> Vec<String> {
+pub(crate) fn herb_elements_of(
+    gd_opt: Option<&GameData>,
+    tpl: &str,
+    item_el: Option<&str>,
+) -> Vec<String> {
     if let Some(h) = gd_opt.and_then(|gd| gd.items_herbs.herbs.get_by_key(tpl)) {
         if !h.elements.is_empty() {
             return h.elements.clone();
@@ -162,7 +170,7 @@ pub(crate) fn op_feed_beast_core(
             if tpl == FORBIDDEN_MAT {
                 return err("forbidden_material", "Raw spirit stone ore cannot be fed.");
             }
-            if !is_beast_catalyst(ctx.game_data, tpl) {
+            if !is_beast_feed_material(ctx.game_data, &it, tpl) {
                 return err(
                     "not_monster_core",
                     "Requires a beast-class material or herb.",
@@ -180,7 +188,7 @@ pub(crate) fn op_feed_beast_core(
                 return err("planted_herb", "Harvest a herb before feeding it.");
             }
             let h_els = herb_elements_of(ctx.game_data, tpl, it.element.as_deref());
-            if !allowed_els.is_empty() && !h_els.iter().any(|he| allowed_els.contains(he)) {
+            if !herb_matches_beast_diet(&h_els, &allowed_els) {
                 return err("element_mismatch", "Herb does not match beast element.");
             }
             ctx.game_data
@@ -383,7 +391,8 @@ pub(crate) fn op_evolve_swarm(
         .and_then(Value::as_array)
         .and_then(|cols| {
             cols.iter()
-                .find(|c| c.get("id").and_then(Value::as_str) == Some(colony_id))
+                .enumerate()
+                .find_map(|(i, c)| colony_matches_id(c, i, colony_id).then_some(c))
         })
         .cloned()
     else {
@@ -621,7 +630,7 @@ fn collect_companion_materials(
                 }
                 let mdef = gd.and_then(|d| d.items_materials.get_by_key(tpl));
                 match filter {
-                    MatFilter::Beast { .. } if is_beast_catalyst(gd, tpl) => {
+                    MatFilter::Beast { .. } if is_beast_feed_material(gd, it, tpl) => {
                         has_catalyst = true;
                     }
                     MatFilter::Beast { allowed_els, .. } => {
@@ -654,19 +663,19 @@ fn collect_companion_materials(
                 }
                 let h_els = herb_elements_of(gd, tpl, it.element.as_deref());
                 match filter {
-                    MatFilter::Beast { allowed_els, .. } => {
-                        if !allowed_els.is_empty() && !h_els.iter().any(|e| allowed_els.contains(e))
-                        {
-                            return fail("element_mismatch", "Herb element mismatch.");
-                        }
+                    MatFilter::Beast { allowed_els, .. }
+                        if !herb_matches_beast_diet(&h_els, allowed_els) =>
+                    {
+                        return fail("element_mismatch", "Herb element mismatch.");
                     }
-                    MatFilter::Swarm { diet_herb_els, .. } => {
-                        if diet_herb_els.is_empty()
-                            || !h_els.iter().any(|e| diet_herb_els.iter().any(|d| d == e))
-                        {
-                            return fail("diet_mismatch", "Herb not in species diet.");
-                        }
+                    MatFilter::Swarm { diet_herb_els, .. }
+                        if !h_els
+                            .iter()
+                            .any(|e| diet_herb_els.iter().any(|d| d.eq_ignore_ascii_case(e))) =>
+                    {
+                        return fail("diet_mismatch", "Herb not in species diet.");
                     }
+                    _ => {}
                 }
                 let hdef = gd.and_then(|d| d.items_herbs.herbs.get_by_key(tpl));
                 let r = it
@@ -705,7 +714,7 @@ fn collect_companion_materials(
 }
 
 /// Owner's beast feed/advancement discount (`beast_keeper.gd:281, 315-358`, `RC19-5A-08`).
-pub(super) fn character_feed_cut(ctx: &ActionCtx<'_>, pid: PersonId, owner: &PersonRecord) -> f64 {
+pub(crate) fn character_feed_cut(ctx: &ActionCtx<'_>, pid: PersonId, owner: &PersonRecord) -> f64 {
     let Some(gd) = ctx.game_data else {
         return 0.0;
     };
@@ -742,7 +751,7 @@ pub(super) fn character_feed_cut(ctx: &ActionCtx<'_>, pid: PersonId, owner: &Per
 }
 
 /// Effective per-season feed LT (`beast_keeper.gd:315-358`): `base * cross * (1 - cut)`.
-pub(super) fn beast_feed_season_lt(
+pub(crate) fn beast_feed_season_lt(
     ctx: &ActionCtx<'_>,
     pid: PersonId,
     owner: &PersonRecord,

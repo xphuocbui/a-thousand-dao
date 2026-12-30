@@ -139,7 +139,7 @@ fn loads_all_88_active_jsons_with_exact_counts_and_w_meta() {
             .iter()
             .filter(|(_, _, e)| !e.lines.is_empty())
             .count(),
-        23
+        22
     );
     assert_eq!(
         data.combat_effects

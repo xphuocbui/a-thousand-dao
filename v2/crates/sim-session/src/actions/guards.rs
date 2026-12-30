@@ -289,6 +289,22 @@ pub(super) fn guard_wave3_command(command: &Command, ctx: &ActionCtx<'_>) -> Opt
         };
     }
     if *ctx.observer_mode {
+        let allowed_observer = (matches!(command, Command::SucceedLife { .. })
+            && crate::actions::observer::deferred_continue_succession_pid(ctx.session, ctx.db)
+                .is_some())
+            || matches!(
+                command,
+                Command::WorldMiscOp { op, .. }
+                    if matches!(
+                        op.trim(),
+                        "reclaim_original_body"
+                            | "finalize_deferred_succession"
+                            | "return_to_god_view"
+                    )
+            );
+        if allowed_observer {
+            return None;
+        }
         return Some(err(
             "observer_mode",
             "Action disabled while in observer mode.",

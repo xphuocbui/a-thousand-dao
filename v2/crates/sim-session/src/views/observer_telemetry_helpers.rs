@@ -4,6 +4,7 @@
 use serde_json::Value;
 use sim_api::view_observer_god::{ObserverPriorHostDto, ObserverRippleLogEntryDto};
 use sim_core::{OrdMap, PersonId, PlaceId, SectId};
+use sim_data::GameData;
 use sim_state::{WorldDb, parse_prefixed_id};
 
 use crate::views::len_u32;
@@ -24,6 +25,8 @@ pub(in super::super) fn collect_observer_telemetry(
     db: &WorldDb,
     obs_state: Option<&OrdMap<String, Value>>,
     living_count: u32,
+    gd: Option<&GameData>,
+    locale: &str,
 ) -> ObserverTelemetryExtras {
     let living_delta = obs_state
         .and_then(|m| m.get("prev_living_count"))
@@ -137,12 +140,12 @@ pub(in super::super) fn collect_observer_telemetry(
                 .and_then(Value::as_str)
                 .unwrap_or("decree")
                 .to_owned();
-            let summary = r
+            let raw_summary = r
                 .get("summary")
                 .or_else(|| r.get("text"))
                 .and_then(Value::as_str)
-                .unwrap_or("")
-                .to_owned();
+                .unwrap_or("");
+            let summary = crate::god_mode::display::scrub_raw_tokens(raw_summary, db, gd, locale);
             ripple_log.push(ObserverRippleLogEntryDto {
                 id,
                 year: r.get("year").and_then(Value::as_i64).unwrap_or(0) as i32,
@@ -210,7 +213,7 @@ pub(in super::super) fn collect_observer_telemetry(
                     .clone()
                     .or_else(|| ev.kind.clone())
                     .unwrap_or_else(|| "divine_decree".to_owned()),
-                summary: ev.text.clone(),
+                summary: crate::god_mode::display::scrub_raw_tokens(&ev.text, db, gd, locale),
                 target_id,
                 secondary_id: ev.people.get(1).and_then(Value::as_str).map(str::to_owned),
                 place_id,

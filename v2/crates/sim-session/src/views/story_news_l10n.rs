@@ -26,13 +26,16 @@ pub(super) fn localized_event_text_with_context(
     db: Option<&WorldDb>,
 ) -> String {
     let lang = Lang::of(locale);
+    if let Some(fact) = sim_story::events::format_fact_first_chronicle(ev, db, gd, locale) {
+        return fact;
+    }
     let tp_keys: &[&str] = match lang {
         Lang::Vi => &["vi", locale],
         Lang::Zh => &["zh_CN", "zh", locale],
         Lang::En => &["en", locale],
     };
     if let Some(s) = first_tp_str(ev.text_params.as_ref(), tp_keys) {
-        return s.to_owned();
+        return sim_story::events::sanitize_chronicle_placeholders(s);
     }
     let data_keys: &[&str] = match lang {
         Lang::Vi => &["text_vi"],
@@ -40,28 +43,28 @@ pub(super) fn localized_event_text_with_context(
         Lang::En => &["text_en"],
     };
     if let Some(s) = first_data_str(ev.data.as_ref(), data_keys) {
-        return s.to_owned();
+        return sim_story::events::sanitize_chronicle_placeholders(s);
     }
     if lang != Lang::Vi {
         if let Some(data) = gd
             && let Some(rendered) = resolve_l10n_domain_text(ev, locale, lang, data)
         {
-            return rendered;
+            return sim_story::events::sanitize_chronicle_placeholders(&rendered);
         }
         if let Some(expanded) = expand_known_hydrated_event_text(ev, locale, lang, gd, db) {
-            return expanded;
+            return sim_story::events::sanitize_chronicle_placeholders(&expanded);
         }
     }
     if let Some(s) = first_tp_str(ev.text_params.as_ref(), &["en", "vi"])
         .or_else(|| first_data_str(ev.data.as_ref(), &["text_en", "text_vi"]))
     {
-        return s.to_owned();
+        return sim_story::events::sanitize_chronicle_placeholders(s);
     }
     if !ev.text.trim().is_empty() {
-        return ev.text.clone();
+        return sim_story::events::sanitize_chronicle_placeholders(&ev.text);
     }
     if let Some(expanded) = expand_known_hydrated_event_text(ev, locale, lang, gd, db) {
-        return expanded;
+        return sim_story::events::sanitize_chronicle_placeholders(&expanded);
     }
     fallback_text_key_label(ev)
 }
@@ -286,7 +289,7 @@ fn resolve_l10n_domain_text(
             }
         }
     }
-    let rendered = render_template(tpl, &subs);
+    let rendered = sim_story::events::sanitize_chronicle_placeholders(&render_template(tpl, &subs));
     (!rendered.trim().is_empty()).then_some(rendered)
 }
 

@@ -20,15 +20,3 @@ pub mod interaction_rules;
 pub mod items;
 /// Headless prose composer and Tier-2 chronicle renderer (populated in Lane 2A).
 pub mod text;
-
-/// Architectural layer marker referencing `sim-data` for Wave 0a smoke checks.
-#[must_use]
-pub fn empty_game_data() -> sim_data::GameData {
-    sim_data::GameData::empty()
-}
-
-/// Architectural layer marker for Wave 0a smoke checks.
-#[must_use]
-pub const fn layer_name() -> &'static str {
-    "sim-rules"
-}

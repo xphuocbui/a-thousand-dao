@@ -406,6 +406,7 @@ fn breakdown_wire_sanitizes_all_five_sim_api_breakdown_fields() {
         missed_casts: Vec::new(),
         vfx_recipe_keys: Vec::new(),
         sfx_cue_keys: Vec::new(),
+        realm_gap_omen: None,
     };
     let fight_wire = to_mini(&fight);
     assert_all_floats_finite(&fight_wire);

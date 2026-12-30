@@ -18,6 +18,12 @@ pub struct AmbitionDef {
     pub id: String,
     /// Base weight before trait/stage/tie/world multipliers.
     pub base_weight: f64,
+    /// Optional calm-world base weight for `cultivate_diligently` away from hotspots (`T-073`).
+    #[serde(default)]
+    pub calm_base_weight: Option<f64>,
+    /// Optional hotspot base weight (`4.0`) for `cultivate_diligently` near hotspots (`T-073`).
+    #[serde(default)]
+    pub hotspot_base_weight: Option<f64>,
     /// Minimum eligible realm index.
     pub realm_min: i64,
     /// Maximum eligible realm index.
@@ -56,6 +62,8 @@ pub fn default_ambitions() -> Vec<AmbitionDef> {
               is_fallback: bool| AmbitionDef {
         id: id.to_owned(),
         base_weight,
+        calm_base_weight: (id == GOAL_CULTIVATE_DILIGENTLY).then_some(7.5),
+        hotspot_base_weight: (id == GOAL_CULTIVATE_DILIGENTLY).then_some(4.0),
         realm_min,
         realm_max,
         tier_gates,
@@ -69,7 +77,7 @@ pub fn default_ambitions() -> Vec<AmbitionDef> {
     vec![
         mk(
             GOAL_CULTIVATE_DILIGENTLY,
-            7.5,
+            4.0,
             0,
             4,
             [1.25, 4.0, 18.0],
@@ -210,6 +218,27 @@ pub fn score_ambitions(
     )
 }
 
+fn effective_ambition_base_weight(
+    amb: &AmbitionDef,
+    tier: i32,
+    near_hotspot: bool,
+    priority_actor: bool,
+) -> f64 {
+    if amb.id != GOAL_CULTIVATE_DILIGENTLY {
+        return amb.base_weight;
+    }
+    let hotspot_w = amb.hotspot_base_weight.unwrap_or(4.0).min(amb.base_weight);
+    let calm_w = amb
+        .calm_base_weight
+        .unwrap_or(amb.base_weight)
+        .max(amb.base_weight);
+    if tier <= 1 && (near_hotspot || priority_actor) {
+        hotspot_w
+    } else {
+        calm_w
+    }
+}
+
 /// Full Formula B ambition scoring including `tie_pressure`, `world_pull`, and `memory_bias`
 /// (`npc_agency_engine.gd:1045-1105`, `RC4B-P2-24`).
 #[must_use]
@@ -231,8 +260,14 @@ pub fn score_ambitions_with_context(
 
     let t_idx = tier.clamp(0, 2) as usize;
     let has_sect = person.sect_id.as_deref().is_some_and(|s| !s.is_empty());
-    let injured =
-        person.injured_seasons.unwrap_or(0) > 0 || person.injured_this_season.unwrap_or(false);
+    let injured = person.injured_seasons.unwrap_or(0) > 0
+        || person.injured_this_season.unwrap_or(false)
+        || sim_world::demographics::read_dao_injury(person).severity > 0.0;
+    let near_hotspot = world_pull.is_some_and(|s| s.is_near_hotspot(person));
+    let priority_actor = world_pull.map_or_else(
+        || crate::agency::ambition_pull::is_sculpted_chosen_one(person),
+        |s| s.is_priority_drama_actor(person),
+    );
     let dao_blocked = is_dao_bond_blocked(person);
     let cooldowns = person
         .agent
@@ -294,7 +329,8 @@ pub fn score_ambitions_with_context(
         let tb = gmath::clamp_f64(trait_bias + stage_bias, -0.8, 2.0);
         let mb = memory_bias(person, &amb.id);
         let mult = (1.0 + tb + mb + tp + wp).max(0.0);
-        scores.insert(amb.id.clone(), amb.base_weight * mult * gate);
+        let eff_base = effective_ambition_base_weight(amb, tier, near_hotspot, priority_actor);
+        scores.insert(amb.id.clone(), eff_base * mult * gate);
     }
     scores
 }
@@ -377,8 +413,14 @@ pub(crate) fn select_ambition_fast_with_travel<'a>(
     } = sel;
     let t_idx = tier.clamp(0, 2) as usize;
     let has_sect = person.sect_id.as_deref().is_some_and(|s| !s.is_empty());
-    let injured =
-        person.injured_seasons.unwrap_or(0) > 0 || person.injured_this_season.unwrap_or(false);
+    let injured = person.injured_seasons.unwrap_or(0) > 0
+        || person.injured_this_season.unwrap_or(false)
+        || sim_world::demographics::read_dao_injury(person).severity > 0.0;
+    let near_hotspot = world_pull.is_some_and(|s| s.is_near_hotspot(person));
+    let priority_actor = world_pull.map_or_else(
+        || crate::agency::ambition_pull::is_sculpted_chosen_one(person),
+        |s| s.is_priority_drama_actor(person),
+    );
     let dao_blocked = is_dao_bond_blocked(person);
     let cooldowns = person
         .agent
@@ -437,7 +479,8 @@ pub(crate) fn select_ambition_fast_with_travel<'a>(
         let tb = gmath::clamp_f64(trait_bias + stage_bias, -0.8, 2.0);
         let mb = memory_bias(person, &amb.id);
         let mult = (1.0 + tb + mb + tp + wp).max(0.0);
-        let w = amb.base_weight * mult * gate;
+        let eff_base = effective_ambition_base_weight(amb, tier, near_hotspot, priority_actor);
+        let w = eff_base * mult * gate;
         if w > 0.0 {
             if items_len < items.len() {
                 items[items_len] = (
