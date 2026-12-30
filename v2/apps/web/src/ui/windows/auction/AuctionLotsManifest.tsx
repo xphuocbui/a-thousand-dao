@@ -26,6 +26,7 @@ import {
 } from "./auction_helpers.js";
 import {
   buildAuctionLotItemCard,
+  isAuctionLotStarred,
   loadPersistedAuctionStars,
   resolveAuctionBidderDisplay,
   savePersistedAuctionStars,
@@ -41,8 +42,9 @@ export interface AuctionLotsManifestProps {
   readonly stoneMode: "plain" | "graded";
   readonly playerId?: string | null;
   readonly sealedScreen?: boolean;
+  readonly sessionWatched?: boolean;
   readonly starredIds?: ReadonlySet<string>;
-  readonly onToggleStar?: (compositeId: string, lotId: string) => void;
+  readonly onToggleStar?: (compositeId: string, lotId: string, currentlyStarred: boolean) => void;
   readonly onSelectSpotlight: (compositeId: string) => void;
   readonly lang: UiLang;
 }
@@ -57,6 +59,7 @@ export function AuctionLotsManifest({
   stoneMode,
   playerId = null,
   sealedScreen = false,
+  sessionWatched = false,
   starredIds: externalStars,
   onToggleStar,
   onSelectSpotlight,
@@ -86,14 +89,14 @@ export function AuctionLotsManifest({
     return counts;
   }, [lots]);
 
-  const toggleStar = (compositeId: string, lotId: string): void => {
+  const toggleStar = (compositeId: string, lotId: string, currentlyStarred: boolean): void => {
     if (onToggleStar !== undefined) {
-      onToggleStar(compositeId, lotId);
+      onToggleStar(compositeId, lotId, currentlyStarred);
       return;
     }
     setLocalStars((prev) => {
       const next = new Set(prev);
-      if (next.has(compositeId)) next.delete(compositeId);
+      if (currentlyStarred) next.delete(compositeId);
       else next.add(compositeId);
       savePersistedAuctionStars(activeAuctionId, next);
       return next;
@@ -104,14 +107,14 @@ export function AuctionLotsManifest({
     return lots
       .map((lot, idx) => ({ lot, idx, compositeId: buildAuctionLotCompositeId(lot, idx) }))
       .filter(({ lot, compositeId }) => {
-        const isStarred = lot.watched || starredIds.has(compositeId);
+        const isStarred = isAuctionLotStarred(lot, compositeId, starredIds, sessionWatched);
         if (filterMode === "starred" && !isStarred) return false;
         if (searchFolded.length === 0) return true;
         return fold(`${lot.name} ${lot.category} ${lot.status}`).includes(searchFolded);
       });
-  }, [filterMode, lots, searchFolded, starredIds]);
+  }, [filterMode, lots, searchFolded, sessionWatched, starredIds]);
 
-  const starredTotal = lots.filter((lot, idx) => lot.watched || starredIds.has(buildAuctionLotCompositeId(lot, idx))).length;
+  const starredTotal = lots.filter((lot, idx) => isAuctionLotStarred(lot, buildAuctionLotCompositeId(lot, idx), starredIds, sessionWatched)).length;
 
   return (
     <section
@@ -195,7 +198,7 @@ export function AuctionLotsManifest({
                     lot.status !== "sold" &&
                     lot.status !== "unsold" &&
                     lot.status !== "pending";
-                  const isStarred = lot.watched || starredIds.has(compositeId);
+                  const isStarred = isAuctionLotStarred(lot, compositeId, starredIds, sessionWatched);
                   const rowTestId =
                     (lotIdCounts.get(lot.lot_id) ?? 0) > 1
                       ? `auction-lot-${compositeId}`
@@ -285,7 +288,7 @@ export function AuctionLotsManifest({
                           style={{ minWidth: 28, padding: "2px 6px", display: "inline-flex", alignItems: "center", justifyContent: "center" }}
                           aria-pressed={isStarred}
                           aria-label={uiText(lang, `Star ${lot.name}`, `Đánh dấu ${lot.name}`, `收藏 ${lot.name}`)}
-                          onClick={() => toggleStar(compositeId, lot.lot_id)}
+                          onClick={() => toggleStar(compositeId, lot.lot_id, isStarred)}
                         >
                           <InlineSymbol id={isStarred ? "star_on" : "star_off"} size={14} />
                         </button>

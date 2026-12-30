@@ -234,51 +234,60 @@ export const VFX_DAO_ARRAY_FRAG = /* glsl */ `
     float astroAcc = clamp(exp(-sq((dVo - radO) / 0.0075)) * smoothstep(0.12, 0.45, subW) + exp(-sq((r * cos(aNodeO) - 0.640 * cos(seg * 0.5)) / 0.0068)) * smoothstep(0.415, 0.440, r) * (1.0 - smoothstep(0.625, 0.650, r)) * 0.62 * cpx, 0.0, 1.6);
     float astroCore = exp(-sq(dVo / mix(0.016, 0.019, subW))) * 1.10;
 
-    // 4. Outer rim ornament (6 styles)
+    // 4. Outer rim ornament (6 styles, uniform branch)
     float sectD = abs(fract((angCw / TWO_PI) * nSym) - 0.5) * 2.0;
     float sectIdx = floor(mod((angCw / TWO_PI) * nSym, nSym));
-    float barMask = 1.0 - smoothstep(0.54, 0.68, sectD);
-    float gap = smoothstep(0.08, 0.19, sectD);
-    float ob0 = (exp(-sq((r - 0.692) / 0.0092)) * mix(1.0, gap, step(0.0, sin(sectIdx * 1.57 + 0.35))) + exp(-sq((r - 0.736) / 0.0092)) + exp(-sq((r - 0.780) / 0.0092)) * mix(1.0, gap, step(0.0, cos(sectIdx * 2.35 + 0.75)))) * barMask;
-    float ob1 = exp(-sq((r - (0.734 + 0.022 * sin(angCw * nSym))) / 0.0072)) * 0.78 + exp(-sq((r - 0.734) / 0.018)) * exp(-sq(sectD / 0.15));
-    float ob2 = exp(-sq((r - (0.696 + 0.088 * pow(max(0.5 + 0.5 * cos(angCw * nSym), 0.0), 0.62))) / 0.0105));
-    float ob3 = exp(-sq((r - (0.678 + 0.122 * (1.0 - sectD))) / 0.0095)) + exp(-sq((r - 0.798) / 0.018)) * exp(-sq(sectD / 0.10));
-    float ob4 = exp(-sq((r - mix(0.696, 0.774, smoothstep(0.35, 0.47, sectD))) / 0.0092)) + exp(-sq((sectD - 0.41) / 0.062)) * smoothstep(0.688, 0.700, r) * (1.0 - smoothstep(0.770, 0.782, r));
-    float ob5 = exp(-sq((r - (0.726 + 0.050 * sin(angCw * nSym + spin * 1.1))) / 0.0105)) + exp(-sq((r - (0.738 + 0.044 * cos(angCw * nSym * 2.0 - spin * 1.25))) / 0.0085)) * 0.85;
-    float ow0 = exp(-sq((uOuterBandStyle - 0.0) / 0.30));
-    float ow1 = exp(-sq((uOuterBandStyle - 1.0) / 0.30));
-    float ow2 = exp(-sq((uOuterBandStyle - 2.0) / 0.30));
-    float ow3 = exp(-sq((uOuterBandStyle - 3.0) / 0.30));
-    float ow4 = exp(-sq((uOuterBandStyle - 4.0) / 0.30));
-    float ow5 = exp(-sq((uOuterBandStyle - 5.0) / 0.30));
-    float outerBand = (ob0 * ow0 + ob1 * ow1 + ob2 * ow2 + ob3 * ow3 + ob4 * ow4 + ob5 * ow5) / max(ow0 + ow1 + ow2 + ow3 + ow4 + ow5, 0.0001);
+    int outerMode = int(clamp(floor(uOuterBandStyle + 0.5), 0.0, 5.0));
+    float outerBand = 0.0;
+    if (outerMode == 0) {
+      float barMask = 1.0 - smoothstep(0.54, 0.68, sectD);
+      float gap = smoothstep(0.08, 0.19, sectD);
+      outerBand = (exp(-sq((r - 0.692) / 0.0092)) * mix(1.0, gap, step(0.0, sin(sectIdx * 1.57 + 0.35))) + exp(-sq((r - 0.736) / 0.0092)) + exp(-sq((r - 0.780) / 0.0092)) * mix(1.0, gap, step(0.0, cos(sectIdx * 2.35 + 0.75)))) * barMask;
+    } else if (outerMode == 1) {
+      outerBand = exp(-sq((r - (0.734 + 0.022 * sin(angCw * nSym))) / 0.0072)) * 0.78 + exp(-sq((r - 0.734) / 0.018)) * exp(-sq(sectD / 0.15));
+    } else if (outerMode == 2) {
+      outerBand = exp(-sq((r - (0.696 + 0.088 * pow(max(0.5 + 0.5 * cos(angCw * nSym), 0.0), 0.62))) / 0.0105));
+    } else if (outerMode == 3) {
+      outerBand = exp(-sq((r - (0.678 + 0.122 * (1.0 - sectD))) / 0.0095)) + exp(-sq((r - 0.798) / 0.018)) * exp(-sq(sectD / 0.10));
+    } else if (outerMode == 4) {
+      outerBand = exp(-sq((r - mix(0.696, 0.774, smoothstep(0.35, 0.47, sectD))) / 0.0092)) + exp(-sq((sectD - 0.41) / 0.062)) * smoothstep(0.688, 0.700, r) * (1.0 - smoothstep(0.770, 0.782, r));
+    } else {
+      outerBand = exp(-sq((r - (0.726 + 0.050 * sin(angCw * nSym + spin * 1.1))) / 0.0105)) + exp(-sq((r - (0.738 + 0.044 * cos(angCw * nSym * 2.0 - spin * 1.25))) / 0.0085)) * 0.85;
+    }
 
-    // 5. Inner sacred geometry (8 motifs)
+    // 5. Inner sacred geometry (8 motifs, uniform branch)
     float inM = 1.0 - smoothstep(0.408, 0.432, r);
-    float aF1 = mod(angCcw, seg) - seg * 0.5;
-    float aF2 = mod(angCcw + seg * 0.5, seg) - seg * 0.5;
-    float apo = 0.376 * cos(HALF_TURN / nSym);
-    float m0 = (exp(-sq((r * cos(aF1) - apo) / 0.010)) + exp(-sq((r * cos(aF2) - apo) / 0.010))) * inM;
-    float lotusR = 0.212 + 0.166 * pow(max(0.5 + 0.5 * cos(angCcw * nSym), 0.0), 0.70);
-    float m1 = (exp(-sq((r - lotusR) / 0.0105)) + exp(-sq((r - 0.135) / 0.010)) * pow(max(0.5 + 0.5 * cos(angCw * nSym * 2.0), 0.0), 8.0)) * inM;
-    vec2 pe = rot2d(p, -spin * 1.12 + uSeed * 0.71);
-    float m2 = (exp(-sq((r - 0.296) / 0.0105)) + exp(-sq((length(pe - vec2(0.088, 0.0)) - 0.232) / 0.0105))) * inM;
-    float m3 = (exp(-sq((r - (0.140 + 0.013 * sin(angCcw * nSym))) / 0.009)) + exp(-sq((r - (0.252 + 0.015 * cos(angCw * nSym))) / 0.0098)) + exp(-sq((r - 0.352) / 0.009))) * inM;
-    float bPerp = r * abs(sin(aF1));
-    float m4 = (exp(-sq((bPerp - 0.038 * (1.0 - smoothstep(0.14, 0.405, r))) / 0.0072)) + exp(-sq(bPerp / 0.0048)) * 0.9) * smoothstep(0.04, 0.10, r) * inM;
-    float m5 = (exp(-sq((r * cos(aF1) - apo * 0.96) / 0.0095)) + exp(-sq((r * cos(aF2) - apo * 0.56) / 0.0088)) + exp(-sq((r * abs(sin(aF2))) / 0.0062))) * inM;
-    float m6 = (pow(max(0.5 + 0.5 * cos(angCcw * max(2.0, floor(nSym * 0.5 + 0.5)) + r * 15.2), 0.0), 5.5) * smoothstep(0.06, 0.13, r) + exp(-sq((r - 0.125) / 0.0095))) * inM;
-    float ch = max(abs(pe.x), abs(pe.y));
-    float m7 = (exp(-sq((ch - 0.292) / 0.010)) + exp(-sq((ch - 0.206) / 0.0095)) + exp(-sq((ch - 0.118) / 0.0088))) * inM;
-    float mw0 = exp(-sq((uInnerMotif - 0.0) / 0.30));
-    float mw1 = exp(-sq((uInnerMotif - 1.0) / 0.30));
-    float mw2 = exp(-sq((uInnerMotif - 2.0) / 0.30));
-    float mw3 = exp(-sq((uInnerMotif - 3.0) / 0.30));
-    float mw4 = exp(-sq((uInnerMotif - 4.0) / 0.30));
-    float mw5 = exp(-sq((uInnerMotif - 5.0) / 0.30));
-    float mw6 = exp(-sq((uInnerMotif - 6.0) / 0.30));
-    float mw7 = exp(-sq((uInnerMotif - 7.0) / 0.30));
-    float motif = (m0 * mw0 + m1 * mw1 + m2 * mw2 + m3 * mw3 + m4 * mw4 + m5 * mw5 + m6 * mw6 + m7 * mw7) / max(mw0 + mw1 + mw2 + mw3 + mw4 + mw5 + mw6 + mw7, 0.0001);
+    int motifMode = int(clamp(floor(uInnerMotif + 0.5), 0.0, 7.0));
+    float motif = 0.0;
+    if (motifMode == 0) {
+      float aF1 = mod(angCcw, seg) - seg * 0.5;
+      float aF2 = mod(angCcw + seg * 0.5, seg) - seg * 0.5;
+      float apo = 0.376 * cos(HALF_TURN / nSym);
+      motif = (exp(-sq((r * cos(aF1) - apo) / 0.010)) + exp(-sq((r * cos(aF2) - apo) / 0.010))) * inM;
+    } else if (motifMode == 1) {
+      float lotusR = 0.212 + 0.166 * pow(max(0.5 + 0.5 * cos(angCcw * nSym), 0.0), 0.70);
+      motif = (exp(-sq((r - lotusR) / 0.0105)) + exp(-sq((r - 0.135) / 0.010)) * pow(max(0.5 + 0.5 * cos(angCw * nSym * 2.0), 0.0), 8.0)) * inM;
+    } else if (motifMode == 2) {
+      vec2 pe = rot2d(p, -spin * 1.12 + uSeed * 0.71);
+      motif = (exp(-sq((r - 0.296) / 0.0105)) + exp(-sq((length(pe - vec2(0.088, 0.0)) - 0.232) / 0.0105))) * inM;
+    } else if (motifMode == 3) {
+      motif = (exp(-sq((r - (0.140 + 0.013 * sin(angCcw * nSym))) / 0.009)) + exp(-sq((r - (0.252 + 0.015 * cos(angCw * nSym))) / 0.0098)) + exp(-sq((r - 0.352) / 0.009))) * inM;
+    } else if (motifMode == 4) {
+      float aF1 = mod(angCcw, seg) - seg * 0.5;
+      float bPerp = r * abs(sin(aF1));
+      motif = (exp(-sq((bPerp - 0.038 * (1.0 - smoothstep(0.14, 0.405, r))) / 0.0072)) + exp(-sq(bPerp / 0.0048)) * 0.9) * smoothstep(0.04, 0.10, r) * inM;
+    } else if (motifMode == 5) {
+      float aF1 = mod(angCcw, seg) - seg * 0.5;
+      float aF2 = mod(angCcw + seg * 0.5, seg) - seg * 0.5;
+      float apo = 0.376 * cos(HALF_TURN / nSym);
+      motif = (exp(-sq((r * cos(aF1) - apo * 0.96) / 0.0095)) + exp(-sq((r * cos(aF2) - apo * 0.56) / 0.0088)) + exp(-sq((r * abs(sin(aF2))) / 0.0062))) * inM;
+    } else if (motifMode == 6) {
+      motif = (pow(max(0.5 + 0.5 * cos(angCcw * max(2.0, floor(nSym * 0.5 + 0.5)) + r * 15.2), 0.0), 5.5) * smoothstep(0.06, 0.13, r) + exp(-sq((r - 0.125) / 0.0095))) * inM;
+    } else {
+      vec2 pe = rot2d(p, -spin * 1.12 + uSeed * 0.71);
+      float ch = max(abs(pe.x), abs(pe.y));
+      motif = (exp(-sq((ch - 0.292) / 0.010)) + exp(-sq((ch - 0.206) / 0.0095)) + exp(-sq((ch - 0.118) / 0.0088))) * inM;
+    }
 
     // 6. Rune sparks, focal crosshair & center jewel
     float pulse = mix(0.82 + 0.18 * sin(uTime * 6.2 + uProgress * 9.0 + uSeed), 0.88, reduced);

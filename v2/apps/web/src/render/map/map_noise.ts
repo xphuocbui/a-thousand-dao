@@ -8,6 +8,8 @@
  * Zero `three`, DOM, and React dependencies.
  */
 
+import { PREBAKED_TERRAIN_NOISE_RGB_BASE64 } from "./map_noise_baked.js";
+
 export const NOISE_TEX_SIZE = 256;
 export const NOISE_SEEDS = [11, 37, 73] as const;
 
@@ -158,15 +160,47 @@ export function bakeSeamlessChannel(seed: number, size: number = NOISE_TEX_SIZE)
 
 let cachedNoise: Uint8Array | null = null;
 
-/** Builds (once per session) the 256x256 RGBA8 repeating noise the terrain shader samples. */
-export function buildTerrainNoiseRgba(): Uint8Array {
-  if (cachedNoise !== null) return cachedNoise;
+/** Decodes the pre-baked 256x256 RGB8 base64 payload into a 256x256 RGBA8 buffer (`alpha = 255`). */
+export function decodePrebakedNoiseRgba(
+  rgbBase64: string = PREBAKED_TERRAIN_NOISE_RGB_BASE64,
+): Uint8Array {
+  const expectedRgb = NOISE_TEX_SIZE * NOISE_TEX_SIZE * 3;
+  const rgba = new Uint8Array(NOISE_TEX_SIZE * NOISE_TEX_SIZE * 4);
+  if (typeof Buffer !== "undefined") {
+    const rgb = Buffer.from(rgbBase64, "base64");
+    if (rgb.length === expectedRgb) {
+      for (let i = 0, j = 0; i < expectedRgb; i += 3, j += 4) {
+        rgba[j] = rgb[i] ?? 0;
+        rgba[j + 1] = rgb[i + 1] ?? 0;
+        rgba[j + 2] = rgb[i + 2] ?? 0;
+        rgba[j + 3] = 255;
+      }
+      return rgba;
+    }
+  } else if (typeof atob === "function") {
+    const bin = atob(rgbBase64);
+    if (bin.length === expectedRgb) {
+      for (let i = 0, j = 0; i < expectedRgb; i += 3, j += 4) {
+        rgba[j] = bin.charCodeAt(i);
+        rgba[j + 1] = bin.charCodeAt(i + 1);
+        rgba[j + 2] = bin.charCodeAt(i + 2);
+        rgba[j + 3] = 255;
+      }
+      return rgba;
+    }
+  }
+  rgba.fill(255);
   const n = NOISE_TEX_SIZE * NOISE_TEX_SIZE;
-  const rgba = new Uint8Array(n * 4).fill(255);
   NOISE_SEEDS.forEach((seed, c) => {
     const ch = bakeSeamlessChannel(seed);
     for (let i = 0; i < n; i += 1) rgba[i * 4 + c] = ch[i] ?? 0;
   });
-  cachedNoise = rgba;
   return rgba;
+}
+
+/** Returns (once per session) the pre-baked 256x256 RGBA8 repeating noise the terrain shader samples. */
+export function buildTerrainNoiseRgba(): Uint8Array {
+  if (cachedNoise !== null) return cachedNoise;
+  cachedNoise = decodePrebakedNoiseRgba();
+  return cachedNoise;
 }

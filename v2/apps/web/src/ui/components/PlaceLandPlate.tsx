@@ -26,7 +26,8 @@ import { buildInlineTooltip, createTooltipTriggerProps } from "../tooltip/use_to
 export interface PlaceLandPlateProps {
   readonly place: PlaceDetailView;
   readonly lang?: UiLang;
-  readonly resonancePct?: number;
+  readonly resonancePct?: number | null;
+  readonly isCoastal?: boolean;
   readonly elementWeights?: readonly [number, number, number, number, number];
   readonly testId?: string;
   readonly onAfterNavigate?: () => void;
@@ -99,6 +100,7 @@ export function PlaceLandPlate({
   place,
   lang = "en",
   resonancePct,
+  isCoastal,
   elementWeights,
   testId = "place-land-plate",
   onAfterNavigate,
@@ -108,7 +110,17 @@ export function PlaceLandPlate({
   const dangerHigh = place.danger >= 3.0;
   const landArtUrl = resolvePlaceArt(place.place_id, place.place_kind, null);
   const spectrum = elementWeights ?? resolveLiveElementSpectrum(place) ?? deriveElementSpectrum(place);
-  const effResonance = resonancePct ?? Math.max(25, Math.min(100, Math.round(45 + place.qi_density * 24)));
+  const dtoResonance = place.resonance_pct;
+  const effResonance: number | null =
+    resonancePct !== undefined
+      ? (resonancePct === null ? null : Math.max(0, Math.min(100, Math.round(resonancePct))))
+      : dtoResonance === null
+        ? null
+        : typeof dtoResonance === "number" && Number.isFinite(dtoResonance)
+          ? Math.max(0, Math.min(100, Math.round(dtoResonance)))
+          : Math.max(25, Math.min(100, Math.round(45 + place.qi_density * 24)));
+  const placeExt = place as PlaceDetailView & { readonly is_coastal?: boolean | null };
+  const coastalFlag = isCoastal === true || placeExt.is_coastal === true;
 
   const containerStyle: CSSProperties = {
     display: "flex", flexDirection: "column", gap: 8, padding: 9,
@@ -148,6 +160,14 @@ export function PlaceLandPlate({
             {place.has_market && place.place_kind.toLowerCase() !== "market" && (
               <span style={{ ...PILL_BADGE_STYLE, borderColor: "var(--ttd-amber-wood)", color: "var(--ttd-amber-wood)" }}>
                 {uiText(lang, "Market", "Phường Thị", "坊市")}
+              </span>
+            )}
+            {coastalFlag && (
+              <span
+                data-testid="land-plate-coastal-badge"
+                style={{ ...PILL_BADGE_STYLE, borderColor: "var(--ttd-el-water)", color: "var(--ttd-el-water)", fontWeight: 700 }}
+              >
+                {uiText(lang, "Coastal", "Ven Biển", "沿海")}
               </span>
             )}
             {place.is_famous && (
@@ -200,18 +220,24 @@ export function PlaceLandPlate({
         </div>
       </div>
 
-      {/* Player Root ResonanceGauge */}
+      {/* Player Root ResonanceGauge (authoritative PlaceDetailView.resonance_pct; neutral in Observer) */}
       <div style={{ display: "flex", flexDirection: "column", gap: 3 }} data-testid="land-plate-resonance-gauge">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "var(--ttd-text-xs)" }}>
           <span style={{ color: "var(--ttd-surface-muted)" }}>
             {uiText(lang, "Root Resonance", "Cộng Hưởng Linh Căn", "灵根共鸣")}
           </span>
-          <span style={{ color: "var(--ttd-jade)", fontVariantNumeric: "tabular-nums", fontWeight: 600 }}>
-            {effResonance}%
-          </span>
+          {effResonance !== null ? (
+            <span data-testid="land-plate-resonance-value" style={{ color: "var(--ttd-jade)", fontVariantNumeric: "tabular-nums", fontWeight: 600 }}>
+              {effResonance}%
+            </span>
+          ) : (
+            <span data-testid="land-plate-resonance-observer" style={{ color: "var(--ttd-surface-muted)", fontStyle: "italic" }}>
+              {uiText(lang, "— (Observer)", "— (Quan sát)", "—（观世）")}
+            </span>
+          )}
         </div>
         <div className="ttd-kit-bar-trough" style={{ height: 7 }}>
-          <div style={{ height: "100%", width: `${effResonance}%`, backgroundColor: "var(--ttd-jade)", borderRadius: 2 }} />
+          <div style={{ height: "100%", width: `${effResonance ?? 0}%`, backgroundColor: "var(--ttd-jade)", borderRadius: 2 }} />
         </div>
       </div>
 

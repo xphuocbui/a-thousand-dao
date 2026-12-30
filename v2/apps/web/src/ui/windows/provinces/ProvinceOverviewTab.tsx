@@ -123,24 +123,54 @@ export function ProvinceOverviewTab({
         </div>
 
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-          <button
-            type="button"
-            className="ttd-btn ttd-btn-compact ttd-btn-commit"
-            disabled={busy || seatPlace === null || atSeatPlace}
-            title={atSeatPlace ? uiText(lang, "Already at province seat.", "Đang ở thủ phủ.", "已在此州治。") : undefined}
-            onClick={onTravelSeat}
+          <span
+            style={{ display: "inline-flex" }}
+            {...createTooltipTriggerProps<HTMLSpanElement>({
+              entityKey: `ui:prov:travel_seat:${province.province_id}`,
+              disabled: !atSeatPlace,
+              placement: "top-left",
+              inlineFallback: atSeatPlace
+                ? buildInlineTooltip(
+                    `ui:prov:travel_seat:${province.province_id}`,
+                    uiText(lang, "Travel to Seat", "Tới thủ phủ", "前往州治"),
+                    uiText(lang, "Already at province seat.", "Đang ở thủ phủ.", "已在此州治。"),
+                  )
+                : undefined,
+            })}
           >
-            {atSeatPlace ? uiText(lang, "At Seat", "Đang ở thủ phủ", "已在此治") : uiText(lang, "Travel to Seat", "Tới thủ phủ", "前往州治")}
-          </button>
-          <button
-            type="button"
-            className="ttd-wood-btn"
-            disabled={busy || !playerInProvince}
-            title={!playerInProvince ? uiText(lang, "Travel to this province before exploring.", "Hãy tới châu này trước khi thám hiểm.", "须前往此州方可探索。") : undefined}
-            onClick={onExploreProvince}
+            <button
+              type="button"
+              className="ttd-btn ttd-btn-compact ttd-btn-commit"
+              disabled={busy || seatPlace === null || atSeatPlace}
+              onClick={onTravelSeat}
+            >
+              {atSeatPlace ? uiText(lang, "At Seat", "Đang ở thủ phủ", "已在此治") : uiText(lang, "Travel to Seat", "Tới thủ phủ", "前往州治")}
+            </button>
+          </span>
+          <span
+            style={{ display: "inline-flex" }}
+            {...createTooltipTriggerProps<HTMLSpanElement>({
+              entityKey: `ui:prov:explore:${province.province_id}`,
+              disabled: playerInProvince,
+              placement: "top-left",
+              inlineFallback: !playerInProvince
+                ? buildInlineTooltip(
+                    `ui:prov:explore:${province.province_id}`,
+                    uiText(lang, "Explore Province", "Thám hiểm", "探索州府"),
+                    uiText(lang, "Travel to this province before exploring.", "Hãy tới châu này trước khi thám hiểm.", "须前往此州方可探索。"),
+                  )
+                : undefined,
+            })}
           >
-            {uiText(lang, "Explore Province", "Thám hiểm", "探索州府")}
-          </button>
+            <button
+              type="button"
+              className="ttd-wood-btn"
+              disabled={busy || !playerInProvince}
+              onClick={onExploreProvince}
+            >
+              {uiText(lang, "Explore Province", "Thám hiểm", "探索州府")}
+            </button>
+          </span>
         </div>
       </section>
     </div>
@@ -184,6 +214,21 @@ export function ProvinceHeroBanner({
             {hanGloss.length > 0 && hanGloss !== primaryName ? (
               <span style={{ fontWeight: 500, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-gold-tab)", marginLeft: 6 }}>({hanGloss})</span>
             ) : null}
+            {province?.is_coastal === true && (
+              <span
+                data-testid="province-hero-coastal-badge"
+                style={{
+                  ...PILL_BADGE_STYLE,
+                  marginLeft: 6,
+                  borderColor: "var(--ttd-el-water)",
+                  color: "var(--ttd-gold-tab)",
+                  backgroundColor: "var(--ttd-lacquer-deep)",
+                  fontWeight: 700,
+                }}
+              >
+                {uiText(lang, "Coastal", "Ven Biển", "沿海")}
+              </span>
+            )}
           </strong>
           <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-gold-tab)", opacity: 0.9 }}>
             {seatPlace !== null ? `${humanizeSlug(seatPlace.kind)} · ` : staticMeta?.seatKind ? `${humanizeSlug(staticMeta.seatKind)} · ` : ""}

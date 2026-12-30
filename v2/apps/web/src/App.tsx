@@ -21,6 +21,7 @@ import { makePlaceholderTip, numericProvId, useWorldSession } from "./ui/hud/use
 import { countRemainingFirstSteps } from "./ui/hud/hud_layout_math.js";
 import type { FirstStepId } from "./ui/outliner/FirstStepsCard.js";
 import { OUTLINER_PINS_MAX } from "./ui/outliner/OutlinerPanel.js";
+import { bindShellMapEvents } from "./ui/shell/shell_event_bus.js";
 import { partialSettingsPatch } from "./ui/settings/settings_helpers.js";
 import { SettingsModal } from "./ui/settings/SettingsModal.js";
 import { createFullScreenHostState, fullScreenHostReducer, isFullScreenLocked } from "./ui/shell/full_screen_host.js";
@@ -268,15 +269,17 @@ export function App() {
   const playerPortraitUrl = useMemo(() => (playerView !== null && !hideMortalVitals ? resolveCharacterPortraitUrl(playerView, portraitManifest) : null), [hideMortalVitals, playerView, portraitManifest]);
   useEffect(() => { mapHostRef.current?.setNamesVisible(showNames); }, [showNames]);
   useEffect(() => { mapHostRef.current?.setPlayerPortraitUrl(playerPortraitUrl); }, [playerPortraitUrl]);
+  const shellEventHandlersRef = useRef({ onLens: (_lens: string) => undefined as void, onBorderScrub: (_y: number, _s: number) => undefined as void });
   useEffect(() => {
     const onOpenSettings = (): void => setSettingsOpen(true);
     const onStageFocus = (ev: Event): void => {
       const next = normalizeStagedFocusDetail((ev as CustomEvent<StagedFocusState | undefined>).detail);
       if (next !== null) setStagedFocus(next);
     };
+    const offMapEvents = bindShellMapEvents({ onLens: (l) => shellEventHandlersRef.current.onLens(l), onBorderScrub: (y, s) => shellEventHandlersRef.current.onBorderScrub(y, s) });
     window.addEventListener("ttd:open-settings", onOpenSettings);
     window.addEventListener("ttd:stage-turn-focus", onStageFocus);
-    return () => { window.removeEventListener("ttd:open-settings", onOpenSettings); window.removeEventListener("ttd:stage-turn-focus", onStageFocus); };
+    return () => { offMapEvents(); window.removeEventListener("ttd:open-settings", onOpenSettings); window.removeEventListener("ttd:stage-turn-focus", onStageFocus); };
   }, []);
 
   const busyRef = useRef(session.busy); busyRef.current = session.busy;
@@ -385,11 +388,9 @@ export function App() {
   const handleSelectLens = (lensId: string): void => {
     if (summary === null) return;
     setLensMenuOpen(false);
-    void session.updateFrontend(
-      { ...summary.frontend, observer_map_lens: lensId },
-      trUiText(uiLocale, `Lens set to ${lensId}`, `Đã chuyển lớp bản đồ: ${lensId}`, `地图图层已切换：${lensId}`, l10n),
-    );
+    void session.updateFrontend({ ...summary.frontend, observer_map_lens: lensId }, trUiText(uiLocale, `Lens set to ${lensId}`, `Đã chuyển lớp bản đồ: ${lensId}`, `地图图层已切换：${lensId}`, l10n));
   };
+  shellEventHandlersRef.current = { onLens: (l) => handleSelectLens(normalizeLensId(l)), onBorderScrub: (y, s) => { setShowBorders(true); session.setStatusMessage(trUiText(uiLocale, `Borders view: Y${y} S${s + 1}`, `Biên giới: Y${y} M${s + 1}`, `疆界年份：Y${y} 第${s + 1}季`, l10n)); } };
 
   const handleCycleLens = (): void => {
     if (summary === null) return;
@@ -492,8 +493,8 @@ export function App() {
         firstStepsDone={summary?.frontend.first_steps_done ?? []} elapsedSeasons={elapsedSeasons}
         items={mapSnapshot?.outliner_items ?? []} pinnedIds={summary?.frontend.outliner_pins ?? []}
         abodeTile={mapSnapshot?.abode_tile ?? null} playerTile={mapSnapshot?.player_tile ?? null}
-        homePlaceName={playerView?.location_name ?? null}
-        sectId={playerView?.sect_id ?? null} sectSeatName={playerView?.sect_name ?? null}
+        homePlaceName={mapSnapshot?.abode_place_name ?? null} abodeEtaSeasons={mapSnapshot?.abode_eta_seasons ?? null}
+        sectId={playerView?.sect_id ?? null} sectSeatName={mapSnapshot?.sect_seat_name ?? playerView?.sect_name ?? null} sectSeatTile={mapSnapshot?.sect_seat_tile ?? null} sectSeatEtaSeasons={mapSnapshot?.sect_seat_eta_seasons ?? null}
         selectedProvinceId={selectedProv.id} selectedProvinceName={selectedProv.name} busy={session.busy}
         onActivateFirstStep={handleActivateFirstStep}
         onDismissFirstSteps={() => { if (summary !== null) void session.updateFrontend({ ...summary.frontend, first_steps_dismissed: true }); }}

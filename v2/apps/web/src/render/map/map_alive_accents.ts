@@ -209,8 +209,10 @@ export const RING_FRAG = /* glsl */ `
     float a = 0.0;
     vec3 col = vColor;
     if (vRing.w > 2.5) {
-      // Transient arrival/season ripple: aRing.x stores normalized age (0..1), aRing.z = 1 for season.
-      float t = clamp(vRing.x, 0.0, 1.0);
+      // GPU-driven transient arrival/season ripple: aRing.x = startTime, aRing.y = duration, aRing.z = 1 for season.
+      float rawT = (uTime - vRing.x) / max(vRing.y, 0.05);
+      if (rawT < 0.0 || rawT >= 1.0) discard;
+      float t = clamp(rawT, 0.0, 1.0);
       float isSeason = step(0.5, vRing.z);
       float e1 = 1.0 - pow(max(1.0 - t, 1e-6), 3.0);
       float r1 = mix(mix(0.11, 0.16, isSeason), mix(0.68, 0.92, isSeason), e1);
@@ -247,7 +249,7 @@ interface RippleSlot {
   active: boolean;
   tileX: number;
   tileY: number;
-  age: number;
+  startTime: number;
   duration: number;
   isSeason: boolean;
 }
@@ -267,9 +269,10 @@ export class MapAliveAccents {
   private readonly rippleData = new THREE.InstancedBufferAttribute(new Float32Array(RIPPLE_CAPACITY * 4), 4);
   private readonly rippleCols = new THREE.InstancedBufferAttribute(new Float32Array(RIPPLE_CAPACITY * 3), 3);
   private readonly ripples: RippleSlot[] = Array.from({ length: RIPPLE_CAPACITY }, () => ({
-    active: false, tileX: 0, tileY: 0, age: 0, duration: RIPPLE_TRAVEL_DUR_S, isSeason: false,
+    active: false, tileX: 0, tileY: 0, startTime: 0, duration: RIPPLE_TRAVEL_DUR_S, isSeason: false,
   }));
   private rippleCursor = 0;
+  private ripplesDirty = false;
   private readonly onAssetReady: (() => void) | undefined;
   private smokeConfig: SmokeAccentConfig = DEFAULT_SMOKE_CONFIG;
   private lastPlaces: readonly MapPlacePin[] = [];
@@ -347,8 +350,10 @@ export class MapAliveAccents {
     this.setUniform(this.smokeMat, "uReducedMotion", flag ? 1 : 0);
     this.setUniform(this.ringMat, "uReducedMotion", flag ? 1 : 0);
     if (flag) {
+      this.lastTime = 0;
       for (const r of this.ripples) r.active = false;
       this.rippleMesh.count = 0;
+      this.rippleMesh.visible = false;
     }
   }
 
@@ -359,6 +364,11 @@ export class MapAliveAccents {
     for (const r of this.ripples) r.active = false;
     this.rippleMesh.count = 0;
     this.rippleMesh.visible = false;
+  }
+
+  /** True while at least one arrival/season ripple is animating (used by idle throttling). */
+  hasActiveRipples(): boolean {
+    return this.ripples.some((r) => r.active);
   }
 
   /** Returns active ripple count (used by regression tests). */
@@ -431,13 +441,38 @@ export class MapAliveAccents {
     slot.active = true;
     slot.tileX = tileX;
     slot.tileY = tileY;
-    slot.age = 0;
+    slot.startTime = this.lastTime;
     slot.duration = isSeason ? RIPPLE_SEASON_DUR_S : RIPPLE_TRAVEL_DUR_S;
     slot.isSeason = isSeason;
+    this.ripplesDirty = true;
+  }
+
+  private syncRippleBuffers(): void {
+    this.ripplesDirty = false;
+    let activeRipples = 0;
+    for (let i = 0; i < RIPPLE_CAPACITY; i += 1) {
+      const r = this.ripples[i];
+      if (r === undefined || !r.active) continue;
+      const [wx, wy] = tileToWorld(r.tileX, r.tileY);
+      this.dummy.position.set(wx, wy, 0);
+      this.dummy.scale.setScalar(1);
+      this.dummy.updateMatrix();
+      this.rippleMesh.setMatrixAt(activeRipples, this.dummy.matrix);
+      this.rippleData.setXYZW(activeRipples, r.startTime, r.duration, r.isSeason ? 1 : 0, 3);
+      if (r.isSeason) this.rippleCols.setXYZ(activeRipples, 0.84, 0.68, 0.28);
+      else this.rippleCols.setXYZ(activeRipples, 0.26, 0.56, 0.45);
+      activeRipples += 1;
+    }
+    this.rippleMesh.count = activeRipples;
+    this.rippleMesh.visible = activeRipples > 0;
+    if (activeRipples > 0) {
+      this.rippleMesh.instanceMatrix.needsUpdate = true;
+      this.rippleData.needsUpdate = true;
+      this.rippleCols.needsUpdate = true;
+    }
   }
 
   update(animTime: number, pxPerTile: number): void {
-    const dt = Math.max(0, Math.min(0.25, animTime - this.lastTime));
     this.lastTime = animTime;
     const t = this.reducedMotion ? 0 : animTime;
     this.setUniform(this.smokeMat, "uTime", t);
@@ -451,32 +486,14 @@ export class MapAliveAccents {
     this.setUniform(this.ringMat, "uPxPerTile", pxPerTile);
     this.ringMesh.visible = shouldShowWorldRings(pxPerTile, this.ringMesh.count);
 
-    let activeRipples = 0;
     for (let i = 0; i < RIPPLE_CAPACITY; i += 1) {
       const r = this.ripples[i];
-      if (r === undefined || !r.active) continue;
-      r.age += dt;
-      if (r.age >= r.duration) {
+      if (r !== undefined && r.active && (t - r.startTime >= r.duration || t < r.startTime)) {
         r.active = false;
-        continue;
+        this.ripplesDirty = true;
       }
-      const [wx, wy] = tileToWorld(r.tileX, r.tileY);
-      this.dummy.position.set(wx, wy, 0);
-      this.dummy.scale.setScalar(1);
-      this.dummy.updateMatrix();
-      this.rippleMesh.setMatrixAt(activeRipples, this.dummy.matrix);
-      this.rippleData.setXYZW(activeRipples, r.age / r.duration, 1, r.isSeason ? 1 : 0, 3);
-      if (r.isSeason) this.rippleCols.setXYZ(activeRipples, 0.84, 0.68, 0.28);
-      else this.rippleCols.setXYZ(activeRipples, 0.26, 0.56, 0.45);
-      activeRipples += 1;
     }
-    this.rippleMesh.count = activeRipples;
-    this.rippleMesh.visible = activeRipples > 0;
-    if (activeRipples > 0) {
-      this.rippleMesh.instanceMatrix.needsUpdate = true;
-      this.rippleData.needsUpdate = true;
-      this.rippleCols.needsUpdate = true;
-    }
+    if (this.ripplesDirty) this.syncRippleBuffers();
   }
 
   private writeRing(row: number, tileX: number, tileY: number, _kind: WorldRingKind, phase: number): void {

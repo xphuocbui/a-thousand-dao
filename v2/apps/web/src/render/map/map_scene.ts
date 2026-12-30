@@ -2,8 +2,8 @@
  * Live 705-province Three.js `WebGLRenderer` Song ink-wash campaign atlas (`ManagedScene`).
  *
  * Strictly owns every GPU resource inside `ResourceScope` (zero bare `new THREE.*` GPU
- * allocations, zero React imports, zero WebGPU/TSL). All 13 layers lie at `z = 0` ordered
- * strictly by `MAP_RENDER_ORDER` with `depthTest: false, depthWrite: false` (zero parallax drift).
+ * allocations, zero React imports, zero WebGPU/TSL). All 13 layers lie at `z = 0` ordered by
+ * `MAP_RENDER_ORDER` (zero parallax drift); terrain & `paper_hi` chunks use clip-space Early-Z depth ordering.
  * Pointer/context picking & label projection live in `./map_scene_interact.ts`.
  */
 
@@ -86,6 +86,8 @@ export class MapScene implements ManagedScene {
   private lastEffectiveProvs: readonly MapProvinceCell[] = [];
   private labelAnchors: readonly LabelAnchor[] = []; private seatTiles: readonly (readonly [number, number])[] = [];
   private lastLabelKey = ""; private repulsedTravelerTiles: readonly (readonly [number, number])[] = []; private userMovedCamera = false; private cameraInitialized = false;
+  private cameraDirty = true; private labelsDirty = true; private cameraSyncCount = 0;
+  private cachedViewRect: ReturnType<typeof computeViewTileRect> | null = null;
   private restoringContext = false; private snapshot: MapSnapshotView | null = null;
   private playerPortraitUrl: string | null = null; private locale: string | null = null;
   private reducedMotion = false; private colorblind = false;
@@ -114,6 +116,18 @@ export class MapScene implements ManagedScene {
   needsContinuousLoop(): boolean {
     return !this.reducedMotion || this.pressedKeys.size > 0 || this.cameraCtrl.isGliding() || this.lensTransition.isActive();
   }
+  /** Consulted by centralized `WebGLHost` idle throttling so pan/glide/lens fades, chunk reveals & ripples stay at 60fps. */
+  isInteractive(): boolean {
+    return (
+      this.pressedKeys.size > 0 ||
+      this.cameraCtrl.isGliding() ||
+      this.lensTransition.isActive() ||
+      this.progressive?.hasPendingWork() === true ||
+      this.alive?.hasActiveRipples() === true
+    );
+  }
+  /** Number of dirty-gated camera sync passes executed (diagnostics / unit tests). */
+  getCameraSyncCount(): number { return this.cameraSyncCount; }
   /** Consulted by `WebGLHost` after context-restore remount so `reducedMotion` never leaks RAF (`RC15-7A-P1-01`). */
   shouldResumeLoopOnRestore(): boolean { return this.needsContinuousLoop(); }
   /** Updates the active UI locale for floating Great Sect & Region labels (`RC607-P1-10`). */
@@ -130,31 +144,20 @@ export class MapScene implements ManagedScene {
     if (!this.userMovedCamera && this.cameraCtrl.getBottomSafeMarginPx() !== prevMargin) this.cameraCtrl.reset();
     if (Math.abs(this.cameraCtrl.fitZoomPx() - prevFit) > 1e-4) { this.refreshSymbols(); this.rebuildLabelAnchorsAndEmit(); }
     else this.lastLabelKey = "";
-    this.syncCameraToThree();
-    this.callbacks.onRenderNeeded?.();
+    this.markCameraDirty(); this.syncCameraToThree(); this.callbacks.onRenderNeeded?.();
   }
 
   mount(scope: ResourceScope, scene: THREE.Scene, camera: THREE.PerspectiveCamera): void {
     const restoring = this.restoringContext;
-    this.restoringContext = false;
-    this.disposed = false;
-    this.staticApplied = false;
-    this.extraApplied = false;
-    this.scope = scope;
-    this.sceneRef = scene;
-    this.cameraRef = camera;
+    this.restoringContext = false; this.disposed = false; this.staticApplied = false; this.extraApplied = false;
+    this.scope = scope; this.sceneRef = scene; this.cameraRef = camera;
     this.mountToken += 1;
     const token = this.mountToken;
-
-    camera.near = 0.05;
-    camera.far = 200;
-    this.lastLabelKey = "";
+    camera.near = 0.05; camera.far = 200; this.lastLabelKey = "";
     if (!restoring && !this.cameraInitialized) {
-      this.userMovedCamera = false;
-      this.cameraCtrl.setViewport(1280, 720, true);
-      this.cameraInitialized = true;
+      this.userMovedCamera = false; this.cameraCtrl.setViewport(1280, 720, true); this.cameraInitialized = true;
     }
-    this.syncCameraToThree();
+    this.markCameraDirty(); this.syncCameraToThree();
 
     const { fallbackTex, noiseTex, idTex, coastTex, dummyRgba, dummyR8, dummyR16f, paletteTex, borderAccentTex } =
       createMapMountTextures(scope, this.paletteBytes, this.borderAccentBytes);
@@ -164,7 +167,8 @@ export class MapScene implements ManagedScene {
     const lp = getLensShaderParams(normalizeLensId(this.snapshot?.lens ?? "sect_realms"));
     const camSnap = this.cameraCtrl.snapshot();
     this.terrainMat = scope.createShaderMaterial({
-      vertexShader: TERRAIN_VERT, fragmentShader: TERRAIN_FRAG, depthTest: false, depthWrite: false,
+      vertexShader: TERRAIN_VERT, fragmentShader: TERRAIN_FRAG,
+      depthTest: true, depthWrite: false, depthFunc: THREE.LessDepth,
       uniforms: buildTerrainUniforms({
         fallbackTex, noiseTex, idTex, coastTex, paletteTex, borderAccentTex, dummyRgba, dummyR8, dummyR16f,
         pxPerTile: camSnap.pxPerTile, time: this.animTime, reducedMotion: this.reducedMotion,
@@ -209,7 +213,7 @@ export class MapScene implements ManagedScene {
     bindMapCanvasEvents(canvas, scope, {
       cameraCtrl: this.cameraCtrl, pressedKeys: this.pressedKeys,
       onUserMove: () => { this.userMovedCamera = true; },
-      onSyncCamera: () => { this.syncCameraToThree(); this.callbacks.onRenderNeeded?.(); },
+      onSyncCamera: () => { this.markCameraDirty(); this.syncCameraToThree(); this.callbacks.onRenderNeeded?.(); },
       onViewportSync: (w, h) => this.applyViewportSize(w, h, false),
       onHoverAt: (x, y) => this.emitHoverAt(x, y), onClickAt: (x, y) => this.emitClickAt(x, y),
       onContextMenu: (sx, sy, cx, cy) => this.emitContextMenuAt(sx, sy, cx, cy),
@@ -243,10 +247,7 @@ export class MapScene implements ManagedScene {
     if (flag) {
       this.animTime = 0; this.syncUniform("uTime", 0); this.cameraCtrl.cancelGlide();
       const snappedDesat = this.lensTransition.snapNow(this.paletteBytes);
-      if (snappedDesat !== null) {
-        if (this.paletteTex !== null) this.paletteTex.needsUpdate = true;
-        this.syncUniform("uLandDesatAlpha", snappedDesat);
-      }
+      if (snappedDesat !== null) { if (this.paletteTex !== null) this.paletteTex.needsUpdate = true; this.syncUniform("uLandDesatAlpha", snappedDesat); }
     }
     this.syncUniform("uReducedMotion", flag ? 1 : 0);
     this.markers?.setReducedMotion(flag); this.alive?.setReducedMotion(flag);
@@ -254,17 +255,12 @@ export class MapScene implements ManagedScene {
     this.callbacks.onRenderNeeded?.();
   }
   setColorblind(flag: boolean): void {
-    if (this.colorblind !== flag) {
-      this.colorblind = flag;
-      this.syncUniform("uColorblind", flag ? 1 : 0);
-      this.refreshPaletteAndMarkers();
-      this.callbacks.onRenderNeeded?.();
-    }
+    if (this.colorblind === flag) return;
+    this.colorblind = flag; this.syncUniform("uColorblind", flag ? 1 : 0); this.refreshPaletteAndMarkers(); this.callbacks.onRenderNeeded?.();
   }
   setBordersVisible(visible: boolean): void {
     this.bordersVisible = visible;
-    const bu = this.borderMat?.uniforms["uBordersOn"];
-    if (bu !== undefined) bu.value = visible ? 1 : 0;
+    const bu = this.borderMat?.uniforms["uBordersOn"]; if (bu !== undefined) bu.value = visible ? 1 : 0;
     this.callbacks.onRenderNeeded?.();
   }
   setTravelersVisible(visible: boolean): void { if (this.travelersVisible === visible) return; this.travelersVisible = visible; this.markers?.setTravelersVisible(visible); this.emitLabelsIfChanged(); this.callbacks.onRenderNeeded?.(); }
@@ -272,11 +268,7 @@ export class MapScene implements ManagedScene {
   /** v1 parity (`P1-9`): toggles permanent labels for `village` and `mine` only; never clears sect/major labels. */
   setAllNames(on: boolean): void {
     if (this.allNames === on) return;
-    this.allNames = on;
-    this.lastLabelKey = "";
-    this.refreshSymbols();
-    this.emitLabelsIfChanged();
-    this.callbacks.onRenderNeeded?.();
+    this.allNames = on; this.lastLabelKey = ""; this.refreshSymbols(); this.emitLabelsIfChanged(); this.callbacks.onRenderNeeded?.();
   }
   /** Compatibility alias forwarding to `setAllNames` (`App.tsx` & `map_host.ts`). */
   setNamesVisible(visible: boolean): void { this.setAllNames(visible); }
@@ -285,19 +277,19 @@ export class MapScene implements ManagedScene {
     this.userMovedCamera = true;
     if (!this.reducedMotion && this.scope !== null) this.cameraCtrl.glideToTile(tile[0], tile[1], targetZoomPx);
     else this.cameraCtrl.focusTile(tile[0], tile[1], targetZoomPx);
-    this.syncCameraToThree(); this.callbacks.onRenderNeeded?.();
+    this.markCameraDirty(); this.syncCameraToThree(); this.callbacks.onRenderNeeded?.();
   }
   zoomStep(factor: number): void {
     this.userMovedCamera = true;
     const snap = this.cameraCtrl.snapshot();
     this.cameraCtrl.zoomAtScreen(snap.safeCenterX, snap.safeCenterY, factor);
-    this.syncCameraToThree(); this.callbacks.onRenderNeeded?.();
+    this.markCameraDirty(); this.syncCameraToThree(); this.callbacks.onRenderNeeded?.();
   }
   resetView(): void {
     this.userMovedCamera = false;
     if (!this.reducedMotion && this.scope !== null) this.cameraCtrl.glideToReset();
     else this.cameraCtrl.reset();
-    this.syncCameraToThree(); this.callbacks.onRenderNeeded?.();
+    this.markCameraDirty(); this.syncCameraToThree(); this.callbacks.onRenderNeeded?.();
   }
   getProvinceScreenPoint(provinceId: number): readonly [number, number] | null {
     const meta = this.staticData?.provinceById.get(provinceId);
@@ -337,11 +329,11 @@ export class MapScene implements ManagedScene {
           const len = Math.hypot(mx, my);
           const stepTiles = (KEY_PAN_SPEED_PX * dtSeconds) / Math.max(this.cameraCtrl.snapshot().pxPerTile, 0.25);
           this.cameraCtrl.panByTiles((mx / len) * stepTiles, (my / len) * stepTiles);
-          this.syncCameraToThree(); this.callbacks.onNavigationStarted?.();
+          this.markCameraDirty(); this.syncCameraToThree(); this.callbacks.onNavigationStarted?.();
         }
       }
     }
-    if (this.cameraCtrl.stepGlide(dtSeconds)) this.syncCameraToThree();
+    if (this.cameraCtrl.stepGlide(dtSeconds)) { this.markCameraDirty(); this.syncCameraToThree(); }
     const steppedDesat = this.lensTransition.step(dtSeconds, this.paletteBytes);
     if (steppedDesat !== null) {
       if (this.paletteTex !== null) this.paletteTex.needsUpdate = true;
@@ -349,13 +341,19 @@ export class MapScene implements ManagedScene {
     }
     this.syncUniform("uTime", this.animTime);
     this.markers?.setTime(this.animTime); this.tradeRoutes?.setTime(this.animTime);
-    this.alive?.update(this.animTime, this.cameraCtrl.snapshot().pxPerTile, computeViewTileRect(this.cameraCtrl));
+    this.cachedViewRect ??= computeViewTileRect(this.cameraCtrl);
+    this.alive?.update(this.animTime, this.cameraCtrl.snapshot().pxPerTile, this.cachedViewRect);
   }
 
   frame(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera): void {
     renderer.getSize(this.viewportVec);
     this.applyViewportSize(this.viewportVec.x, this.viewportVec.y, !this.userMovedCamera);
-    this.syncCameraToThree();
+    if (this.cameraDirty) {
+      this.syncCameraToThree();
+    } else if (this.progressive?.hasPendingWork() === true) {
+      const s = this.cameraCtrl.snapshot();
+      this.progressive.updateCamera({ centerTileX: s.viewTileX, centerTileY: s.viewTileY, pxPerTile: s.pxPerTile, viewportW: s.viewportWidth, viewportH: s.viewportHeight });
+    }
     renderer.render(scene, camera);
   }
 
@@ -383,13 +381,14 @@ export class MapScene implements ManagedScene {
   }
 
   private effectiveLocale(): string { return this.locale ?? readDocumentLocale(); }
+  private markCameraDirty(): void { this.cameraDirty = true; this.labelsDirty = true; this.cachedViewRect = null; }
   private applyViewportSize(width: number, height: number, autoFit: boolean): void {
-    if (syncCameraViewport(this.cameraCtrl, width, height, autoFit)) { this.refreshSymbols(); this.rebuildLabelAnchorsAndEmit(); }
+    if (syncCameraViewport(this.cameraCtrl, width, height, autoFit)) { this.markCameraDirty(); this.refreshSymbols(); this.rebuildLabelAnchorsAndEmit(); }
   }
   private rebuildLabelAnchorsAndEmit(): void {
     if (this.staticData === null) return;
     this.labelAnchors = buildMapLabelAnchors(this.staticData, this.snapshot, this.cameraCtrl.fitZoomPx(), this.effectiveLocale());
-    this.lastLabelKey = ""; this.emitLabelsIfChanged();
+    this.lastLabelKey = ""; this.labelsDirty = true; this.emitLabelsIfChanged();
   }
 
   private async loadAssetsAsync(token: number): Promise<void> {
@@ -413,35 +412,26 @@ export class MapScene implements ManagedScene {
   }
 
   private async attachOverview(token: number): Promise<void> {
-    const maxTex = this.rendererRef?.capabilities.maxTextureSize ?? 4096;
-    const img = await loadOverviewBitmap(maxTex);
+    const img = await loadOverviewBitmap(this.rendererRef?.capabilities.maxTextureSize ?? 4096);
     if (this.disposed || this.mountToken !== token || this.scope === null || img === null) { releasePicture(img); return; }
-    const tex = this.scope.createTexture();
-    configureArtTexture(tex, this.rendererRef);
-    uploadPicture(tex, img, this.rendererRef, this.scope);
-    const uTex = this.terrainMat?.uniforms["uFarTex"];
-    if (uTex !== undefined) uTex.value = tex;
-    this.alive?.setBaseTexture(tex);
-    this.callbacks.onAssetReady?.();
+    const tex = this.scope.createTexture(); configureArtTexture(tex, this.rendererRef); uploadPicture(tex, img, this.rendererRef, this.scope);
+    const uTex = this.terrainMat?.uniforms["uFarTex"]; if (uTex !== undefined) uTex.value = tex;
+    this.alive?.setBaseTexture(tex); this.callbacks.onAssetReady?.();
   }
 
   private async attachSeaRipple(token: number): Promise<void> {
     const img = await loadSeaRippleBitmap();
     if (this.disposed || this.mountToken !== token || this.scope === null || img === null) { releasePicture(img); return; }
-    const tex = this.scope.createTexture();
-    configureSeaRippleTexture(tex, this.rendererRef);
+    const tex = this.scope.createTexture(); configureSeaRippleTexture(tex, this.rendererRef);
     if (!uploadPicture(tex, img, this.rendererRef, this.scope)) return;
-    const uSea = this.terrainMat?.uniforms["uSeaRippleTex"];
-    if (uSea !== undefined) uSea.value = tex;
-    this.syncUniform("uHasSeaRippleTex", 1);
-    this.callbacks.onAssetReady?.();
+    const uSea = this.terrainMat?.uniforms["uSeaRippleTex"]; if (uSea !== undefined) uSea.value = tex;
+    this.syncUniform("uHasSeaRippleTex", 1); this.callbacks.onAssetReady?.();
   }
 
   private async attachTerrainExtra(token: number): Promise<void> {
     const extra = await loadTerrainExtraData();
     if (this.disposed || this.mountToken !== token || this.scope === null || extra === null || this.extraApplied) return;
-    this.terrainExtra = extra;
-    this.applyTerrainExtra(extra);
+    this.terrainExtra = extra; this.applyTerrainExtra(extra);
     if (this.staticData !== null) this.refreshPaletteAndMarkers();
     this.callbacks.onAssetReady?.();
   }
@@ -567,7 +557,10 @@ export class MapScene implements ManagedScene {
   private syncUniform(name: string, value: number): void { const u = this.terrainMat?.uniforms[name]; if (u !== undefined) u.value = value; }
 
   private syncCameraToThree(): void {
+    this.cameraDirty = false;
+    this.cameraSyncCount += 1;
     const snap = this.cameraCtrl.snapshot();
+    this.cachedViewRect = computeViewTileRect(this.cameraCtrl);
     if (this.cameraRef !== null) {
       this.cameraRef.position.set(snap.cameraX, snap.cameraY, snap.cameraZ);
       this.cameraRef.lookAt(snap.cameraX, snap.cameraY, 0);
@@ -581,10 +574,11 @@ export class MapScene implements ManagedScene {
     this.progressive?.updateCamera({ centerTileX: snap.viewTileX, centerTileY: snap.viewTileY, pxPerTile: snap.pxPerTile, viewportW: snap.viewportWidth, viewportH: snap.viewportHeight });
     const activeLens = normalizeLensId(this.snapshot?.lens ?? "sect_realms");
     if (this.borderMat !== null) syncBorderMaterialUniforms(this.borderMat, this.viewportVec, snap, activeLens !== "sect_realms" && activeLens !== "geography");
-    this.emitLabelsIfChanged();
+    if (this.labelsDirty) this.emitLabelsIfChanged();
   }
 
   private emitLabelsIfChanged(): void {
+    this.labelsDirty = false;
     const res = computeSceneLabelsWithObstacles({
       anchors: this.labelAnchors, cameraCtrl: this.cameraCtrl, seatTiles: this.seatTiles,
       snapshot: this.snapshot, tradeHubs: this.tradeRoutes?.getRegionalHubs() ?? [],

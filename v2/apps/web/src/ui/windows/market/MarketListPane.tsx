@@ -24,6 +24,7 @@ import {
   buildListingItemCard,
   formatMarketStones,
   formatPriceDelta,
+  isRemoteShowcaseListing,
   marketIconSocketStyle,
   marketRarityInkVar,
   trMarket,
@@ -87,7 +88,7 @@ export function MarketCategoryPills({
       role="group"
       aria-label={trMarket(lang, "Category filter", "Lọc loại", "分类筛选")}
       data-testid="market-category-pills"
-      style={{ display: "flex", flexWrap: "wrap", gap: 5 }}
+      style={{ display: "flex", flexWrap: "wrap", gap: 4 }}
     >
       {pills.map((pill) => {
         const active = catFilter === pill.id;
@@ -101,9 +102,9 @@ export function MarketCategoryPills({
             className="ttd-wood-btn"
             onClick={() => onChange(pill.id)}
             style={{
-              minHeight: 30,
-              padding: "4px 10px",
-              fontSize: "var(--ttd-text-small)",
+              minHeight: 26,
+              padding: "2px 7px",
+              fontSize: "var(--ttd-text-xs)",
               backgroundColor: active ? "var(--ttd-lacquer-hover)" : "var(--ttd-lacquer-bg)",
               border: active ? "2px solid var(--ttd-brass-bright)" : "1px solid var(--ttd-brass-dim)",
               color: active ? "var(--ttd-gold-tab)" : "var(--ttd-gold-text)",
@@ -111,7 +112,7 @@ export function MarketCategoryPills({
             }}
           >
             {pill.icon !== null && (
-              <img src={pill.icon} alt="" width={16} height={16} decoding="sync" style={{ objectFit: "contain" }} />
+              <img src={pill.icon} alt="" width={14} height={14} decoding="sync" style={{ objectFit: "contain" }} />
             )}
             {trMarket(lang, pill.en, pill.vi, pill.zh)}
             {count !== undefined ? ` (${count})` : ""}
@@ -131,6 +132,8 @@ export interface MarketListPaneProps {
   readonly equippedItems?: readonly ExtendedMarketItemDto[];
   readonly playerRoots?: readonly string[];
   readonly placeKind?: string | null;
+  readonly playerLocationId?: string | null;
+  readonly isLocalMarket?: boolean;
   readonly disruptions?: MarketDisruptionSummary;
   readonly spreadsCount: number;
   readonly readyRoutes: number;
@@ -183,6 +186,8 @@ export function MarketListPane({
   equippedItems = [],
   playerRoots: _playerRoots = [],
   placeKind: _placeKind = null,
+  playerLocationId,
+  isLocalMarket,
   disruptions,
   spreadsCount,
   readyRoutes,
@@ -202,8 +207,17 @@ export function MarketListPane({
     warmImageUrls(urls);
   }, [listings]);
 
+  const localityCtx =
+    playerLocationId !== undefined || isLocalMarket !== undefined
+      ? { playerLocationId: playerLocationId ?? null, isLocalMarket: isLocalMarket ?? true }
+      : undefined;
   const byGroup = new Map<string, MarketListing[]>();
+  const remoteShowcaseRows: MarketListing[] = [];
   for (const item of listings) {
+    if (isRemoteShowcaseListing(item, localityCtx)) {
+      remoteShowcaseRows.push(item);
+      continue;
+    }
     const bucket = byGroup.get(item.v1Group);
     if (bucket !== undefined) bucket.push(item);
     else byGroup.set(item.v1Group, [item]);
@@ -224,15 +238,16 @@ export function MarketListPane({
         <MarketDisruptionBanners disruptions={disruptions} lang={lang} />
       )}
 
-      {/* Single-line 16px Realized Net Arbitrage strip matching v1 17_market.png */}
+      {/* Compact Realized Net Arbitrage strip — wraps cleanly at 720p without ellipsis truncation (`RC-W5B4A-09`) */}
       <div
         data-testid="market-arbitrage-strip"
         style={{
           display: "flex",
+          flexWrap: "wrap",
           alignItems: "center",
           justifyContent: "space-between",
-          gap: 10,
-          padding: "6px 10px",
+          gap: 6,
+          padding: "4px 8px",
           borderRadius: 2,
           border: "1px solid var(--ttd-brass-dim)",
           backgroundColor: "var(--ttd-parchment-base)",
@@ -242,12 +257,11 @@ export function MarketListPane({
           {...arbTip}
           style={{
             minWidth: 0,
-            fontSize: "var(--ttd-text-small)",
+            flex: "1 1 180px",
+            fontSize: "var(--ttd-text-xs)",
+            lineHeight: 1.25,
             fontWeight: 600,
             color: readyRoutes > 0 ? "var(--ttd-delta-pos)" : "var(--ttd-ink-muted)",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
           }}
         >
           {trMarket(
@@ -261,7 +275,7 @@ export function MarketListPane({
           type="button"
           className="ttd-wood-btn"
           onClick={() => navigateToWindow("economy")}
-          style={{ minHeight: 32, padding: "4px 10px", fontSize: "var(--ttd-text-small)", flexShrink: 0, whiteSpace: "nowrap" }}
+          style={{ minHeight: 26, padding: "2px 8px", fontSize: "var(--ttd-text-xs)", flexShrink: 0, whiteSpace: "nowrap" }}
         >
           {trMarket(lang, "Open Arbitrage Ledger", "Mở Sổ Chênh Lệch", "打开套利账簿")}
         </button>
@@ -295,22 +309,36 @@ export function MarketListPane({
             {trMarket(lang, "No market listings match this filter.", "Không có hàng hóa phù hợp bộ lọc.", "没有符合筛选条件的货品。")}
           </div>
         ) : (
-          MARKET_CATEGORY_ORDER.map((spec) => {
-            const rows = byGroup.get(spec.key);
-            if (rows === undefined || rows.length === 0) return null;
+          [
+            ...MARKET_CATEGORY_ORDER.map((spec) => ({
+              key: spec.key,
+              testId: `market-group-${spec.key}`,
+              icon: spec.icon,
+              label: trMarket(lang, spec.en, spec.vi, spec.zh),
+              rows: byGroup.get(spec.key) ?? [],
+              isRemoteSection: false,
+            })),
+            ...(remoteShowcaseRows.length > 0
+              ? [{
+                  key: "remote_showcase",
+                  testId: "market-group-remote-showcase",
+                  icon: "/assets/icons/ui/win_provinces.png",
+                  label: trMarket(lang, "REMOTE PAVILION SHOWCASE", "BẢO CÁC Ở XA", "异地宝阁珍品"),
+                  rows: remoteShowcaseRows,
+                  isRemoteSection: true,
+                }]
+              : []),
+          ].map((sec) => {
+            if (sec.rows.length === 0) return null;
             return (
               <section
-                key={spec.key}
-                data-testid={`market-group-${spec.key}`}
+                key={sec.key}
+                data-testid={sec.testId}
                 className="ttd-v1-inset"
-                style={{ display: "flex", flexDirection: "column", gap: 5, padding: "7px 9px" }}
+                style={{ display: "flex", flexDirection: "column", gap: 5, padding: "7px 9px", ...(sec.isRemoteSection ? { opacity: 0.88 } : {}) }}
               >
-                <ListingSectionHeader
-                  icon={spec.icon}
-                  label={trMarket(lang, spec.en, spec.vi, spec.zh)}
-                  count={rows.length}
-                />
-                {rows.map((item) => {
+                <ListingSectionHeader icon={sec.icon} label={sec.label} count={sec.rows.length} />
+                {sec.rows.map((item) => {
                   const isSelected = item.id === selectedId;
                   const isHovered = item.id === hoveredId;
                   const delta = formatPriceDelta(item.priceIndex);
@@ -356,167 +384,66 @@ export function MarketListPane({
                     lang,
                     placement: "right",
                     ...(equippedMatch !== null ? { equippedComparison: equippedMatch } : {}),
-                    ...(rowComparison !== null && normalizedWorn.length > 0
-                      ? { wornItems: normalizedWorn }
-                      : {}),
+                    ...(rowComparison !== null && normalizedWorn.length > 0 ? { wornItems: normalizedWorn } : {}),
                   });
                   return (
                     <button
                       key={item.id}
                       type="button"
                       {...rowTip}
-                      onMouseEnter={(ev) => {
-                        setHoveredId(item.id);
-                        rowTip.onMouseEnter(ev);
-                      }}
-                      onMouseLeave={(ev) => {
-                        setHoveredId((prev) => (prev === item.id ? null : prev));
-                        rowTip.onMouseLeave(ev);
-                      }}
+                      onMouseEnter={(ev) => { setHoveredId(item.id); rowTip.onMouseEnter(ev); }}
+                      onMouseLeave={(ev) => { setHoveredId((prev) => (prev === item.id ? null : prev)); rowTip.onMouseLeave(ev); }}
                       onClick={() => onSelect(item.id)}
                       data-testid={`market-row-${item.id}`}
                       style={{
                         ...MARKET_LIST_ROW_STYLE,
-                        border: isSelected || isHovered
-                          ? "2px solid var(--ttd-brass-bright)"
-                          : "1px solid var(--ttd-parchment-border)",
-                        backgroundColor: isSelected
-                          ? "var(--ttd-row-paper-sel)"
-                          : isHovered
-                            ? "var(--ttd-parchment-card)"
-                            : "var(--ttd-row-paper)",
+                        border: isSelected || isHovered ? "2px solid var(--ttd-brass-bright)" : "1px solid var(--ttd-parchment-border)",
+                        backgroundColor: isSelected ? "var(--ttd-row-paper-sel)" : isHovered ? "var(--ttd-parchment-card)" : "var(--ttd-row-paper)",
                         transition: "background-color 110ms ease, border-color 110ms ease",
                       }}
                     >
-                      <span
-                        data-cutout={item.isRawCutout ? "true" : "false"}
-                        style={{ ...marketIconSocketStyle(54, item.rarity, item.isRawCutout), position: "relative" }}
-                      >
+                      <span data-cutout={item.isRawCutout ? "true" : "false"} style={{ ...marketIconSocketStyle(54, item.rarity, item.isRawCutout), position: "relative" }}>
                         <img
                           src={iconBroken ? fallbackIcon : item.iconUrl}
                           alt=""
                           width={item.isRawCutout ? 46 : 48}
                           height={item.isRawCutout ? 46 : 48}
                           decoding="sync"
-                          onError={() => {
-                            if (!iconBroken) {
-                              setBrokenIcons((prev) => {
-                                const next = new Set(prev);
-                                next.add(item.id);
-                                return next;
-                              });
-                            }
-                          }}
+                          onError={() => { if (!iconBroken) setBrokenIcons((prev) => { const next = new Set(prev); next.add(item.id); return next; }); }}
                           style={{ objectFit: "contain", display: "block" }}
                         />
-                        <span
-                          aria-hidden="true"
-                          style={{
-                            position: "absolute",
-                            right: 1,
-                            bottom: 1,
-                            padding: "0 3px",
-                            borderRadius: 2,
-                            backgroundColor: "var(--ttd-lacquer-deep)",
-                            color: "var(--ttd-gold-text)",
-                            fontSize: "var(--ttd-text-xs)",
-                            fontWeight: 700,
-                            lineHeight: 1.25,
-                            border: `1px solid ${nameColor}`,
-                          }}
-                        >
+                        <span aria-hidden="true" style={{ position: "absolute", right: 1, bottom: 1, padding: "0 3px", borderRadius: 2, backgroundColor: "var(--ttd-lacquer-deep)", color: "var(--ttd-gold-text)", fontSize: "var(--ttd-text-xs)", fontWeight: 700, lineHeight: 1.25, border: `1px solid ${nameColor}` }}>
                           T{Math.max(1, item.grade + (item.source === "bulk" ? 1 : 0))}
                         </span>
                       </span>
                       <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-                        <div
-                          style={{
-                            fontWeight: 700,
-                            fontSize: "var(--ttd-text-body)",
-                            color: nameColor,
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            whiteSpace: "nowrap",
-                            lineHeight: 1.25,
-                          }}
-                        >
+                        <div style={{ fontWeight: 700, fontSize: "var(--ttd-text-body)", color: nameColor, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", lineHeight: 1.25 }}>
                           {item.name}
                         </div>
                         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, fontSize: "var(--ttd-text-small)", color: "var(--ttd-ink-gilt)" }}>
                           <span>{item.subtitle}</span>
-                          <span
-                            data-testid={`market-row-stock-${item.id}`}
-                            style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}
-                          >
-                            · {stockText}
-                          </span>
+                          <span data-testid={`market-row-stock-${item.id}`} style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>· {stockText}</span>
+                          {sec.isRemoteSection && (
+                            <span data-testid={`market-remote-showcase-badge-${item.id}`} style={{ padding: "0 5px", borderRadius: 2, border: "1px solid var(--ttd-sepia-line)", backgroundColor: "var(--ttd-parchment-well)", color: "var(--ttd-ink-muted)", fontSize: "var(--ttd-text-xs)", fontWeight: 700 }}>
+                              {trMarket(lang, `Remote${item.placeName ? ` · ${item.placeName}` : ""}`, `Ở xa${item.placeName ? ` · ${item.placeName}` : ""}`, `异地${item.placeName ? ` · ${item.placeName}` : ""}`)}
+                            </span>
+                          )}
                           {item.isRawCutout && (
-                            <span
-                              style={{
-                                padding: "0 5px",
-                                borderRadius: 2,
-                                backgroundColor: "var(--ttd-lacquer-bg)",
-                                color: "var(--ttd-gold-text)",
-                                fontSize: "var(--ttd-text-xs)",
-                                fontWeight: 600,
-                              }}
-                            >
+                            <span style={{ padding: "0 5px", borderRadius: 2, backgroundColor: "var(--ttd-lacquer-bg)", color: "var(--ttd-gold-text)", fontSize: "var(--ttd-text-xs)", fontWeight: 600 }}>
                               {trMarket(lang, "Raw pool", "Kho nguyên liệu", "原料池")}
                             </span>
                           )}
                           {isChronic && (
-                            <span
-                              data-testid={`market-chronic-badge-${item.id}`}
-                              style={{
-                                padding: "0 5px",
-                                borderRadius: 2,
-                                border: "1px solid var(--ttd-delta-warn)",
-                                backgroundColor: "var(--ttd-parchment-well)",
-                                color: "var(--ttd-delta-warn)",
-                                fontSize: "var(--ttd-text-xs)",
-                                fontWeight: 700,
-                              }}
-                            >
+                            <span data-testid={`market-chronic-badge-${item.id}`} style={{ padding: "0 5px", borderRadius: 2, border: "1px solid var(--ttd-delta-warn)", backgroundColor: "var(--ttd-parchment-well)", color: "var(--ttd-delta-warn)", fontSize: "var(--ttd-text-xs)", fontWeight: 700 }}>
                               {trMarket(lang, "Chronic shortage", "Thiếu hụt kéo dài", "长期紧缺")}
                             </span>
                           )}
                         </div>
                       </div>
-                      <div
-                        style={{
-                          display: "flex",
-                          flexDirection: "column",
-                          alignItems: "flex-end",
-                          gap: 3,
-                          flexShrink: 0,
-                        }}
-                      >
-                        <SpiritStoneAmount
-                          amount={formatMarketStones(unitCeil, stoneFormat, lang)}
-                          size={14}
-                          style={{
-                            fontSize: "var(--ttd-text-body)",
-                            fontWeight: 700,
-                            color: unaffordable ? "var(--ttd-delta-neg)" : "var(--ttd-ink-dark)",
-                          }}
-                        />
+                      <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 3, flexShrink: 0 }}>
+                        <SpiritStoneAmount amount={formatMarketStones(unitCeil, stoneFormat, lang)} size={14} style={{ fontSize: "var(--ttd-text-body)", fontWeight: 700, color: unaffordable ? "var(--ttd-delta-neg)" : "var(--ttd-ink-dark)" }} />
                         {delta.showBadge && (
-                          <span
-                            style={{
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: 3,
-                              fontSize: "var(--ttd-text-small)",
-                              fontWeight: 700,
-                              padding: "1px 6px",
-                              borderRadius: 2,
-                              border: `1px solid ${delta.borderVar}`,
-                              backgroundColor: delta.bgVar,
-                              color: delta.colorVar,
-                              fontVariantNumeric: "tabular-nums",
-                              whiteSpace: "nowrap",
-                            }}
-                          >
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--ttd-text-small)", fontWeight: 700, padding: "1px 6px", borderRadius: 2, border: `1px solid ${delta.borderVar}`, backgroundColor: delta.bgVar, color: delta.colorVar, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
                             {delta.trendKind === "up" && <InlineSymbol id="trend_up" size={14} />}
                             {delta.trendKind === "down" && <InlineSymbol id="trend_down" size={14} />}
                             {delta.pctLabel}

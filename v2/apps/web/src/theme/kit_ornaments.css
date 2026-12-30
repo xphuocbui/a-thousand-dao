@@ -278,6 +278,8 @@
 
 .ttd-btn:focus-visible,
 .ttd-btn-commit:focus-visible,
+.ttd-btn.ttd-btn-active:focus-visible,
+.ttd-parchment-window .ttd-btn.ttd-btn-active:focus-visible,
 .ttd-chrome-btn:focus-visible,
 .ttd-switch-capsule:focus-visible,
 select:focus-visible {
@@ -340,13 +342,30 @@ select:focus-visible {
   white-space: nowrap;
 }
 
-.ttd-btn-active {
+.ttd-btn-active:not(:disabled),
+.ttd-btn.ttd-btn-active:not(:disabled),
+.ttd-parchment-window .ttd-btn.ttd-btn-active:not(:disabled),
+.ttd-btn-commit.ttd-btn-active:not(:disabled),
+.ttd-parchment-window .ttd-btn-commit.ttd-btn-active:not(:disabled) {
+  border-image: none;
   border-image-source: none;
   background-color: var(--ttd-tab-active-bg);
+  background-clip: padding-box;
   border: 1px solid var(--ttd-brass-bright);
   border-top: 2px solid var(--ttd-gold-underline);
   border-bottom: 2px solid var(--ttd-gold-underline);
+  box-shadow:
+    inset 0 1px 0 var(--ttd-kit-inset-brass-soft),
+    inset 0 -1px 0 var(--ttd-kit-inset-dark);
   color: var(--ttd-tab-active-fg);
+}
+
+.ttd-btn.ttd-btn-active:not(:disabled) {
+  padding: 5px 12px;
+}
+
+.ttd-btn.ttd-btn-compact.ttd-btn-active:not(:disabled) {
+  padding: 4px 10px;
 }
 
 /* Capsule toggle switch (38x20 track + 13px ivory knob, zero native checkbox) */
@@ -530,14 +549,14 @@ select:focus-visible {
     border-image-slice: 12 44 12 44 fill;
   }
 
-  .ttd-btn,
-  .ttd-parchment-window .ttd-btn {
+  .ttd-btn:not(.ttd-btn-active):not(:disabled),
+  .ttd-parchment-window .ttd-btn:not(.ttd-btn-active):not(:disabled) {
     border-image-source: url("/assets/ui/plaques/plaque_wood.png");
     border-image-slice: 12 12 12 12 fill;
   }
 
-  .ttd-btn-commit,
-  .ttd-parchment-window .ttd-btn-commit {
+  .ttd-btn-commit:not(.ttd-btn-active):not(:disabled),
+  .ttd-parchment-window .ttd-btn-commit:not(.ttd-btn-active):not(:disabled) {
     border-image-source: url("/assets/ui/plaques/plaque_cinnabar.png");
     border-image-slice: 12 12 12 12 fill;
   }

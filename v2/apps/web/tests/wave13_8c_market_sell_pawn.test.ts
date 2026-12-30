@@ -83,7 +83,7 @@ describe("Wave 13 8C RC608-P1-35 pawn & Phù Bảo collector", () => {
       fs.readFileSync(path.join(MARKET_DIR, "MarketSellTab.tsx"), "utf8") +
       "\n" +
       fs.readFileSync(path.join(MARKET_DIR, "MarketSellDetailPane.tsx"), "utf8");
-    assert.match(sellSrc, /disabled=\{busy \|\| activeLocked\}\s+data-testid="btn-market-pawn-selected"/);
+    assert.match(sellSrc, /disabled=\{busy \|\| activeLocked \|\| sellLiquidityBlocked\}\s+data-testid="btn-market-pawn-selected"/);
     // 201 * 0.55 = 110.55 -> 110.
     assert.equal(computeMarketFloorQuote(201, PAWN_APPRAISAL_RATE), 110);
   });

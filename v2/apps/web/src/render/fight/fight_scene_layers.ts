@@ -336,10 +336,7 @@ export function applyStatusAurasAndCompanion(
       const tex = !sideKo && st !== undefined ? ensureTexture(st.textureUrl) : null;
       mesh.visible = !sideKo && st !== undefined && tex !== null;
       if (!sideKo && st !== undefined && tex !== null) {
-        if (mat.map !== tex) {
-          mat.map = tex;
-          mat.needsUpdate = true;
-        }
+        if (mat.map !== tex) mat.map = tex;
         const pulse = reducedMotion ? 1 : 1 + 0.05 * Math.sin(elapsedSeconds * 2.4 + i * 1.3);
         mat.opacity = Math.min(0.72, st.intensity * 0.62);
         setSpriteTint(mat, colorblind ? resolveStatusAuraColorblindTint(st.textureUrl || st.key) : [1, 1, 1]);
@@ -355,10 +352,7 @@ export function applyStatusAurasAndCompanion(
   const compTex = comp !== null ? ensureTexture(comp.textureUrl) : null;
   bank.companionMesh.visible = comp !== null && compTex !== null;
   if (comp !== null && compTex !== null) {
-    if (bank.companionMat.map !== compTex) {
-      bank.companionMat.map = compTex;
-      bank.companionMat.needsUpdate = true;
-    }
+    if (bank.companionMat.map !== compTex) bank.companionMat.map = compTex;
     bank.companionMat.opacity = Math.sin(Math.min(1, Math.max(0, comp.progress)) * Math.PI) * 0.92;
     const compPal = resolveElementPalette(resolveCompanionElement(comp.companionKey));
     setSpriteTint(bank.companionMat, mixRgb(compPal.mid, compPal.core, 0.55));
@@ -399,10 +393,7 @@ export function applyXianxiaAndTribulation(
   const vortexTex = trib.active ? ensureTexture(trib.vortexUrl) : null;
   bank.tribVortexMesh.visible = trib.active && vortexTex !== null;
   if (trib.active && vortexTex !== null) {
-    if (bank.tribVortexMat.map !== vortexTex) {
-      bank.tribVortexMat.map = vortexTex;
-      bank.tribVortexMat.needsUpdate = true;
-    }
+    if (bank.tribVortexMat.map !== vortexTex) bank.tribVortexMat.map = vortexTex;
     bank.tribVortexMat.opacity = trib.vortexOpacity;
     setSpriteTint(bank.tribVortexMat, mixRgb(trib.primary, trib.core, trib.phase === 2 ? 0.45 : 0.25));
     bank.tribVortexMesh.position.set(trib.vortexX, trib.vortexY, -0.8);
@@ -416,10 +407,7 @@ export function applyXianxiaAndTribulation(
   bank.tribPillarMesh.visible = trib.active && pillarTex !== null && pillarOpacity > 0.01;
   bank.tribPillarMat.opacity = pillarOpacity;
   if (bank.tribPillarMesh.visible && pillarTex !== null) {
-    if (bank.tribPillarMat.map !== pillarTex) {
-      bank.tribPillarMat.map = pillarTex;
-      bank.tribPillarMat.needsUpdate = true;
-    }
+    if (bank.tribPillarMat.map !== pillarTex) bank.tribPillarMat.map = pillarTex;
     setSpriteTint(bank.tribPillarMat, mixRgb(trib.primary, trib.core, 0.42));
     bank.tribPillarMesh.position.set(trib.pillarX, trib.pillarY, 1.78);
     bank.tribPillarMesh.scale.set(trib.pillarScaleX, trib.pillarScaleY, 1);
@@ -431,10 +419,7 @@ export function applyXianxiaAndTribulation(
   bank.tribSealMesh.visible = trib.active && sealTex !== null && sealOpacity > 0.01;
   bank.tribSealMat.opacity = sealOpacity;
   if (bank.tribSealMesh.visible && sealTex !== null) {
-    if (bank.tribSealMat.map !== sealTex) {
-      bank.tribSealMat.map = sealTex;
-      bank.tribSealMat.needsUpdate = true;
-    }
+    if (bank.tribSealMat.map !== sealTex) bank.tribSealMat.map = sealTex;
     setSpriteTint(bank.tribSealMat, mixRgb(trib.primary, trib.core, 0.35));
     bank.tribSealMesh.position.set(trib.sealX, trib.sealY, 1.80);
     bank.tribSealMesh.scale.setScalar(trib.sealScale);

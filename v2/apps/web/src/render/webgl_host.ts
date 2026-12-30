@@ -9,6 +9,11 @@ export interface ManagedScene {
   prepareContextRestore?(): void;
   /** Optional hook consulted on `webglcontextrestored` before resuming the RAF loop (`RC15-7A-P1-01`). */
   shouldResumeLoopOnRestore?(): boolean;
+  /**
+   * Optional opt-in idle-throttling hook: return `false` when calm to allow 10 Hz ambient throttling,
+   * or `true` during active camera glide/input/transitions. Scenes omitting this hook stay at 60fps.
+   */
+  isInteractive?(): boolean;
   mount(scope: ResourceScope, scene: THREE.Scene, camera: THREE.PerspectiveCamera): void;
   update(dtSeconds: number, elapsedSeconds: number): void;
   frame(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera): void;
@@ -21,6 +26,10 @@ export const MAX_PIXEL_RATIO = 2.0;
 export const MAX_FRAMEBUFFER_PIXELS = 4_665_600;
 /** Optional low-VRAM fallback framebuffer pixel budget (`2.6M px`). */
 export const LOW_VRAM_FRAMEBUFFER_PIXELS = 2_600_000;
+/** Default inactivity window (ms) before continuous ambient loops throttle down from 60fps. */
+export const DEFAULT_IDLE_TIMEOUT_MS = 3_000;
+/** Default idle ambient frame interval (ms, 10 Hz) saving ~83% GPU while idle. */
+export const DEFAULT_IDLE_FRAME_INTERVAL_MS = 100;
 
 /** Computes crisp pixel ratio up to 2.0x within the safe `4.67M px` framebuffer pixel budget. */
 export function pickPixelRatio(
@@ -50,10 +59,22 @@ export interface RenderStats {
   readonly mounted: boolean;
 }
 
+/** Read-only visibility/idle throttling telemetry exposed for diagnostics & unit tests. */
+export interface WebGLHostThrottleState {
+  readonly hiddenPaused: boolean;
+  readonly idleThrottled: boolean;
+  readonly idleTimeoutMs: number;
+  readonly idleFrameIntervalMs: number;
+  readonly skippedIdleFrames: number;
+}
+
 /** Optional dependency injection overrides for deterministic unit testing (`RC15-7A-P1-01`). */
 export interface WebGLHostDeps {
   readonly canvas?: HTMLCanvasElement;
   readonly renderer?: THREE.WebGLRenderer;
+  readonly doc?: Document;
+  readonly idleTimeoutMs?: number;
+  readonly idleFrameIntervalMs?: number;
 }
 
 const SW_HIGH_RES_PIXEL_BUDGET = 1_500_000;
@@ -94,7 +115,12 @@ export class WebGLHost {
   private rafId: number | null = null;
   private swYieldTimerId: ReturnType<typeof setTimeout> | null = null;
   private readonly softwareRenderer: boolean;
+  private readonly doc: Document | null;
+  private readonly idleTimeoutMs: number;
+  private readonly idleFrameIntervalMs: number;
   private lastFrameMs = 0;
+  private lastRenderedMs = 0;
+  private lastInteractionMs = 0;
   private elapsedSeconds = 0;
   private contextLostCount = 0;
   private contextRestoredCount = 0;
@@ -102,6 +128,9 @@ export class WebGLHost {
   private contextLost = false;
   private loopRunning = false;
   private wasLoopRunning = false;
+  private pausedByVisibility = false;
+  private idleThrottled = false;
+  private skippedIdleFrames = 0;
   private sceneGen = 0;
   private loopControlGen = 0;
   private mediaQuery: MediaQueryList | null = null;
@@ -110,11 +139,36 @@ export class WebGLHost {
   private lastDpr = 0;
   private disposed = false;
 
+  private readonly onUserActivity = (): void => {
+    if (this.disposed) return;
+    this.markInteractive();
+  };
+
+  private readonly onVisibilityChange = (): void => {
+    if (this.disposed) return;
+    if (this.isDocumentHidden()) {
+      if (this.loopRunning) {
+        this.pausedByVisibility = true;
+        this.cancelScheduledLoop();
+        this.loopRunning = false;
+      }
+      return;
+    }
+    if (this.pausedByVisibility && !this.contextLost && this.activeScene !== null) {
+      this.pausedByVisibility = false;
+      if (this.activeScene.shouldResumeLoopOnRestore?.() ?? true) {
+        this.markInteractive();
+        this.startLoop();
+      }
+    }
+  };
+
   private readonly onDprChange = (): void => {
     if (this.disposed) return;
     this.watchDevicePixelRatio();
     this.applyPixelRatio(this.viewportW, this.viewportH);
     this.renderer.setSize(this.viewportW, this.viewportH, false);
+    this.markInteractive();
     this.renderOnce(0);
   };
 
@@ -122,7 +176,7 @@ export class WebGLHost {
     event.preventDefault();
     this.contextLostCount += 1;
     this.contextLost = true;
-    const wasRunning = this.loopRunning || this.wasLoopRunning;
+    const wasRunning = this.loopRunning || this.wasLoopRunning || this.pausedByVisibility;
     this.stopLoop();
     this.wasLoopRunning = wasRunning;
   };
@@ -166,6 +220,10 @@ export class WebGLHost {
   };
 
   constructor(width = 1280, height = 720, deps?: WebGLHostDeps) {
+    this.doc = deps?.doc ?? (typeof document !== "undefined" ? document : null);
+    this.idleTimeoutMs = Math.max(0, deps?.idleTimeoutMs ?? DEFAULT_IDLE_TIMEOUT_MS);
+    this.idleFrameIntervalMs = Math.max(16, deps?.idleFrameIntervalMs ?? DEFAULT_IDLE_FRAME_INTERVAL_MS);
+    this.lastInteractionMs = performance.now();
     this.canvas = deps?.canvas ?? document.createElement("canvas");
     if (deps?.canvas === undefined) {
       this.canvas.className = "ttd-webgl-canvas";
@@ -198,6 +256,14 @@ export class WebGLHost {
     this.watchDevicePixelRatio();
     this.canvas.addEventListener("webglcontextlost", this.onContextLost, false);
     this.canvas.addEventListener("webglcontextrestored", this.onContextRestored, false);
+    this.canvas.addEventListener("pointerdown", this.onUserActivity, { passive: true });
+    this.canvas.addEventListener("pointermove", this.onUserActivity, { passive: true });
+    this.canvas.addEventListener("wheel", this.onUserActivity, { passive: true });
+    if (this.doc !== null && typeof this.doc.addEventListener === "function") {
+      this.doc.addEventListener("visibilitychange", this.onVisibilityChange);
+      this.doc.addEventListener("keydown", this.onUserActivity, { passive: true });
+      this.doc.addEventListener("pointerdown", this.onUserActivity, { capture: true, passive: true });
+    }
   }
 
   /** Re-parents the single persistent `<canvas>` into a container without recreating context. */
@@ -229,6 +295,7 @@ export class WebGLHost {
       throw err;
     }
     this.mountCycleCount += 1;
+    this.markInteractive();
     this.renderOnce();
   }
 
@@ -270,7 +337,24 @@ export class WebGLHost {
     return this.activeScene === scene;
   }
 
-  /** Starts the continuous animation loop. */
+  /** Marks user/camera activity so interactive frames stay at full 60fps. */
+  markInteractive(nowMs = performance.now()): void {
+    this.lastInteractionMs = nowMs;
+    this.idleThrottled = false;
+  }
+
+  /** Returns centralized visibility & idle-throttling diagnostics. */
+  getThrottleState(): WebGLHostThrottleState {
+    return {
+      hiddenPaused: this.pausedByVisibility,
+      idleThrottled: this.idleThrottled,
+      idleTimeoutMs: this.idleTimeoutMs,
+      idleFrameIntervalMs: this.idleFrameIntervalMs,
+      skippedIdleFrames: this.skippedIdleFrames,
+    };
+  }
+
+  /** Starts the continuous animation loop (centralized visibility & idle throttling). */
   startLoop(): void {
     if (this.disposed) {
       return;
@@ -283,15 +367,41 @@ export class WebGLHost {
       this.wasLoopRunning = true;
       return;
     }
+    if (this.isDocumentHidden()) {
+      this.pausedByVisibility = true;
+      return;
+    }
+    this.pausedByVisibility = false;
     this.loopRunning = true;
-    this.lastFrameMs = performance.now();
+    const nowInit = performance.now();
+    this.lastFrameMs = nowInit;
+    this.lastRenderedMs = nowInit;
+    this.lastInteractionMs = Math.max(this.lastInteractionMs, nowInit);
+    this.idleThrottled = false;
     const tick = (nowMs: number): void => {
       if (!this.loopRunning || this.disposed || this.contextLost) {
         this.rafId = null;
         return;
       }
-      const dtSeconds = Math.min(Math.max((nowMs - this.lastFrameMs) / 1000, 0), 0.1);
+      if (this.isDocumentHidden()) {
+        this.pausedByVisibility = true;
+        this.loopRunning = false;
+        this.rafId = null;
+        return;
+      }
+      const interactive =
+        nowMs - this.lastInteractionMs < this.idleTimeoutMs ||
+        (this.activeScene?.isInteractive?.() ?? true);
+      this.idleThrottled = !interactive;
+      if (!interactive && nowMs - this.lastRenderedMs < this.idleFrameIntervalMs) {
+        this.skippedIdleFrames += 1;
+        this.rafId = requestAnimationFrame(tick);
+        return;
+      }
+      const dtCap = interactive ? 0.1 : Math.max(0.15, (this.idleFrameIntervalMs / 1000) * 1.5);
+      const dtSeconds = Math.min(Math.max((nowMs - this.lastFrameMs) / 1000, 0), dtCap);
       this.lastFrameMs = nowMs;
+      this.lastRenderedMs = nowMs;
       const frameStartMs = this.softwareRenderer ? performance.now() : 0;
       this.renderOnce(dtSeconds);
       if (!this.loopRunning || this.disposed || this.contextLost) {
@@ -316,14 +426,9 @@ export class WebGLHost {
     this.loopControlGen += 1;
     this.loopRunning = false;
     this.wasLoopRunning = false;
-    if (this.swYieldTimerId !== null) {
-      clearTimeout(this.swYieldTimerId);
-      this.swYieldTimerId = null;
-    }
-    if (this.rafId !== null) {
-      cancelAnimationFrame(this.rafId);
-      this.rafId = null;
-    }
+    this.pausedByVisibility = false;
+    this.idleThrottled = false;
+    this.cancelScheduledLoop();
   }
 
   /** True while the continuous `requestAnimationFrame` loop is active (`RC607-P2-10`). */
@@ -333,7 +438,8 @@ export class WebGLHost {
 
   /** Draws one frame immediately when the animation loop is stopped (e.g., after async restore uploads). */
   requestRender(): void {
-    if (!this.loopRunning) {
+    this.markInteractive();
+    if (!this.loopRunning && !this.isDocumentHidden()) {
       this.renderOnce(0);
     }
   }
@@ -368,8 +474,31 @@ export class WebGLHost {
     this.unmountScene();
     this.canvas.removeEventListener("webglcontextlost", this.onContextLost, false);
     this.canvas.removeEventListener("webglcontextrestored", this.onContextRestored, false);
+    this.canvas.removeEventListener("pointerdown", this.onUserActivity);
+    this.canvas.removeEventListener("pointermove", this.onUserActivity);
+    this.canvas.removeEventListener("wheel", this.onUserActivity);
+    if (this.doc !== null && typeof this.doc.removeEventListener === "function") {
+      this.doc.removeEventListener("visibilitychange", this.onVisibilityChange);
+      this.doc.removeEventListener("keydown", this.onUserActivity);
+      this.doc.removeEventListener("pointerdown", this.onUserActivity, { capture: true });
+    }
     this.renderer.dispose();
     this.canvas.remove();
+  }
+
+  private isDocumentHidden(): boolean {
+    return this.doc !== null && this.doc.hidden === true;
+  }
+
+  private cancelScheduledLoop(): void {
+    if (this.swYieldTimerId !== null) {
+      clearTimeout(this.swYieldTimerId);
+      this.swYieldTimerId = null;
+    }
+    if (this.rafId !== null) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
   }
 
   private applyPixelRatio(width: number, height: number): void {

@@ -132,25 +132,16 @@ export interface AliveLayerStats {
   readonly texturesLoaded: number;
 }
 
-interface DriftState {
-  readonly baseX: number;
-  readonly baseY: number;
-  readonly speed: number;
-  readonly scaleX: number;
-  readonly scaleY: number;
-  readonly phase: number;
-}
-
-/** Owns all ambient living VFX layers inside a single `MapScene` mount. */
+/** Owns all ambient living VFX layers inside a single `MapScene` mount (fully GPU-instanced drift). */
 export class MapAliveLayer {
   private readonly scope: ResourceScope;
   private readonly renderer: THREE.WebGLRenderer | null;
   private readonly onAssetReady: (() => void) | undefined;
   private readonly dummy = new THREE.Object3D();
+  private readonly identityMatrix = new THREE.Matrix4();
   private readonly ribbons: MapStreamRibbons;
   private readonly mistMat: THREE.ShaderMaterial;
-  private readonly mistMeshes: THREE.Mesh[] = [];
-  private readonly mistDrifts: DriftState[] = [];
+  private readonly mistMesh: THREE.InstancedMesh;
   private readonly elemMat: THREE.ShaderMaterial;
   private readonly elemMesh: THREE.InstancedMesh;
   private readonly elemSlots = new THREE.InstancedBufferAttribute(new Float32Array(ELEM_SPRITE_COUNT), 1);
@@ -158,11 +149,10 @@ export class MapAliveLayer {
   private readonly elemPhases = new THREE.InstancedBufferAttribute(new Float32Array(ELEM_SPRITE_COUNT), 1);
   private readonly sparkleMat: THREE.ShaderMaterial;
   private readonly sparkleMesh: THREE.InstancedMesh;
-  private readonly sparkleFades = new THREE.InstancedBufferAttribute(new Float32Array(SPARKLE_COUNT), 1);
-  private sparkleDrifts: readonly DriftState[] = [];
+  private readonly sparkleDriftAttr = new THREE.InstancedBufferAttribute(new Float32Array(SPARKLE_COUNT * 4), 4);
+  private readonly sparkleSizeAttr = new THREE.InstancedBufferAttribute(new Float32Array(SPARKLE_COUNT * 2), 2);
   private readonly craneMat: THREE.ShaderMaterial;
   private readonly craneMesh: THREE.InstancedMesh;
-  private readonly craneDrifts: DriftState[] = [];
   private readonly accents: MapAliveAccents;
   private texturesLoaded = 0;
   private weaveIntensity = 1;
@@ -182,21 +172,29 @@ export class MapAliveLayer {
     const placeholder = scope.createDataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1, THREE.RGBAFormat, THREE.UnsignedByteType);
     placeholder.needsUpdate = true;
     const flat = { transparent: true, depthTest: false, depthWrite: false } as const;
+    const gridSize = new THREE.Vector2(MAP_GRID_WIDTH, MAP_GRID_HEIGHT);
 
     this.ribbons = new MapStreamRibbons(scope, scene, placeholder);
 
+    const mistQuad = createUnitQuadGeometry(scope);
+    const mistDriftData = new Float32Array(MIST_COUNT * 4);
+    const mistSizeData = new Float32Array(MIST_COUNT * 2);
+    for (let i = 0; i < MIST_COUNT; i += 1) {
+      mistDriftData.set([(i * 73) % MAP_GRID_WIDTH, 42 + ((i * 39) % (MAP_GRID_HEIGHT - 84)), 1.8 + (i % 3) * 0.7, i * 0.13], i * 4);
+      mistSizeData.set([72 + (i % 3) * 28, 20 + (i % 2) * 10], i * 2);
+    }
+    mistQuad.setAttribute("aDrift", new THREE.InstancedBufferAttribute(mistDriftData, 4));
+    mistQuad.setAttribute("aSize", new THREE.InstancedBufferAttribute(mistSizeData, 2));
     this.mistMat = scope.createShaderMaterial({
       ...flat, vertexShader: MIST_VERT, fragmentShader: MIST_FRAG,
-      uniforms: { uTex: { value: placeholder }, uOpacity: { value: 0.08 }, uTint: { value: new THREE.Vector3(0.95, 0.96, 0.93) } },
+      uniforms: {
+        uTex: { value: placeholder }, uOpacity: { value: 0.08 }, uTint: { value: new THREE.Vector3(0.95, 0.96, 0.93) },
+        uTime: { value: 0 }, uReducedMotion: { value: 0 }, uGridSize: { value: gridSize }, uWorldScale: { value: MAP_WORLD_SCALE },
+      },
     });
-    const mistQuad = createUnitQuadGeometry(scope);
-    for (let i = 0; i < MIST_COUNT; i += 1) {
-      const mesh = new THREE.Mesh(mistQuad, this.mistMat);
-      mesh.renderOrder = MAP_RENDER_ORDER.mist;
-      this.mistDrifts.push({ baseX: (i * 73) % MAP_GRID_WIDTH, baseY: 42 + ((i * 39) % (MAP_GRID_HEIGHT - 84)), speed: 1.8 + (i % 3) * 0.7, scaleX: 72 + (i % 3) * 28, scaleY: 20 + (i % 2) * 10, phase: i * 0.13 });
-      this.mistMeshes.push(mesh);
-      scene.add(mesh);
-    }
+    this.mistMesh = this.addInstanced(scene, mistQuad, this.mistMat, MIST_COUNT, MAP_RENDER_ORDER.mist);
+    this.fillIdentityMatrices(this.mistMesh, MIST_COUNT);
+    this.mistMesh.count = MIST_COUNT;
 
     const elemQuad = createUnitQuadGeometry(scope);
     elemQuad.setAttribute("aSlot", this.elemSlots);
@@ -209,46 +207,65 @@ export class MapAliveLayer {
     this.elemMesh = this.addInstanced(scene, elemQuad, this.elemMat, ELEM_SPRITE_COUNT, MAP_RENDER_ORDER.elementSprites);
 
     const sparkleQuad = createUnitQuadGeometry(scope);
-    this.sparkleFades.setUsage(THREE.DynamicDrawUsage);
-    sparkleQuad.setAttribute("aFade", this.sparkleFades);
+    sparkleQuad.setAttribute("aDrift", this.sparkleDriftAttr);
+    sparkleQuad.setAttribute("aSize", this.sparkleSizeAttr);
     this.sparkleMat = scope.createShaderMaterial({
       ...flat, vertexShader: SPARKLE_VERT, fragmentShader: SPARKLE_FRAG, blending: THREE.AdditiveBlending,
-      uniforms: { uTex: { value: placeholder }, uOpacity: { value: 0.22 }, uTint: { value: new THREE.Vector3(0.96, 0.94, 0.78) } },
+      uniforms: {
+        uTex: { value: placeholder }, uOpacity: { value: 0.22 }, uTint: { value: new THREE.Vector3(0.96, 0.94, 0.78) },
+        uTime: { value: 0 }, uReducedMotion: { value: 0 }, uGridSize: { value: gridSize }, uWorldScale: { value: MAP_WORLD_SCALE },
+      },
     });
     this.sparkleMesh = this.addInstanced(scene, sparkleQuad, this.sparkleMat, SPARKLE_COUNT, MAP_RENDER_ORDER.sparkles);
+    this.fillIdentityMatrices(this.sparkleMesh, SPARKLE_COUNT);
 
     const craneQuad = createUnitQuadGeometry(scope);
     const cranePhases = new Float32Array(CRANE_COUNT);
+    const craneDriftData = new Float32Array(CRANE_COUNT * 4);
+    const craneSizeData = new Float32Array(CRANE_COUNT * 2);
     for (let i = 0; i < CRANE_COUNT; i += 1) {
       cranePhases[i] = i / CRANE_COUNT;
-      this.craneDrifts.push({ baseX: 40 + ((i * 57) % (MAP_GRID_WIDTH - 80)), baseY: 50 + ((i * 41) % (MAP_GRID_HEIGHT - 100)), speed: 3.6 + (i % 3) * 0.9, scaleX: 2.1 + (i % 2) * 0.6, scaleY: 1.5 + (i % 2) * 0.4, phase: i * 0.37 });
+      craneDriftData.set([40 + ((i * 57) % (MAP_GRID_WIDTH - 80)), 50 + ((i * 41) % (MAP_GRID_HEIGHT - 100)), 3.6 + (i % 3) * 0.9, i * 0.37], i * 4);
+      craneSizeData.set([2.1 + (i % 2) * 0.6, 1.5 + (i % 2) * 0.4], i * 2);
     }
     craneQuad.setAttribute("aPhase", new THREE.InstancedBufferAttribute(cranePhases, 1));
+    craneQuad.setAttribute("aDrift", new THREE.InstancedBufferAttribute(craneDriftData, 4));
+    craneQuad.setAttribute("aSize", new THREE.InstancedBufferAttribute(craneSizeData, 2));
     this.craneMat = scope.createShaderMaterial({
       ...flat, vertexShader: CRANE_VERT, fragmentShader: CRANE_FRAG,
-      uniforms: { uTime: { value: 0 }, uReducedMotion: { value: 0 }, uOpacity: { value: 0.42 } },
+      uniforms: {
+        uTime: { value: 0 }, uReducedMotion: { value: 0 }, uOpacity: { value: 0.42 },
+        uGridSize: { value: gridSize }, uWorldScale: { value: MAP_WORLD_SCALE }, uBirdScale: { value: MAP_WORLD_SCALE },
+      },
     });
     this.craneMesh = this.addInstanced(scene, craneQuad, this.craneMat, CRANE_COUNT, MAP_RENDER_ORDER.cranes);
+    this.fillIdentityMatrices(this.craneMesh, CRANE_COUNT);
     this.craneMesh.count = CRANE_COUNT;
     this.accents = new MapAliveAccents(scope, scene, onAssetReady);
 
     void this.loadTexturesAsync();
   }
 
-  /** Places ribbons, elemental sprites, and sparkles over the continent's rich-qi land. */
+  /** Places ribbons, elemental sprites, and sparkles over the continent's rich-qi land (static GPU buffers). */
   bindTerrainData(extra: TerrainExtraData): void {
     const anchors = selectQiStreamAnchors(extra.qi, extra.width, extra.height);
     this.ribbons.setTerrain(extra, anchors);
     this.placeElementSprites(spreadAnchors(anchors, ELEM_SPRITE_COUNT, ELEM_SPACING_TILES));
-    this.sparkleDrifts = spreadAnchors(anchors, SPARKLE_COUNT, SPARKLE_SPACING_TILES).map((a, i) => ({
-      baseX: a.tileX + ((i % 3) - 1) * 1.6,
-      baseY: a.tileY + (((i * 2) % 3) - 1) * 1.4,
-      speed: 0.65 + (i % 4) * 0.18,
-      scaleX: 2.2 * MAP_WORLD_SCALE,
-      scaleY: 2.2 * MAP_WORLD_SCALE,
-      phase: ((i + 0.5) * 0.61803398875) % 1,
-    }));
-    this.sparkleMesh.count = this.sparkleDrifts.length;
+    const sparkleAnchors = spreadAnchors(anchors, SPARKLE_COUNT, SPARKLE_SPACING_TILES);
+    const s = 2.2 * MAP_WORLD_SCALE;
+    sparkleAnchors.forEach((a, i) => {
+      this.sparkleDriftAttr.setXYZW(
+        i,
+        a.tileX + ((i % 3) - 1) * 1.6,
+        a.tileY + (((i * 2) % 3) - 1) * 1.4,
+        0.65 + (i % 4) * 0.18,
+        ((i + 0.5) * 0.61803398875) % 1,
+      );
+      this.sparkleSizeAttr.setXY(i, s, s);
+    });
+    this.sparkleDriftAttr.needsUpdate = true;
+    this.sparkleSizeAttr.needsUpdate = true;
+    this.sparkleMesh.count = sparkleAnchors.length;
   }
 
   setWeaveIntensity(intensity: number): void {
@@ -278,29 +295,41 @@ export class MapAliveLayer {
     this.accents.resetWorldEffects();
   }
 
+  /** True while transient travel/season ripples are active so idle throttling stays at 60fps. */
+  hasActiveRipples(): boolean {
+    return this.accents.hasActiveRipples();
+  }
+
   setReducedMotion(flag: boolean): void {
     this.reducedMotion = flag;
     this.ribbons.setReducedMotion(flag);
     this.accents.setReducedMotion(flag);
-    this.setUniform(this.elemMat, "uReducedMotion", flag ? 1 : 0);
-    this.setUniform(this.craneMat, "uReducedMotion", flag ? 1 : 0);
+    const v = flag ? 1 : 0;
+    this.setUniform(this.mistMat, "uReducedMotion", v);
+    this.setUniform(this.sparkleMat, "uReducedMotion", v);
+    this.setUniform(this.elemMat, "uReducedMotion", v);
+    this.setUniform(this.craneMat, "uReducedMotion", v);
   }
 
   update(animTime: number, pxPerTile: number, view: TileRect): void {
     const t = this.reducedMotion ? 0 : animTime;
     this.ribbons.update(t, pxPerTile, view);
     this.accents.update(t, pxPerTile);
-    this.setUniform(this.craneMat, "uTime", t);
-    // Cap continent mist to v1 0.05..0.07 with gentle near-zoom attenuation.
+    // Cap continent mist to v1 0.05..0.07 with gentle near-zoom attenuation (GPU-instanced drift).
     const nwT = Math.min(1, Math.max(0, (pxPerTile - 6.6) / 3.0));
     const nearW = nwT * nwT * (3 - 2 * nwT);
-    const mistOpacity = 0.068 * (1 - 0.28 * nearW);
-    this.setUniform(this.mistMat, "uOpacity", mistOpacity);
-    // Smoothly zoom-gate cranes (invisible below 4.0 px/tile, full at 8.5 px/tile).
+    this.setUniform(this.mistMat, "uOpacity", 0.068 * (1 - 0.28 * nearW));
+    this.setUniform(this.mistMat, "uTime", t);
+
+    // Smoothly zoom-gate cranes (invisible below 4.0 px/tile, full at 8.5 px/tile; GPU-instanced flight).
     const ct = Math.min(1, Math.max(0, (pxPerTile - 4.0) / 4.5));
     const craneZoom = ct * ct * (3 - 2 * ct);
     this.setUniform(this.craneMat, "uOpacity", 0.42 * craneZoom);
     this.craneMesh.visible = craneZoom > 0.004;
+    if (this.craneMesh.visible) {
+      this.setUniform(this.craneMat, "uTime", t);
+      this.setUniform(this.craneMat, "uBirdScale", Math.max(0.75, Math.min(1.0, 4 / Math.max(pxPerTile, 4.0))) * MAP_WORLD_SCALE);
+    }
 
     // Gate additive elemental silk sprites & sparkles strictly by near zoom (v1 >= 13.5 px/tile) and qi lens intensity.
     const zt = Math.min(1, Math.max(0, (pxPerTile - RIBBON_MIN_PX_PER_TILE) / (RIBBON_FULL_PX_PER_TILE - RIBBON_MIN_PX_PER_TILE)));
@@ -310,49 +339,27 @@ export class MapAliveLayer {
     this.setUniform(this.elemMat, "uIntensity", fxVisible ? Math.min(1, 0.88 * fxScale) : 0);
     this.setUniform(this.sparkleMat, "uOpacity", fxVisible ? Math.min(0.72, 0.63 * fxScale) : 0);
     this.elemMesh.visible = fxVisible && this.elemMesh.count > 0;
-    this.sparkleMesh.visible = fxVisible && this.sparkleDrifts.length > 0;
+    this.sparkleMesh.visible = fxVisible && this.sparkleMesh.count > 0;
     if (fxVisible) {
       this.setUniform(this.elemMat, "uTime", t);
-    }
-
-    this.mistMeshes.forEach((mesh, i) => {
-      const d = this.mistDrifts[i];
-      if (d === undefined) return;
-      const [wx, wy] = tileToWorld(((d.baseX + t * d.speed) % (MAP_GRID_WIDTH + 120)) - 60, d.baseY + Math.sin(t * 0.18 + d.phase * 6.28) * 6);
-      mesh.position.set(wx, wy, 0);
-      mesh.scale.set(d.scaleX * MAP_WORLD_SCALE, d.scaleY * MAP_WORLD_SCALE, 1);
-    });
-
-    if (this.sparkleMesh.visible) {
-      this.sparkleDrifts.forEach((d, i) => {
-        const { rise, fade } = sparkleDrift(t, d.speed, d.phase);
-        const pulse = 0.65 + 0.35 * Math.sin(t * 1.9 + d.phase * 12);
-        this.setInstance(this.sparkleMesh, i, d.baseX + Math.sin(t * 0.5 + d.phase * 6.28) * 1.8, d.baseY - rise, d.scaleX * pulse, d.scaleY * pulse, t * 0.12 + d.phase * 6.28);
-        this.sparkleFades.setX(i, fade);
-      });
-      this.sparkleMesh.instanceMatrix.needsUpdate = true;
-      this.sparkleFades.needsUpdate = true;
-    }
-
-    if (this.craneMesh.visible) {
-      const birdScale = Math.max(0.75, Math.min(1.0, 4 / Math.max(pxPerTile, 4.0))) * MAP_WORLD_SCALE;
-      this.craneDrifts.forEach((d, i) => {
-        const sway = t * 0.35 + d.phase * 6.28;
-        this.setInstance(this.craneMesh, i, ((d.baseX + t * d.speed) % (MAP_GRID_WIDTH + 60)) - 30, d.baseY + Math.sin(sway) * 4.5, d.scaleX * birdScale, d.scaleY * birdScale, -0.08 * Math.cos(sway));
-      });
-      this.craneMesh.instanceMatrix.needsUpdate = true;
+      this.setUniform(this.sparkleMat, "uTime", t);
     }
   }
 
   stats(): AliveLayerStats {
     return {
       ribbonCount: this.ribbons.count,
-      mistCount: this.mistMeshes.filter((m) => m.visible).length,
+      mistCount: this.mistMesh.visible ? this.mistMesh.count : 0,
       sparkleCount: this.sparkleMesh.visible ? this.sparkleMesh.count : 0,
       elementSpriteCount: this.elemMesh.visible ? this.elemMesh.count : 0,
       craneCount: this.craneMesh.visible ? this.craneMesh.count : 0,
       texturesLoaded: this.texturesLoaded,
     };
+  }
+
+  private fillIdentityMatrices(mesh: THREE.InstancedMesh, count: number): void {
+    for (let i = 0; i < count; i += 1) mesh.setMatrixAt(i, this.identityMatrix);
+    mesh.instanceMatrix.needsUpdate = true;
   }
 
   private addInstanced(scene: THREE.Scene, geom: THREE.BufferGeometry, mat: THREE.ShaderMaterial, capacity: number, renderOrder: number): THREE.InstancedMesh {
@@ -420,7 +427,7 @@ export class MapAliveLayer {
     const u = mat.uniforms[uniform];
     if (picture === null || u === undefined) return;
     const tex = this.scope.createTexture();
-    configureArtTexture(tex);
+    configureArtTexture(tex, this.renderer);
     configure?.(tex);
     uploadPicture(tex, picture, this.renderer, this.scope);
     u.value = tex;

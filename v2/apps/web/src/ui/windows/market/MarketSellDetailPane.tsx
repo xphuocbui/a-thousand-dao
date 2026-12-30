@@ -39,6 +39,8 @@ export interface MarketSellDetailPaneProps {
   readonly effectiveQty: number;
   readonly maxQty: number;
   readonly playerBalanceLt: number;
+  readonly sellLiquidityBlocked?: boolean;
+  readonly sellLiquiditySpendableLt?: number;
   readonly carryWeight: number;
   readonly cargoCap: number;
   readonly stoneFormat: MarketStoneFormat;
@@ -70,6 +72,8 @@ export function MarketSellDetailPane({
   effectiveQty,
   maxQty,
   playerBalanceLt,
+  sellLiquidityBlocked = false,
+  sellLiquiditySpendableLt = 0,
   carryWeight,
   cargoCap,
   stoneFormat,
@@ -166,11 +170,22 @@ export function MarketSellDetailPane({
             </div>
           )}
 
+          {!activeLocked && sellLiquidityBlocked && (
+            <div style={{ fontSize: "var(--ttd-text-small)", fontWeight: 700, color: "var(--ttd-delta-warn)", fontVariantNumeric: "tabular-nums" }} data-testid="market-sell-pool-shortfall">
+              {trMarket(
+                lang,
+                `Market pool low — spendable ${formatLt(sellLiquiditySpendableLt)} above reserve floor (need ${formatLt(activeProceeds)}).`,
+                `Quỹ phường thị cạn — chỉ còn ${formatLt(sellLiquiditySpendableLt)} khả dụng trên quỹ dự trữ (cần ${formatLt(activeProceeds)}).`,
+                `坊市公池可用流动性不足——储备线以上仅余 ${formatLt(sellLiquiditySpendableLt)}（需 ${formatLt(activeProceeds)}）。`,
+              )}
+            </div>
+          )}
+
           {activeIsPhuBaoAny && onSellCollector !== undefined ? (
             <button
               type="button"
-              className={busy || activeLocked || activePhuBaoSpent || !activeIsPhuBao ? "ttd-btn ttd-parchment-disabled" : "ttd-btn ttd-btn-commit"}
-              disabled={busy || activeLocked || activePhuBaoSpent || !activeIsPhuBao}
+              className={busy || activeLocked || activePhuBaoSpent || !activeIsPhuBao || sellLiquidityBlocked ? "ttd-btn ttd-parchment-disabled" : "ttd-btn ttd-btn-commit"}
+              disabled={busy || activeLocked || activePhuBaoSpent || !activeIsPhuBao || sellLiquidityBlocked}
               data-testid="btn-market-sell-collector-selected"
               onClick={() => onSellCollector(activeItem.id, activePhuBaoQuote, activeItem.name)}
               style={{ flex: "none", width: "100%", minHeight: 36, fontWeight: 700 }}
@@ -182,8 +197,8 @@ export function MarketSellDetailPane({
           ) : activeIsPawnable && onPawn !== undefined ? (
             <button
               type="button"
-              className={busy || activeLocked ? "ttd-btn ttd-parchment-disabled" : "ttd-btn ttd-btn-commit"}
-              disabled={busy || activeLocked}
+              className={busy || activeLocked || sellLiquidityBlocked ? "ttd-btn ttd-parchment-disabled" : "ttd-btn ttd-btn-commit"}
+              disabled={busy || activeLocked || sellLiquidityBlocked}
               data-testid="btn-market-pawn-selected"
               onClick={() => onPawn(activeItem.id, activeItem.name)}
               style={{ flex: "none", width: "100%", minHeight: 36, fontWeight: 700 }}
@@ -193,8 +208,8 @@ export function MarketSellDetailPane({
           ) : (
             <button
               type="button"
-              className={busy || activeLocked ? "ttd-btn ttd-parchment-disabled" : "ttd-btn ttd-btn-commit"}
-              disabled={busy || activeLocked}
+              className={busy || activeLocked || sellLiquidityBlocked ? "ttd-btn ttd-parchment-disabled" : "ttd-btn ttd-btn-commit"}
+              disabled={busy || activeLocked || sellLiquidityBlocked}
               data-testid="btn-market-sell-selected"
               onClick={() => onSell(activeItem.id, effectiveQty, activeItem.name)}
               style={{ flex: "none", width: "100%", minHeight: 36, fontWeight: 700 }}

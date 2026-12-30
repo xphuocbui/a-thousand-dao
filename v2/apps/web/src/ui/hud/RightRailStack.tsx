@@ -30,9 +30,11 @@ export interface RightRailStackProps {
   readonly abodeTile?: readonly [number, number] | null;
   readonly playerTile?: readonly [number, number] | null;
   readonly homePlaceName?: string | null;
+  readonly abodeEtaSeasons?: number | null;
   readonly sectId?: string | null;
   readonly sectSeatName?: string | null;
   readonly sectSeatTile?: readonly [number, number] | null;
+  readonly sectSeatEtaSeasons?: number | null;
   readonly selectedProvinceId: number;
   readonly selectedProvinceName: string;
   readonly busy: boolean;
@@ -90,8 +92,9 @@ function stackTx(locale: string, en: string, vi: string, zh: string): string {
 export function RightRailStack({
   open, worldLoaded, observerMode, devStripOpen = false, locale, l10n, newPlayerHints,
   firstStepsDismissed, firstStepsDone, elapsedSeasons, items, pinnedIds, abodeTile = null,
-  playerTile = null, homePlaceName = null, sectId = null, sectSeatName = null, sectSeatTile = null,
-  selectedProvinceId, selectedProvinceName, busy, onActivateFirstStep, onDismissFirstSteps,
+  playerTile = null, homePlaceName = null, abodeEtaSeasons = null, sectId = null, sectSeatName = null,
+  sectSeatTile = null, sectSeatEtaSeasons = null, selectedProvinceId, selectedProvinceName, busy,
+  onActivateFirstStep, onDismissFirstSteps,
   onAddPin, onRemovePin, onJumpTile, onOpenWindow, onHoverPin, onLeavePin, onCloseOutliner,
 }: RightRailStackProps) {
   const [hasMoreBelow, setHasMoreBelow] = useState(false);
@@ -192,9 +195,11 @@ export function RightRailStack({
         abodeTile={abodeTile}
         playerTile={playerTile}
         homePlaceName={homePlaceName}
+        abodeEtaSeasons={abodeEtaSeasons}
         sectId={sectId}
         sectSeatName={sectSeatName}
         sectSeatTile={sectSeatTile}
+        sectSeatEtaSeasons={sectSeatEtaSeasons}
         selectedProvinceId={selectedProvinceId}
         selectedProvinceName={selectedProvinceName}
         busy={busy}

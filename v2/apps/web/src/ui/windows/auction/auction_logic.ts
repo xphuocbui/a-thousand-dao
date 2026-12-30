@@ -7,6 +7,16 @@
 
 import type { AuctionDetailView, AuctionLotDto, AuctionSessionDto, ItemCardDto } from "@ttd/bridge-types";
 import { uiText, type UiLang } from "../../components/panel_styles.js";
+export {
+  buildSkipToNextStarredCommand,
+  buildWatchLotCommand,
+  collectUpcomingStarredLotIds,
+  computeAuctionJumpBidAmount,
+  isAuctionLotStarred,
+  isPlayerAuctionLeader,
+  parseAuctionBidLogAmountLt,
+  parseAuctionBidLogLine,
+} from "./auction_bid_helpers.js";
 
 export const ESCROW_FEE_RATE = 0.02;
 export const AUCTION_HOUSE_FEE_RATE = 0.1;
@@ -49,6 +59,8 @@ export type ExtendedAuctionSessionDto = AuctionSessionDto & {
   readonly sealed_screen?: boolean | null;
   readonly specialty_categories?: readonly string[] | null;
   readonly specialty?: string | null;
+  readonly route_eta_seasons?: number | null;
+  readonly is_grand_venue?: boolean | null;
 };
 
 export interface AuctionSettlementRow {
@@ -123,9 +135,13 @@ export function canEnterAuctionSession(
   return playerLocationId !== null && playerLocationId.trim().length > 0 && playerLocationId === session.place_id;
 }
 
-/** True strictly when the live lot accepts bids from the player (blocks consignor self-bidding). */
-export function canBidOnAuctionLot(isLive: boolean, isPlayerConsigned: boolean): boolean {
-  return isLive && !isPlayerConsigned;
+/** True strictly when the live lot accepts bids from the player (blocks consignor & leader self-bidding). */
+export function canBidOnAuctionLot(
+  isLive: boolean,
+  isPlayerConsigned: boolean,
+  isPlayerLeader = false,
+): boolean {
+  return isLive && !isPlayerConsigned && !isPlayerLeader;
 }
 
 /** Exact v1 bid step: `max(10, ceil(0.05 * bid))` (`auction_house.gd:189-191`). */
@@ -411,13 +427,14 @@ export function findNextStarredLotIndex(
   lots: readonly AuctionLotDto[],
   currentIndex: number,
   starredCompositeIds: ReadonlySet<string>,
+  sessionWatched = false,
 ): number {
   for (let i = Math.max(0, currentIndex + 1); i < lots.length; i += 1) {
     const lot = lots[i];
     if (lot === undefined) continue;
     if (lot.status === "sold" || lot.status === "unsold") continue;
     const comp = buildAuctionLotCompositeId(lot, i);
-    if (lot.watched || starredCompositeIds.has(comp)) return i;
+    if (starredCompositeIds.has(comp) || (!sessionWatched && lot.watched === true)) return i;
   }
   return -1;
 }

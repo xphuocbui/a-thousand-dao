@@ -1,138 +1,8 @@
 /* =========================================================================
- * Song-Ming Rosewood Chrome: Top Bar, Window Header, Icon Rail, Docks,
+ * Song-Ming Rosewood Chrome: Window Header, Compact Icon Rail,
  * Tooltip Parchment Overrides & Brass Range Sliders
+ * (The 12 campaign HUD chrome classes live canonically in ui/hud/hud_chrome.css.)
  * ========================================================================= */
-
-.ttd-topbar {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 56px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 12px 4px 12px;
-  background-color: var(--ttd-lacquer-deep);
-  background-image: url("/assets/ui/topbar/topbar_strip_1x.png");
-  background-repeat: repeat-x;
-  background-size: auto 56px;
-  border-bottom: 2px solid var(--ttd-brass-bright);
-  box-shadow:
-    inset 0 1px 0 var(--ttd-kit-inset-brass),
-    0 4px 14px var(--ttd-shadow);
-  z-index: 30;
-  pointer-events: auto;
-}
-
-.ttd-topbar-vital {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 3px 10px 3px 4px;
-  min-height: 32px;
-  border-radius: 2px;
-  background-color: var(--ttd-kit-well-bg);
-  border: 1px solid var(--ttd-brass-line);
-  box-shadow: inset 0 1px 3px var(--ttd-kit-inset-dark);
-  color: var(--ttd-gold-text);
-  font-size: var(--ttd-text-small);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.ttd-topbar-divider {
-  width: 8px;
-  height: 40px;
-  background-image: url("/assets/ui/topbar/topbar_divider_1x.png");
-  background-repeat: no-repeat;
-  background-position: center;
-  background-size: contain;
-  flex-shrink: 0;
-}
-
-.ttd-topbar-cartouche {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 40px;
-  padding: 0 14px 0 8px;
-  border-radius: 3px 3px 10px 10px;
-  background-color: var(--ttd-lacquer-deep);
-  background-image:
-    linear-gradient(180deg, var(--ttd-kit-cartouche-top), var(--ttd-kit-cartouche-bot)),
-    url("/assets/ui/textures/tex_rosewood.png");
-  background-size: 512px 512px;
-  border: 1px solid var(--ttd-brass-bright);
-  box-shadow:
-    inset 0 0 0 1px var(--ttd-kit-inset-brass-soft),
-    0 3px 8px var(--ttd-shadow);
-  color: var(--ttd-gold-text);
-  font-family: var(--ttd-font-body);
-  font-size: var(--ttd-text-small);
-  font-weight: 500;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.ttd-topbar-icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border-style: solid;
-  border-width: 6px;
-  border-image-source: url("/assets/ui/plaques/plaque_wood_1x.png");
-  border-image-slice: 6 6 6 6 fill;
-  border-image-width: 6px;
-  border-image-repeat: stretch;
-  background-color: transparent;
-  color: var(--ttd-gold-text);
-  font-family: var(--ttd-font-body);
-  font-size: var(--ttd-text-body);
-  line-height: 1;
-  cursor: pointer;
-  flex-shrink: 0;
-  box-shadow: 0 2px 6px var(--ttd-shadow);
-}
-
-.ttd-topbar-icon-btn:hover:not(:disabled) {
-  filter: brightness(1.16);
-}
-
-.ttd-topbar-icon-btn:active:not(:disabled) {
-  filter: brightness(0.84);
-  transform: scale(var(--ttd-press-scale));
-}
-
-.ttd-topbar-icon-btn.ttd-btn-active {
-  box-shadow:
-    0 0 0 1px var(--ttd-gold-tab),
-    0 2px 8px var(--ttd-kit-inset-brass-glow);
-}
-
-.ttd-dev-strip {
-  position: absolute;
-  top: 56px;
-  left: 0;
-  right: 0;
-  min-height: 30px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 3px 12px;
-  background-color: var(--ttd-kit-dev-bg);
-  border-bottom: 1px solid var(--ttd-brass-line);
-  color: var(--ttd-gold-text);
-  font-size: var(--ttd-text-xs);
-  font-variant-numeric: tabular-nums;
-  z-index: 29;
-  pointer-events: auto;
-}
 
 .ttd-window-frame {
   display: flex;
@@ -181,6 +51,12 @@
   line-height: 1;
   cursor: pointer;
   flex-shrink: 0;
+  transition:
+    background-color var(--ttd-dur-press) var(--ttd-ease-out),
+    border-color var(--ttd-dur-press) var(--ttd-ease-out),
+    color var(--ttd-dur-press) var(--ttd-ease-out),
+    filter var(--ttd-dur-press) var(--ttd-ease-out),
+    transform var(--ttd-dur-press) var(--ttd-ease-out);
 }
 
 .ttd-chrome-btn:hover:not(:disabled) {
@@ -254,6 +130,12 @@
     0 0 10px var(--ttd-kit-inset-brass-glow);
 }
 
+.ttd-rail-btn:focus-visible {
+  outline: 2px solid var(--ttd-focus-outer);
+  outline-offset: 0;
+  box-shadow: inset 0 0 0 2px var(--ttd-focus-inner);
+}
+
 .ttd-rail-hotkey {
   position: absolute;
   right: 1px;
@@ -272,192 +154,6 @@
   font-weight: 700;
   line-height: 1.1;
   pointer-events: none;
-}
-
-.ttd-portrait-dock {
-  position: absolute;
-  bottom: 10px;
-  left: 12px;
-  width: 112px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  background: transparent;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  z-index: 24;
-  pointer-events: auto;
-}
-
-.ttd-portrait-dock:hover .ttd-portrait-frame-box {
-  filter: brightness(1.08);
-}
-
-.ttd-portrait-frame-box {
-  position: relative;
-  width: 90px;
-  height: 120px;
-  border-radius: 2px;
-  background-color: var(--ttd-lacquer-deep);
-  border: 1.5px solid var(--ttd-brass-bright);
-  box-shadow: 0 6px 18px var(--ttd-shadow);
-  overflow: hidden;
-}
-
-.ttd-portrait-frame-box > img:first-child {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: top center;
-}
-
-.ttd-portrait-plaque {
-  margin-top: -3px;
-  min-width: 108px;
-  max-width: 132px;
-  width: auto;
-  padding: 2px 7px;
-  text-align: center;
-  border-radius: 2px;
-  background-color: var(--ttd-lacquer-deep);
-  border: 1px solid var(--ttd-brass-bright);
-  box-shadow: 0 4px 10px var(--ttd-shadow);
-  color: var(--ttd-gold-text);
-  font-family: var(--ttd-font-body);
-  font-size: var(--ttd-text-compact);
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ttd-map-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
-  border-radius: 2px;
-  background-color: var(--ttd-kit-pill-bg);
-  border: 1px solid var(--ttd-brass-line);
-  color: var(--ttd-gold-text);
-  font-family: var(--ttd-font-body);
-  font-size: var(--ttd-text-xs);
-  line-height: 1.25;
-  white-space: nowrap;
-  cursor: pointer;
-  box-shadow: 0 2px 6px var(--ttd-shadow);
-}
-
-.ttd-map-pill:hover:not(:disabled) {
-  background-color: var(--ttd-lacquer-hover);
-  border-color: var(--ttd-brass-bright);
-}
-
-.ttd-map-pill:active:not(:disabled) {
-  filter: brightness(0.86);
-  transform: scale(var(--ttd-press-scale));
-}
-
-.ttd-map-pill.ttd-map-pill-active {
-  background-color: var(--ttd-lacquer-elevated);
-  border-color: var(--ttd-brass-bright);
-  color: var(--ttd-gold-tab);
-  box-shadow: inset 0 0 0 1px var(--ttd-kit-inset-brass);
-}
-
-.ttd-turn-dock {
-  position: absolute;
-  bottom: 10px;
-  right: 10px;
-  width: 282px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 7px 8px;
-  border-radius: 2px;
-  background-color: var(--ttd-lacquer-deep);
-  background-image:
-    linear-gradient(180deg, var(--ttd-kit-cartouche-top), var(--ttd-kit-cartouche-bot)),
-    url("/assets/ui/textures/tex_rosewood.png");
-  background-size: 512px 512px;
-  border: 1.5px solid var(--ttd-brass-bright);
-  box-shadow:
-    inset 0 0 0 1px var(--ttd-kit-inset-brass-soft),
-    0 8px 22px var(--ttd-shadow);
-  z-index: 25;
-  pointer-events: auto;
-}
-
-.ttd-end-turn-btn {
-  width: 100%;
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 2px 12px;
-  border-style: solid;
-  border-width: 6px;
-  border-image-source: url("/assets/ui/plaques/plaque_cinnabar_1x.png");
-  border-image-slice: 6 6 6 6 fill;
-  border-image-width: 6px;
-  border-image-repeat: stretch;
-  background-color: transparent;
-  color: var(--ttd-gold-text);
-  font-family: var(--ttd-font-body);
-  font-size: var(--ttd-text-body);
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  text-shadow: 0 1px 3px var(--ttd-kit-inset-dark);
-  box-shadow: 0 3px 10px var(--ttd-shadow);
-  cursor: pointer;
-}
-
-.ttd-end-turn-btn:hover:not(:disabled) {
-  filter: brightness(1.14);
-}
-
-.ttd-end-turn-btn:active:not(:disabled) {
-  filter: brightness(0.86);
-  transform: scale(var(--ttd-press-scale));
-}
-
-.ttd-end-turn-btn:disabled {
-  filter: saturate(0.45) brightness(0.75);
-  cursor: not-allowed;
-}
-
-.ttd-topbar-icon-btn,
-.ttd-chrome-btn,
-.ttd-map-pill,
-.ttd-end-turn-btn {
-  transition:
-    background-color var(--ttd-dur-press) var(--ttd-ease-out),
-    border-color var(--ttd-dur-press) var(--ttd-ease-out),
-    color var(--ttd-dur-press) var(--ttd-ease-out),
-    filter var(--ttd-dur-press) var(--ttd-ease-out),
-    transform var(--ttd-dur-press) var(--ttd-ease-out);
-}
-
-.ttd-topbar-icon-btn:disabled,
-.ttd-map-pill:disabled {
-  background-color: var(--ttd-lacquer-deep);
-  border-color: var(--ttd-brass-line);
-  color: var(--ttd-bone-muted);
-  opacity: 0.56;
-  filter: none;
-  cursor: not-allowed;
-}
-
-.ttd-topbar-icon-btn:focus-visible,
-.ttd-rail-btn:focus-visible,
-.ttd-portrait-dock:focus-visible,
-.ttd-map-pill:focus-visible,
-.ttd-end-turn-btn:focus-visible {
-  outline: 2px solid var(--ttd-focus-outer);
-  outline-offset: 0;
-  box-shadow: inset 0 0 0 2px var(--ttd-focus-inner);
 }
 
 /* =========================================================================
@@ -559,24 +255,4 @@ input[type="range"]:focus-visible {
   outline: 2px solid var(--ttd-focus-outer);
   outline-offset: 2px;
   box-shadow: 0 0 0 1px var(--ttd-focus-inner);
-}
-
-@media (min-resolution: 1.5dppx) {
-  .ttd-topbar {
-    background-image: url("/assets/ui/topbar/topbar_strip.png");
-  }
-
-  .ttd-topbar-divider {
-    background-image: url("/assets/ui/topbar/topbar_divider.png");
-  }
-
-  .ttd-topbar-icon-btn {
-    border-image-source: url("/assets/ui/plaques/plaque_wood.png");
-    border-image-slice: 12 12 12 12 fill;
-  }
-
-  .ttd-end-turn-btn {
-    border-image-source: url("/assets/ui/plaques/plaque_cinnabar.png");
-    border-image-slice: 12 12 12 12 fill;
-  }
 }

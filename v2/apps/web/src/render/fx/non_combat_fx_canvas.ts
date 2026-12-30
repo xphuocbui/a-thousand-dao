@@ -32,6 +32,8 @@ type SheetEntry =
   | { readonly state: "failed"; readonly retryAtMs: number };
 
 const sheetCache = new Map<string, SheetEntry>();
+const vignetteLutCache = new Map<string, Float32Array>();
+const lastDrawKeyByCanvas = new WeakMap<HTMLCanvasElement, string>();
 let cacheEpoch = 0;
 let cacheRetainCount = 0;
 
@@ -85,6 +87,65 @@ export function computeFlipbookKeyAlpha(
   return clamp01(keyAlpha * vig);
 }
 
+/** Builds or retrieves a cached 1-cell elliptical vignette LUT (`16x` fewer `Math.hypot` calls per sheet). */
+function getCellVignetteLut(cellW: number, cellH: number): Float32Array {
+  const key = `${cellW}x${cellH}`;
+  const cached = vignetteLutCache.get(key);
+  if (cached !== undefined) return cached;
+  if (vignetteLutCache.size >= 8) vignetteLutCache.clear();
+  const lut = new Float32Array(cellW * cellH);
+  for (let y = 0; y < cellH; y += 1) {
+    const cy = ((y + 0.5) / cellH - 0.5) * 2;
+    const cy2 = cy * cy;
+    const row = y * cellW;
+    for (let x = 0; x < cellW; x += 1) {
+      const cx = ((x + 0.5) / cellW - 0.5) * 2;
+      lut[row + x] = 1 - smoothstep(VIG_INNER, VIG_OUTER, Math.sqrt(cx * cx + cy2));
+    }
+  }
+  vignetteLutCache.set(key, lut);
+  return lut;
+}
+
+/**
+ * Pure RGBA in-place alpha-keying + cached per-cell elliptical vignette pass used when baking
+ * decoded flipbook sheets. Exported for deterministic unit tests.
+ */
+export function bakeKeyedSheetFromRgba(
+  data: Uint8ClampedArray,
+  width: number,
+  height: number,
+  cols: number,
+  rows: number,
+): void {
+  const safeCols = Math.max(1, Math.floor(cols));
+  const safeRows = Math.max(1, Math.floor(rows));
+  const cellW = width / safeCols;
+  const cellH = height / safeRows;
+  const exactCell = Number.isInteger(cellW) && Number.isInteger(cellH) && cellW > 0 && cellH > 0;
+  const lut = exactCell ? getCellVignetteLut(cellW, cellH) : null;
+  for (let y = 0; y < height; y += 1) {
+    const localY = exactCell ? y % cellH : 0;
+    const cy = exactCell ? 0 : (((y % cellH) + 0.5) / cellH - 0.5) * 2;
+    const rowOff = y * width;
+    const lutRow = exactCell ? localY * cellW : 0;
+    for (let x = 0; x < width; x += 1) {
+      const i = (rowOff + x) * 4;
+      const r = (data[i] ?? 0) / 255;
+      const g = (data[i + 1] ?? 0) / 255;
+      const b = (data[i + 2] ?? 0) / 255;
+      const peak = r >= g ? (r >= b ? r : b) : g >= b ? g : b;
+      const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+      const keyAlpha = smoothstep(BLACK_FLOOR, BLACK_CEIL, Math.max(peak * 0.80, luma));
+      const vig = lut !== null
+        ? (lut[lutRow + (x % cellW)] ?? 0)
+        : 1 - smoothstep(VIG_INNER, VIG_OUTER, Math.hypot((((x % cellW) + 0.5) / cellW - 0.5) * 2, cy));
+      const prevA = (data[i + 3] ?? 255) / 255;
+      data[i + 3] = Math.round(clamp01(prevA * keyAlpha * vig) * 255);
+    }
+  }
+}
+
 /**
  * Applies black-background luminance keying and per-cell elliptical edge feathering
  * directly into an RGBA `ImageData` buffer once at sheet decode time.
@@ -116,30 +177,7 @@ function bakeKeyedSheetCanvas(
     canvas.height = 0;
     return null;
   }
-  const data = imgData.data;
-  const safeCols = Math.max(1, Math.floor(cols));
-  const safeRows = Math.max(1, Math.floor(rows));
-  const cellW = width / safeCols;
-  const cellH = height / safeRows;
-  for (let y = 0; y < height; y += 1) {
-    const cellV = ((y % cellH) + 0.5) / cellH;
-    const cy = (cellV - 0.5) * 2;
-    const rowOff = y * width;
-    for (let x = 0; x < width; x += 1) {
-      const i = (rowOff + x) * 4;
-      const cellU = ((x % cellW) + 0.5) / cellW;
-      const cx = (cellU - 0.5) * 2;
-      const r = (data[i] ?? 0) / 255;
-      const g = (data[i + 1] ?? 0) / 255;
-      const b = (data[i + 2] ?? 0) / 255;
-      const peak = r >= g ? (r >= b ? r : b) : g >= b ? g : b;
-      const luma = 0.299 * r + 0.587 * g + 0.114 * b;
-      const keyAlpha = smoothstep(BLACK_FLOOR, BLACK_CEIL, Math.max(peak * 0.80, luma));
-      const vig = 1 - smoothstep(VIG_INNER, VIG_OUTER, Math.hypot(cx, cy));
-      const prevA = (data[i + 3] ?? 255) / 255;
-      data[i + 3] = Math.round(clamp01(prevA * keyAlpha * vig) * 255);
-    }
-  }
+  bakeKeyedSheetFromRgba(imgData.data, width, height, cols, rows);
   ctx.putImageData(imgData, 0, 0);
   return { canvas, width, height };
 }
@@ -148,12 +186,12 @@ function cacheKey(url: string, cols: number, rows: number): string {
   return `${url}|${cols}x${rows}`;
 }
 
-function requestKeyedSheet(
-  canvas: HTMLCanvasElement,
+function startSheetPrebake(
+  doc: Document,
   url: string,
   cols: number,
   rows: number,
-  onReady: () => void,
+  listener?: readonly [HTMLCanvasElement, () => void],
 ): CachedSheet | null {
   const key = cacheKey(url, cols, rows);
   const existing = sheetCache.get(key);
@@ -165,8 +203,7 @@ function requestKeyedSheet(
       return existing.sheet;
     }
     if (existing.state === "loading") {
-      // Key listeners by canvas so each active canvas stores at most 1 latest callback (RC507-P1-10).
-      existing.listeners.set(canvas, onReady);
+      if (listener !== undefined) existing.listeners.set(listener[0], listener[1]);
       return null;
     }
     if (Date.now() < existing.retryAtMs) return null;
@@ -175,9 +212,8 @@ function requestKeyedSheet(
   if (typeof Image === "undefined") return null;
   trimSheetCache(MAX_CACHED_SHEETS - 1);
   const myEpoch = cacheEpoch;
-  const listeners = new Map<HTMLCanvasElement, () => void>([[canvas, onReady]]);
+  const listeners = new Map<HTMLCanvasElement, () => void>(listener !== undefined ? [listener] : []);
   sheetCache.set(key, { state: "loading", listeners });
-  const doc = canvas.ownerDocument;
   const img = new Image();
   img.decoding = "async";
   img.onload = () => {
@@ -216,6 +252,64 @@ function requestKeyedSheet(
   return null;
 }
 
+function requestKeyedSheet(
+  canvas: HTMLCanvasElement,
+  url: string,
+  cols: number,
+  rows: number,
+  onReady: () => void,
+): CachedSheet | null {
+  return startSheetPrebake(canvas.ownerDocument, url, cols, rows, [canvas, onReady]);
+}
+
+/** Proactively pre-bakes flipbook sheets into the alpha-keyed canvas cache before first FX cue. */
+export function prebakeFlipbookSheets(
+  doc: Document,
+  urls: readonly string[],
+  cols = 4,
+  rows = 4,
+): number {
+  let initiated = 0;
+  for (let i = 0; i < urls.length; i += 1) {
+    const url = urls[i];
+    if (url === undefined || url.length === 0) continue;
+    const key = cacheKey(url, cols, rows);
+    const existing = sheetCache.get(key);
+    if (existing !== undefined && (existing.state === "ready" || existing.state === "loading")) continue;
+    startSheetPrebake(doc, url, cols, rows);
+    initiated += 1;
+  }
+  return initiated;
+}
+
+/** Staggers flipbook pre-baking across idle ticks; returns a cancel callback for unmount cleanup. */
+export function scheduleIdleFlipbookPrebake(
+  doc: Document,
+  urls: readonly string[],
+  cols = 4,
+  rows = 4,
+): () => void {
+  let cancelled = false;
+  let idx = 0;
+  let timerId: ReturnType<typeof setTimeout> | null = null;
+  const step = (): void => {
+    timerId = null;
+    if (cancelled || idx >= urls.length) return;
+    const url = urls[idx];
+    idx += 1;
+    if (url !== undefined) startSheetPrebake(doc, url, cols, rows);
+    if (!cancelled && idx < urls.length) timerId = setTimeout(step, 120);
+  };
+  if (urls.length > 0 && typeof setTimeout === "function") timerId = setTimeout(step, 350);
+  return () => {
+    cancelled = true;
+    if (timerId !== null) {
+      clearTimeout(timerId);
+      timerId = null;
+    }
+  };
+}
+
 /** Creates a sized flipbook `<canvas>` child configured for zero-isolation alpha blits. */
 export function createFlipbookCanvas(doc: Document, sizePx: number): HTMLCanvasElement {
   const canvas = doc.createElement("canvas");
@@ -252,14 +346,26 @@ export function drawFlipbookCanvasFrame(
 ): boolean {
   const ctx = canvas.getContext("2d");
   if (ctx === null) return false;
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  if (alpha <= 0.002) return false;
+  if (alpha <= 0.002) {
+    lastDrawKeyByCanvas.delete(canvas);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    return false;
+  }
   const sheet = requestKeyedSheet(canvas, url, cols, rows, () => {
     if (canvas.isConnected) {
       drawFlipbookCanvasFrame(canvas, url, progress01, cols, rows, alpha, options);
     }
   });
-  if (sheet === null) return false;
+  if (sheet === null) {
+    lastDrawKeyByCanvas.delete(canvas);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    return false;
+  }
+  const tint = options?.accentRgb;
+  const drawKey = `${cacheEpoch}|${url}|${cols}x${rows}|${canvas.width}x${canvas.height}|${Math.round(clamp01(progress01) * 240)}|${Math.round(clamp01(alpha) * 100)}|${options?.additive === false ? 0 : 1}|${tint !== undefined ? `${Math.round(tint[0] * 255)},${Math.round(tint[1] * 255)},${Math.round(tint[2] * 255)}` : ""}`;
+  if (lastDrawKeyByCanvas.get(canvas) === drawKey) return true;
+  lastDrawKeyByCanvas.set(canvas, drawKey);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
   const safeCols = Math.max(1, Math.floor(cols));
   const safeRows = Math.max(1, Math.floor(rows));
   const total = safeCols * safeRows;
@@ -308,7 +414,6 @@ export function drawFlipbookCanvasFrame(
       canvas.height,
     );
   }
-  const tint = options?.accentRgb;
   if (tint !== undefined && Math.abs(tint[0] - 1) + Math.abs(tint[1] - 1) + Math.abs(tint[2] - 1) > 0.08) {
     const r = Math.round(clamp01(tint[0]) * 255);
     const g = Math.round(clamp01(tint[1]) * 255);

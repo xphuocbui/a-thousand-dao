@@ -9,6 +9,7 @@
 import {
   InlineSymbol,
   PILL_BADGE_STYLE,
+  formatNum,
   formatSeason,
   humanizeSlug,
   uiText,
@@ -23,6 +24,8 @@ export interface AuctionLiveBannerProps {
   readonly entryBlocked: boolean;
   readonly entryUnverified: boolean;
   readonly lotCount: number;
+  readonly dataSealedScreen?: boolean;
+  readonly routeEtaSeasons?: number | null;
   readonly canEnterSession?: boolean;
   readonly disabledAll?: boolean;
   readonly onEnterSession?: () => void;
@@ -30,12 +33,14 @@ export interface AuctionLiveBannerProps {
   readonly lang: UiLang;
 }
 
-/** Displays the active auction hall announcement ribbon with Silk Screen, Specialty, Enter & Leave CTAs. */
+/** Displays the active auction hall announcement ribbon with Silk Screen, Route ETA, Specialty, Enter & Leave CTAs. */
 export function AuctionLiveBanner({
   activeSession,
   entryBlocked,
   entryUnverified,
   lotCount,
+  dataSealedScreen,
+  routeEtaSeasons,
   canEnterSession = false,
   disabledAll = false,
   onEnterSession,
@@ -47,7 +52,17 @@ export function AuctionLiveBanner({
   const showEnterBtn = isOpen && entryBlocked && onEnterSession !== undefined;
   const showLeaveBtn = isOpen && !entryBlocked && onRequestLeave !== undefined;
   const enterDisabled = disabledAll || !canEnterSession;
-  const sealedScreen = activeSession?.sealed_screen === true;
+  const sealedScreen =
+    typeof activeSession?.sealed_screen === "boolean"
+      ? activeSession.sealed_screen
+      : dataSealedScreen === true;
+  const effRouteEta =
+    typeof activeSession?.route_eta_seasons === "number" && Number.isFinite(activeSession.route_eta_seasons)
+      ? activeSession.route_eta_seasons
+      : typeof routeEtaSeasons === "number" && Number.isFinite(routeEtaSeasons)
+        ? routeEtaSeasons
+        : null;
+  const isGrandVenue = activeSession?.is_grand_venue === true;
   const specialties: readonly string[] =
     activeSession?.specialty_categories && activeSession.specialty_categories.length > 0
       ? activeSession.specialty_categories
@@ -144,8 +159,22 @@ export function AuctionLiveBanner({
             )}
           </div>
 
-          {(sealedScreen || specialties.length > 0) && (
+          {(sealedScreen || isGrandVenue || (effRouteEta !== null && effRouteEta > 0) || specialties.length > 0) && (
             <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+              {isGrandVenue && (
+                <span
+                  data-testid="auction-grand-venue-pill"
+                  style={{
+                    ...PILL_BADGE_STYLE,
+                    backgroundColor: "var(--ttd-parchment-well)",
+                    borderColor: "var(--ttd-brass-bright)",
+                    color: "var(--ttd-ink-gilt)",
+                    fontWeight: 700,
+                  }}
+                >
+                  {uiText(lang, "Grand Venue", "Đại Đấu Trường", "大陆大拍场")}
+                </span>
+              )}
               {sealedScreen && (
                 <span
                   {...sealedTip}
@@ -160,6 +189,26 @@ export function AuctionLiveBanner({
                   }}
                 >
                   {uiText(lang, "Silk Screen · Anonymous", "Màn Lụa · Ẩn Danh", "纱幕 · 匿名")}
+                </span>
+              )}
+              {effRouteEta !== null && effRouteEta > 0 && (
+                <span
+                  data-testid="auction-route-eta-pill"
+                  style={{
+                    ...PILL_BADGE_STYLE,
+                    backgroundColor: "var(--ttd-parchment-base)",
+                    borderColor: "var(--ttd-sepia-line)",
+                    color: "var(--ttd-ink-sepia)",
+                    fontWeight: 700,
+                    fontVariantNumeric: "tabular-nums",
+                  }}
+                >
+                  {uiText(
+                    lang,
+                    `Route ETA: ${formatNum(effRouteEta, effRouteEta % 1 === 0 ? 0 : 1)}s`,
+                    `Hành trình: ${formatNum(effRouteEta, effRouteEta % 1 === 0 ? 0 : 1)} mùa`,
+                    `预计行程：${formatNum(effRouteEta, effRouteEta % 1 === 0 ? 0 : 1)}季`,
+                  )}
                 </span>
               )}
               {specialties.map((spec) => (

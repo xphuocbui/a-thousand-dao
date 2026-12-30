@@ -14,6 +14,7 @@ import { FILIGREE_RULE_STYLE, PANEL_CARD_STYLE } from "../../components/panel_st
 import { InlineSymbol, SpiritStoneAmount, formatNum, navigateToWindow, type UiLang } from "../../components/index.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
 import {
+  computeMaxAffordableMarketQty,
   computeRetailMarkupBreakdown,
   evaluateMarketDetailBuy,
   formatMarketStones,
@@ -57,7 +58,7 @@ export interface MarketDetailPaneProps {
 export function MarketDetailPane({
   listing,
   playerBalanceLt,
-  poolBalanceLt,
+  poolBalanceLt: _poolBalanceLt,
   carryWeight = 0,
   cargoCap = 30,
   stoneFormat = "plain",
@@ -110,7 +111,12 @@ export function MarketDetailPane({
     afterCarry,
     refusalReason,
     canAfford,
-  } = evaluateMarketDetailBuy(listing, playerBalanceLt, qty, poolBalanceLt, {
+  } = evaluateMarketDetailBuy(listing, playerBalanceLt, qty, undefined, {
+    carryWeight,
+    cargoCap,
+    unitWeight: listing.unitWeight,
+  });
+  const maxAffordableQty = computeMaxAffordableMarketQty(listing, playerBalanceLt, {
     carryWeight,
     cargoCap,
     unitWeight: listing.unitWeight,
@@ -193,10 +199,10 @@ export function MarketDetailPane({
   return (
     <aside
       className="ttd-v1-inset"
-      style={{ display: "flex", flexDirection: "column", padding: "10px 12px", gap: 8, borderColor: "var(--ttd-sepia-line)" }}
+      style={{ display: "flex", flexDirection: "column", padding: "6px 9px", gap: 4, borderColor: "var(--ttd-sepia-line)" }}
       data-testid="market-selected-pane"
     >
-      <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
         <div
           style={{
             display: "flex",
@@ -209,13 +215,13 @@ export function MarketDetailPane({
             color: "var(--ttd-ink-gilt)",
           }}
         >
-          <img src="/assets/icons/ui/badge_combat_jian.png" alt="" width={18} height={18} style={{ objectFit: "contain" }} />
+          <img src="/assets/icons/ui/badge_combat_jian.png" alt="" width={16} height={16} style={{ objectFit: "contain" }} />
           {trMarket(lang, "SELECTED", "ĐANG CHỌN", "当前选中")}
         </div>
         <hr aria-hidden="true" style={{ ...FILIGREE_RULE_STYLE, opacity: 0.9 }} />
       </div>
 
-      <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
         <span style={marketIconSocketStyle(58, listing.rarity, listing.isRawCutout)}>
           <img
             src={iconBroken ? "/assets/icons/trade_goods/class_herb1.png" : listing.iconUrl}
@@ -318,19 +324,31 @@ export function MarketDetailPane({
       )}
 
       {listing.source === "bulk" && (
-        <div style={{ display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap" }}>
-          <span style={{ fontSize: "var(--ttd-text-small)", color: "var(--ttd-ink-gilt)", fontWeight: 600 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 3, flexWrap: "wrap" }}>
+          <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-gilt)", fontWeight: 600 }}>
             {trMarket(lang, "Qty:", "SL:", "数量：")}
           </span>
-          <button type="button" className="ttd-wood-btn" style={{ minWidth: 38, minHeight: 34, fontSize: "var(--ttd-text-body)" }} disabled={busy || outOfStock || effectiveQty <= 1} onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="Decrease quantity">−</button>
-          <span style={{ minWidth: 28, textAlign: "center", fontSize: "var(--ttd-text-body)", fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{effectiveQty}</span>
-          <button type="button" className="ttd-wood-btn" style={{ minWidth: 38, minHeight: 34, fontSize: "var(--ttd-text-body)" }} disabled={busy || outOfStock || effectiveQty >= maxStock} onClick={() => setQty((q) => Math.min(maxStock, q + 1))} aria-label="Increase quantity">+</button>
-          <button type="button" className="ttd-wood-btn" style={{ minWidth: 44, minHeight: 34, fontSize: "var(--ttd-text-small)" }} disabled={busy || outOfStock} onClick={() => setQty(Math.min(5, maxStock))}>×{Math.min(5, maxStock)}</button>
+          <button type="button" className="ttd-wood-btn" style={{ minWidth: 26, minHeight: 24, padding: "1px 5px", fontSize: "var(--ttd-text-xs)" }} disabled={busy || outOfStock || effectiveQty <= 1} onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="Decrease quantity">−</button>
+          <span style={{ minWidth: 18, textAlign: "center", fontSize: "var(--ttd-text-small)", fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{effectiveQty}</span>
+          <button type="button" className="ttd-wood-btn" style={{ minWidth: 26, minHeight: 24, padding: "1px 5px", fontSize: "var(--ttd-text-xs)" }} disabled={busy || outOfStock || effectiveQty >= maxStock} onClick={() => setQty((q) => Math.min(maxStock, q + 1))} aria-label="Increase quantity">+</button>
+          <button type="button" className="ttd-wood-btn" style={{ minWidth: 30, minHeight: 24, padding: "1px 5px", fontSize: "var(--ttd-text-xs)" }} disabled={busy || outOfStock} onClick={() => setQty(Math.min(5, maxStock))}>×{Math.min(5, maxStock)}</button>
           {maxStock > 5 && (
-            <button type="button" className="ttd-wood-btn" style={{ minWidth: 48, minHeight: 34, fontSize: "var(--ttd-text-small)" }} disabled={busy || outOfStock} onClick={() => setQty(maxStock)}>
+            <button type="button" className="ttd-wood-btn" style={{ minWidth: 34, minHeight: 24, padding: "1px 5px", fontSize: "var(--ttd-text-xs)" }} disabled={busy || outOfStock} onClick={() => setQty(maxStock)}>
               {trMarket(lang, "Max", "Tối đa", "最大")}
             </button>
           )}
+          <button
+            type="button"
+            className="ttd-wood-btn"
+            data-testid="btn-market-max-affordable"
+            style={{ minHeight: 24, padding: "1px 5px", fontSize: "var(--ttd-text-xs)", borderColor: maxAffordableQty > 0 ? "var(--ttd-brass-bright)" : undefined }}
+            disabled={busy || outOfStock || maxAffordableQty <= 0}
+            onClick={() => { if (maxAffordableQty > 0) setQty(maxAffordableQty); }}
+          >
+            {maxAffordableQty > 0
+              ? trMarket(lang, `Max Affordable (×${maxAffordableQty})`, `Đủ mua (×${maxAffordableQty})`, `最大可买 (×${maxAffordableQty})`)
+              : trMarket(lang, "Max Affordable", "Đủ mua", "最大可买")}
+          </button>
         </div>
       )}
 
@@ -338,21 +356,23 @@ export function MarketDetailPane({
         data-testid="market-total-cost"
         style={{
           display: "flex",
-          flexDirection: "column",
-          gap: 3,
-          fontSize: "var(--ttd-text-body)",
+          flexWrap: "wrap",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 4,
+          fontSize: "var(--ttd-text-small)",
           fontWeight: 700,
           color: canAfford ? "var(--ttd-ink-dark)" : "var(--ttd-delta-neg)",
           fontVariantNumeric: "tabular-nums",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
-          <img src="/assets/icons/hud/res_linh_thach.png" alt="" width={15} height={15} style={{ objectFit: "contain" }} />
+        <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+          <img src="/assets/icons/hud/res_linh_thach.png" alt="" width={14} height={14} style={{ objectFit: "contain" }} />
           <span>{trMarket(lang, "Total", "Tổng", "总计")}: {formatMarketStones(roundedTotal, stoneFormat, lang)} (+{fmtClean(addedWeight, 1)} wt)</span>
         </div>
         <div
           data-testid="market-after-preview"
-          style={{ fontSize: "var(--ttd-text-small)", fontWeight: 600, color: afterBalance < 0 || afterCarry > cargoCap ? "var(--ttd-delta-neg)" : "var(--ttd-ink-gilt)" }}
+          style={{ fontSize: "var(--ttd-text-xs)", fontWeight: 600, color: afterBalance < 0 || afterCarry > cargoCap ? "var(--ttd-delta-neg)" : "var(--ttd-ink-gilt)" }}
         >
           {trMarket(lang, "After:", "Sau mua:", "购后：")} {formatMarketStones(afterBalance, stoneFormat, lang)} · {fmtClean(afterCarry, 0)}/{fmtClean(cargoCap, 0)} wt
         </div>
@@ -365,7 +385,7 @@ export function MarketDetailPane({
           disabled={buyDisabled}
           onClick={() => onBuy(listing, effectiveQty)}
           data-testid="btn-market-buy-selected"
-          style={{ flex: "none", width: "100%", minHeight: 36, padding: "6px 12px", fontWeight: 700, fontSize: "var(--ttd-text-body)" }}
+          style={{ flex: "none", width: "100%", minHeight: 30, padding: "4px 10px", fontWeight: 700, fontSize: "var(--ttd-text-body)" }}
         >
           <img src="/assets/icons/hud/res_linh_thach.png" alt="" width={15} height={15} decoding="sync" style={{ objectFit: "contain" }} />
           {trMarket(lang, `Buy (${formatMarketStones(roundedTotal, stoneFormat, lang)})`, `Mua (${formatMarketStones(roundedTotal, stoneFormat, lang)})`, `购买 (${formatMarketStones(roundedTotal, stoneFormat, lang)})`)}

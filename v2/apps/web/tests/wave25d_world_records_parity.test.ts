@@ -230,7 +230,7 @@ describe("Wave 25D — Quests, Rankings, News, Codex & Wiki Parity", () => {
     const cardHtml = renderToStaticMarkup(createElement(NewsRowCard, { row: { id: "e9", year: 1200, season: 1, category: "war", headline: "Clash", tier: "annal", consequence: "Borders shift.", text_markup: "War erupted.", entity_ids: ["s1"], entity_labels: { s1: "Jade" } }, lang: "en", isChronicle: true, isUnread: true }));
     assert.ok(cardHtml.includes("news-unread-e9") && cardHtml.includes("news-tier-e9") && cardHtml.includes("Borders shift.") && cardHtml.includes("btn-news-cta-war_lens-e9"));
     const routeSrc = readSrc("ui/windows/news/route.tsx");
-    assert.ok(routeSrc.includes("SEARCH_FETCH_LIMIT = 500") && routeSrc.includes("btn-news-last-digest") && routeSrc.includes("sandboxOnly"));
+    assert.ok(routeSrc.includes("category_counts") && routeSrc.includes("major_only:") && routeSrc.includes("watched_only:") && routeSrc.includes("btn-news-last-digest") && routeSrc.includes("orderNewsTabsForMode"));
   });
 
   it("renders Codex eligibility/6-categories/lives/extras/dimming & default show undiscovered", () => {
@@ -244,17 +244,16 @@ describe("Wave 25D — Quests, Rankings, News, Codex & Wiki Parity", () => {
     const card1Html = renderToStaticMarkup(createElement(CodexEntryCard, {
       entry: { entry_id: "v1", book: "variants", title: "Lightning Root", summary: "Rare.", state: "known", variant_formation: "Thunder strike", candidates: ["Peak A"], first_recorded: "Y1100" },
       bookLabel: "Spirit Roots",
-      isDimmedBySearch: false,
       lang: "en",
     }));
     const card2Html = renderToStaticMarkup(createElement(CodexEntryCard, {
       entry: { entry_id: "v2", book: "variants", title: "Ice Root", summary: "Cold.", state: "known" },
       bookLabel: "Spirit Roots",
-      isDimmedBySearch: true,
+      match: "miss",
       lang: "en",
     }));
     assert.ok(paneHtml.includes("codex-pill-known") && card1Html.includes("codex-formation-v1") && card1Html.includes("codex-candidates-v1") && card2Html.includes('data-dimmed="true"'));
-    const achHtml = renderToStaticMarkup(createElement(CodexOriginsTab, { data: { books: [], discovered_count: 0, total_count: 0, achievements: [], unlocked_origins: [], entries: [], past_lives: [], achievements_total: 2, hoa_than_root_tiers: [1, 2], eligibility_ok: false, eligibility_reasons: ["Sandbox active"], achievement_rows: [{ id: "win_duel", name: "First Duel", unlocked: true, desc: "Win a duel.", requires_one_life: true, requires_tribulation: true, root_tier_pips: 3, earned_meta: "Life #1" }] }, lang: "en" }));
+    const achHtml = renderToStaticMarkup(createElement(CodexOriginsTab, { data: { books: [], discovered_count: 0, total_count: 0, achievements: [], unlocked_origins: [], entries: [], past_lives: [], achievements_total: 2, hoa_than_root_tiers: [1, 2], eligibility_ok: false, eligibility_reasons: ["Sandbox active"], achievement_rows: [{ id: "win_duel", name: "First Duel", unlocked: true, desc: "Win a duel.", requires_one_life: true, requires_tribulation: true, earned_meta: "Life #1" }] }, lang: "en" }));
     assert.ok(achHtml.includes("codex-eligibility-banner") && achHtml.includes("Sandbox active") && achHtml.includes("✗") && achHtml.includes("codex-ach-group-combat") && achHtml.includes("One Life") && achHtml.includes("Tribulation") && achHtml.includes("Life #1"));
     const livesHtml = renderToStaticMarkup(createElement(CodexLivesTab, { data: { books: [], discovered_count: 0, total_count: 0, achievements: [], unlocked_origins: [], entries: [], achievements_total: 0, achievement_rows: [], past_lives: [{ life_number: 1, name: "Trần", origin_id: "tan_tu", peak_realm: "Golden Core", realm_index: 2, years_lived: 180, ending: "Tribulation", mode: "one_life", karma_earned: 40, achievements_earned: 3, epitaph: "Fearless blade" }] }, lang: "en" }));
     assert.ok(livesHtml.includes("Fearless blade") && livesHtml.includes("One Life") && livesHtml.includes("+40"));

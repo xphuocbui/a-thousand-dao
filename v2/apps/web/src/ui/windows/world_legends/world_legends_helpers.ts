@@ -15,6 +15,7 @@ import type {
 } from "@ttd/bridge-types";
 import { fold } from "../../../l10n/text_norm.js";
 import { formatRealm, resolveBannerArt, uiText, type UiLang } from "../../components/index.js";
+import { emitBorderScrubberChanged as emitShellBorderScrubberChanged } from "../../shell/shell_event_bus.js";
 import type { LedgerAnnualSeries } from "../../widgets/historical_chart_helpers.js";
 
 export type LegendsTabId = "eras" | "wars" | "relics" | "immortals" | "ledger";
@@ -215,10 +216,58 @@ function findEraIdForYear(eras: readonly EraTimelineEntryDto[], yr: number): str
   return findEraForYear(eras, yr)?.era_id ?? eras[0]?.era_id ?? null;
 }
 
-/** Dispatches the live `ttd:border-scrubber-changed` event for map/border listeners. */
+/** True when a Great Power hegemony rank is a real dense standing (`1..=98`), never `0` or `#99` sentinel (`T-084`). */
+export function isValidHegemonyRank(rank: number | null | undefined): rank is number {
+  return typeof rank === "number" && Number.isFinite(rank) && rank > 0 && rank < 99;
+}
+
+/** Formats a Great Power hegemony rank without ever exposing `0` or `#99` sentinel values (`T-084`). */
+export function formatHegemonyRankLabel(rank: number | null | undefined): string {
+  return isValidHegemonyRank(rank) ? `#${Math.trunc(rank)}` : "—";
+}
+
+/**
+ * Resolves a Top Dao Lineage entry into a clean navigation target (`T-084`):
+ * living or historical person IDs (`p123`, `person:p123`, `founder:p123`, or matched legend)
+ * navigate to `"character"`; sect IDs/names route to `"sect"`; pure lineage titles route to
+ * `"character_finder"` instead of sending an invalid lineage slug to `character_detail`.
+ */
+export function resolveLegendLineageTarget(
+  lineage: LegendLineageDto,
+  data?: Pick<ExtendedWorldLegendsView, "legends" | "great_powers"> | null,
+): { readonly kind: "character" | "sect" | "character_finder"; readonly targetId: string } | null {
+  const rawId = lineage.id.trim();
+  const personMatch = /^(?:(?:person|founder|leader):)?p(\d+)$/i.exec(rawId);
+  if (personMatch !== null && personMatch[1] !== undefined) {
+    return { kind: "character", targetId: `p${personMatch[1]}` };
+  }
+  const sectMatch = /^(?:sect:)?s(\d+)$/i.exec(rawId);
+  if (sectMatch !== null && sectMatch[1] !== undefined) {
+    return { kind: "sect", targetId: `s${sectMatch[1]}` };
+  }
+  const foldedName = fold(lineage.name.trim());
+  if (foldedName.length > 0 && data !== null && data !== undefined) {
+    const matchedLegend = data.legends.find((l) => fold(l.name) === foldedName);
+    if (matchedLegend !== undefined) {
+      return { kind: "character", targetId: matchedLegend.person_id };
+    }
+    const foldedSect = fold((lineage.sect_name ?? "").trim());
+    if (foldedSect.length > 0) {
+      const matchedSect = data.great_powers.find((g) => fold(g.name) === foldedSect);
+      if (matchedSect !== undefined) {
+        return { kind: "sect", targetId: matchedSect.sect_id };
+      }
+    }
+  }
+  if (lineage.name.trim().length > 0) {
+    return { kind: "character_finder", targetId: lineage.name.trim() };
+  }
+  return null;
+}
+
+/** Dispatches the live `ttd:border-scrubber-changed` event via `ShellEventBus` (`T-084`). */
 export function emitBorderScrubberChanged(year: number, season: number): void {
-  if (typeof window === "undefined" || typeof CustomEvent === "undefined") return;
-  window.dispatchEvent(new CustomEvent("ttd:border-scrubber-changed", { detail: { year, season } }));
+  emitShellBorderScrubberChanged(year, season);
 }
 
 /** Evaluates whether a war was active at `scrubYear`. */
@@ -368,7 +417,13 @@ export function filterLegendDynasties(
     }
     return true;
   });
-  return [...filtered].sort((a, b) => (sortOrder === "newest" ? a.hegemony_rank - b.hegemony_rank : b.hegemony_rank - a.hegemony_rank));
+  return [...filtered].sort((a, b) => {
+    const aValid = isValidHegemonyRank(a.hegemony_rank);
+    const bValid = isValidHegemonyRank(b.hegemony_rank);
+    if (aValid !== bValid) return aValid ? -1 : 1;
+    if (!aValid && !bValid) return a.name.localeCompare(b.name);
+    return sortOrder === "newest" ? a.hegemony_rank - b.hegemony_rank : b.hegemony_rank - a.hegemony_rank;
+  });
 }
 
 /** Filters & sorts legendary artifacts by provenance status, search query, and grade/order (`W21-12-11`). */

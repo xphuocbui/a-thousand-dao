@@ -7,12 +7,69 @@ import type { CharacterFinderRowDto } from "@ttd/bridge-types";
 import { fold } from "../../../l10n/text_norm.js";
 import type { UiLang } from "../../components/panel_styles.js";
 
-export type FinderSortMode = "rating" | "rising" | "age" | "memories" | "name";
+export type FinderSortMode = "rating" | "rising" | "age" | "memories" | "name" | "realm";
+export type FinderSortDir = "asc" | "desc";
 export type FinderPresetId =
   | "top_titans"
   | "rising_prodigies"
   | "in_active_drama"
   | "free_agents";
+
+/** Returns the server-aligned default sort direction for a Character Finder sort key (`T-082`). */
+export function defaultFinderSortDir(sortBy: FinderSortMode): FinderSortDir {
+  return sortBy === "name" ? "asc" : "desc";
+}
+
+/**
+ * Parses an incoming navigation `subject` for Character Finder (`T-082`):
+ * canonical place IDs (`"l10"`, `"place:l10"`, `"location:l10"`) populate `location_filter`
+ * instead of stuffing a location ID into the free-text search box.
+ */
+export function parseFinderSubject(rawSubject: string): {
+  readonly locationFilter: string | null;
+  readonly initialSearch: string;
+} {
+  const trimmed = rawSubject.trim();
+  if (trimmed.length === 0) return { locationFilter: null, initialSearch: "" };
+  const locMatch = /^(?:place:|location:|loc:)?(l\d+)$/i.exec(trimmed);
+  if (locMatch !== null && locMatch[1] !== undefined) {
+    return { locationFilter: locMatch[1].toLowerCase(), initialSearch: "" };
+  }
+  return { locationFilter: null, initialSearch: trimmed };
+}
+
+export interface FinderActiveFilterState {
+  readonly foldedQuery: string;
+  readonly realmFilter: number | null;
+  readonly sectFilter: string;
+  readonly traitFilter: string;
+  readonly dramaOnly: boolean;
+  readonly aliveOnly: boolean;
+  readonly watchedOnly: boolean;
+  readonly knownOnly: boolean;
+  readonly locationFilter: string | null;
+  readonly activePreset: FinderPresetId | null;
+  readonly sortMode: FinderSortMode;
+  readonly sortDir: FinderSortDir;
+}
+
+/** True when any Character Finder search, filter, location filter, or non-default sort is active. */
+export function hasActiveFinderFilters(s: FinderActiveFilterState): boolean {
+  return (
+    s.foldedQuery.length > 0 ||
+    s.realmFilter !== null ||
+    s.sectFilter !== "all" ||
+    s.traitFilter.length > 0 ||
+    s.dramaOnly ||
+    !s.aliveOnly ||
+    s.watchedOnly ||
+    s.knownOnly ||
+    s.locationFilter !== null ||
+    s.activePreset !== null ||
+    s.sortMode !== "rating" ||
+    s.sortDir !== "desc"
+  );
+}
 
 /**
  * Extended finder row capturing optional v1 fields that Rust may emit in later sync passes

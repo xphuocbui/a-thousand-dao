@@ -397,13 +397,16 @@ export function createNodeMesh(
   const sprites: Array<MedallionSpriteEntry | null> = new Array(payload.nodeCount);
   const order = new Int32Array(payload.nodeCount);
   const ranks = new Uint8Array(payload.nodeCount);
+  const sheets = new Int8Array(payload.nodeCount);
   for (let i = 0; i < payload.nodeCount; i += 1) {
     const sp = resolveSprite(payload, i, iconsCatalog, maxTextureSize);
     sprites[i] = sp;
     order[i] = i;
     ranks[i] = drawRank(payload.kindCodes[i] ?? 0, sp?.isCapability === true || ((payload.flags[i] ?? 0) & NODE_FLAG_HAS_CAP) !== 0);
+    sheets[i] = sp !== null ? sp.sheetIndex : -1;
   }
-  order.sort((a, b) => (ranks[a] ?? 0) - (ranks[b] ?? 0) || a - b);
+  // Primary: painter's drawRank hierarchy; secondary: sheetIndex for atlas cache & fragment coherence (T-155).
+  order.sort((a, b) => (ranks[a] ?? 0) - (ranks[b] ?? 0) || (sheets[a] ?? -1) - (sheets[b] ?? -1) || a - b);
 
   const posBuf = new Float32Array(n * 2);
   const radBuf = new Float32Array(n);

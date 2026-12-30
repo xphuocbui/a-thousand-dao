@@ -158,21 +158,34 @@ export function EconomySectsTab({ data, lang }: { readonly data: ExtendedEconomy
 }
 
 export function EconomyMarketsTab({ data, lang }: { readonly data: EconomyDetailView; readonly lang: UiLang }) {
-  const maxPool = Math.max(1, ...data.spreads.map((s) => s.pool_balance_lt));
-  const truncated = data.spreads.length < data.market_count;
+  const summaries = Array.isArray(data.market_summaries) && data.market_summaries.length > 0 ? data.market_summaries : null;
+  const rows = summaries ?? data.spreads.map((sp) => ({
+    market_id: sp.market_id,
+    name: sp.label,
+    price_index: sp.price_index,
+    pool_balance_lt: sp.pool_balance_lt,
+    pool_spendable_lt: sp.pool_balance_lt,
+    listed_goods_count: 0,
+    showcase_count: 0,
+    chronic_shortages: [] as string[],
+    war_severed_links: 0,
+    route_eta_seasons: null as number | null,
+  }));
+  const maxPool = Math.max(1, ...rows.map((s) => s.pool_balance_lt));
+  const truncated = rows.length < data.market_count;
   return (
-    <section style={SECTION_STYLE}>
+    <section style={SECTION_STYLE} data-testid="economy-markets-tab">
       <h3 style={SECTION_TITLE_STYLE}>
         <span>{uiText(lang, "Markets & Liquidity", "Phường Thị & Thanh Khoản", "坊市与流动性")}</span>
-        <span style={SUBTLE_LABEL_STYLE}>{truncated ? `${data.spreads.length} / ${data.market_count}` : data.spreads.length}</span>
+        <span style={SUBTLE_LABEL_STYLE}>{truncated ? `${rows.length} / ${data.market_count}` : rows.length}</span>
       </h3>
       {truncated && (
         <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", fontStyle: "italic" }} data-testid="economy-markets-truncated-note">
           {uiText(
             lang,
-            `Showing ${data.spreads.length} sampled spreads out of ${data.market_count} active markets.`,
-            `Hiển thị ${data.spreads.length} mẫu trên tổng ${data.market_count} phường thị.`,
-            `当前显示 ${data.market_count} 个活跃坊市中的 ${data.spreads.length} 条价差样本。`,
+            `Showing ${rows.length} sampled markets out of ${data.market_count} active markets.`,
+            `Hiển thị ${rows.length} mẫu trên tổng ${data.market_count} phường thị.`,
+            `当前显示 ${data.market_count} 个活跃坊市中的 ${rows.length} 条坊市数据。`,
           )}
         </div>
       )}
@@ -182,16 +195,31 @@ export function EconomyMarketsTab({ data, lang }: { readonly data: EconomyDetail
             <tr style={{ color: "var(--ttd-ink-gilt)", borderBottom: "1px solid var(--ttd-sepia-line)" }}>
               <th style={TABLE_CELL_STYLE}>{uiText(lang, "Market", "Phường thị", "坊市")}</th>
               <th style={{ ...TABLE_CELL_STYLE, textAlign: "right" }}>{uiText(lang, "Index", "Chỉ số", "指数")}</th>
-              <th style={{ ...TABLE_CELL_STYLE, textAlign: "right" }}>{uiText(lang, "Pool", "Quỹ", "公池")}</th>
+              <th style={{ ...TABLE_CELL_STYLE, textAlign: "right" }}>{uiText(lang, "Pool / Spendable", "Quỹ / Khả dụng", "公池 / 可用")}</th>
+              {summaries !== null && (
+                <th style={{ ...TABLE_CELL_STYLE, textAlign: "right" }}>{uiText(lang, "Stock / ETA", "Hàng / Lộ trình", "货品 / 行程")}</th>
+              )}
             </tr>
           </thead>
           <tbody>
-            {data.spreads.map((sp) => (
-              <tr key={sp.market_id}>
+            {rows.map((sp) => (
+              <tr key={sp.market_id} data-testid={`economy-market-row-${sp.market_id}`}>
                 <td style={TABLE_CELL_STYLE}>
-                  <button type="button" className="ttd-tooltip-link" onClick={() => navigateToWindow("market", sp.market_id)}>
-                    {sp.label}
-                  </button>
+                  <div style={{ display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap" }}>
+                    <button type="button" className="ttd-tooltip-link" onClick={() => navigateToWindow("market", sp.market_id)}>
+                      {sp.name}
+                    </button>
+                    {sp.chronic_shortages.length > 0 && (
+                      <span style={{ ...PILL_BADGE_STYLE, borderColor: "var(--ttd-delta-warn)", color: "var(--ttd-delta-warn)" }}>
+                        {uiText(lang, `${sp.chronic_shortages.length} scarce`, `${sp.chronic_shortages.length} khan`, `${sp.chronic_shortages.length}缺货`)}
+                      </span>
+                    )}
+                    {sp.war_severed_links > 0 && (
+                      <span style={{ ...PILL_BADGE_STYLE, borderColor: "var(--ttd-cinnabar-light)", color: "var(--ttd-cinnabar-light)" }}>
+                        {uiText(lang, `${sp.war_severed_links} severed`, `${sp.war_severed_links} đứt tuyến`, `${sp.war_severed_links}断路`)}
+                      </span>
+                    )}
+                  </div>
                   <div className="ttd-kit-bar-trough" style={{ height: 7, marginTop: 3 }}>
                     <div style={{ height: "100%", width: `${Math.max(4, (sp.pool_balance_lt / maxPool) * 100).toFixed(1)}%`, backgroundColor: "var(--ttd-brass-bright)" }} />
                   </div>
@@ -199,9 +227,28 @@ export function EconomyMarketsTab({ data, lang }: { readonly data: EconomyDetail
                 <td style={{ ...TABLE_CELL_STYLE, textAlign: "right", color: "var(--ttd-ink-gilt)", fontWeight: 600 }}>
                   {formatNum(sp.price_index, 2)}x
                 </td>
-                <td style={{ ...TABLE_CELL_STYLE, textAlign: "right", color: "var(--ttd-ink-muted)" }}>
-                  {formatLt(sp.pool_balance_lt, lang)}
+                <td style={{ ...TABLE_CELL_STYLE, textAlign: "right", color: "var(--ttd-ink-muted)", fontVariantNumeric: "tabular-nums" }}>
+                  <div>{formatLt(sp.pool_balance_lt, lang)}</div>
+                  {summaries !== null && (
+                    <div style={{ fontSize: "var(--ttd-text-xs)", color: sp.pool_spendable_lt > 0 ? "var(--ttd-jade)" : "var(--ttd-cinnabar-light)" }}>
+                      {uiText(lang, "Spendable", "Khả dụng", "可用")}: {formatLt(sp.pool_spendable_lt, lang)}
+                    </div>
+                  )}
                 </td>
+                {summaries !== null && (
+                  <td style={{ ...TABLE_CELL_STYLE, textAlign: "right", fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", fontVariantNumeric: "tabular-nums" }}>
+                    <div>
+                      {sp.listed_goods_count} {uiText(lang, "goods", "hàng", "货")} · {sp.showcase_count} {uiText(lang, "lots", "lô", "珍")}
+                    </div>
+                    {typeof sp.route_eta_seasons === "number" && (
+                      <div>
+                        {sp.route_eta_seasons <= 0
+                          ? uiText(lang, "Here", "Tại đây", "在场")
+                          : `ETA ${formatNum(sp.route_eta_seasons, sp.route_eta_seasons % 1 === 0 ? 0 : 1)}s`}
+                      </div>
+                    )}
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>

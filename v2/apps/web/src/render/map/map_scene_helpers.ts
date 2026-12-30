@@ -464,6 +464,20 @@ export function syncBorderMaterialUniforms(
   if (bHoldA !== undefined) bHoldA.value = 0.80 * (1 - 0.2 * (nw * nw * (3 - 2 * nw)));
 }
 
+/** Enables clip-space Early-Z depth writes on lazy `paper_hi` chunk quads so base terrain skips covered pixels. */
+export function enableChunkEarlyZ(scene: THREE.Scene): void {
+  for (let i = 0; i < scene.children.length; i += 1) {
+    const child = scene.children[i];
+    if (child === undefined || child.userData["chunk"] !== true || !(child instanceof THREE.Mesh)) continue;
+    const mat = child.material;
+    if (mat instanceof THREE.ShaderMaterial && !mat.depthTest) {
+      mat.depthTest = true;
+      mat.depthWrite = true;
+      mat.depthFunc = THREE.LessEqualDepth;
+    }
+  }
+}
+
 /** Creates initial fallback, noise, placeholder, palette, and border-accent textures owned by `scope`. */
 export function createMapMountTextures(
   scope: ResourceScope,

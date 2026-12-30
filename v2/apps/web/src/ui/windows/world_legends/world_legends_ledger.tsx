@@ -33,7 +33,9 @@ import {
 } from "../../widgets/HistoricalChartCanvas.js";
 import {
   LEGENDS_ERA_MEDALLION,
-  resolveEraBannerUrl,
+  formatHegemonyRankLabel,
+  isValidHegemonyRank,
+  resolveLegendLineageTarget,
   resolveRankMedalUrl,
   type ExtendedGreatPowerDto,
   type ExtendedWorldLegendsView,
@@ -111,6 +113,13 @@ function resolvePowerStanding(
   activeWarSectIds: ReadonlySet<string>,
   lang: UiLang,
 ): { readonly label: string; readonly tone: "hegemon" | "rival" | "strained" | "active"; readonly tip: string } {
+  if (gp.status.toLowerCase() === "fallen" || !isValidHegemonyRank(gp.hegemony_rank)) {
+    return {
+      label: humanizeSlug(gp.standing ?? gp.status),
+      tone: "active",
+      tip: uiText(lang, "Standing in the continental hegemony ledger.", "Vị thế trong sổ cường quyền đại lục.", "大陆霸权总录中的当前位势。"),
+    };
+  }
   const isHeg = hegemonId !== null && gp.sect_id === hegemonId && hegRatio >= 1.5;
   if (isHeg) {
     return {
@@ -126,7 +135,7 @@ function resolvePowerStanding(
       tip: uiText(lang, "Actively engaged in sect warfare.", "Đang cuốn vào chiến tranh tông môn.", "正卷入宗门战事。"),
     };
   }
-  if (hegemonId !== null && gp.hegemony_rank <= 3) {
+  if (hegemonId !== null && isValidHegemonyRank(gp.hegemony_rank) && gp.hegemony_rank <= 3) {
     return {
       label: uiText(lang, "Rival", "Kình địch", "竞逐"),
       tone: "rival",
@@ -193,11 +202,8 @@ export function LegendsLedgerTab({
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }} data-testid="legends-ledger-tab">
       {activeEra !== null && (
-        <section style={{ ...PAPER_SECTION, padding: 0, overflow: "hidden" }} data-testid="legends-active-era-banner">
-          <div style={{ maxWidth: 1040, width: "100%", margin: "0 auto", height: 76, overflow: "hidden", backgroundColor: "var(--ttd-lacquer-deep)" }}>
-            <img src={resolveEraBannerUrl(activeEra, 0)} alt={activeEra.name} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 35%", display: "block" }} />
-          </div>
-          <div style={{ padding: "8px 10px", display: "flex", alignItems: "flex-start", gap: 10, flexWrap: "wrap" }}>
+        <section style={{ ...PAPER_SECTION, padding: "8px 10px" }} data-testid="legends-active-era-banner">
+          <div style={{ display: "flex", alignItems: "flex-start", gap: 10, flexWrap: "wrap" }}>
             <span style={MEDALLION_SOCKET_STYLE}><img src={LEGENDS_ERA_MEDALLION} alt="" aria-hidden="true" width={22} height={22} /></span>
             <div style={{ flex: 1, minWidth: 200, display: "flex", flexDirection: "column", gap: 3 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
@@ -289,7 +295,8 @@ export function LegendsLedgerTab({
             </thead>
             <tbody>
               {topPowers.map((gp) => {
-                const medal = resolveRankMedalUrl(gp.hegemony_rank);
+                const validRank = isValidHegemonyRank(gp.hegemony_rank);
+                const medal = validRank ? resolveRankMedalUrl(gp.hegemony_rank) : null;
                 const treasury = typeof gp.treasury === "number" ? gp.treasury : (treasuryBySect.get(gp.sect_id) ?? null);
                 const depleted = treasury !== null && treasury <= 0;
                 const standing = resolvePowerStanding(gp, hegemonId, hegRatio, activeWarSectIds, lang);
@@ -299,7 +306,7 @@ export function LegendsLedgerTab({
                 });
                 return (
                   <tr key={gp.sect_id}>
-                    <td style={TABLE_CELL_STYLE}>{medal !== null ? <img src={medal} alt={`#${gp.hegemony_rank}`} width={16} height={16} decoding="sync" /> : gp.hegemony_rank}</td>
+                    <td style={TABLE_CELL_STYLE}>{medal !== null ? <img src={medal} alt={`#${gp.hegemony_rank}`} width={16} height={16} decoding="sync" /> : formatHegemonyRankLabel(gp.hegemony_rank)}</td>
                     <td style={TABLE_CELL_STYLE}><button type="button" className="ttd-tooltip-link" style={LINK_ON_PAPER_STYLE} onClick={() => navigateToWindow("sect", gp.sect_id)}>{gp.name}</button></td>
                     <td style={{ ...TABLE_CELL_STYLE, textAlign: "right", fontWeight: 600 }}>{formatNum(gp.power_score ?? gp.member_count * 10, 0)}</td>
                     <td style={{ ...TABLE_CELL_STYLE, textAlign: "right" }}>{gp.regions !== undefined && gp.regions !== null ? gp.regions : "—"}</td>
@@ -357,14 +364,31 @@ export function LegendsLedgerTab({
           <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
             {lineages.length === 0 ? (
               <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>{uiText(lang, "No lineages recorded yet.", "Chưa ghi nhận đạo thống nào.", "暂无道统记载。")}</span>
-            ) : lineages.map((lin) => (
-              <div key={lin.id} style={{ display: "flex", justifyContent: "space-between", gap: 6, fontSize: "var(--ttd-text-xs)" }}>
-                <button type="button" className="ttd-tooltip-link" style={LINK_ON_PAPER_STYLE} onClick={() => navigateToWindow("character", lin.id)}>{lin.name}</button>
-                <span style={{ color: "var(--ttd-ink-muted)" }}>
-                  {lin.renown !== null && lin.renown !== undefined ? `${formatNum(lin.renown, 0)} renown` : lin.sect_name ?? "—"}
-                </span>
-              </div>
-            ))}
+            ) : lineages.map((lin) => {
+              const target = resolveLegendLineageTarget(lin, data);
+              return (
+                <div key={lin.id} style={{ display: "flex", justifyContent: "space-between", gap: 6, fontSize: "var(--ttd-text-xs)" }}>
+                  {target !== null ? (
+                    <button
+                      type="button"
+                      className="ttd-tooltip-link"
+                      data-testid={`legends-lineage-link-${lin.id}`}
+                      data-target-kind={target.kind}
+                      data-target-id={target.targetId}
+                      style={LINK_ON_PAPER_STYLE}
+                      onClick={() => navigateToWindow(target.kind, target.targetId)}
+                    >
+                      {lin.name}
+                    </button>
+                  ) : (
+                    <strong>{lin.name}</strong>
+                  )}
+                  <span style={{ color: "var(--ttd-ink-muted)" }}>
+                    {lin.renown !== null && lin.renown !== undefined ? `${formatNum(lin.renown, 0)} renown` : lin.sect_name ?? "—"}
+                  </span>
+                </div>
+              );
+            })}
           </div>
         </section>
       </div>

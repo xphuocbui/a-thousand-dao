@@ -81,15 +81,11 @@ export class DaoDoScene implements ManagedScene {
   private overlay: GraphStateOverlay = DEFAULT_OVERLAY;
   private overlayPayload: GraphScenePayload | null = null;
   private matchPulseTimer: ReturnType<typeof setTimeout> | null = null;
-  private animTimeSec = 0;
-  private canvasVisible = true;
-  private lastStateUploadMs = 0;
-  private renderCount = 0;
-  private lastLabelCount = 0;
-  private viewEmitQueued = false;
-  private viewportWidth = 1280;
-  private viewportHeight = 720;
-  private readonly viewportSize = new THREE.Vector2();
+  private animTimeSec = 0; private canvasVisible = true;
+  private cameraUniformsDirty = true; private cameraUniformSyncCount = 0;
+  private labelsDirty = true; private cachedLabels: ProjectedNodeLabel[] | null = null;
+  private lastStateUploadMs = 0; private renderCount = 0; private lastLabelCount = 0; private viewEmitQueued = false;
+  private viewportWidth = 1280; private viewportHeight = 720; private readonly viewportSize = new THREE.Vector2();
 
   constructor(callbacks: DaoSceneCallbacks = {}) { this.callbacks = callbacks; }
   attachHost(host: WebGLHost): void { this.host = host; }
@@ -108,34 +104,25 @@ export class DaoDoScene implements ManagedScene {
     return this.overlay.openIds.size > 0 || (this.overlay.matchIds?.size ?? 0) > 0;
   }
 
+  /** Consulted by centralized `WebGLHost` idle throttling to keep glides & pulses at 60fps. */
+  isInteractive(): boolean { return this.cameraCtrl.isAnimating() || this.pulseState !== null; }
+  /** Number of dirty-gated camera uniform sync passes (diagnostics / unit tests). */
+  getCameraUniformSyncCount(): number { return this.cameraUniformSyncCount; }
+
   shouldResumeLoopOnRestore(): boolean { return this.needsAnimationLoop(); }
 
-  /** Starts or stops the host RAF loop cleanly based on visibility, reducedMotion, and active payload. */
+  /** Starts or stops the host RAF loop cleanly; `WebGLHost` centrally pauses while `document.hidden`. */
   syncAnimationLoop(): void {
-    const visibleDoc = typeof document === "undefined" || !document.hidden;
-    if (this.needsAnimationLoop() && visibleDoc) this.host?.startLoop();
+    if (this.needsAnimationLoop()) this.host?.startLoop();
     else this.host?.stopLoop();
   }
 
-  private readonly onVisibilityChange = (): void => { this.syncAnimationLoop(); };
-
   /** Supplies parsed `icons.json` and `dao_do_halos.json` catalogs for real painted rendering. */
-  setAssetCatalogs(
-    icons: DaoIconsCatalog,
-    halos: DaoHaloCatalog,
-    onAtlasReady?: () => void,
-    onSheetProgress?: (loaded: number, total: number) => void,
-  ): void {
-    this.iconsCatalog = icons;
-    this.haloCatalog = halos;
-    this.onAtlasReadyCb = onAtlasReady ?? null;
-    this.onSheetProgressCb = onSheetProgress ?? null;
-    this.atlasReadyNotified = false;
+  setAssetCatalogs(icons: DaoIconsCatalog, halos: DaoHaloCatalog, onAtlasReady?: () => void, onSheetProgress?: (loaded: number, total: number) => void): void {
+    this.iconsCatalog = icons; this.haloCatalog = halos;
+    this.onAtlasReadyCb = onAtlasReady ?? null; this.onSheetProgressCb = onSheetProgress ?? null; this.atlasReadyNotified = false;
     this.kickstartAssetLoads();
-    if (this.graphGroup !== null && this.payload !== null) {
-      this.rebuildGraphMeshes(this.payload, false);
-      this.requestRender();
-    }
+    if (this.graphGroup !== null && this.payload !== null) { this.rebuildGraphMeshes(this.payload, false); this.requestRender(); }
   }
 
   /** Marks a successful allocation: the tier cue plus one brief hand-painted awakening pulse burst. */
@@ -185,10 +172,9 @@ export class DaoDoScene implements ManagedScene {
       canvas.addEventListener("webglcontextrestored", this.onContextRestored);
       scope.onDispose(() => { canvas.removeEventListener("webglcontextrestored", this.onContextRestored); });
     }
-    if (typeof document !== "undefined") {
-      document.addEventListener("visibilitychange", this.onVisibilityChange);
-      scope.onDispose(() => { document.removeEventListener("visibilitychange", this.onVisibilityChange); });
-    }
+    this.cameraUniformsDirty = true;
+    this.labelsDirty = true;
+    this.cachedLabels = null;
     this.sky = createSkyLayer(scope);
     scene.add(this.sky.mesh);
     this.graphGroup = new THREE.Group();
@@ -219,6 +205,7 @@ export class DaoDoScene implements ManagedScene {
   setGraphPayload(payload: GraphScenePayload, autoFrame = true, initialStartId?: number | null): void {
     if (initialStartId !== undefined && initialStartId !== null) this.overlay = { ...this.overlay, startId: initialStartId };
     this.payload = payload;
+    this.cameraUniformsDirty = true; this.labelsDirty = true; this.cachedLabels = null;
     this.picker.rebuild(payload);
     if (this.graphGroup !== null) {
       this.rebuildGraphMeshes(payload, autoFrame);
@@ -238,6 +225,7 @@ export class DaoDoScene implements ManagedScene {
     }
     this.overlayPayload = this.payload;
     this.overlay = overlay;
+    this.cameraUniformsDirty = true; this.labelsDirty = true; this.cachedLabels = null;
     this.picker.setPickableClusters(overlay.masteryMode ? null : new Set([...overlay.unlockedMasteryClusters, ...overlay.activeMasteryClusters]));
     this.cameraCtrl.setReducedMotion(overlay.reducedMotion);
     if (overlay.reducedMotion) {
@@ -297,8 +285,11 @@ export class DaoDoScene implements ManagedScene {
   }
 
   getProjectedLabels(): ProjectedNodeLabel[] {
+    if (!this.labelsDirty && this.cachedLabels !== null) return this.cachedLabels;
     const sliced = projectVisibleLabels(this.payload, this.overlay, this.cameraCtrl);
     this.lastLabelCount = sliced.length;
+    this.cachedLabels = sliced;
+    this.labelsDirty = false;
     return sliced;
   }
 
@@ -324,6 +315,7 @@ export class DaoDoScene implements ManagedScene {
     if (rm) this.animTimeSec = 0;
     else if (Number.isFinite(dtSeconds) && dtSeconds > 0) this.animTimeSec += dtSeconds;
     if (this.cameraCtrl.stepAnimation(dtSeconds)) {
+      this.cameraUniformsDirty = true; this.labelsDirty = true; this.cachedLabels = null;
       this.syncCameraUniforms();
       this.syncPaintedHalos();
       this.scheduleViewEmit();
@@ -336,10 +328,8 @@ export class DaoDoScene implements ManagedScene {
 
   frame(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera): void {
     renderer.getSize(this.viewportSize);
-    if (this.viewportSize.x > 0 && this.viewportSize.y > 0) {
-      this.updateViewport(this.viewportSize.x, this.viewportSize.y);
-      this.syncCameraUniforms();
-    }
+    if (this.viewportSize.x > 0 && this.viewportSize.y > 0) this.updateViewport(this.viewportSize.x, this.viewportSize.y);
+    if (this.cameraUniformsDirty) this.syncCameraUniforms();
     const timeSec = this.overlay.reducedMotion ? 0 : this.animTimeSec;
     for (const mat of [this.sky?.material, this.nodes?.material]) {
       const uTime = mat?.uniforms["uTime"];
@@ -402,6 +392,7 @@ export class DaoDoScene implements ManagedScene {
   }
 
   private notifyCameraChanged(): void {
+    this.cameraUniformsDirty = true; this.labelsDirty = true; this.cachedLabels = null;
     this.syncCameraUniforms(); this.syncPaintedHalos(); this.syncAnimationLoop(); this.requestRender(); this.scheduleViewEmit();
   }
 
@@ -468,6 +459,7 @@ export class DaoDoScene implements ManagedScene {
     if (cw !== this.viewportWidth || ch !== this.viewportHeight) {
       this.viewportWidth = cw; this.viewportHeight = ch;
       this.cameraCtrl.setViewport(cw, ch);
+      this.cameraUniformsDirty = true; this.labelsDirty = true; this.cachedLabels = null;
     }
   }
 
@@ -560,6 +552,8 @@ export class DaoDoScene implements ManagedScene {
   }
 
   private syncCameraUniforms(): void {
+    this.cameraUniformsDirty = false;
+    this.cameraUniformSyncCount += 1;
     const cam = this.cameraCtrl.snapshot();
     const isWay = this.payload?.mode === "way" ? 1 : 0;
     const cb = this.overlay.colorblind ? 1 : 0, rm = this.overlay.reducedMotion ? 1 : 0;

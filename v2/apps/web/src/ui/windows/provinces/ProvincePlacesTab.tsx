@@ -5,8 +5,8 @@
  * - Places list with `48x36` framed landscape thumbnails, Qi/Danger/Here/Market badges, and gated Travel/Explore
  */
 
-import { useState } from "react";
-import type { MapProvinceCell, ProvinceDetailView, ProvincePlaceDto } from "@ttd/bridge-types";
+import { useEffect, useState } from "react";
+import type { MapProvinceCell, PlaceDetailView, ProvinceDetailView, ProvincePlaceDto } from "@ttd/bridge-types";
 import { fold } from "../../../l10n/text_norm.js";
 import {
   EntityLink,
@@ -21,6 +21,7 @@ import {
   type UiLang,
 } from "../../components/index.js";
 import { FILIGREE_RULE_STYLE, PANEL_CARD_STYLE, PANEL_SECTION_STYLE } from "../../components/panel_styles.js";
+import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
 import { sortIncomingTravelers, type IncomingTravelerRow } from "./province_works_logic.js";
 
 type ExtendedProvincePlaceDto = ProvincePlaceDto & {
@@ -54,6 +55,7 @@ export function resolveProvinceJumpInput(
 
 export interface ProvincePlacesTabProps {
   readonly province: ProvinceDetailView;
+  readonly seatPlaceDetail?: PlaceDetailView | null;
   readonly incomingTravelers?: readonly IncomingTravelerRow[];
   readonly playerLocationId: string | null;
   readonly playerInProvince: boolean;
@@ -66,9 +68,10 @@ export interface ProvincePlacesTabProps {
   readonly onExploreProvince: (place: ProvincePlaceDto | null) => void;
 }
 
-/** Displays seat PlaceLandPlate, collapsible IncomingTravelersCard, and province places list. */
+/** Displays seat PlaceLandPlate, collapsible IncomingTravelersCard (collapsed when empty), and province places list. */
 export function ProvincePlacesTab({
   province,
+  seatPlaceDetail = null,
   incomingTravelers,
   playerLocationId,
   playerInProvince,
@@ -79,28 +82,30 @@ export function ProvincePlacesTab({
   onTravelPlace,
   onExploreProvince,
 }: ProvincePlacesTabProps) {
-  const [travelersOpen, setTravelersOpen] = useState(true);
+  const rawTravelers =
+    incomingTravelers ??
+    (province as ExtendedProvinceDetail).incoming_travelers ??
+    [];
+  const sortedTravelers = sortIncomingTravelers(rawTravelers);
+  const [travelersOpen, setTravelersOpen] = useState(sortedTravelers.length > 0);
   const [showAllTravelers, setShowAllTravelers] = useState(false);
+
+  useEffect(() => {
+    setTravelersOpen(sortedTravelers.length > 0);
+    setShowAllTravelers(false);
+  }, [province.province_id, sortedTravelers.length > 0]);
 
   const seatPlace =
     (province.places.find((p) => p.id === province.seat_place_id) ??
       province.places[0] ??
       null) as ExtendedProvincePlaceDto | null;
 
-  const rawTravelers =
-    incomingTravelers ??
-    (province as ExtendedProvinceDetail).incoming_travelers ??
-    [];
-  const sortedTravelers = sortIncomingTravelers(rawTravelers);
   const visibleTravelers = showAllTravelers ? sortedTravelers : sortedTravelers.slice(0, 5);
-
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-      {seatPlace !== null && (
-        <PlaceLandPlate
-          lang={lang}
-          testId="province-seat-land-plate"
-          place={{
+  const liveSeatPlatePlace: PlaceDetailView | null =
+    seatPlaceDetail !== null && (seatPlace === null || seatPlaceDetail.place_id === seatPlace.id)
+      ? seatPlaceDetail
+      : seatPlace !== null
+        ? {
             place_id: seatPlace.id,
             name: seatPlace.name,
             place_kind: seatPlace.kind,
@@ -119,7 +124,17 @@ export function ProvincePlacesTab({
             great_project_id: seatPlace.great_project_id ?? null,
             hall_of: null,
             clues: [],
-          }}
+          }
+        : null;
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      {liveSeatPlatePlace !== null && (
+        <PlaceLandPlate
+          lang={lang}
+          testId="province-seat-land-plate"
+          isCoastal={province.is_coastal === true}
+          place={liveSeatPlatePlace}
         />
       )}
 
@@ -226,16 +241,31 @@ export function ProvincePlacesTab({
           <span aria-hidden="true" style={{ ...FILIGREE_RULE_STYLE, flex: 1, width: "auto" }} />
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
             <span style={SUBTLE_LABEL_STYLE}>{province.places.length}</span>
-            <button
-              type="button"
-              className="ttd-wood-btn"
-              disabled={busy || !playerInProvince}
-              title={!playerInProvince ? uiText(lang, "Travel to this province before exploring.", "Hãy tới châu này trước khi thám hiểm.", "须前往此州方可探索。") : undefined}
-              onClick={() => onExploreProvince(seatPlace)}
+            <span
+              style={{ display: "inline-flex" }}
+              {...createTooltipTriggerProps<HTMLSpanElement>({
+                entityKey: `ui:prov:places:explore:${province.province_id}`,
+                disabled: playerInProvince,
+                placement: "top-left",
+                inlineFallback: !playerInProvince
+                  ? buildInlineTooltip(
+                      `ui:prov:places:explore:${province.province_id}`,
+                      uiText(lang, "Explore", "Thám hiểm", "探索"),
+                      uiText(lang, "Travel to this province before exploring.", "Hãy tới châu này trước khi thám hiểm.", "须前往此州方可探索。"),
+                    )
+                  : undefined,
+              })}
             >
-              <img src="/assets/icons/ui/bubble_explore.png" alt="" aria-hidden="true" width={14} height={14} decoding="sync" style={{ objectFit: "contain" }} />
-              {uiText(lang, "Explore", "Thám hiểm", "探索")}
-            </button>
+              <button
+                type="button"
+                className="ttd-wood-btn"
+                disabled={busy || !playerInProvince}
+                onClick={() => onExploreProvince(seatPlace)}
+              >
+                <img src="/assets/icons/ui/bubble_explore.png" alt="" aria-hidden="true" width={14} height={14} decoding="sync" style={{ objectFit: "contain" }} />
+                {uiText(lang, "Explore", "Thám hiểm", "探索")}
+              </button>
+            </span>
           </div>
         </div>
 
@@ -293,17 +323,32 @@ export function ProvincePlacesTab({
                     <img src="/assets/icons/ui/zoom_fit.png" alt="" aria-hidden="true" width={14} height={14} decoding="sync" style={{ objectFit: "contain" }} />
                     {uiText(lang, "Focus Map", "Xem bản đồ", "定位地图")}
                   </button>
-                  <button
-                    type="button"
-                    className="ttd-btn ttd-btn-compact ttd-btn-commit"
-                    disabled={busy || alreadyHere}
-                    data-testid={`btn-province-travel-${pl.id}`}
-                    title={alreadyHere ? uiText(lang, "Already at this place.", "Đang ở địa điểm này.", "已在此处。") : undefined}
-                    onClick={() => onTravelPlace(pl)}
+                  <span
+                    style={{ display: "inline-flex" }}
+                    {...createTooltipTriggerProps<HTMLSpanElement>({
+                      entityKey: `ui:prov:travel:${pl.id}`,
+                      disabled: !alreadyHere,
+                      placement: "top-left",
+                      inlineFallback: alreadyHere
+                        ? buildInlineTooltip(
+                            `ui:prov:travel:${pl.id}`,
+                            uiText(lang, "Travel", "Lên đường", "前往"),
+                            uiText(lang, "Already at this place.", "Đang ở địa điểm này.", "已在此处。"),
+                          )
+                        : undefined,
+                    })}
                   >
-                    <img src="/assets/icons/ui/badge_cat_travel.png" alt="" aria-hidden="true" width={14} height={14} decoding="sync" style={{ objectFit: "contain" }} />
-                    {alreadyHere ? uiText(lang, "Here", "Tại đây", "在此") : uiText(lang, "Travel", "Lên đường", "前往")}
-                  </button>
+                    <button
+                      type="button"
+                      className="ttd-btn ttd-btn-compact ttd-btn-commit"
+                      disabled={busy || alreadyHere}
+                      data-testid={`btn-province-travel-${pl.id}`}
+                      onClick={() => onTravelPlace(pl)}
+                    >
+                      <img src="/assets/icons/ui/badge_cat_travel.png" alt="" aria-hidden="true" width={14} height={14} decoding="sync" style={{ objectFit: "contain" }} />
+                      {alreadyHere ? uiText(lang, "Here", "Tại đây", "在此") : uiText(lang, "Travel", "Lên đường", "前往")}
+                    </button>
+                  </span>
                 </div>
               </article>
             );

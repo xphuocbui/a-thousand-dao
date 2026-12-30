@@ -545,7 +545,7 @@ describe("Wave 28 — 4. Server-side Character Finder filters", () => {
     assert.ok(routeSrc.includes("person_ids: watchedOnly ? watchedIdsList : null"));
     assert.ok(routeSrc.includes("in_active_drama: dramaOnly ? true : null"));
     assert.ok(routeSrc.includes("trait_filter: traitFilter.length > 0 ? traitFilter : null"));
-    assert.ok(routeSrc.includes("const useLoadedSortView = sortMode !== \"rating\" || watchedOnly || isRogueOnly;"));
+    assert.ok(routeSrc.includes("sort_by: sortMode") && routeSrc.includes("sort_dir: sortDir") && routeSrc.includes("known_only:") && routeSrc.includes("location_filter: locationFilter"));
     assert.ok(routeSrc.includes('${dramaOnly ? "1" : "0"}::${traitFilter}'));
     // B#1 / B-MIN-7: clear extraWatchedRows immediately, skip hydration when dramaOnly is on, and filter on traitFilter.
     assert.match(routeSrc, /setExtraWatchedRows\(\[\]\);\s+if \(!watchedOnly \|\| effectiveWatchedIds\.size === 0 \|\| dramaOnly\) return undefined;/);

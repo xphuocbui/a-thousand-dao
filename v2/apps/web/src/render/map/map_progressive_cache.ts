@@ -118,6 +118,7 @@ export class MapProgressiveCache {
   private retryTimerId: ReturnType<typeof setTimeout> | null = null;
   private retryWakeTargetMs = 0;
   private wakePending = false;
+  private pendingUpdate = false;
   private prevScale: 1 | 0.5 = 0.5;
   private loading = 0;
   private tick = 0;
@@ -153,14 +154,22 @@ export class MapProgressiveCache {
       for (const slot of this.slots) {
         if (slot.state === "ready" && slot.readyAtMs > 0) {
           slot.readyAtMs = 0;
+          this.pendingUpdate = true;
         }
       }
     }
   }
 
+  /** True when an async manifest/chunk completion or active reveal fade still needs `updateCamera()`. */
+  hasPendingWork(): boolean {
+    if (this.disposed) return false;
+    return this.pendingUpdate || this.slots.some((s) => s.state === "ready" && s.lastUsedTick === this.tick && s.readyAtMs > 0);
+  }
+
   /** Shows, loads, and evicts chunks for the current view. Called every frame. */
   updateCamera(view: PaperView): void {
     if (this.disposed) return;
+    this.pendingUpdate = false;
     const alpha = paperChunkAlpha(view);
     const now = performance.now();
     if (alpha <= 0.004) {
@@ -213,50 +222,30 @@ export class MapProgressiveCache {
     for (const slot of this.slots) {
       const shown = slot.state === "ready" && slot.lastUsedTick === this.tick;
       const revealT = slot.readyAtMs === 0 ? 1 : Math.max(0, Math.min(1, (now - slot.readyAtMs) / REVEAL_MS));
-      slot.mesh.visible = shown;
-      slot.landAlpha.value = shown ? alpha * revealT : 0;
+      if (!shown || revealT >= 1) slot.readyAtMs = 0;
+      const nextAlpha = shown ? alpha * revealT : 0;
+      slot.mesh.visible = shown && nextAlpha > 0.004;
+      slot.landAlpha.value = nextAlpha;
     }
   }
 
   stats(): ProgressiveCacheStats {
-    return {
-      paperActive: this.slots.filter((s) => s.state === "ready").length,
-      paperCapacity: MAX_PAPER_HI_TILES,
-      paperBytes: this.usedBytes(),
-      evictions: this.evictions,
-      loading: this.loading,
-    };
+    return { paperActive: this.slots.filter((s) => s.state === "ready").length, paperCapacity: MAX_PAPER_HI_TILES, paperBytes: this.usedBytes(), evictions: this.evictions, loading: this.loading };
   }
 
   /** Returns the current retry backoff timestamp (`0` when clear; used by tests/diagnostics). */
-  getRetryAtMs(key: string): number {
-    return this.retryAtMs.get(key) ?? 0;
-  }
-
+  getRetryAtMs(key: string): number { return this.retryAtMs.get(key) ?? 0; }
   /** Returns the current slot state for `key` (`"empty"` when uncached). */
-  getSlotState(key: string): "empty" | "loading" | "ready" {
-    return this.byKey.get(key)?.state ?? "empty";
-  }
-
+  getSlotState(key: string): "empty" | "loading" | "ready" { return this.byKey.get(key)?.state ?? "empty"; }
   /** Returns slot reveal/alpha snapshot for `key` (used by regression tests). */
-  getSlotSnapshot(key: string): {
-    readonly state: "empty" | "loading" | "ready";
-    readonly readyAtMs: number;
-    readonly landAlpha: number;
-    readonly bytes: number;
-  } | null {
-    const slot = this.byKey.get(key);
-    if (slot === undefined) return null;
-    return {
-      state: slot.state,
-      readyAtMs: slot.readyAtMs,
-      landAlpha: slot.landAlpha.value,
-      bytes: slot.bytes,
-    };
+  getSlotSnapshot(key: string): { readonly state: "empty" | "loading" | "ready"; readonly readyAtMs: number; readonly landAlpha: number; readonly bytes: number } | null {
+    const s = this.byKey.get(key);
+    return s === undefined ? null : { state: s.state, readyAtMs: s.readyAtMs, landAlpha: s.landAlpha.value, bytes: s.bytes };
   }
 
   clear(): void {
     this.disposed = true;
+    this.pendingUpdate = false;
     this.cancelRetryTimer();
     for (const ctrl of this.activeFetches) ctrl.abort();
     this.activeFetches.clear();
@@ -272,9 +261,7 @@ export class MapProgressiveCache {
   }
 
   /** Alias for `clear()` so callers/tests can dispose the cache directly (`RC15-7A-P1-02`). */
-  dispose(): void {
-    this.clear();
-  }
+  dispose(): void { this.clear(); }
 
   private cancelRetryTimer(): void {
     if (this.retryTimerId !== null) {
@@ -285,7 +272,9 @@ export class MapProgressiveCache {
   }
 
   private scheduleWake(): void {
-    if (this.disposed || this.wakePending || this.onChunkReady === undefined) return;
+    if (this.disposed) return;
+    this.pendingUpdate = true;
+    if (this.wakePending || this.onChunkReady === undefined) return;
     this.wakePending = true;
     queueMicrotask(() => {
       this.wakePending = false;
@@ -304,6 +293,7 @@ export class MapProgressiveCache {
       this.retryTimerId = null;
       this.retryWakeTargetMs = 0;
       if (this.disposed) return;
+      this.pendingUpdate = true;
       this.onChunkReady?.();
       this.armNextRetryTimer(firedTarget);
     }, delayMs);
@@ -340,6 +330,7 @@ export class MapProgressiveCache {
         this.manifestRetryAtMs = performance.now() + RETRY_MS;
         this.scheduleRetryWake(this.manifestRetryAtMs);
       } else {
+        this.pendingUpdate = true;
         this.onChunkReady?.();
       }
     });
@@ -348,7 +339,7 @@ export class MapProgressiveCache {
   private hideAll(): void {
     for (const slot of this.slots) {
       if (slot.state === "loading") this.release(slot);
-      else slot.mesh.visible = false;
+      else { slot.mesh.visible = false; slot.landAlpha.value = 0; slot.readyAtMs = 0; }
     }
   }
 
@@ -478,14 +469,15 @@ export class MapProgressiveCache {
 
   private createSlot(): ChunkSlot {
     const tex = this.scope.createTexture();
-    configureArtTexture(tex);
+    configureArtTexture(tex, this.renderer);
     const landRect = new THREE.Vector4();
     const landAlpha = { value: 0 };
     const mat = this.scope.createShaderMaterial({
       vertexShader: this.terrain.vertexShader,
       fragmentShader: this.terrain.fragmentShader,
-      depthTest: false,
-      depthWrite: false,
+      depthTest: true,
+      depthWrite: true,
+      depthFunc: THREE.LessEqualDepth,
       // Sharing the terrain's uniform objects keeps time, lens, zoom, and highlights in step.
       uniforms: { ...this.terrain.uniforms, uIsChunk: { value: 1 }, uLandTex: { value: tex }, uLandRect: { value: landRect }, uLandAlpha: landAlpha },
     });
@@ -590,6 +582,7 @@ export class MapProgressiveCache {
     } else {
       slot.readyAtMs = this.reducedMotion ? 0 : performance.now();
     }
+    this.pendingUpdate = true;
     this.onChunkReady?.();
   }
 }

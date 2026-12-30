@@ -53,16 +53,50 @@ export const NEWS_CATEGORIES: readonly NewsCategorySpec[] = [
   { id: "chronicles", queryCategory: "chronicles", en: "Chronicles", vi: "Biên niên", zh: "编年", iconUrl: "/assets/icons/ui/badge_biography_scroll.png" },
 ];
 
-/** Exact v1 filter strip order (`world` queries broader feed client-classified per v1 `news_window.gd`). */
+/** Exact v1 filter strip order backed by server-side `ViewReq::news_feed` categories (`T-084`). */
 export const PRIMARY_NEWS_TABS: readonly NewsCategorySpec[] = [
   { id: "all", queryCategory: null, en: "All", vi: "Tất cả", zh: "全部", iconUrl: "/assets/icons/ui/win_news.png" },
-  { id: "world", queryCategory: null, en: "World", vi: "Thế giới", zh: "天下", iconUrl: "/assets/icons/ui/medallion_world_happenings.png" },
+  { id: "world", queryCategory: "world", en: "World", vi: "Thế giới", zh: "天下", iconUrl: "/assets/icons/ui/medallion_world_happenings.png" },
   { id: "sects", queryCategory: "sects", en: "Sects", vi: "Tông môn", zh: "宗门", iconUrl: "/assets/icons/ui/win_sect.png" },
   { id: "cast", queryCategory: "cast", en: "Cast", vi: "Nhân vật", zh: "人物", iconUrl: "/assets/icons/ui/bubble_people.png" },
   { id: "personal", queryCategory: "personal", en: "Personal", vi: "Cá nhân", zh: "个人", iconUrl: "/assets/icons/ui/win_character.png" },
   { id: "chronicles", queryCategory: "chronicles", en: "Uncovered Chronicles", vi: "Biên Niên Đã Mở", zh: "已揭晓编年", iconUrl: "/assets/icons/ui/win_codex.png" },
   { id: "divine", queryCategory: "divine", en: "Divine", vi: "Thần dụ", zh: "神谕", iconUrl: "/assets/icons/ui/medallion_divine_decree.png", sandboxOnly: true },
 ];
+
+/**
+ * Orders visible News tabs for the active mode (`T-084`):
+ * in Observer mode, World News is ordered first (leftmost / default active).
+ */
+export function orderNewsTabsForMode(
+  tabs: readonly NewsCategorySpec[],
+  observerMode: boolean,
+  sandboxEnabled: boolean,
+): readonly NewsCategorySpec[] {
+  const visible = tabs.filter((t) => !t.sandboxOnly || sandboxEnabled);
+  if (!observerMode) return visible;
+  const worldIdx = visible.findIndex((t) => t.id === "world");
+  if (worldIdx <= 0) return visible;
+  const worldTab = visible[worldIdx]!;
+  return [worldTab, ...visible.slice(0, worldIdx), ...visible.slice(worldIdx + 1)];
+}
+
+/** Resolves unread news IDs, trusting an authoritative server `unread_ids` array (including empty `[]`). */
+export function resolveNewsUnreadSet(
+  serverUnreadIds: readonly string[] | null | undefined,
+  seenIds: ReadonlySet<string>,
+  baselineCaptured: boolean,
+  rows: readonly Pick<NewsRowDto, "id">[],
+): ReadonlySet<string> {
+  if (Array.isArray(serverUnreadIds)) return new Set(serverUnreadIds);
+  const out = new Set<string>();
+  if (baselineCaptured) {
+    for (const r of rows) {
+      if (!seenIds.has(r.id)) out.add(r.id);
+    }
+  }
+  return out;
+}
 
 const NEWS_CATEGORY_LABELS: Readonly<Record<string, readonly [string, string, string]>> = {
   world: ["World", "Thế giới", "天下"], war: ["War", "Chiến sự", "战事"], battle: ["War", "Chiến sự", "战事"], duel: ["Duel", "Đấu pháp", "斗法"],

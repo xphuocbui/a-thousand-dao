@@ -61,13 +61,46 @@ export function inferDramaFamily(arc: ExtendedDramaArcDto): string {
 /** Drama arcs run through four stages (`observer_dashboard.arcs[].stage`, `1..=4`). */
 const ARC_STAGE_COUNT = 4;
 
+const RAW_ARC_TOKEN_LABELS: Readonly<Record<string, readonly [string, string, string]>> = {
+  STAGE_ACTIVE: ["Active", "Đang diễn ra", "进行中"],
+  CLIMAX_IMMINENT: ["Climax Imminent", "Sắp cao trào", "高潮将至"],
+  FALLBACK_RESOLVED: ["Concluded", "Đã khép lại", "已落幕"],
+  SEEDED: ["Brewing", "Đang manh nha", "酝酿中"],
+  RESOLVED: ["Resolved", "Đã kết thúc", "已解决"],
+  ABORTED: ["Interrupted", "Bị gián đoạn", "已中断"],
+  STAGE_1: ["Stage 1", "Giai đoạn 1", "阶段 1"],
+  STAGE_2: ["Stage 2", "Giai đoạn 2", "阶段 2"],
+  STAGE_3: ["Stage 3", "Giai đoạn 3", "阶段 3"],
+  STAGE_4: ["Stage 4", "Giai đoạn 4", "阶段 4"],
+};
+
+/** Replaces raw arc lifecycle enum/sentinel tokens (e.g. `STAGE_ACTIVE`) with localized copy (`T-084`). */
+export function formatArcDisplayCopy(raw: string | null | undefined, lang: UiLang): string {
+  const text = (raw ?? "").trim();
+  if (text.length === 0) return "";
+  return text.replace(
+    /\b(STAGE_ACTIVE|CLIMAX_IMMINENT|FALLBACK_RESOLVED|SEEDED|RESOLVED|ABORTED|STAGE_[1-4])\b/g,
+    (match) => {
+      const hit = RAW_ARC_TOKEN_LABELS[match];
+      return hit !== undefined ? uiText(lang, hit[0], hit[1], hit[2]) : humanizeSlug(match);
+    },
+  );
+}
+
 /** Stage filter key: the wire stage number, or `active` when the server sends none. */
 function arcStageKey(arc: ExtendedDramaArcDto): string {
   return typeof arc.stage === "number" ? String(arc.stage) : "active";
 }
 
 function arcStageLabel(key: string, lang: UiLang): string {
-  return key === "active" ? humanizeSlug(key) : uiText(lang, `Stage ${key}`, `Giai đoạn ${key}`, `阶段 ${key}`);
+  const norm = key.trim().toUpperCase();
+  if (norm === "ACTIVE" || norm === "STAGE_ACTIVE") {
+    return uiText(lang, "Active", "Đang diễn ra", "进行中");
+  }
+  if (/^\d+$/.test(norm)) {
+    return uiText(lang, `Stage ${norm}`, `Giai đoạn ${norm}`, `阶段 ${norm}`);
+  }
+  return formatArcDisplayCopy(key, lang) || humanizeSlug(key);
 }
 
 /** Projects `observer_dashboard.arcs` + optional `world_legends.arcs` into deduplicated drama rows. */
@@ -214,7 +247,7 @@ export function LegendsArcsTab({
                 <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, flexWrap: "wrap" }}>
                     <div style={{ display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                      <strong style={{ fontSize: "var(--ttd-text-compact)" }}>{arc.name}</strong>
+                      <strong style={{ fontSize: "var(--ttd-text-compact)" }}>{formatArcDisplayCopy(arc.name, lang)}</strong>
                       <span style={PILL_BADGE_STYLE}>{humanizeSlug(family)}</span>
                       <span style={PILL_BADGE_STYLE}>{arcStageLabel(arcStageKey(arc), lang)}</span>
                     </div>
@@ -229,7 +262,7 @@ export function LegendsArcsTab({
                       {isWatched ? uiText(lang, "Watching", "Đang theo dõi", "已关注") : uiText(lang, "Watch", "Theo dõi", "关注")}
                     </button>
                   </div>
-                  <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>{arc.subtitle}</div>
+                  <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>{formatArcDisplayCopy(arc.subtitle, lang)}</div>
                   <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                     <div style={{ display: "flex", gap: 3, flex: 1, maxWidth: 160 }} aria-label={uiText(lang, `Stage ${stageIdx} of ${totalStages}`, `Giai đoạn ${stageIdx}/${totalStages}`, `阶段 ${stageIdx}/${totalStages}`)}>
                       {Array.from({ length: totalStages }, (_, idx) => (

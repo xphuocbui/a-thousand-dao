@@ -47,7 +47,7 @@ import {
   tryAdmitGlobalDivineRipple,
   tryAdmitGlobalFlash,
 } from "./fx_flash_limiter.js";
-import { releaseFlipbookCanvasCache, retainFlipbookCanvasCache } from "./non_combat_fx_canvas.js";
+import { releaseFlipbookCanvasCache, retainFlipbookCanvasCache, scheduleIdleFlipbookPrebake } from "./non_combat_fx_canvas.js";
 
 export {
   DIVINE_RIPPLE_MAX_PER_SEC,
@@ -270,18 +270,11 @@ export class NonCombatFxController {
     syncViewportSlice();
     parent.addEventListener("scroll", syncViewportSlice, { passive: true });
     let ro: ResizeObserver | null = null;
-    if (typeof ResizeObserver === "function") {
-      ro = new ResizeObserver(syncViewportSlice);
-      ro.observe(parent);
-    }
-    this.overlayCleanup = () => {
-      parent.removeEventListener("scroll", syncViewportSlice);
-      ro?.disconnect();
-    };
+    if (typeof ResizeObserver === "function") { ro = new ResizeObserver(syncViewportSlice); ro.observe(parent); }
+    const cancelPrebake = this.reducedMotionDefault ? null : scheduleIdleFlipbookPrebake(doc, NON_COMBAT_FLIPBOOK_URLS);
+    this.overlayCleanup = () => { cancelPrebake?.(); parent.removeEventListener("scroll", syncViewportSlice); ro?.disconnect(); };
     this.refreshBackdrop();
-    for (const fx of this.active) {
-      this.syncDom(fx);
-    }
+    for (const fx of this.active) this.syncDom(fx);
   }
 
   detachOverlay(): void {

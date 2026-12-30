@@ -35,6 +35,9 @@ export interface MarketFilterChromeProps {
   readonly onCatChange: (next: MarketCategoryFilter) => void;
   readonly presentCategories?: ReadonlySet<MarketCategoryFilter>;
   readonly categoryCounts?: ReadonlyMap<MarketCategoryFilter, number>;
+  readonly canAffordOnly?: boolean;
+  readonly canAffordCount?: number;
+  readonly onToggleCanAfford?: () => void;
   readonly lang: UiLang;
 }
 
@@ -52,15 +55,18 @@ export function MarketFilterChrome({
   onCatChange,
   presentCategories,
   categoryCounts,
+  canAffordOnly = false,
+  canAffordCount,
+  onToggleCanAfford,
   lang,
 }: MarketFilterChromeProps) {
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
       <div
         role="tablist"
         aria-label={trMarket(lang, "Market sections", "Mục phường thị", "坊市分页")}
         className="ttd-tab-bar"
-        style={{ gap: 6 }}
+        style={{ gap: 4 }}
       >
         {tabs.map((tab) => {
           const active = activeTab === tab.id;
@@ -76,9 +82,9 @@ export function MarketFilterChrome({
               }}
               data-testid={`market-tab-${tab.id}`}
               className={active ? "ttd-v1-tab ttd-v1-tab-active" : "ttd-v1-tab"}
-              style={{ flex: 1, minHeight: 34, fontSize: "var(--ttd-text-small)" }}
+              style={{ flex: 1, minHeight: 28, padding: "2px 6px", fontSize: "var(--ttd-text-small)" }}
             >
-              <img src={tab.icon} alt="" width={18} height={18} style={{ objectFit: "contain" }} />
+              <img src={tab.icon} alt="" width={16} height={16} style={{ objectFit: "contain" }} />
               {tab.label}
             </button>
           );
@@ -86,7 +92,7 @@ export function MarketFilterChrome({
       </div>
 
       {showFilters && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <div style={{ flex: 1, minWidth: 0 }}>
               <UncontrolledTextInput
@@ -118,9 +124,9 @@ export function MarketFilterChrome({
                 value={sortMode}
                 onChange={(e) => onSortChange(e.target.value as MarketSortMode)}
                 style={{
-                  minWidth: 132,
-                  height: 32,
-                  padding: "4px 10px",
+                  minWidth: 126,
+                  height: 28,
+                  padding: "2px 8px",
                   borderRadius: 2,
                   border: "1px solid var(--ttd-brass-dim)",
                   backgroundColor: "var(--ttd-lacquer-bg)",
@@ -140,13 +146,37 @@ export function MarketFilterChrome({
             </label>
           </div>
 
-          <MarketCategoryPills
-            catFilter={catFilter}
-            onChange={onCatChange}
-            {...(presentCategories !== undefined ? { presentCategories } : {})}
-            {...(categoryCounts !== undefined ? { categoryCounts } : {})}
-            lang={lang}
-          />
+          <div style={{ display: "flex", alignItems: "center", gap: 4, flexWrap: "wrap" }}>
+            <MarketCategoryPills
+              catFilter={catFilter}
+              onChange={onCatChange}
+              {...(presentCategories !== undefined ? { presentCategories } : {})}
+              {...(categoryCounts !== undefined ? { categoryCounts } : {})}
+              lang={lang}
+            />
+            {activeTab === "buy" && onToggleCanAfford !== undefined && (
+              <button
+                type="button"
+                aria-pressed={canAffordOnly}
+                data-testid="market-filter-can-afford"
+                className="ttd-wood-btn"
+                onClick={onToggleCanAfford}
+                style={{
+                  minHeight: 26,
+                  padding: "2px 7px",
+                  fontSize: "var(--ttd-text-xs)",
+                  backgroundColor: canAffordOnly ? "var(--ttd-lacquer-hover)" : "var(--ttd-lacquer-bg)",
+                  border: canAffordOnly ? "2px solid var(--ttd-jade)" : "1px solid var(--ttd-brass-dim)",
+                  color: canAffordOnly ? "var(--ttd-gold-tab)" : "var(--ttd-gold-text)",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                <img src="/assets/icons/hud/res_linh_thach.png" alt="" width={14} height={14} style={{ objectFit: "contain" }} />
+                {trMarket(lang, "Can Afford", "Đủ tiền", "买得起")}
+                {canAffordCount !== undefined ? ` (${canAffordCount})` : ""}
+              </button>
+            )}
+          </div>
         </div>
       )}
     </div>

@@ -83,6 +83,7 @@ const {
   buildMarketListings,
   computeRetailMarkupBreakdown,
   evaluateMarketDetailBuy,
+  evaluateMarketSellLiquidity,
   executeSurplusBatchSell,
   formatPriceDelta,
   isCommonT1SurplusItem,
@@ -436,9 +437,11 @@ describe("Wave 21 w21-10 — Market ordering, breakdown, batch sell & delta badg
       ["pill1", "pill2", "pill3", "pill4"],
     );
 
-    // Separated refusal reasons: Stock === 0 -> "Out of stock", pool < cost -> "Insufficient market pool", balance < cost -> "Need X more LT".
+    // W5B-T042-01: Stock === 0 -> "out_of_stock", balance < cost -> "insufficient_stones";
+    // low merchant pool NEVER blocks a player Buy, and strictly guards Sells/Pawns via `evaluateMarketSellLiquidity`.
     assert.equal(evaluateMarketDetailBuy({ source: "bulk", stock: 0, priceLt: 25, maxBuyQty: 0 }, 100, 1, 5000).refusalReason, "out_of_stock");
-    assert.equal(evaluateMarketDetailBuy({ source: "bulk", stock: 500, priceLt: 25, maxBuyQty: 5 }, 100, 1, 10).refusalReason, "insufficient_pool");
+    assert.equal(evaluateMarketDetailBuy({ source: "bulk", stock: 500, priceLt: 25, maxBuyQty: 5 }, 100, 1, 10).refusalReason, null);
+    assert.equal(evaluateMarketSellLiquidity(25, 10).blocked, true);
     assert.equal(evaluateMarketDetailBuy({ source: "bulk", stock: 500, priceLt: 25, maxBuyQty: 5 }, 10, 1, 5000).refusalReason, "insufficient_stones");
 
     // Common T1 Surplus excludes T0 talismans (like Phá Cảnh Phù) and breakthrough items, keeping only tier === 1 common stacks.

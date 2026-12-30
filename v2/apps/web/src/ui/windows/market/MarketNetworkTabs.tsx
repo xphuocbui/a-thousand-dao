@@ -449,6 +449,8 @@ export function MarketAuctionsTab({
                     <div style={{ fontSize: "var(--ttd-text-small)", color: "var(--ttd-ink-gilt)" }}>
                       {humanizeSlug(auc.status)} · Y{Math.floor(auc.fire_season / 4)} {formatSeason(((auc.fire_season % 4) + 4) % 4, lang)} · {auc.lot_count}{" "}
                       {trMarket(lang, "lots", "lô", "批")}
+                      {typeof auc.route_eta_seasons === "number" && auc.route_eta_seasons > 0 ? ` · ETA ${auc.route_eta_seasons}s` : ""}
+                      {auc.sealed_screen === true ? ` · ${trMarket(lang, "Silk Screen", "Màn Lụa", "纱幕")}` : ""}
                     </div>
                   </div>
                   <button type="button" className="ttd-wood-btn" onClick={() => navigateToWindow("auction", auc.auction_id)}>

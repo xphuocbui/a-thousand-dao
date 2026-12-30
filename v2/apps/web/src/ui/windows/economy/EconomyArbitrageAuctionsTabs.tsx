@@ -32,6 +32,7 @@ import {
   WORLD_START_YEAR,
   computeRealizedArbitrageRoutes,
   evaluateAuctionFeasibility,
+  splitServerArbitrageRoutes,
   useEconomyMetadata,
   type RealizedArbitrageRoute,
 } from "./economy_catalog_meta.js";
@@ -56,13 +57,15 @@ export function EconomyArbitrageTab({
   onTravelOrigin,
 }: EconomyArbitrageTabProps) {
   const meta = useEconomyMetadata();
-  const { executable, hypothetical } = computeRealizedArbitrageRoutes({
-    spreads: data.spreads,
-    aggregatedByGoodId,
-    playerBalanceLt: data.player_balance,
-    cargoFreeWt,
-    meta,
-  });
+  const { executable, hypothetical } = Array.isArray(data.arbitrage_routes)
+    ? splitServerArbitrageRoutes(data.arbitrage_routes)
+    : computeRealizedArbitrageRoutes({
+        spreads: data.spreads,
+        aggregatedByGoodId,
+        playerBalanceLt: data.player_balance,
+        cargoFreeWt,
+        meta,
+      });
 
   const renderRouteCard = (rt: RealizedArbitrageRoute) => (
     <article
@@ -110,6 +113,11 @@ export function EconomyArbitrageTab({
               {uiText(lang, "Low Pool", "Quỹ chợ cạn", "坊市公池不足")}
             </span>
           )}
+          {rt.blocker !== null && rt.blocker !== "wallet_blocked" && rt.blocker !== "cargo_full" && rt.blocker !== "low_pool" && (
+            <span data-testid="arb-blocker-access" style={{ ...PILL_BADGE_STYLE, borderColor: "var(--ttd-cinnabar-light)", color: "var(--ttd-cinnabar-light)" }}>
+              {humanizeSlug(rt.blocker)}
+            </span>
+          )}
         </div>
         <strong style={{ color: rt.blocker === null ? "var(--ttd-jade)" : "var(--ttd-ink-muted)", fontSize: "var(--ttd-text-compact)" }}>
           +{formatLt(rt.netProfitPerSeasonLt, lang)}/{uiText(lang, "s", "m", "季")}
@@ -118,7 +126,7 @@ export function EconomyArbitrageTab({
 
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap", color: "var(--ttd-ink-muted)" }}>
         <span>
-          {uiText(lang, "Buy", "Mua", "买")} {formatLt(rt.buyUnitLt, lang)} → {uiText(lang, "Net Sell", "Bán ròng", "净卖")} {formatLt(rt.sellUnitLt, lang)} · {uiText(lang, "Tariff", "Thuế", "税")} {rt.tariffPct}% · {rt.travelSeasons} {uiText(lang, "seasons", "mùa", "季")} · ×{rt.maxQty} ({uiText(lang, "Total", "Tổng", "共")} +{formatLt(rt.totalNetProfitLt, lang)})
+          {uiText(lang, "Buy", "Mua", "买")} {formatLt(rt.buyUnitLt, lang)} → {uiText(lang, "Net Sell", "Bán ròng", "净卖")} {formatLt(rt.sellUnitLt, lang)} · {uiText(lang, "Tariff", "Thuế", "税")} {rt.tariffPct}% · {formatNum(rt.travelSeasons, rt.travelSeasons % 1 === 0 ? 0 : 1)} {uiText(lang, "seasons", "mùa", "季")} · ×{rt.maxQty} ({uiText(lang, "Total", "Tổng", "共")} +{formatLt(rt.totalNetProfitLt, lang)})
         </span>
         <button
           type="button"
@@ -302,7 +310,17 @@ export function EconomyAuctionsTab({
 
                 {/* 3-Pillar Feasibility Pills */}
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }} data-testid={`economy-auction-feas-${a.auction_id}`}>
-                  {pill(feas.travelFeasible, feas.isHere ? uiText(lang, "Travel: Here", "Di chuyển: Tại đây", "行程：已在场") : uiText(lang, `Travel ETA: ~${feas.travelSeasons}s`, `Di chuyển: ~${feas.travelSeasons}m`, `预计行程：${feas.travelSeasons}季`))}
+                  {pill(
+                    feas.travelFeasible,
+                    feas.isHere
+                      ? uiText(lang, "Travel: Here", "Di chuyển: Tại đây", "行程：已在场")
+                      : uiText(
+                          lang,
+                          `Travel ETA: ${formatNum(feas.travelSeasons, feas.travelSeasons % 1 === 0 ? 0 : 1)}s`,
+                          `Di chuyển: ${formatNum(feas.travelSeasons, feas.travelSeasons % 1 === 0 ? 0 : 1)}m`,
+                          `预计行程：${formatNum(feas.travelSeasons, feas.travelSeasons % 1 === 0 ? 0 : 1)}季`,
+                        ),
+                  )}
                   {pill(feas.admissionOk, feas.admissionOk ? uiText(lang, "Admission: Open", "Vào cửa: Đủ điều kiện", "入场：符合资格") : uiText(lang, "Admission: Foundation+", "Vào cửa: Trúc Cơ+", "入场：须筑基以上"))}
                   {pill(feas.windowOk, feas.windowOk ? uiText(lang, "Window: Active", "Cửa sổ: Đang mở", "窗口：开放中") : uiText(lang, "Window: Settled", "Cửa sổ: Đã kết thúc", "窗口：已结拍"))}
                 </div>

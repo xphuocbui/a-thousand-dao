@@ -54,6 +54,7 @@ import {
 } from "./vfx_recipes_loader.js";
 import { isRealKoRow } from "../../audio/combat_row_state.js";
 import { resolveFrameFlashAdmission, resolveRowVfxRecipeKey, scanFightTimeline } from "./vfx_timeline_scan.js";
+import type { FightTimelineCursor } from "./fight_timeline_cursor.js";
 import { evaluateFightFlipbook, type FightFlipbookState } from "./vfx_flipbook_eval.js";
 import { BOLT_POOL_SIZE, DUEL_HALF_X, DUEL_HALF_Y, SUBDUED_WARD_RIPPLE_MAX } from "./fight_constants.js";
 export { DUEL_HALF_X, DUEL_HALF_Y, BOLT_POOL_SIZE };
@@ -72,6 +73,7 @@ export interface EvalFrameOptions {
   readonly sideBY?: number | undefined;
   readonly visibleHalfX?: number | undefined;
   readonly visibleHalfY?: number | undefined;
+  readonly cursor?: FightTimelineCursor | undefined;
 }
 
 export interface BoltVisualCmd {
@@ -286,7 +288,9 @@ export function evalFightFrame(
   const halfX = options.visibleHalfX ?? DUEL_HALF_X;
   const halfY = options.visibleHalfY ?? DUEL_HALF_Y;
 
-  const scan = scanFightTimeline(playback, recipes, tMs, baseA, baseB, halfX, halfY, options.reducedMotion, isTrib);
+  const scan = options.cursor !== undefined
+    ? options.cursor.scan(playback, recipes, tMs, baseA, baseB, halfX, halfY, options.reducedMotion, isTrib)
+    : scanFightTimeline(playback, recipes, tMs, baseA, baseB, halfX, halfY, options.reducedMotion, isTrib);
   const {
     sideAHp, sideAQi, sideBHp, sideBQi, recentToA, recentToB,
     wardA, wardB, candidateFlashMs, floatingNumbers, statuses,

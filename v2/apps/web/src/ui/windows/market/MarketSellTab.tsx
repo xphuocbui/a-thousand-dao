@@ -17,7 +17,11 @@ import {
   warmImageUrls,
   type UiLang,
 } from "../../components/index.js";
-import { createItemCardTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
+import {
+  buildInlineTooltip,
+  createItemCardTooltipTriggerProps,
+  createTooltipTriggerProps,
+} from "../../tooltip/use_tooltip_trigger.js";
 import {
   MARKET_CATEGORY_ORDER,
   MARKET_LIST_ROW_STYLE,
@@ -26,6 +30,7 @@ import {
   computeMarketFloorQuote,
   computePhuBaoCollectorQuote,
   computeSellUnitMultiplier,
+  evaluateMarketSellLiquidity,
   formatMarketItemKind,
   formatMarketStones,
   isCommonT1SurplusItem,
@@ -54,6 +59,7 @@ export interface MarketSellTabProps {
   readonly prices?: readonly MarketPriceDto[];
   readonly placeKind?: string | null;
   readonly playerBalanceLt?: number;
+  readonly poolSpendableLt?: number | null;
   readonly carryWeight?: number;
   readonly cargoCap?: number;
   readonly stoneFormat?: MarketStoneFormat;
@@ -76,6 +82,7 @@ export function MarketSellTab({
   prices,
   placeKind,
   playerBalanceLt = 0,
+  poolSpendableLt = null,
   carryWeight = 0,
   cargoCap = 30,
   stoneFormat = "plain",
@@ -172,16 +179,33 @@ export function MarketSellTab({
   );
   // FP-35 safe T1 common surplus candidates (strictly tier === 1, excludes T0 talismans, locked, natal, phu_bao, non-fungible, pills & materials).
   const t1SurplusItems = useMemo(() => items.filter(isCommonT1SurplusItem), [items]);
-  const t1SurplusTotalLt = useMemo(
-    () =>
-      t1SurplusItems.reduce((sum, it) => {
-        const q = Math.max(1, Math.floor(it.qty));
-        const mult = computeSellUnitMultiplier(it.kind, placeKind);
-        const unit = computeBulkSellUnitQuote(it, mult, lookupLivePriceIndex(it));
-        return sum + Math.max(0, Math.floor(unit * q + 1e-6));
-      }, 0),
-    [placeKind, t1SurplusItems, priceIndexMap],
-  );
+  const { t1SurplusTotalLt, t1SurplusMinStackLt } = useMemo(() => {
+    let total = 0;
+    let minStack = Number.POSITIVE_INFINITY;
+    for (const it of t1SurplusItems) {
+      const q = Math.max(1, Math.floor(it.qty));
+      const mult = computeSellUnitMultiplier(it.kind, placeKind);
+      const unit = computeBulkSellUnitQuote(it, mult, lookupLivePriceIndex(it));
+      const stackLt = Math.max(0, Math.floor(unit * q + 1e-6));
+      total += stackLt;
+      if (stackLt < minStack) minStack = stackLt;
+    }
+    return {
+      t1SurplusTotalLt: total,
+      t1SurplusMinStackLt: Number.isFinite(minStack) ? minStack : 0,
+    };
+  }, [placeKind, t1SurplusItems, priceIndexMap]);
+  const surplusFullLiquidity = evaluateMarketSellLiquidity(t1SurplusTotalLt, poolSpendableLt);
+  const surplusMinLiquidity = evaluateMarketSellLiquidity(t1SurplusMinStackLt, poolSpendableLt);
+  const surplusPoolBlockedReason = surplusMinLiquidity.blocked
+    ? trMarket(lang, `Market pool cannot cover any surplus stack (spendable ${formatLt(surplusMinLiquidity.spendableLt)} < min stack ${formatLt(t1SurplusMinStackLt)}).`, `Quỹ phường thị không đủ mua bất kỳ lô hàng dư nào (khả dụng ${formatLt(surplusMinLiquidity.spendableLt)} < lô nhỏ nhất ${formatLt(t1SurplusMinStackLt)}).`, `坊市公池可用流动性不足以收购任意一批余货（可用 ${formatLt(surplusMinLiquidity.spendableLt)} < 最小批 ${formatLt(t1SurplusMinStackLt)}）。`)
+    : undefined;
+  const surplusPoolTip = createTooltipTriggerProps<HTMLSpanElement>({
+    entityKey: "ui:market:sell_surplus_pool",
+    disabled: surplusPoolBlockedReason === undefined,
+    placement: "top-left",
+    inlineFallback: surplusPoolBlockedReason !== undefined ? buildInlineTooltip("ui:market:sell_surplus_pool", trMarket(lang, "Sell Common T1 Surplus", "Bán hàng T1 dư", "出售一阶余货"), surplusPoolBlockedReason) : undefined,
+  });
 
   const rawUnitValue =
     activeItem !== null ? computeBulkSellUnitQuote(activeItem, sellMult, lookupLivePriceIndex(activeItem)) : 0;
@@ -202,6 +226,7 @@ export function MarketSellTab({
   const activeGroup = activeItem !== null ? resolveV1MarketGroup(activeItem.kind, activeItem.template_id ?? activeItem.name) : "material";
   const activeRawCutout = isRawCutoutGroup(activeGroup);
   const activeProceeds = activeIsPhuBaoAny ? activePhuBaoQuote : activeIsPawnable ? pawnQuote : estPayout;
+  const sellLiquidity = evaluateMarketSellLiquidity(activeProceeds, poolSpendableLt);
   const removedWeight = activeItem !== null && activeItem.kind.toLowerCase() !== "storage" ? effectiveQty : 0;
 
   return (
@@ -223,6 +248,21 @@ export function MarketSellTab({
               {collectorItems.map((it) => {
                 const spent = isPhuBaoSpent(it);
                 const quote = computePhuBaoCollectorQuote(it);
+                const colPoolBlocked = evaluateMarketSellLiquidity(quote, poolSpendableLt).blocked;
+                const colReason = spent
+                  ? trMarket(lang, "Spent Phù Bảo has no collector value.", "Phù Bảo đã cạn linh lực không còn giá trị thu mua.", "已耗尽灵力的符宝无法出售给藏家。")
+                  : colPoolBlocked
+                    ? trMarket(lang, "Market pool lacks spendable liquidity above reserve floor.", "Quỹ phường thị không đủ thanh khoản trên mức dự trữ.", "坊市公池可用流动性不足。")
+                    : undefined;
+                const colTip = createTooltipTriggerProps<HTMLSpanElement>({
+                  entityKey: `ui:market:collector:${it.id}`,
+                  disabled: colReason === undefined,
+                  placement: "top-left",
+                  inlineFallback:
+                    colReason !== undefined
+                      ? buildInlineTooltip(`ui:market:collector:${it.id}`, trMarket(lang, "Private Collector", "Thu mua Phù Bảo", "符宝藏家"), colReason)
+                      : undefined,
+                });
                 return (
                   <div
                     key={`pb-${it.id}`}
@@ -238,20 +278,17 @@ export function MarketSellTab({
                       </div>
                     </div>
                     <span style={{ fontWeight: 700, color: "var(--ttd-ink-dark)", fontVariantNumeric: "tabular-nums" }}>{formatLt(quote)}</span>
-                    <button
-                      type="button"
-                      className="ttd-wood-btn"
-                      disabled={busy || spent}
-                      title={
-                        spent
-                          ? trMarket(lang, "Spent Phù Bảo has no collector value.", "Phù Bảo đã cạn linh lực không còn giá trị thu mua.", "已耗尽灵力的符宝无法出售给藏家。")
-                          : undefined
-                      }
-                      data-testid={`btn-market-sell-collector-${it.id}`}
-                      onClick={() => onSellCollector(it.id, quote, it.name)}
-                    >
-                      {trMarket(lang, "Sell 0.60×", "Bán 0.60×", "出售 0.60×")}
-                    </button>
+                    <span style={{ display: "inline-flex" }} {...colTip}>
+                      <button
+                        type="button"
+                        className="ttd-wood-btn"
+                        disabled={busy || spent || colPoolBlocked}
+                        data-testid={`btn-market-sell-collector-${it.id}`}
+                        onClick={() => onSellCollector(it.id, quote, it.name)}
+                      >
+                        {trMarket(lang, "Sell 0.60×", "Bán 0.60×", "出售 0.60×")}
+                      </button>
+                    </span>
                   </div>
                 );
               })}
@@ -291,48 +328,59 @@ export function MarketSellTab({
             </span>
             {surplusArmed ? (
               <div style={{ display: "flex", gap: 5 }}>
-                <button
-                  type="button"
-                  className="ttd-btn ttd-btn-compact ttd-btn-commit"
-                  disabled={busy}
-                  data-testid="btn-market-sell-surplus-confirm"
-                  onClick={() => {
-                    setSurplusArmed(false);
-                    const batch = t1SurplusItems.map((it) => ({
-                      itemId: it.id,
-                      qty: Math.max(1, Math.floor(it.qty)),
-                      itemLabel: it.name,
-                    }));
-                    if (onSellSurplusBatch !== undefined) {
-                      void onSellSurplusBatch(batch);
-                    } else if (batch[0] !== undefined) {
-                      for (const entry of batch) {
-                        onSell(entry.itemId, entry.qty, entry.itemLabel);
+                <span style={{ display: "inline-flex" }} {...surplusPoolTip}>
+                  <button
+                    type="button"
+                    className="ttd-btn ttd-btn-compact ttd-btn-commit"
+                    disabled={busy || surplusMinLiquidity.blocked}
+                    data-testid="btn-market-sell-surplus-confirm"
+                    onClick={() => {
+                      setSurplusArmed(false);
+                      const batch = t1SurplusItems.map((it) => ({
+                        itemId: it.id,
+                        qty: Math.max(1, Math.floor(it.qty)),
+                        itemLabel: it.name,
+                      }));
+                      if (onSellSurplusBatch !== undefined) {
+                        void onSellSurplusBatch(batch);
+                      } else if (batch[0] !== undefined) {
+                        for (const entry of batch) {
+                          onSell(entry.itemId, entry.qty, entry.itemLabel);
+                        }
                       }
-                    }
-                  }}
-                >
-                  {trMarket(
-                    lang,
-                    `Confirm Sell All (${t1SurplusItems.length})`,
-                    `Xác nhận bán hết (${t1SurplusItems.length})`,
-                    `确认清仓 (${t1SurplusItems.length})`,
-                  )}
-                </button>
+                    }}
+                  >
+                    {trMarket(
+                      lang,
+                      `Confirm Sell All (${t1SurplusItems.length})`,
+                      `Xác nhận bán hết (${t1SurplusItems.length})`,
+                      `确认清仓 (${t1SurplusItems.length})`,
+                    )}
+                  </button>
+                </span>
                 <button type="button" className="ttd-wood-btn" onClick={() => setSurplusArmed(false)}>
                   {trMarket(lang, "Cancel", "Hủy", "取消")}
                 </button>
               </div>
             ) : (
-              <button
-                type="button"
-                className="ttd-wood-btn"
-                disabled={busy}
-                data-testid="btn-market-sell-surplus"
-                onClick={() => setSurplusArmed(true)}
-              >
-                {trMarket(lang, "Sell Common T1 Surplus", "Bán hàng T1 dư", "出售一阶余货")}
-              </button>
+              <span style={{ display: "inline-flex" }} {...surplusPoolTip}>
+                <button
+                  type="button"
+                  className="ttd-wood-btn"
+                  disabled={busy || surplusMinLiquidity.blocked}
+                  data-testid="btn-market-sell-surplus"
+                  onClick={() => setSurplusArmed(true)}
+                >
+                  {trMarket(lang, "Sell Common T1 Surplus", "Bán hàng T1 dư", "出售一阶余货")}
+                </button>
+              </span>
+            )}
+            {surplusFullLiquidity.blocked && (
+              <div data-testid="market-sell-surplus-pool-warning" style={{ width: "100%", fontSize: "var(--ttd-text-xs)", fontWeight: 700, color: "var(--ttd-delta-warn)", fontVariantNumeric: "tabular-nums" }}>
+                {surplusMinLiquidity.blocked
+                  ? trMarket(lang, `Market pool cannot cover any surplus stack (spendable ${formatLt(surplusFullLiquidity.spendableLt)} vs total ${formatLt(t1SurplusTotalLt)}).`, `Quỹ phường thị không đủ mua bất kỳ lô hàng dư nào (khả dụng ${formatLt(surplusFullLiquidity.spendableLt)} / tổng ${formatLt(t1SurplusTotalLt)}).`, `坊市公池无法收购任意余货（可用 ${formatLt(surplusFullLiquidity.spendableLt)} / 总计 ${formatLt(t1SurplusTotalLt)}）。`)
+                  : trMarket(lang, `Market pool covers only partial surplus (${formatLt(surplusFullLiquidity.spendableLt)} spendable vs ${formatLt(t1SurplusTotalLt)} total) — batch will stop when pool hits reserve floor.`, `Quỹ phường thị chỉ đủ một phần hàng dư (${formatLt(surplusFullLiquidity.spendableLt)} khả dụng / tổng ${formatLt(t1SurplusTotalLt)}) — đợt bán sẽ dừng khi chạm quỹ dự trữ.`, `坊市公池仅可覆盖部分余货（可用 ${formatLt(surplusFullLiquidity.spendableLt)} / 总计 ${formatLt(t1SurplusTotalLt)}）——触及储备线后批售将自动停止。`)}
+              </div>
             )}
           </div>
         )}
@@ -463,6 +511,8 @@ export function MarketSellTab({
         effectiveQty={effectiveQty}
         maxQty={maxQty}
         playerBalanceLt={playerBalanceLt}
+        sellLiquidityBlocked={sellLiquidity.blocked}
+        sellLiquiditySpendableLt={sellLiquidity.spendableLt}
         carryWeight={carryWeight}
         cargoCap={cargoCap}
         stoneFormat={stoneFormat}

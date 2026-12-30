@@ -18,6 +18,63 @@ export const PROVINCE_TABS: ReadonlyArray<{
   { id: "modifiers", en: "Modifiers", vi: "Hiệu ứng", zh: "修正", iconUrl: "/assets/icons/ui/badge_star_dao.png" },
 ];
 
+export const PROVINCE_WARM_ICONS: readonly string[] = [
+  "/assets/icons/ui/prov_pop.png",
+  "/assets/icons/ui/prov_dev.png",
+  "/assets/icons/ui/prov_access.png",
+  "/assets/icons/hud/res_linh_thach.png",
+  "/assets/icons/ui/win_places.png",
+  "/assets/icons/ui/win_provinces.png",
+  "/assets/icons/ui/win_economy.png",
+  "/assets/icons/ui/bubble_work.png",
+  "/assets/icons/ui/badge_star_dao.png",
+];
+
+/** Season ETA threshold above which province travel prompts a distant-target confirmation (`T-044`). */
+export const DISTANT_TRAVEL_THRESHOLD_SEASONS = 2;
+
+/** True when traveling to a province target is distant enough to require Cancel-first confirmation (`T-044`). */
+export function isDistantProvinceTravelTarget(
+  etaSeasons: number | null,
+  playerInProvince: boolean,
+): boolean {
+  if (etaSeasons !== null && Number.isFinite(etaSeasons)) {
+    return etaSeasons >= DISTANT_TRAVEL_THRESHOLD_SEASONS;
+  }
+  return !playerInProvince;
+}
+
+/** Surfaces stacked above `window-host-drawer` that outrank non-modal Works tab Escape unwind (`RC-W5B4A-05`). */
+export const ABOVE_PROVINCES_DRAWER_SELECTOR = [
+  '[data-testid="debug-console-drawer"]',
+  '[data-testid="tooltip-layer"]',
+  '[data-testid^="tooltip-card-"]',
+  '[data-testid="settings-modal"]',
+  '[data-testid="map-lens-popover"]',
+  '[data-testid="full-screen-host"]',
+  '[data-testid="season-pause-banner"]',
+  '[data-testid="season-pause-banner-pill"]',
+  '[data-testid^="overlay-"]:not([data-testid="overlay-places_panel"]):not([data-testid="overlay-god_mode"])',
+].join(", ");
+
+/** True strictly when a clean Escape keydown should unwind the non-modal Works tab to Overview (`RC-W5B4A-05`). */
+export function shouldUnwindProvinceWorksOnEscape(ctx: {
+  readonly key: string;
+  readonly defaultPrevented: boolean;
+  readonly worksOpen: boolean;
+  readonly imeComposing: boolean;
+  readonly textInputActive: boolean;
+  readonly modalEscLayerOpen: boolean;
+  readonly windowTooltipOpen: boolean;
+  readonly higherSurfaceVisible: boolean;
+  readonly placesPanelFocused: boolean;
+}): boolean {
+  if (ctx.key !== "Escape" || ctx.defaultPrevented || !ctx.worksOpen) return false;
+  if (ctx.imeComposing || ctx.textInputActive || ctx.modalEscLayerOpen) return false;
+  if (ctx.windowTooltipOpen || ctx.higherSurfaceVisible || ctx.placesPanelFocused) return false;
+  return true;
+}
+
 /** Why the player may not fund this province's buildings, or `null` when they may. */
 export function provinceFundBlockReason(
   who: { readonly inSect: boolean; readonly ownsProvince: boolean; readonly expelled: boolean; readonly standingOk: boolean },

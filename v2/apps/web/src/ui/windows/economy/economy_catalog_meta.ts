@@ -7,8 +7,12 @@
 import { useEffect, useState } from "react";
 import type {
   AuctionSessionDto,
+  EconomyArbitrageRouteDto,
   EconomyDetailView,
+  EconomyGoodSummaryDto,
+  EconomyRegionalGoodQuoteDto,
   EconomySpreadDto,
+  MarketPriceDto,
   RefiningRecipeDto,
   TalismanPatternDto,
   WorldLegendsView,
@@ -211,7 +215,89 @@ export interface RealizedArbitrageRoute {
   readonly walletCapped: boolean;
   readonly totalNetProfitLt: number;
   readonly netProfitPerSeasonLt: number;
-  readonly blocker: "wallet_blocked" | "cargo_full" | "low_pool" | null;
+  readonly blocker: "wallet_blocked" | "cargo_full" | "low_pool" | string | null;
+}
+
+/** Converts authoritative server `EconomyGoodSummaryDto[]` directly into Economy lookup maps (zero N+1 `market_detail` RPCs, `T-042`). */
+export function buildEconomyAggregatedMapsFromDetail(
+  aggregatedGoods: readonly EconomyGoodSummaryDto[] | null | undefined,
+): {
+  readonly priceByGoodId: ReadonlyMap<string, MarketPriceDto>;
+  readonly aggregatedByGoodId: ReadonlyMap<string, AggregatedGoodQuote>;
+} {
+  const priceByGoodId = new Map<string, MarketPriceDto>();
+  const aggregatedByGoodId = new Map<string, AggregatedGoodQuote>();
+  if (!Array.isArray(aggregatedGoods)) return { priceByGoodId, aggregatedByGoodId };
+  for (const g of aggregatedGoods) {
+    const regionalQuotes = g.regional_quotes.map((rq: EconomyRegionalGoodQuoteDto) => ({
+      marketId: rq.market_id,
+      marketLabel: rq.market_label,
+      priceLt: rq.price_lt,
+      priceIndex: rq.price_index,
+      stock: rq.stock,
+      baseValueLt: rq.base_value_lt,
+    }));
+    aggregatedByGoodId.set(g.good_id, {
+      goodId: g.good_id,
+      name: g.name,
+      baseValueLt: g.base_value_lt,
+      avgPriceLt: g.avg_price_lt,
+      minPriceLt: g.min_price_lt,
+      maxPriceLt: g.max_price_lt,
+      avgPriceIndex: g.avg_price_index,
+      minPriceIndex: g.min_price_index,
+      maxPriceIndex: g.max_price_index,
+      totalStock: g.total_stock,
+      maxBuyQty: g.max_buy_qty,
+      marketCount: g.market_count,
+      regionalQuotes,
+    });
+    priceByGoodId.set(g.good_id, {
+      good_id: g.good_id,
+      name: g.name,
+      price_lt: g.avg_price_lt,
+      price_index: g.avg_price_index,
+      stock: g.total_stock,
+      max_buy_qty: g.max_buy_qty,
+      base_value_lt: g.base_value_lt,
+    });
+  }
+  return { priceByGoodId, aggregatedByGoodId };
+}
+
+/** Splits authoritative server `EconomyArbitrageRouteDto[]` into executable vs hypothetical lists (`T-042`). */
+export function splitServerArbitrageRoutes(
+  routes: readonly EconomyArbitrageRouteDto[],
+): {
+  readonly executable: readonly RealizedArbitrageRoute[];
+  readonly hypothetical: readonly RealizedArbitrageRoute[];
+} {
+  const executable: RealizedArbitrageRoute[] = [];
+  const hypothetical: RealizedArbitrageRoute[] = [];
+  for (const r of routes) {
+    const mapped: RealizedArbitrageRoute = {
+      id: r.id,
+      goodId: r.good_id,
+      goodName: r.good_name,
+      originMarketId: r.origin_market_id,
+      originLabel: r.origin_label,
+      destMarketId: r.dest_market_id,
+      destLabel: r.dest_label,
+      buyUnitLt: r.buy_unit_lt,
+      sellUnitLt: r.sell_unit_lt,
+      tariffPct: r.tariff_pct,
+      travelSeasons: r.travel_seasons,
+      unitNetProfitLt: r.unit_net_profit_lt,
+      maxQty: r.max_qty,
+      walletCapped: r.wallet_capped,
+      totalNetProfitLt: r.total_net_profit_lt,
+      netProfitPerSeasonLt: r.net_profit_per_season_lt,
+      blocker: r.blocker ?? null,
+    };
+    if (r.executable && mapped.blocker === null) executable.push(mapped);
+    else hypothetical.push(mapped);
+  }
+  return { executable, hypothetical };
 }
 
 /** Separates Executable vs Hypothetical realized net arbitrage routes with tariffs, slippage, travel seasons, and wallet/cargo blockers. */
@@ -300,18 +386,26 @@ export function evaluateAuctionFeasibility(
   currentYear: number,
 ): AuctionFeasibilitySummary {
   const isHere = playerLocationId !== null && playerLocationId === auction.place_id;
-  const travelSeasons = isHere ? 0 : (auction.is_great_seat ? 2 : 1);
+  const serverEta =
+    typeof auction.route_eta_seasons === "number" &&
+    Number.isFinite(auction.route_eta_seasons) &&
+    auction.route_eta_seasons >= 0
+      ? auction.route_eta_seasons
+      : null;
+  const travelSeasons = isHere ? 0 : (serverEta ?? (auction.is_great_seat ? 2 : 1));
   const st = auction.status.toLowerCase();
   const windowOk = st === "live" || st === "open" || (st === "announced" && auction.year >= currentYear);
   const admissionOk = !auction.is_great_seat || playerRealmIndex >= 1;
   const travelFeasible = isHere || st !== "settled";
+  const isSilkScreen =
+    typeof auction.sealed_screen === "boolean" ? auction.sealed_screen : auction.is_great_seat;
   return {
     isHere,
     travelSeasons,
     travelFeasible,
     admissionOk,
     windowOk,
-    isSilkScreen: auction.is_great_seat,
+    isSilkScreen,
   };
 }
 

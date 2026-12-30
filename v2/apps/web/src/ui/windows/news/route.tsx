@@ -10,13 +10,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { NewsRowDto, NewsView, ObserverDashboardView } from "@ttd/bridge-types";
 import { fold } from "../../../l10n/text_norm.js";
 import { playUiCue } from "../../../audio/ui_cues.js";
+import { useSimSession } from "../../hud/use_world_session.js";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
 import { WindowHostFooter, useWindowDynamicTitle } from "../../shell/WindowHostFooterContext.js";
 import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
 import {
   NOTICE_STYLE, formatSeason, uiText, useWindowLocale, useWindowQuery, warmImageUrls,
 } from "../../components/index.js";
-import { PRIMARY_NEWS_TABS, classifyV1NewsBucket, resolveSeasonIcon, type ExtendedNewsRowDto } from "./news_helpers.js";
+import { PRIMARY_NEWS_TABS, orderNewsTabsForMode, resolveNewsUnreadSet, resolveSeasonIcon, type ExtendedNewsRowDto } from "./news_helpers.js";
 import { NewsRowCard } from "./NewsRowCard.js";
 import { QueryErrorNotice } from "../../components/QueryErrorNotice.js";
 
@@ -99,13 +100,16 @@ function NewsSectionHeader({ icon, title, count, actionSlot }: { readonly icon: 
 
 function NewsPanel(_props: WindowRouteProps) {
   const lang = useWindowLocale();
-  const [category, setCategory] = useState<string>("all");
+  const { observerModeActive } = useSimSession();
+  const [category, setCategory] = useState<string>(() => (observerModeActive ? "world" : "all"));
+  const [majorOnly, setMajorOnly] = useState(false);
+  const [watchedOnly, setWatchedOnly] = useState(false);
   const [searchFold, setSearchFold] = useState("");
   const [offset, setOffset] = useState(0);
-  const [lastAllTotal, setLastAllTotal] = useState<number | null>(null);
   const [showDigest, setShowDigest] = useState(false);
   const [seenIds, setSeenIds] = useState<ReadonlySet<string>>(() => new Set());
   const baselineCapturedRef = useRef(false);
+  const userPickedTabRef = useRef(false);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   useWindowDynamicTitle(uiText(lang, "News & Chronicles", "Tin Tức & Biên Niên", "天下邸报与编年"));
@@ -115,31 +119,49 @@ function NewsPanel(_props: WindowRouteProps) {
   }, []);
 
   const observerQuery = useWindowQuery<ObserverDashboardView & { readonly kind: "observer_dashboard" }>("news_observer_mode", { kind: "observer_dashboard" });
-  const observerMode = Boolean(observerQuery.data?.observer_mode);
+  const observerMode = observerQuery.data?.observer_mode ?? observerModeActive;
   const sandboxEnabled = Boolean(observerQuery.data?.sandbox_enabled);
 
+  // Observer mode defaults to World News first (leftmost active tab, `T-084`).
+  useEffect(() => {
+    if (observerMode && !userPickedTabRef.current) {
+      setCategory("world");
+      setOffset(0);
+    }
+  }, [observerMode]);
+
   const visibleTabs = useMemo(
-    () => PRIMARY_NEWS_TABS.filter((t) => !t.sandboxOnly || sandboxEnabled),
-    [sandboxEnabled],
+    () => orderNewsTabsForMode(PRIMARY_NEWS_TABS, observerMode, sandboxEnabled),
+    [observerMode, sandboxEnabled],
   );
   const activeTab = visibleTabs.find((t) => t.id === category) ?? visibleTabs[0]!;
   const isSearching = searchFold.length > 0;
-  const isBroadWorldFilter = activeTab.id === "world";
-  const effectiveLimit = isSearching || isBroadWorldFilter ? SEARCH_FETCH_LIMIT : PAGE_LIMIT;
-  const effectiveOffset = isSearching || isBroadWorldFilter ? 0 : offset;
+  const showDualSections = category === "all" && offset === 0 && !majorOnly && !watchedOnly;
 
+  // Single authoritative News RPC with server-side category_counts, world, major_only, watched_only & query (`T-084`).
   const query = useWindowQuery<ExtendedNewsView & { readonly kind: "news_feed" }>(
-    `news_feed:${activeTab.queryCategory ?? "all"}:${effectiveOffset}:${effectiveLimit}`,
-    { kind: "news_feed", category: activeTab.queryCategory, offset: effectiveOffset, limit: effectiveLimit },
+    `news_feed:${activeTab.queryCategory ?? "all"}:${offset}:${PAGE_LIMIT}:${searchFold}:${majorOnly ? "1" : "0"}:${watchedOnly ? "1" : "0"}`,
+    {
+      kind: "news_feed",
+      category: activeTab.queryCategory,
+      offset,
+      limit: PAGE_LIMIT,
+      query: isSearching ? searchFold : null,
+      major_only: majorOnly ? true : null,
+      watched_only: watchedOnly ? true : null,
+    },
   );
   const chroniclesQuery = useWindowQuery<ExtendedNewsView & { readonly kind: "news_feed" }>(
-    `news_feed:chronicles:0:${isSearching ? SEARCH_FETCH_LIMIT : PAGE_LIMIT}`,
-    { kind: "news_feed", category: "chronicles", offset: 0, limit: isSearching ? SEARCH_FETCH_LIMIT : PAGE_LIMIT },
+    `news_feed:chronicles:0:${CHRONICLES_PREVIEW_LIMIT}:${searchFold}`,
+    {
+      kind: "news_feed",
+      category: "chronicles",
+      offset: 0,
+      limit: isSearching ? Math.min(SEARCH_FETCH_LIMIT, 50) : CHRONICLES_PREVIEW_LIMIT,
+      query: isSearching ? searchFold : null,
+    },
+    showDualSections,
   );
-  const worldCountQuery = useWindowQuery<NewsView & { readonly kind: "news_feed" }>("news_count:eras", { kind: "news_feed", category: "eras", offset: 0, limit: 1 });
-  const sectsCountQuery = useWindowQuery<NewsView & { readonly kind: "news_feed" }>("news_count:sects", { kind: "news_feed", category: "sects", offset: 0, limit: 1 });
-  const castCountQuery = useWindowQuery<NewsView & { readonly kind: "news_feed" }>("news_count:cast", { kind: "news_feed", category: "cast", offset: 0, limit: 1 });
-  const personalCountQuery = useWindowQuery<NewsView & { readonly kind: "news_feed" }>("news_count:personal", { kind: "news_feed", category: "personal", offset: 0, limit: 1 });
 
   const data = query.data;
   const chronData = chroniclesQuery.data;
@@ -151,21 +173,16 @@ function NewsPanel(_props: WindowRouteProps) {
     setSeenIds(new Set(data.rows.map((r) => r.id)));
   }, [data]);
 
-  const unreadSet = useMemo(() => {
-    if (Array.isArray(data?.unread_ids) && data.unread_ids.length > 0) return new Set(data.unread_ids);
-    const out = new Set<string>();
-    if (baselineCapturedRef.current && data !== null) {
-      for (const r of data.rows) if (!seenIds.has(r.id)) out.add(r.id);
-    }
-    return out;
-  }, [data, seenIds]);
+  const unreadSet = useMemo(
+    () => resolveNewsUnreadSet(data?.unread_ids, seenIds, baselineCapturedRef.current, data?.rows ?? []),
+    [data, seenIds],
+  );
 
-  useEffect(() => { if (category === "all" && data !== null) setLastAllTotal(data.total); }, [category, data]);
   useEffect(() => {
-    if (!isSearching && !isBroadWorldFilter && data !== null && offset > 0 && offset >= data.total) {
+    if (data !== null && offset > 0 && offset >= data.total) {
       setOffset(data.total <= 0 ? 0 : Math.floor((data.total - 1) / PAGE_LIMIT) * PAGE_LIMIT);
     }
-  }, [data, isBroadWorldFilter, isSearching, offset]);
+  }, [data, offset]);
 
   useEffect(() => {
     const onKeyDown = (ev: KeyboardEvent): void => {
@@ -182,13 +199,9 @@ function NewsPanel(_props: WindowRouteProps) {
   const filteredRows = useMemo(() => {
     if (data === null) return [];
     const hydrated = (data.rows as readonly ExtendedNewsRowDto[]).map((r) => mergeNewsRowMeta(r, data.row_meta));
-    const base = isBroadWorldFilter
-      ? hydrated.filter((r) => classifyV1NewsBucket(r) === "world")
-      : hydrated;
-    return filterBySearch(base, searchFold);
-  }, [data, isBroadWorldFilter, searchFold]);
+    return filterBySearch(hydrated, searchFold);
+  }, [data, searchFold]);
 
-  const pagedRows = useMemo(() => (isBroadWorldFilter && !isSearching ? filteredRows.slice(offset, offset + PAGE_LIMIT) : filteredRows), [filteredRows, isBroadWorldFilter, isSearching, offset]);
   const filteredChronicles = useMemo(() => (chronData === null ? [] : filterBySearch((chronData.rows as readonly ExtendedNewsRowDto[]).map((r) => mergeNewsRowMeta(r, chronData.row_meta)), searchFold)), [chronData, searchFold]);
   const digestRows = useMemo(() => {
     const src = filteredRows.slice(0, 6);
@@ -197,20 +210,23 @@ function NewsPanel(_props: WindowRouteProps) {
     return src.filter((r) => `${r.year}:${r.season}` === topSeason);
   }, [filteredRows]);
 
-  const worldTotal = lastAllTotal ?? (category === "all" && data !== null ? data.total : data?.total ?? 0);
-  const chronTotal = chronData?.total ?? 0;
-  const activeTotal = isBroadWorldFilter ? filteredRows.length : (data?.total ?? 0);
+  const serverCounts = data?.category_counts ?? null;
+  const worldTotal = serverCounts?.all ?? (category === "all" && data !== null ? data.total : data?.total ?? 0);
+  const chronTotal = serverCounts?.chronicles ?? chronData?.total ?? 0;
+  const majorCount = serverCounts?.major;
+  const watchedCount = serverCounts?.watched;
+  const activeTotal = data?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(activeTotal / PAGE_LIMIT));
   const currentPage = Math.min(totalPages, Math.floor(offset / PAGE_LIMIT) + 1);
-  const showDualSections = category === "all" && offset === 0;
   const previewChronicles = isSearching ? filteredChronicles : filteredChronicles.slice(0, CHRONICLES_PREVIEW_LIMIT);
   const tabCounts: Readonly<Record<string, number | undefined>> = {
-    all: worldTotal,
-    world: category === "world" ? filteredRows.length : worldCountQuery.data?.total,
-    sects: category === "sects" && data !== null ? data.total : sectsCountQuery.data?.total,
-    cast: category === "cast" && data !== null ? data.total : castCountQuery.data?.total,
-    personal: category === "personal" && data !== null ? data.total : personalCountQuery.data?.total,
+    all: serverCounts?.all ?? worldTotal,
+    world: serverCounts?.world ?? (category === "world" ? data?.total : undefined),
+    sects: serverCounts?.sects ?? (category === "sects" ? data?.total : undefined),
+    cast: serverCounts?.cast ?? (category === "cast" ? data?.total : undefined),
+    personal: serverCounts?.personal ?? (category === "personal" ? data?.total : undefined),
     chronicles: chronTotal,
+    divine: serverCounts?.divine ?? (category === "divine" ? data?.total : undefined),
   };
 
   const renderGroupedCards = (rows: readonly ExtendedNewsRowDto[], isChronicle: boolean) =>
@@ -252,7 +268,7 @@ function NewsPanel(_props: WindowRouteProps) {
           </button>
         </div>
 
-        <div role="tablist" aria-label={uiText(lang, "News categories", "Danh mục tin", "邸报分类")} className="ttd-news-tabs">
+        <div role="tablist" aria-label={uiText(lang, "News categories", "Danh mục tin", "邸报分类")} className="ttd-news-tabs" data-observer-order={observerMode ? "world-first" : "default"}>
           {visibleTabs.map((tab) => {
             const label = uiText(lang, tab.en, tab.vi, tab.zh);
             const countVal = tabCounts[tab.id];
@@ -261,7 +277,7 @@ function NewsPanel(_props: WindowRouteProps) {
                 key={tab.id} type="button" role="tab" aria-selected={category === tab.id}
                 className={`ttd-v1-tab${category === tab.id ? " ttd-v1-tab-active" : ""}`}
                 data-testid={`news-cat-${tab.id}`}
-                onClick={() => { setCategory(tab.id); setOffset(0); playUiCue("tab_switch"); }}
+                onClick={() => { userPickedTabRef.current = true; setCategory(tab.id); setOffset(0); playUiCue("tab_switch"); }}
               >
                 <img src={tab.iconUrl} alt="" aria-hidden="true" width={14} height={14} decoding="sync" />
                 {label}{countVal !== undefined ? ` (${countVal})` : ""}
@@ -278,9 +294,31 @@ function NewsPanel(_props: WindowRouteProps) {
             debounceMs={80}
             onDebouncedChange={(_raw, folded) => { setSearchFold(folded); setOffset(0); }}
           />
+          <button
+            type="button"
+            className={`ttd-v1-tab${majorOnly ? " ttd-v1-tab-active" : ""}`}
+            style={{ minHeight: 28, padding: "2px 8px", fontSize: "var(--ttd-text-xs)" }}
+            aria-pressed={majorOnly}
+            data-testid="news-filter-major"
+            onClick={() => { setMajorOnly((v) => !v); setOffset(0); playUiCue("tab_switch"); }}
+          >
+            <img src="/assets/icons/ui/badge_star_dao.png" alt="" aria-hidden="true" width={13} height={13} decoding="sync" />
+            {uiText(lang, "Major", "Trọng đại", "重大")}{majorCount !== undefined ? ` (${majorCount})` : ""}
+          </button>
+          <button
+            type="button"
+            className={`ttd-v1-tab${watchedOnly ? " ttd-v1-tab-active" : ""}`}
+            style={{ minHeight: 28, padding: "2px 8px", fontSize: "var(--ttd-text-xs)" }}
+            aria-pressed={watchedOnly}
+            data-testid="news-filter-watched"
+            onClick={() => { setWatchedOnly((v) => !v); setOffset(0); playUiCue("tab_switch"); }}
+          >
+            <img src="/assets/icons/ui/badge_watch_star.png" alt="" aria-hidden="true" width={13} height={13} decoding="sync" />
+            {uiText(lang, "Watched", "Đang dõi", "已关注")}{watchedCount !== undefined ? ` (${watchedCount})` : ""}
+          </button>
           {isSearching && (
             <span className="ttd-news-match-count" style={{ fontSize: "var(--ttd-text-xs)" }} data-testid="news-search-scope">
-              {uiText(lang, `${filteredRows.length} match(es) in latest ${Math.min(data?.total ?? 0, SEARCH_FETCH_LIMIT)}`, `${filteredRows.length} kết quả trong ${Math.min(data?.total ?? 0, SEARCH_FETCH_LIMIT)} tin gần nhất`, `最近 ${Math.min(data?.total ?? 0, SEARCH_FETCH_LIMIT)} 条中匹配 ${filteredRows.length} 条`)}
+              {uiText(lang, `${activeTotal} match(es)`, `${activeTotal} kết quả`, `匹配 ${activeTotal} 条`)}
             </span>
           )}
         </div>
@@ -297,14 +335,14 @@ function NewsPanel(_props: WindowRouteProps) {
         {query.loading && data === null && <div style={NOTICE_STYLE}>{uiText(lang, "Loading world chronicle...", "Đang tải tin tức thế giới...", "正在载入天下纪事...")}</div>}
         <QueryErrorNotice query={query} lang={lang} />
 
-        {showDualSections && (
+        {showDualSections && !observerMode && (
           <section className="ttd-v1-inset ttd-news-section" data-testid="news-section-chronicles">
             <NewsSectionHeader
               icon="/assets/ui/ornaments/seal_jade.png"
               title={uiText(lang, `Uncovered Chronicles (${chronTotal})`, `Biên Niên Đã Mở (${chronTotal})`, `已揭晓编年 (${chronTotal})`)}
               count={chronTotal}
               actionSlot={chronTotal > previewChronicles.length ? (
-                <button type="button" className="ttd-wood-btn ttd-news-view-all-btn" data-testid="btn-news-view-all-chronicles" onClick={() => { setCategory("chronicles"); setOffset(0); playUiCue("tab_switch"); }}>
+                <button type="button" className="ttd-wood-btn ttd-news-view-all-btn" data-testid="btn-news-view-all-chronicles" onClick={() => { userPickedTabRef.current = true; setCategory("chronicles"); setOffset(0); playUiCue("tab_switch"); }}>
                   {uiText(lang, `View all ${chronTotal} Chronicles ›`, `Xem tất cả ${chronTotal} Biên Niên ›`, `查看全部 ${chronTotal} 条编年 ›`)}
                 </button>
               ) : null}
@@ -320,7 +358,23 @@ function NewsPanel(_props: WindowRouteProps) {
               title={category === "all" ? uiText(lang, `World News (${activeTotal})`, `Tin Thế Giới (${activeTotal})`, `天下要闻 (${activeTotal})`) : `${uiText(lang, activeTab.en, activeTab.vi, activeTab.zh)} (${activeTotal})`}
               count={activeTotal}
             />
-            {pagedRows.length === 0 ? <div className="ttd-news-empty">{uiText(lang, "No events match this filter.", "Không có sự kiện phù hợp.", "暂无匹配事件。")}</div> : renderGroupedCards(pagedRows, category === "chronicles")}
+            {filteredRows.length === 0 ? <div className="ttd-news-empty">{uiText(lang, "No events match this filter.", "Không có sự kiện phù hợp.", "暂无匹配事件。")}</div> : renderGroupedCards(filteredRows, category === "chronicles")}
+          </section>
+        )}
+
+        {showDualSections && observerMode && (
+          <section className="ttd-v1-inset ttd-news-section" data-testid="news-section-chronicles">
+            <NewsSectionHeader
+              icon="/assets/ui/ornaments/seal_jade.png"
+              title={uiText(lang, `Uncovered Chronicles (${chronTotal})`, `Biên Niên Đã Mở (${chronTotal})`, `已揭晓编年 (${chronTotal})`)}
+              count={chronTotal}
+              actionSlot={chronTotal > previewChronicles.length ? (
+                <button type="button" className="ttd-wood-btn ttd-news-view-all-btn" data-testid="btn-news-view-all-chronicles" onClick={() => { userPickedTabRef.current = true; setCategory("chronicles"); setOffset(0); playUiCue("tab_switch"); }}>
+                  {uiText(lang, `View all ${chronTotal} Chronicles ›`, `Xem tất cả ${chronTotal} Biên Niên ›`, `查看全部 ${chronTotal} 条编年 ›`)}
+                </button>
+              ) : null}
+            />
+            {previewChronicles.length === 0 ? <div className="ttd-news-empty">{uiText(lang, "No chronicles uncovered yet this life.", "Kiếp này chưa khám phá biên niên nào.", "本世尚未揭晓任何隐秘编年。")}</div> : renderGroupedCards(previewChronicles, true)}
           </section>
         )}
       </div>
@@ -328,13 +382,11 @@ function NewsPanel(_props: WindowRouteProps) {
       <WindowHostFooter>
         <div className="ttd-news-footer">
           <div className="ttd-news-pager">
-            <button type="button" className="ttd-wood-btn" disabled={isSearching || offset === 0} data-testid="btn-news-prev-page" onClick={() => setOffset((o) => Math.max(0, o - PAGE_LIMIT))}>{uiText(lang, "‹ Prev", "‹ Trước", "‹ 上一页")}</button>
+            <button type="button" className="ttd-wood-btn" disabled={offset === 0} data-testid="btn-news-prev-page" onClick={() => setOffset((o) => Math.max(0, o - PAGE_LIMIT))}>{uiText(lang, "‹ Prev", "‹ Trước", "‹ 上一页")}</button>
             <span style={{ fontSize: "var(--ttd-text-xs)" }}>
-              {isSearching
-                ? uiText(lang, `Search scope: latest ${Math.min(data?.total ?? 0, SEARCH_FETCH_LIMIT)} of ${data?.total ?? 0}`, `Phạm vi tìm: ${Math.min(data?.total ?? 0, SEARCH_FETCH_LIMIT)} / ${data?.total ?? 0}`, `搜索范围：最近 ${Math.min(data?.total ?? 0, SEARCH_FETCH_LIMIT)} / ${data?.total ?? 0}`)
-                : uiText(lang, `Page ${currentPage} / ${totalPages} (${activeTotal})`, `Trang ${currentPage} / ${totalPages} (${activeTotal})`, `第 ${currentPage} / ${totalPages} 页 (${activeTotal})`)}
+              {uiText(lang, `Page ${currentPage} / ${totalPages} (${activeTotal})`, `Trang ${currentPage} / ${totalPages} (${activeTotal})`, `第 ${currentPage} / ${totalPages} 页 (${activeTotal})`)}
             </span>
-            <button type="button" className="ttd-wood-btn" disabled={isSearching || offset + PAGE_LIMIT >= activeTotal} data-testid="btn-news-next-page" onClick={() => setOffset((o) => o + PAGE_LIMIT)}>{uiText(lang, "Next ›", "Tiếp ›", "下一页 ›")}</button>
+            <button type="button" className="ttd-wood-btn" disabled={offset + PAGE_LIMIT >= activeTotal} data-testid="btn-news-next-page" onClick={() => setOffset((o) => o + PAGE_LIMIT)}>{uiText(lang, "Next ›", "Tiếp ›", "下一页 ›")}</button>
           </div>
           <span className="ttd-news-legend">{uiText(lang, "World News (N) · Acquaintance news, major continental events, and uncovered chronicles", "Tin Thế Giới (N) · Tin người quen, đại sự thiên hạ và biên niên đã mở", "天下邸报 (N) · 相识近况、大陆大事与已揭晓编年")}</span>
         </div>

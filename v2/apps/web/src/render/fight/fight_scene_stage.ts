@@ -7,7 +7,67 @@ import * as THREE from "three";
 import { SUBDUED_WARD_RIPPLE_MAX } from "./fight_constants.js";
 import { setF, setV3, type FightMeshBank } from "./fight_mesh_bank.js";
 import { PORTRAIT_CARD_W, type Vec2 } from "./fighter_visual.js";
+import { resolveArenaBackdropSpec } from "./portrait_resolver.js";
+import { isImageInRetryDelay } from "./vfx_recipes_loader.js";
 import { SIDE_A_BASE, SIDE_B_BASE, type FightFrameState } from "./vfx_timeline.js";
+
+export interface BackdropDomainInputs {
+  readonly bank: FightMeshBank;
+  readonly f: FightFrameState;
+  readonly seed: string;
+  readonly placeContinentId: number | null;
+  readonly stageAspect: number;
+  readonly elapsedSeconds: number;
+  readonly rm: number;
+  readonly ensureTex: (url: string | null) => THREE.Texture | null;
+  readonly textureAspectMap: ReadonlyMap<string, number>;
+}
+
+/** Applies arena backdrop & Tier-3 domain wash uniforms (`fight_scene.ts` extraction). */
+export function applyBackdropAndDomain(s: BackdropDomainInputs): void {
+  const { bank, f, seed, placeContinentId, stageAspect, elapsedSeconds, rm, ensureTex, textureAspectMap } = s;
+  const bdMat = bank.mats.get("backdrop");
+  const bdSpec = resolveArenaBackdropSpec(f.isTribulation, seed, placeContinentId);
+  let activeBdUrl = bdSpec.url;
+  let activeBdMode = bdSpec.mode;
+  let bdTex = f.isTribulation ? null : ensureTex(bdSpec.url);
+  if (!f.isTribulation && bdTex === null && isImageInRetryDelay(bdSpec.url)) {
+    activeBdUrl = bdSpec.fallbackUrl;
+    activeBdMode = "arena";
+    bdTex = ensureTex(bdSpec.fallbackUrl);
+  }
+  if (bdTex !== null && bdMat?.uniforms["uTexture"] !== undefined) {
+    bdMat.uniforms["uTexture"].value = bdTex;
+    const aspect = textureAspectMap.get(activeBdUrl);
+    if (aspect !== undefined) setF(bdMat, "uTexAspect", aspect);
+  }
+  const useTexMode = bdTex === null ? 0 : activeBdMode === "arena" ? 2 : 1;
+  setF(bdMat, "uUseTexture", useTexMode);
+  setF(bdMat, "uRectAspect", stageAspect);
+  setF(bdMat, "uExposure", 0.46);
+  setF(bdMat, "uDesaturate", 0.26);
+  setF(bdMat, "uVignetteStrength", activeBdMode === "arena" ? 0.92 : 0.84);
+  setF(bdMat, "uTime", elapsedSeconds);
+  setF(bdMat, "uIsTribulation", f.isTribulation ? 1 : 0);
+  setF(bdMat, "uReducedMotion", rm);
+  if (f.tribulation.active) {
+    setV3(bdMat, "uTribPrimary", f.tribulation.backdropPrimary);
+    setV3(bdMat, "uTribShadow", f.tribulation.backdropShadow);
+  }
+
+  const domMesh = bank.meshes.get("domain");
+  const domMat = bank.mats.get("domain");
+  if (domMesh !== undefined) domMesh.visible = f.domainWash.active;
+  if (f.domainWash.active) {
+    const dt = ensureTex(f.domainWash.maskUrl);
+    setF(domMat, "uHasTexture", dt !== null ? 1 : 0);
+    if (dt !== null && domMat?.uniforms["uTexture"] !== undefined) domMat.uniforms["uTexture"].value = dt;
+    setF(domMat, "uProgress", f.domainWash.progress);
+    setF(domMat, "uReducedMotion", rm);
+    setV3(domMat, "uTintColor", f.domainWash.palette.mid);
+    setV3(domMat, "uSecondaryColor", f.domainWash.palette.core);
+  }
+}
 
 export interface StageShaderInputs {
   readonly bank: FightMeshBank;
@@ -27,13 +87,6 @@ export interface StageShaderInputs {
   readonly suppressWardB?: boolean | undefined;
   readonly suppressAuraA?: boolean | undefined;
   readonly suppressAuraB?: boolean | undefined;
-}
-
-function ensureF(mat: THREE.ShaderMaterial | undefined, name: string, v: number): void {
-  if (mat === undefined) return;
-  const u = mat.uniforms[name];
-  if (u !== undefined) u.value = v;
-  else mat.uniforms[name] = { value: v };
 }
 
 /** Applies dao array, fighter auras, ward mandalas (in front of portrait cards; RC507-P1-06 & RC507-P2-12), and foreground shader FX. */
@@ -124,8 +177,8 @@ export function applyStageAndForegroundShaders(s: StageShaderInputs): void {
     }
     setF(wMat, "uColourblindDashed", colorblind ? 1 : 0);
     setF(wMat, "uReducedMotion", reducedMotion || suppressWardShatter ? 1 : 0);
-    ensureF(wMat, "uCalmMode", rm);
-    ensureF(wMat, "uFlashAllowed", flashF);
+    setF(wMat, "uCalmMode", rm);
+    setF(wMat, "uFlashAllowed", flashF);
     setV3(wMat, "uTintColor", ward.tintRgb);
     setV3(wMat, "uCoreColor", ward.coreRgb);
   }
@@ -182,7 +235,7 @@ export function applyStageAndForegroundShaders(s: StageShaderInputs): void {
     }
   }
   setF(bmMat, "uTime", elapsedSeconds); setF(bmMat, "uProgress", f.qiBeam.progress); setF(bmMat, "uBeamStyle", f.qiBeam.style); setF(bmMat, "uReducedMotion", calmOrDenied);
-  ensureF(bmMat, "uFlashAllowed", flashF);
+  setF(bmMat, "uFlashAllowed", flashF);
   setF(bmMat, "uOpacity", flashAllowed ? 0.76 : 0.24);
   setV3(bmMat, "uInkColor", f.qiBeam.palette.ink); setV3(bmMat, "uMidColor", f.qiBeam.palette.mid); setV3(bmMat, "uCoreColor", f.qiBeam.palette.core);
 
@@ -213,10 +266,10 @@ export function applyStageAndForegroundShaders(s: StageShaderInputs): void {
   const isBlackKeyProp = (f.propBurn.url ?? "").includes("prop_phubao_channel_seal");
   const pbAdditive = isBlackKeyProp && flashAllowed && !reducedMotion;
   if (pbMat !== undefined) {
+    // Blending is pure GL state (`setBlending`); never trigger mid-fight `needsUpdate` shader recompiles (T-155).
     const targetBlend = pbAdditive ? THREE.AdditiveBlending : THREE.NormalBlending;
     if (pbMat.blending !== targetBlend) {
       pbMat.blending = targetBlend;
-      pbMat.needsUpdate = true;
     }
   }
   setF(pbMat, "uBlackKey", isBlackKeyProp ? 1 : 0);

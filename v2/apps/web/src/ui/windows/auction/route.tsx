@@ -23,6 +23,7 @@ import {
   PILL_BADGE_STYLE,
   dispatchWindowCommand,
   fetchWindowView,
+  formatNum,
   formatSeason,
   formatUserCommandError,
   humanizeSlug,
@@ -311,6 +312,8 @@ function AuctionScreen({ subject, locked }: WindowRouteProps) {
                 entryBlocked={data.player_entered === false}
                 entryUnverified={data.player_entered === undefined}
                 lotCount={data.lots.length}
+                {...(typeof data.sealed_screen === "boolean" ? { dataSealedScreen: data.sealed_screen } : {})}
+                routeEtaSeasons={data.route_eta_seasons ?? activeSession?.route_eta_seasons ?? null}
                 canEnterSession={activeSession !== null && canEnterAuctionSession(activeSession, playerLocationId)}
                 disabledAll={disabledAll}
                 onEnterSession={() => {
@@ -390,6 +393,10 @@ function AuctionScreen({ subject, locked }: WindowRouteProps) {
                             </div>
                             <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-sepia)" }}>
                               Y{sess.year} {formatSeason(sess.season, lang)} · {sess.open_lots} {uiText(lang, "lots", "lô", "批")}
+                              {typeof sess.route_eta_seasons === "number" && sess.route_eta_seasons > 0
+                                ? ` · ETA ${formatNum(sess.route_eta_seasons, sess.route_eta_seasons % 1 === 0 ? 0 : 1)}s`
+                                : ""}
+                              {sess.sealed_screen === true ? ` · ${uiText(lang, "Silk Screen", "Màn Lụa", "纱幕")}` : ""}
                             </div>
                             <div style={FILTER_ROW_STYLE}>
                               <button
@@ -482,6 +489,7 @@ function AuctionScreen({ subject, locked }: WindowRouteProps) {
                 }
                 busyCmd={disabledAll}
                 playerEntered={data.player_entered}
+                {...(typeof data.sealed_screen === "boolean" ? { dataSealedScreen: data.sealed_screen } : {})}
                 canEnterSession={activeSession !== null && canEnterAuctionSession(activeSession, playerLocationId)}
                 sessionWatched={data.session_watched}
                 playerBalance={data.player_balance}

@@ -188,30 +188,33 @@ export const SYMBOL_VERT = /* glsl */ `
 
 /**
  * Landmark icon fragment. The atlas is premultiplied display (sRGB) colour, so filtered edges divide
- * back to the painted colour with no dark fringe. Nine samples across the pixel's footprint keep a
- * 256 px picture clean at 40 px without mipmaps.
+ * back to the painted colour with no dark fringe. Uses a single hardware-filtered `textureGrad` tap
+ * with mipmaps + anisotropic filtering (falling back cleanly to `texture2D` on GLSL ES 1.00) and
+ * clamped gradients so adjacent atlas cells never bleed across the 4 px cell gutter.
  */
 export const SYMBOL_FRAG = /* glsl */ `
   uniform sampler2D uAtlasTex;
   uniform float uHasAtlas;
+  uniform float uGradScale;
+  uniform float uMaxGrad;
 
   varying vec2 vAtlasUv;
   varying float vAlpha;
   varying vec3 vTint;
 
   void main() {
-    vec2 dx = dFdx(vAtlasUv) / 3.0;
-    vec2 dy = dFdy(vAtlasUv) / 3.0;
+    // Hoist screen-space derivatives before conditional discard (GLSL ES 3.00 §8.8).
+    vec2 gradCap = vec2(max(uMaxGrad, 0.0001));
+    vec2 dx = clamp(dFdx(vAtlasUv) * uGradScale, -gradCap, gradCap);
+    vec2 dy = clamp(dFdy(vAtlasUv) * uGradScale, -gradCap, gradCap);
     if (uHasAtlas < 0.5 || vAlpha <= 0.01) discard;
-    vec4 sum = vec4(0.0);
-    for (int j = -1; j <= 1; j++) {
-      for (int i = -1; i <= 1; i++) {
-        sum += texture2D(uAtlasTex, vAtlasUv + dx * float(i) + dy * float(j));
-      }
-    }
-    sum /= 9.0;
-    if (sum.a <= 0.004) discard;
-    gl_FragColor = vec4(clamp(sum.rgb / sum.a * vTint, 0.0, 1.0), sum.a * vAlpha);
+    #if __VERSION__ >= 300
+      vec4 texel = textureGrad(uAtlasTex, vAtlasUv, dx, dy);
+    #else
+      vec4 texel = texture2D(uAtlasTex, vAtlasUv);
+    #endif
+    if (texel.a <= 0.004) discard;
+    gl_FragColor = vec4(clamp(texel.rgb / texel.a * vTint, 0.0, 1.0), texel.a * vAlpha);
   }
 `;
 

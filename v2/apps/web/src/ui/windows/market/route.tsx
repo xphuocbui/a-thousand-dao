@@ -34,8 +34,8 @@ import {
 } from "../../components/index.js";
 import {
   buildListingItemCard, buildMarketListings, computeArbitrageSummary,
-  computeCargoCapacity, computeCarryWeight, executeSurplusBatchSell,
-  extractMarketSectId, formatMarketTitle, isMarketShadowDeskActive,
+  computeCargoCapacity, computeCarryWeight, evaluateMarketDetailBuy, executeSurplusBatchSell,
+  extractMarketSectId, formatMarketTitle, isMarketShadowDeskActive, isRemoteShowcaseListing,
   isShowcaseLotBuyableHere, resolveMarketClassId, trMarket,
   type ExtendedMarketItemDto, type MarketCategoryFilter, type MarketListing,
   type MarketSortMode, type MarketStoneFormat, type MarketTabId,
@@ -79,6 +79,7 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
   const [rawSearch, setRawSearch] = useState("");
   const [foldedSearch, setFoldedSearch] = useState("");
   const [catFilter, setCatFilter] = useState<MarketCategoryFilter>("all");
+  const [canAffordOnly, setCanAffordOnly] = useState(false);
   const [sortMode, setSortMode] = useState<MarketSortMode>("default");
   const [stoneFormat, setStoneFormat] = useState<MarketStoneFormat>("plain");
   const [selectedListingId, setSelectedListingId] = useState<string | null>(null);
@@ -160,24 +161,16 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
     const res = await fn();
     setBusyCmd(false);
     setCmdStatus(res);
-    if (res.ok) {
-      playGameSfx("sfx_trade_spirit_stones");
-    } else {
-      playUiCue("refusal");
-    }
+    if (res.ok) playGameSfx("sfx_trade_spirit_stones");
+    else playUiCue("refusal");
     return res.ok;
   };
 
   const spreads = economyQuery.data?.spreads ?? [];
   const spreadLabel = data !== null ? (spreads.find((s) => s.market_id === data.market_id)?.label ?? null) : null;
-  const resolvedSectName =
-    spreadLabel ?? (ownerSectId !== null && sectQuery.data?.sect_id === ownerSectId ? sectQuery.data.name : null);
+  const resolvedSectName = spreadLabel ?? (ownerSectId !== null && sectQuery.data?.sect_id === ownerSectId ? sectQuery.data.name : null);
   const marketTitle = data !== null ? formatMarketTitle(data.name, data.market_id, resolvedSectName, lang) : "";
-
-  const allListings = useMemo(() => {
-    if (data === null) return [];
-    return buildMarketListings(data.prices, data.showcase_lots, lang);
-  }, [data, lang]);
+  const allListings = useMemo(() => (data === null ? [] : buildMarketListings(data.prices, data.showcase_lots, lang)), [data, lang]);
 
   const tierRangeLabel = useMemo(() => {
     if (allListings.length === 0) return "";
@@ -187,14 +180,39 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
       if (l.grade < minT) minT = l.grade;
       if (l.grade > maxT) maxT = l.grade;
     }
-    if (!Number.isFinite(minT) || !Number.isFinite(maxT)) return "";
-    return minT === maxT ? ` (T${minT})` : ` (T${minT}–T${maxT})`;
+    return !Number.isFinite(minT) || !Number.isFinite(maxT) ? "" : minT === maxT ? ` (T${minT})` : ` (T${minT}–T${maxT})`;
   }, [allListings]);
 
+  const isAtMarketHere = useMemo(() => {
+    if (data === null) return false;
+    if (typeof data.is_local_market === "boolean") return data.is_local_market;
+    if (playerLocationId === null || placeQuery.data === null || placeQuery.loading) return false;
+    if (!placeQuery.data.has_market) return false;
+    if (data.market_id.startsWith("l")) return data.market_id === playerLocationId;
+    if (playerMarketQuery.loading || playerMarketQuery.data === null) return false;
+    return playerMarketQuery.data.market_id === data.market_id;
+  }, [data, placeQuery.data, placeQuery.loading, playerLocationId, playerMarketQuery.data, playerMarketQuery.loading]);
+  const isExactPlace =
+    data !== null && typeof data.is_exact_place === "boolean" ? data.is_exact_place : isAtMarketHere;
+  const isMarketOpen = data !== null && (data.prices.length > 0 || data.showcase_lots.length > 0);
+  const disabledAll = busyCmd || locked;
+
+  const localityCtx = useMemo(() => ({ playerLocationId, isLocalMarket: isAtMarketHere }), [isAtMarketHere, playerLocationId]);
   const orderedListings = useMemo(
-    () => filterAndOrderMarketListings(allListings, catFilter, foldedSearch, sortMode),
-    [allListings, catFilter, foldedSearch, sortMode],
+    () =>
+      filterAndOrderMarketListings(allListings, catFilter, foldedSearch, sortMode, {
+        ...localityCtx,
+        canAffordOnly,
+        playerBalanceLt: data?.player_balance_lt ?? 0,
+      }),
+    [allListings, canAffordOnly, catFilter, data?.player_balance_lt, foldedSearch, localityCtx, sortMode],
   );
+  const canAffordCount = useMemo(() => {
+    const bal = data?.player_balance_lt ?? 0;
+    return allListings.filter(
+      (item) => !isRemoteShowcaseListing(item, localityCtx) && evaluateMarketDetailBuy(item, bal, 1).canAfford,
+    ).length;
+  }, [allListings, data?.player_balance_lt, localityCtx]);
   const activeListing: MarketListing | null =
     orderedListings.find((l) => l.id === selectedListingId) ?? orderedListings[0] ?? null;
   const activeItemCard = useMemo(
@@ -215,7 +233,14 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
     () => resolveMarketDisruptions(data as ExtendedMarketView | null),
     [data],
   );
-  const arbitrage = useMemo(() => computeArbitrageSummary(spreads), [spreads]);
+  const arbitrage = useMemo(() => {
+    const srv = economyQuery.data?.arbitrage_routes;
+    if (Array.isArray(srv)) {
+      const readyRoutes = srv.filter((r) => r.executable).length;
+      return { readyRoutes, blockedRoutes: srv.length - readyRoutes };
+    }
+    return computeArbitrageSummary(spreads);
+  }, [economyQuery.data?.arbitrage_routes, spreads]);
   const cargoVerified =
     data !== null &&
     typeof data.cargo_weight === "number" &&
@@ -223,6 +248,10 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
     data.cargo_capacity > 0;
   const carryWeight = cargoVerified ? data.cargo_weight : computeCarryWeight(allInvItems);
   const cargoCap = cargoVerified ? data.cargo_capacity : computeCargoCapacity(allInvItems);
+  const poolSpendableLt =
+    data !== null
+      ? (data.pool_spendable_lt ?? Math.max(0, data.pool_balance_lt - Math.max(0, data.pool_reserve_floor_lt ?? 0)))
+      : null;
 
   const locationPending =
     data !== null &&
@@ -230,45 +259,13 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
     (playerQuery.loading ||
       placeQuery.loading ||
       (placeQuery.data?.has_market === true && !data.market_id.startsWith("l") && playerMarketQuery.loading));
-  const isAtMarketHere = useMemo(() => {
-    if (data === null) return false;
-    if (typeof data.is_local_market === "boolean") return data.is_local_market;
-    if (playerLocationId === null || placeQuery.data === null || placeQuery.loading) return false;
-    if (!placeQuery.data.has_market) return false;
-    if (data.market_id.startsWith("l")) return data.market_id === playerLocationId;
-    if (playerMarketQuery.loading || playerMarketQuery.data === null) return false;
-    return playerMarketQuery.data.market_id === data.market_id;
-  }, [data, placeQuery.data, placeQuery.loading, playerLocationId, playerMarketQuery.data, playerMarketQuery.loading]);
-  const isExactPlace =
-    data !== null && typeof data.is_exact_place === "boolean" ? data.is_exact_place : isAtMarketHere;
-  const isMarketOpen = data !== null && (data.prices.length > 0 || data.showcase_lots.length > 0);
-  const disabledAll = busyCmd || locked;
 
   const placeKindLabel = placeQuery.data?.place_kind ? humanizeSlug(placeQuery.data.place_kind) : "";
-  const dynamicTitle =
-    data !== null
-      ? `${marketTitle}${placeKindLabel.length > 0 && isAtMarketHere ? ` · ${placeKindLabel}` : ""}${tierRangeLabel} · ${
-          isMarketOpen ? trMarket(lang, "Open", "Mở cửa", "营业中") : trMarket(lang, "Closed", "Đóng cửa", "已歇业")
-        }`
-      : null;
+  const dynamicTitle = data !== null ? `${marketTitle}${placeKindLabel.length > 0 && isAtMarketHere ? ` · ${placeKindLabel}` : ""}${tierRangeLabel} · ${isMarketOpen ? trMarket(lang, "Open", "Mở cửa", "营业中") : trMarket(lang, "Closed", "Đóng cửa", "已歇业")}` : null;
   useWindowDynamicTitle("market", dynamicTitle);
-
-  const { presentCategories, categoryCounts } = useMarketCategoryCounts(
-    effectiveTab,
-    allListings,
-    allInvItems,
-  );
-
+  const { presentCategories, categoryCounts } = useMarketCategoryCounts(effectiveTab, allListings, allInvItems);
   const tabDescriptors = useMemo(
-    () =>
-      buildMarketTabDescriptors({
-        visibleTabs,
-        buyCount: allListings.length,
-        sellCount: allInvItems.length,
-        pavilionCount: data?.showcase_lots.length ?? 0,
-        auctions: data?.auctions ?? [],
-        lang,
-      }),
+    () => buildMarketTabDescriptors({ visibleTabs, buyCount: allListings.length, sellCount: allInvItems.length, pavilionCount: data?.showcase_lots.length ?? 0, auctions: data?.auctions ?? [], lang }),
     [allInvItems.length, allListings.length, data?.auctions, data?.showcase_lots.length, lang, visibleTabs],
   );
 
@@ -311,7 +308,7 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 7, color: "var(--ttd-ink-dark)" }} data-testid="window-market">
+    <div style={{ display: "flex", flexDirection: "column", gap: 5, color: "var(--ttd-ink-dark)" }} data-testid="window-market">
       {cmdStatus !== null && (
         <div
           style={cmdStatus.ok ? NOTICE_STYLE : ERROR_NOTICE_STYLE}
@@ -403,6 +400,9 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
             onCatChange={setCatFilter}
             presentCategories={presentCategories}
             categoryCounts={categoryCounts}
+            canAffordOnly={canAffordOnly}
+            canAffordCount={canAffordCount}
+            onToggleCanAfford={() => setCanAffordOnly((v) => !v)}
             lang={lang}
           />
 
@@ -411,9 +411,9 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
               className="ttd-v1-ground"
               style={{
                 display: "grid",
-                gridTemplateColumns: "minmax(0, 1fr) 350px",
-                gap: 8,
-                padding: 6,
+                gridTemplateColumns: "minmax(0, 1fr) minmax(290px, 324px)",
+                gap: 6,
+                padding: 5,
                 borderRadius: 2,
                 border: "1px solid var(--ttd-sepia-line)",
                 alignItems: "start",
@@ -428,6 +428,8 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
                 equippedItems={equippedInvItems}
                 playerRoots={playerRoots}
                 placeKind={placeQuery.data?.place_kind ?? null}
+                playerLocationId={playerLocationId}
+                isLocalMarket={isAtMarketHere}
                 disruptions={disruptions}
                 spreadsCount={spreads.length}
                 readyRoutes={arbitrage.readyRoutes}
@@ -461,6 +463,7 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
               prices={data.prices}
               placeKind={placeQuery.data?.place_kind ?? null}
               playerBalanceLt={data.player_balance_lt}
+              poolSpendableLt={poolSpendableLt}
               carryWeight={carryWeight}
               cargoCap={cargoCap}
               stoneFormat={stoneFormat}

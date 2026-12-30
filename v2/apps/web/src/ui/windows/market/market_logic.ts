@@ -199,10 +199,76 @@ export interface MarketDetailBuyEval {
   readonly canAfford: boolean;
 }
 
+export interface MarketSellLiquidityEval {
+  readonly blocked: boolean;
+  readonly spendableLt: number;
+  readonly shortfallLt: number;
+}
+
+/**
+ * Evaluates merchant liquidity pool guard strictly for Sells, Pawns & Collector payouts (`W5B-T042-01`).
+ * Never applies to player Buys (player buys deposit LT into the market pool!).
+ */
+export function evaluateMarketSellLiquidity(
+  payoutLt: number,
+  poolSpendableLt: number | null | undefined,
+  poolBalanceLt?: number | null,
+  poolReserveFloorLt?: number | null,
+): MarketSellLiquidityEval {
+  const safePayout = Number.isFinite(payoutLt) ? Math.max(0, payoutLt) : 0;
+  const spendable =
+    typeof poolSpendableLt === "number" && Number.isFinite(poolSpendableLt)
+      ? Math.max(0, poolSpendableLt)
+      : typeof poolBalanceLt === "number" && Number.isFinite(poolBalanceLt)
+        ? Math.max(0, poolBalanceLt - Math.max(0, poolReserveFloorLt ?? 0))
+        : Number.POSITIVE_INFINITY;
+  if (!Number.isFinite(spendable) || safePayout <= 0) {
+    return { blocked: false, spendableLt: Number.isFinite(spendable) ? spendable : 0, shortfallLt: 0 };
+  }
+  const blocked = spendable + 0.001 < safePayout;
+  return {
+    blocked,
+    spendableLt: spendable,
+    shortfallLt: blocked ? Math.ceil(safePayout - spendable) : 0,
+  };
+}
+
+/**
+ * Computes maximum affordable & carryable buy quantity for `Max Affordable` CTA (`T-042`).
+ */
+export function computeMaxAffordableMarketQty(
+  listing: {
+    readonly source: "bulk" | "showcase";
+    readonly stock: number;
+    readonly priceLt: number;
+    readonly maxBuyQty?: number;
+    readonly unitWeight?: number;
+  },
+  playerBalanceLt: number,
+  cargo?: { readonly carryWeight: number; readonly cargoCap: number; readonly unitWeight?: number },
+): number {
+  const safeStock = Math.max(0, Number.isFinite(listing.stock) ? listing.stock : 0);
+  const unitCost = Math.max(1, Math.ceil((Number.isFinite(listing.priceLt) ? listing.priceLt : 1) - 1e-6));
+  const walletCap = Math.max(0, Math.floor((Number.isFinite(playerBalanceLt) ? playerBalanceLt : 0) / unitCost));
+  const unitWt = Math.max(0, cargo?.unitWeight ?? listing.unitWeight ?? 0);
+  const cargoCapQty =
+    cargo !== undefined && unitWt > 0
+      ? Math.max(0, Math.floor(Math.max(0, Math.max(1, cargo.cargoCap) - Math.max(0, cargo.carryWeight)) / unitWt))
+      : 99;
+  if (listing.source === "showcase") {
+    return safeStock > 0 && walletCap >= 1 && cargoCapQty >= 1 ? 1 : 0;
+  }
+  const stockCap =
+    typeof listing.maxBuyQty === "number"
+      ? Math.max(0, Math.min(99, Math.floor(listing.maxBuyQty)))
+      : Math.max(0, Math.min(99, Math.floor(safeStock / unitCost)));
+  return Math.max(0, Math.min(stockCap, walletCap, cargoCapQty));
+}
+
 /**
  * Evaluates purchasability in `MarketDetailPane` using authoritative `maxBuyQty` when
- * supplied and enforcing carry-capacity (`afterCarry > cargoCap` -> `"cargo_full"`),
- * so pool-value stock never causes `"Need 0 more"` or blends refusal reasons (`RC608-P1-34`, `LP-03` P2).
+ * supplied and enforcing carry-capacity (`afterCarry > cargoCap` -> `"cargo_full"`).
+ * Per `W5B-T042-01`: `poolBalanceLt` NEVER blocks player Buys (player buys deposit LT into pool!).
  */
 export function evaluateMarketDetailBuy(
   listing: {
@@ -214,7 +280,7 @@ export function evaluateMarketDetailBuy(
   },
   playerBalanceLt: number,
   requestedQty: number,
-  poolBalanceLt?: number,
+  _poolBalanceLt?: number,
   cargo?: { readonly carryWeight: number; readonly cargoCap: number; readonly unitWeight?: number },
 ): MarketDetailBuyEval {
   const safeStock = Math.max(0, Number.isFinite(listing.stock) ? listing.stock : 0);
@@ -245,9 +311,7 @@ export function evaluateMarketDetailBuy(
   const unitCost = Math.max(1, Math.ceil(listing.priceLt - 1e-6));
   const roundedTotal = listing.source === "showcase" ? unitCost : unitCost * effectiveQty;
   const deficit = Math.max(0, roundedTotal - playerBalanceLt);
-  const insufficientPool =
-    poolUnitsZero ||
-    (typeof poolBalanceLt === "number" && Number.isFinite(poolBalanceLt) && poolBalanceLt + 0.001 < roundedTotal);
+  const insufficientPool = poolUnitsZero;
   const unitWt = Math.max(0, cargo?.unitWeight ?? listing.unitWeight ?? 0);
   const carryNow = Math.max(0, cargo?.carryWeight ?? 0);
   const capLimit = Math.max(1, cargo?.cargoCap ?? MARKET_CARRY_CAP_WT);

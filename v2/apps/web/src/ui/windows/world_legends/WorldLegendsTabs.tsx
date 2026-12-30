@@ -37,6 +37,8 @@ import {
   filterLegendRelics,
   filterLegendWars,
   findEraForYear,
+  formatHegemonyRankLabel,
+  isValidHegemonyRank,
   isWarActiveInYear,
   resolveRankMedalUrl,
   type ExtendedWorldLegendsView,
@@ -253,10 +255,11 @@ export function LegendsWarsTab({
             </thead>
             <tbody>
               {data.great_powers.map((gp) => {
-                const medal = resolveRankMedalUrl(gp.hegemony_rank);
+                const validRank = isValidHegemonyRank(gp.hegemony_rank);
+                const medal = validRank ? resolveRankMedalUrl(gp.hegemony_rank) : null;
                 return (
                   <tr key={gp.sect_id}>
-                    <td style={TABLE_CELL_STYLE}>{medal !== null ? <img src={medal} alt={`#${gp.hegemony_rank}`} width={18} height={18} decoding="sync" style={{ verticalAlign: "middle" }} /> : gp.hegemony_rank}</td>
+                    <td style={TABLE_CELL_STYLE}>{medal !== null ? <img src={medal} alt={`#${gp.hegemony_rank}`} width={18} height={18} decoding="sync" style={{ verticalAlign: "middle" }} /> : formatHegemonyRankLabel(gp.hegemony_rank)}</td>
                     <td style={TABLE_CELL_STYLE}><button type="button" className="ttd-tooltip-link" style={LINK_ON_PAPER_STYLE} onClick={() => navigateToWindow("sect", gp.sect_id)}>{gp.name}</button></td>
                     <td style={TABLE_CELL_STYLE}>{humanizeSlug(gp.status)}</td>
                     <td style={{ ...TABLE_CELL_STYLE, textAlign: "right", color: "var(--ttd-ink-gilt)", fontWeight: 600 }}>{gp.member_count}</td>
@@ -366,12 +369,14 @@ export function LegendsDynastiesTab({
         {uiText(lang, `Active sects: ${data.active_sect_count} · Fallen sects: ${data.fallen_sect_count}`, `Tông môn còn tồn tại: ${data.active_sect_count} · Đã sụp đổ: ${data.fallen_sect_count}`, `存续宗门：${data.active_sect_count} · 已覆灭：${data.fallen_sect_count}`)}
       </div>
       {sects.map((gp) => {
-        const medal = resolveRankMedalUrl(gp.hegemony_rank);
+        const validRank = isValidHegemonyRank(gp.hegemony_rank);
+        const rankLabel = formatHegemonyRankLabel(gp.hegemony_rank);
+        const medal = validRank ? resolveRankMedalUrl(gp.hegemony_rank) : null;
         const isFallen = gp.status.toLowerCase() === "fallen";
         const tenures = gp.tenures ?? [];
         const sectTip = createTooltipTriggerProps<HTMLButtonElement>({
           entityKey: gp.sect_id,
-          inlineFallback: buildInlineTooltip(gp.sect_id, gp.name, `#${gp.hegemony_rank} · ${humanizeSlug(gp.alignment)} · ${gp.member_count} ${uiText(lang, "disciples", "đệ tử", "名弟子")}`),
+          inlineFallback: buildInlineTooltip(gp.sect_id, gp.name, `${validRank ? `${rankLabel} · ` : ""}${humanizeSlug(gp.alignment)} · ${gp.member_count} ${uiText(lang, "disciples", "đệ tử", "名弟子")}`),
         });
         return (
           <article key={gp.sect_id} style={CARD_STYLE}>
@@ -379,7 +384,7 @@ export function LegendsDynastiesTab({
             <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, flexWrap: "wrap" }}>
                 <button type="button" className="ttd-tooltip-link" style={{ ...LINK_ON_PAPER_STYLE, fontWeight: 700, fontSize: "var(--ttd-text-compact)" }} onClick={() => navigateToWindow("sect", gp.sect_id)} {...sectTip}>
-                  #{gp.hegemony_rank} {gp.name}
+                  {validRank ? `${rankLabel} ${gp.name}` : gp.name}
                 </button>
                 <span style={{ ...PILL_BADGE_STYLE, backgroundColor: isFallen ? "var(--ttd-finder-fallen-bg)" : "var(--ttd-codex-known-bg)", color: "var(--ttd-gold-tab)" }}>
                   {humanizeSlug(gp.status)}

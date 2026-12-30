@@ -203,10 +203,21 @@ export const ESSENCE_WEAVE_FRAG = /* glsl */ `
 `;
 
 export const MIST_VERT = /* glsl */ `
+  attribute vec4 aDrift; // x=baseX, y=baseY, z=speed, w=phase
+  attribute vec2 aSize;  // x=scaleX, y=scaleY
+  uniform float uTime;
+  uniform float uReducedMotion;
+  uniform vec2 uGridSize;
+  uniform float uWorldScale;
   varying vec2 vUv;
   void main() {
     vUv = uv;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    float t = uReducedMotion > 0.5 ? 0.0 : uTime;
+    float tx = mod(aDrift.x + t * aDrift.z, uGridSize.x + 120.0) - 60.0;
+    float ty = aDrift.y + sin(t * 0.18 + aDrift.w * 6.2831853) * 6.0;
+    vec2 center = vec2(tx - uGridSize.x * 0.5, uGridSize.y * 0.5 - ty) * uWorldScale;
+    vec2 local = position.xy * aSize * uWorldScale;
+    gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(center + local, 0.0, 1.0);
   }
 `;
 
@@ -237,15 +248,32 @@ export const MIST_FRAG = /* glsl */ `
   }
 `;
 
-/** Instanced sparkle quad: each sparkle sits at its own `instanceMatrix`; `aFade` hides the drift's wrap jump. */
+/** GPU-instanced sparkle quad: computes drift, rise, fade, pulse, and rotation in vertex shader (zero CPU uploads). */
 export const SPARKLE_VERT = /* glsl */ `
-  attribute float aFade;
+  attribute vec4 aDrift; // x=baseX, y=baseY, z=speed, w=phase
+  attribute vec2 aSize;  // x=scaleX, y=scaleY
+  uniform float uTime;
+  uniform float uReducedMotion;
+  uniform vec2 uGridSize;
+  uniform float uWorldScale;
   varying vec2 vUv;
   varying float vFade;
   void main() {
     vUv = uv;
-    vFade = aFade;
-    gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+    float t = uReducedMotion > 0.5 ? 0.0 : uTime;
+    float u = fract((t * aDrift.z) / 4.0 + aDrift.w);
+    float rise = (u - 0.5) * 4.0;
+    vFade = smoothstep(0.0, 0.2, u) * smoothstep(0.0, 0.2, 1.0 - u);
+    float pulse = 0.65 + 0.35 * sin(t * 1.9 + aDrift.w * 12.0);
+    float ang = t * 0.12 + aDrift.w * 6.2831853;
+    float ca = cos(ang);
+    float sa = sin(ang);
+    vec2 scaled = position.xy * aSize * pulse;
+    vec2 rot = vec2(scaled.x * ca - scaled.y * sa, scaled.x * sa + scaled.y * ca);
+    float tx = aDrift.x + sin(t * 0.5 + aDrift.w * 6.2831853) * 1.8;
+    float ty = aDrift.y - rise;
+    vec2 center = vec2(tx - uGridSize.x * 0.5, uGridSize.y * 0.5 - ty) * uWorldScale;
+    gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(center + rot, 0.0, 1.0);
   }
 `;
 
@@ -326,15 +354,29 @@ export const ELEM_ATLAS_FRAG = /* glsl */ `
 
 export const CRANE_VERT = /* glsl */ `
   attribute float aPhase;
+  attribute vec4 aDrift; // x=baseX, y=baseY, z=speed, w=phase
+  attribute vec2 aSize;  // x=scaleX, y=scaleY
   uniform float uTime;
   uniform float uReducedMotion;
+  uniform vec2 uGridSize;
+  uniform float uWorldScale;
+  uniform float uBirdScale;
   varying vec2 vUv;
   varying float vFlap;
   void main() {
     vUv = uv;
     float t = uReducedMotion > 0.5 ? 0.0 : uTime;
     vFlap = sin(t * 4.2 + aPhase * 12.0);
-    gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0);
+    float sway = t * 0.35 + aDrift.w * 6.2831853;
+    float ang = -0.08 * cos(sway);
+    float ca = cos(ang);
+    float sa = sin(ang);
+    vec2 scaled = position.xy * aSize * uBirdScale;
+    vec2 rot = vec2(scaled.x * ca - scaled.y * sa, scaled.x * sa + scaled.y * ca);
+    float tx = mod(aDrift.x + t * aDrift.z, uGridSize.x + 60.0) - 30.0;
+    float ty = aDrift.y + sin(sway) * 4.5;
+    vec2 center = vec2(tx - uGridSize.x * 0.5, uGridSize.y * 0.5 - ty) * uWorldScale;
+    gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(center + rot, 0.0, 1.0);
   }
 `;
 

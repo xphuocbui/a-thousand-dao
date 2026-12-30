@@ -121,6 +121,62 @@
   --ttd-fullscreen-gutter: #0e0704;
 }
 
+/* Okabe-Ito colorblind overrides for v1 window, meter, odds, danger, tie, fight & rarity tokens (T-120). */
+html[data-colorblind="true"],
+html[data-colorblind="true"] [data-theme="rosewood"],
+[data-theme="rosewood"][data-colorblind="true"] {
+  --ttd-outliner-here-bg: #12344d;
+  --ttd-fight-defeated-border: #8a3200;
+  --ttd-fight-defeated-seal: #5e2200;
+  --ttd-fight-side-a: #0072b2;
+  --ttd-fight-side-b: #d55e00;
+  --ttd-odds-high-bg: #d2e4f2;
+  --ttd-odds-high-fg: #004f80;
+  --ttd-odds-mid-bg: #f6e8c3;
+  --ttd-odds-mid-fg: #6b4300;
+  --ttd-odds-low-bg: #f4dfd2;
+  --ttd-odds-low-fg: #8a3200;
+  --ttd-mercy-spare-bg: #12344d;
+  --ttd-mercy-kill-bg: #4d240b;
+  --ttd-el-kim-gauge: #5e6a78;
+  --ttd-el-moc-gauge: #009e73;
+  --ttd-el-hoa-gauge: #d55e00;
+  --ttd-el-tho-gauge: #e69f00;
+  --ttd-el-thuy-gauge: #0072b2;
+  --ttd-rarity-wood-0: #b5a898;
+  --ttd-rarity-wood-1: #56b4e9;
+  --ttd-rarity-wood-2: #6aa6e8;
+  --ttd-rarity-wood-3: #cc79a7;
+  --ttd-rarity-wood-4: #e69f00;
+  --ttd-rarity-wood-5: #f08030;
+  --ttd-realm-ring-0: #8a6d3b;
+  --ttd-realm-ring-1: #56b4e9;
+  --ttd-realm-ring-2: #e69f00;
+  --ttd-realm-ring-3: #0072b2;
+  --ttd-realm-ring-4: #d55e00;
+  --ttd-tie-feud-bg: #f2dfd2;
+  --ttd-tie-enmity-bg: #f4dfd0;
+  --ttd-tie-kin-bg: #d8e7f2;
+  --ttd-tie-friend-bg: #cfe5f0;
+  --ttd-tie-foe-bg: #f2dfd2;
+  --ttd-tie-romance-bg: #efe0ec;
+  --ttd-meter-good: #56b4e9;
+  --ttd-meter-warn: #e69f00;
+  --ttd-meter-bad: #d55e00;
+  --ttd-codex-known-bg: #123956;
+  --ttd-codex-seen-bg: #59330c;
+  --ttd-qi-pill-bg: #13344d;
+  --ttd-qi-pill-fg: #cde9fa;
+  --ttd-danger-low-bg: #d2e4f2;
+  --ttd-danger-low-fg: #004f80;
+  --ttd-danger-mid-bg: #f6e8c3;
+  --ttd-danger-mid-fg: #6b4300;
+  --ttd-danger-high-bg: #f4dfd2;
+  --ttd-danger-high-fg: #8a3200;
+  --ttd-delta-bad-bg: #f4dfd2;
+  --ttd-delta-good-bg: #d2e4f2;
+}
+
 /* =========================================================================
  * R-3 Single Tab-Bar SSOT (Dark Mahogany Tabs + Brass Active Rail)
  * ========================================================================= */

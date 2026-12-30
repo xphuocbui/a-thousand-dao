@@ -48,6 +48,13 @@ export class MapStreamRibbons {
   private plans: readonly RibbonPlan[] = [];
   private cycles: number[] = [];
   private planKey = "";
+  private lastViewMinX = Number.NaN;
+  private lastViewMaxX = Number.NaN;
+  private lastViewMinY = Number.NaN;
+  private lastViewMaxY = Number.NaN;
+  private lastPxPerTile = Number.NaN;
+  private viewDirty = true;
+  private anchorScanCount = 0;
   private reducedMotion = false;
   private intensity = 1;
 
@@ -118,6 +125,11 @@ export class MapStreamRibbons {
     return this.mesh.visible ? this.plans.length : 0;
   }
 
+  /** Number of visible-anchor spatial scans performed (diagnostics / dirty-gating tests). */
+  getAnchorScanCount(): number {
+    return this.anchorScanCount;
+  }
+
   /** Binds the already-loaded `uFarTex` overview map for backbuffer `ink_preserve` (zero extra VRAM). */
   setBaseTexture(tex: THREE.Texture): void {
     const uTex = this.material.uniforms["uFarTex"];
@@ -130,6 +142,7 @@ export class MapStreamRibbons {
     this.terrain = terrain;
     this.anchors = anchors;
     this.planKey = "";
+    this.viewDirty = true;
   }
 
   setIntensity(intensity: number): void {
@@ -140,9 +153,10 @@ export class MapStreamRibbons {
     this.reducedMotion = flag;
     this.setUniform("uReducedMotion", flag ? 1 : 0);
     this.planKey = "";
+    this.viewDirty = true;
   }
 
-  /** Advances the flow clock and refreshes the ribbons for the current view. */
+  /** Advances the flow clock and refreshes the ribbons for the current view (dirty-gated on camera). */
   update(time: number, pxPerTile: number, view: TileRect): void {
     const opacity = smoothstep(RIBBON_MIN_PX_PER_TILE, RIBBON_FULL_PX_PER_TILE, pxPerTile) * this.intensity;
     const terrain = this.terrain;
@@ -155,26 +169,45 @@ export class MapStreamRibbons {
     this.setUniform("uPxPerTile", pxPerTile);
     this.setUniform("uGlobalOpacity", Math.min(1, opacity));
 
-    const visible = gatherVisibleAnchors(this.anchors, view, pxPerTile);
-    const zoomStep = Math.min(20, Math.round((pxPerTile - RIBBON_MIN_PX_PER_TILE) * 3));
-    const key = `${zoomStep}|${visible.map((a) => a.seed).join(",")}`;
+    const viewChanged =
+      this.viewDirty ||
+      Math.abs(view.minX - this.lastViewMinX) > 1e-4 ||
+      Math.abs(view.maxX - this.lastViewMaxX) > 1e-4 ||
+      Math.abs(view.minY - this.lastViewMinY) > 1e-4 ||
+      Math.abs(view.maxY - this.lastViewMaxY) > 1e-4 ||
+      Math.abs(pxPerTile - this.lastPxPerTile) > 1e-4;
+
     let dirty = false;
-    if (key !== this.planKey) {
-      this.planKey = key;
-      this.plans = planRibbons(visible, pxPerTile, this.reducedMotion);
-      this.cycles = [];
-      dirty = true;
+    if (viewChanged) {
+      this.viewDirty = false;
+      this.lastViewMinX = view.minX;
+      this.lastViewMaxX = view.maxX;
+      this.lastViewMinY = view.minY;
+      this.lastViewMaxY = view.maxY;
+      this.lastPxPerTile = pxPerTile;
+      this.anchorScanCount += 1;
+      const visible = gatherVisibleAnchors(this.anchors, view, pxPerTile);
+      const zoomStep = Math.min(20, Math.round((pxPerTile - RIBBON_MIN_PX_PER_TILE) * 3));
+      const key = `${zoomStep}|${visible.map((a) => a.seed).join(",")}`;
+      if (key !== this.planKey) {
+        this.planKey = key;
+        this.plans = planRibbons(visible, pxPerTile, this.reducedMotion);
+        this.cycles = [];
+        dirty = true;
+      }
     }
-    const field = terrain.qi.smoothDensity;
-    const density = (x: number, y: number): number => sampleField(field, terrain.width, terrain.height, x, y);
-    for (let i = 0; i < this.plans.length; i += 1) {
-      const plan = this.plans[i];
-      if (plan === undefined) continue;
-      const cycle = this.reducedMotion ? 0 : ribbonCycle(plan, time);
-      if (this.cycles[i] === cycle) continue;
-      this.cycles[i] = cycle;
-      writeRibbon(this.buffers, i, plan, cycle, density);
-      dirty = true;
+    if (!this.reducedMotion || this.cycles.length !== this.plans.length) {
+      const field = terrain.qi.smoothDensity;
+      const density = (x: number, y: number): number => sampleField(field, terrain.width, terrain.height, x, y);
+      for (let i = 0; i < this.plans.length; i += 1) {
+        const plan = this.plans[i];
+        if (plan === undefined) continue;
+        const cycle = this.reducedMotion ? 0 : ribbonCycle(plan, time);
+        if (this.cycles[i] === cycle) continue;
+        this.cycles[i] = cycle;
+        writeRibbon(this.buffers, i, plan, cycle, density);
+        dirty = true;
+      }
     }
     if (dirty) {
       for (const attribute of this.attributes) attribute.needsUpdate = true;

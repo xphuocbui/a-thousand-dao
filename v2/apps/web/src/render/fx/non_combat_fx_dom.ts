@@ -15,6 +15,9 @@ import {
 import type { ActiveFxInstance, FxEnvelopeSample } from "./non_combat_fx.js";
 import { createFlipbookCanvas, drawFlipbookCanvasFrame } from "./non_combat_fx_canvas.js";
 
+/** Fixed base DOM diameter (px) for pooled spark motes; per-frame sizing uses GPU `transform: scale()`. */
+export const SPARK_BASE_DIAMETER_PX = 10;
+
 export type BackdropMode = "storm_sky" | "spirit_array" | "samsara";
 
 export interface BackdropLook {
@@ -142,6 +145,7 @@ export function createFxDom(fxLayerRoot: HTMLElement, fx: ActiveFxInstance): Poo
   root.style.height = `${fx.sizePx}px`;
   root.style.pointerEvents = "none";
   root.style.transformOrigin = "center center";
+  if (!fx.reducedMotion) root.style.willChange = "transform, opacity";
 
   let aura: HTMLElement | null = null;
   if (fx.auraColumn) {
@@ -174,14 +178,20 @@ export function createFxDom(fxLayerRoot: HTMLElement, fx: ActiveFxInstance): Poo
   }
 
   const sparks: HTMLElement[] = [];
+  const halfBase = SPARK_BASE_DIAMETER_PX * 0.5;
   for (let i = 0; i < fx.sparkCount; i += 1) {
     const dot = doc.createElement("div");
     dot.style.position = "absolute";
     dot.style.left = "50%";
     dot.style.top = "50%";
+    dot.style.width = `${SPARK_BASE_DIAMETER_PX}px`;
+    dot.style.height = `${SPARK_BASE_DIAMETER_PX}px`;
+    dot.style.marginLeft = `${-halfBase}px`;
+    dot.style.marginTop = `${-halfBase}px`;
     dot.style.borderRadius = "50%";
     dot.style.backgroundColor = rgbTupleToCss(fx.coreRgb, 0.9);
     dot.style.boxShadow = `0 0 8px ${rgbTupleToCss(fx.accentRgb, 0.65)}`;
+    if (!fx.reducedMotion) dot.style.willChange = "transform, opacity";
     root.appendChild(dot);
     sparks.push(dot);
   }
@@ -190,7 +200,7 @@ export function createFxDom(fxLayerRoot: HTMLElement, fx: ActiveFxInstance): Poo
   return { root, bloom, ring, aura, flipbook, sparks };
 }
 
-/** Updates transform, opacity, canvas flipbook cell, and spark motes for an active FX DOM node. */
+/** Updates transform, opacity, canvas flipbook cell, and GPU-composited `transform: scale()` spark motes. */
 export function syncFxDomNode(dom: PooledFxDom, fx: ActiveFxInstance, env: FxEnvelopeSample): void {
   const t = clamp01(fx.elapsedSec / Math.max(0.05, fx.durationSec));
   dom.root.style.opacity = env.alpha.toFixed(3);
@@ -208,12 +218,10 @@ export function syncFxDomNode(dom: PooledFxDom, fx: ActiveFxInstance, env: FxEnv
     const dot = dom.sparks[i];
     const m = motes[i];
     if (dot === undefined || m === undefined) continue;
-    const d = m.radiusPx * 2;
-    dot.style.width = `${d.toFixed(1)}px`;
-    dot.style.height = `${d.toFixed(1)}px`;
+    const scale = (m.radiusPx * 2) / SPARK_BASE_DIAMETER_PX;
     dot.style.opacity = m.alpha.toFixed(3);
     const pxX = (m.xOffsetPct / 100) * fx.sizePx;
     const pxY = (m.yOffsetPct / 100) * fx.sizePx;
-    dot.style.transform = `translate(${pxX.toFixed(1)}px, ${pxY.toFixed(1)}px)`;
+    dot.style.transform = `translate3d(${pxX.toFixed(1)}px, ${pxY.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
   }
 }

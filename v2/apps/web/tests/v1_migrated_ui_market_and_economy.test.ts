@@ -461,7 +461,7 @@ describe("U15 — Continental Economy 52 trade goods catalog & cutout icon integ
     assert.ok(marketRoute.includes('data-testid="market-inv-page-warning"'));
     assert.ok(marketRoute.includes("isMarketShadowDeskActive(data)"));
     assert.ok(marketSell.includes('data-testid="market-sell-lock-note"'));
-    assert.ok(marketSell.includes("disabled={busy || activeLocked}"));
+    assert.ok(marketSell.includes("disabled={busy || activeLocked || sellLiquidityBlocked}"));
     assert.ok(marketDetail.includes('navigateToWindow("economy")'));
     assert.ok(marketDetail.includes('data-testid="market-showcase-remote-host"'));
     assert.ok(ecoTabs.includes('navigateToWindow("market", localMarketId ?? "", id)'));

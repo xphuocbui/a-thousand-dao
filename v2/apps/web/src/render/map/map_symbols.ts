@@ -13,12 +13,17 @@ import { createUnitQuadGeometry } from "./map_geometry.js";
 import { MAP_RENDER_ORDER } from "./map_layers.js";
 import { ALL_SYMBOL_URLS, isAtTile, placeMarks, type MapPlace } from "./map_place_marks.js";
 import { GROUND_MARK, GROUND_MARK_FRAG, GROUND_MARK_VERT, SYMBOL_FRAG, SYMBOL_VERT } from "./map_shaders.js";
-import { configureArtTexture, uploadPicture } from "./map_texture_upload.js";
+import { configureArtTexture, hasAnisotropySupport, uploadPicture } from "./map_texture_upload.js";
 
 const ATLAS_GRID = 9;
 export const CELL_PX = 256;
 export const CELL_PAD_PX = 4;
 const ATLAS_SIZE_PX = ATLAS_GRID * CELL_PX;
+/** Maximum UV gradient kept inside the 4 px cell gutter (caps mip selection cleanly at level 2). */
+export const SYMBOL_MAX_GRAD = CELL_PAD_PX / ATLAS_SIZE_PX;
+/** Crisp -0.5 LOD bias (`2^-0.5`) when anisotropic filtering is present; tighter fallback when absent. */
+export const SYMBOL_GRAD_SCALE_ANISO = 0.7071;
+export const SYMBOL_GRAD_SCALE_FALLBACK = 0.60;
 const MAX_ICONS = 1800;
 const MAX_MARKS = 3600;
 
@@ -126,6 +131,7 @@ export class MapSymbolLayers {
       uniforms: {
         uAtlasTex: { value: placeholder }, uHasAtlas: { value: 0 }, uPxPerTile: this.pxPerTile,
         uWorldScale: { value: MAP_WORLD_SCALE }, uAtlasGrid: { value: ATLAS_GRID }, uCellInset: { value: CELL_PAD_PX / ATLAS_SIZE_PX },
+        uGradScale: { value: SYMBOL_GRAD_SCALE_ANISO }, uMaxGrad: { value: SYMBOL_MAX_GRAD },
       },
     });
     const markMaterial = scope.createShaderMaterial({
@@ -136,17 +142,21 @@ export class MapSymbolLayers {
     this.icons = new InstanceTable(scope, scene, this.iconMaterial, MAX_ICONS, MAP_RENDER_ORDER.symbols, { aIcon: 4, aFade: 3, aTint: 3 });
   }
 
-  /** Uploads the packed atlas as premultiplied display colour (see `SYMBOL_FRAG`). */
+  /** Uploads the packed atlas as premultiplied display colour with mipmaps + anisotropy (fallback when ext absent). */
   attachAtlasCanvas(scope: ResourceScope, canvas: HTMLCanvasElement, renderer: THREE.WebGLRenderer | null): void {
     const tex = scope.createTexture();
-    configureArtTexture(tex);
+    configureArtTexture(tex, renderer);
     tex.colorSpace = THREE.NoColorSpace;
     tex.premultiplyAlpha = true;
     uploadPicture(tex, canvas, renderer, scope);
     const uTex = this.iconMaterial.uniforms["uAtlasTex"];
     const uHas = this.iconMaterial.uniforms["uHasAtlas"];
+    const uGradScale = this.iconMaterial.uniforms["uGradScale"];
     if (uTex !== undefined) uTex.value = tex;
     if (uHas !== undefined) uHas.value = 1;
+    if (uGradScale !== undefined) {
+      uGradScale.value = hasAnisotropySupport(renderer) ? SYMBOL_GRAD_SCALE_ANISO : SYMBOL_GRAD_SCALE_FALLBACK;
+    }
   }
 
   setPxPerTile(pxPerTile: number): void {

@@ -205,7 +205,7 @@ export function resolveCodexEntryIcon(entry: Pick<CodexEntryDto, "entry_id" | "b
   if (b.includes("place") || b.includes("formation") || b.includes("project")) {
     return resolveCodexBookIcon(entry.book);
   }
-  if (b.includes("legend") || b.includes("era")) {
+  if (b === "history" || b.includes("legend") || b.includes("era")) {
     return resolveCodexBookIcon(entry.book);
   }
   return resolveItemIcon(entry.entry_id, entry.book);
@@ -258,7 +258,7 @@ export function formatCodexEntryDisplayTitle(
   entry: Pick<CodexEntryDto, "state" | "book" | "title">,
   lang: UiLang,
 ): string {
-  if (!isUnknownCodexEntry(entry)) return entry.title;
+  if (!isUnknownCodexEntry(entry)) return formatCodexEntryTitle(entry, lang);
   if (entry.book.trim().toLowerCase() === "secrets") {
     return uiText(lang, "Undiscovered Secret", "Bí ẩn chưa khai mở", "未探明秘闻");
   }
@@ -291,4 +291,42 @@ export function formatCodexEntryPreviewMarkup(
   return entry.summary.trim().length > 0
     ? entry.summary
     : uiText(lang, "Recorded in the Heavenly Codex.", "Đã ghi chép trong Thiên Thư.", "已载入天书。");
+}
+
+const HISTORY_TITLE = /^Y(-?\d+): (\S+)$/;
+
+/** Localized names for the `world_history.json` kinds that recur; rarer kinds keep only their year in vi/zh. */
+const HISTORY_KINDS: Readonly<Record<string, readonly [vi: string, zh: string]>> = {
+  tale: ["Truyền thuyết", "传说"],
+  settlement: ["Lập ấp", "定居"],
+  sect_founded: ["Lập tông", "立宗"],
+  death: ["Vẫn lạc", "陨落"],
+  disaster: ["Thiên tai", "灾劫"],
+  trade: ["Giao thương", "商贸"],
+  city_founded: ["Lập thành", "建城"],
+  headship: ["Chưởng môn", "掌门更替"],
+  city_abandoned: ["Bỏ thành", "弃城"],
+  omen: ["Điềm báo", "异兆"],
+  discovery: ["Phát hiện", "发现"],
+  mine: ["Khoáng mạch", "矿脉"],
+  siege: ["Vây thành", "围城"],
+  beast: ["Yêu thú", "妖兽"],
+  birth: ["Giáng sinh", "降生"],
+  war_start: ["Khai chiến", "开战"],
+  raid: ["Đột kích", "突袭"],
+  war_end: ["Đình chiến", "休战"],
+  item_made: ["Luyện bảo", "炼宝"],
+  hidden: ["Bí sử", "秘史"],
+  secret: ["Bí mật", "秘密"],
+};
+
+/** Display title of a discovered entry: the host titles World History `Y<year>: <kind slug>`. */
+export function formatCodexEntryTitle(entry: Pick<CodexEntryDto, "book" | "title">, lang: UiLang): string {
+  const hit = entry.book === "history" ? HISTORY_TITLE.exec(entry.title) : null;
+  const [, year, slug] = hit ?? [];
+  if (year === undefined || slug === undefined) return entry.title;
+  const kind = HISTORY_KINDS[slug];
+  const enKind = slug === "hidden" ? "Secret History" : humanizeSlug(slug);
+  const suffix = (name: string | undefined): string => (name === undefined ? "" : ` · ${name}`);
+  return uiText(lang, `Year ${year} · ${enKind}`, `Năm ${year}${suffix(kind?.[0])}`, `${year}年${suffix(kind?.[1])}`);
 }

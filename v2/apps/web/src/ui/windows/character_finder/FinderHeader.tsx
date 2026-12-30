@@ -9,7 +9,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { playUiCue } from "../../../audio/ui_cues.js";
 import { uiText, type UiLang } from "../../components/index.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
-import { FINDER_TRAIT_FILTERS, type FinderPresetId, type FinderSortMode } from "./finder_helpers.js";
+import { FINDER_TRAIT_FILTERS, type FinderPresetId, type FinderSortDir, type FinderSortMode } from "./finder_helpers.js";
 
 export interface FinderHeaderProps {
   readonly lang: UiLang;
@@ -25,8 +25,18 @@ export interface FinderHeaderProps {
   readonly onTraitChange: (next: string) => void;
   readonly dramaOnly: boolean;
   readonly onToggleDramaOnly: () => void;
+  readonly knownOnly?: boolean;
+  readonly showKnownOnly?: boolean;
+  readonly onToggleKnownOnly?: () => void;
+  readonly locationFilter?: string | null;
+  readonly locationLabel?: string | null;
+  readonly onClearLocationFilter?: () => void;
+  readonly hasActiveFilters?: boolean;
+  readonly onClearFilters?: () => void;
   readonly sortMode: FinderSortMode;
+  readonly sortDir?: FinderSortDir;
   readonly onSortChange: (next: FinderSortMode) => void;
+  readonly onToggleSortDir?: () => void;
   readonly activePreset: FinderPresetId | null;
   readonly onSelectPreset: (preset: FinderPresetId) => void;
   readonly rangeStart: number;
@@ -104,7 +114,11 @@ const PRESET_CHIPS: readonly {
 export function FinderHeader({
   lang, searchSlot, aliveToggleSlot, watchedToggleSlot, realmFilter, onRealmChange,
   sectFilter, onSectChange, sectOptions, traitFilter, onTraitChange, dramaOnly, onToggleDramaOnly,
-  sortMode, onSortChange, activePreset, onSelectPreset, rangeStart, rangeEnd, total, loading, foldedQuery,
+  knownOnly = false, showKnownOnly = false, onToggleKnownOnly,
+  locationFilter = null, locationLabel = null, onClearLocationFilter,
+  hasActiveFilters = false, onClearFilters,
+  sortMode, sortDir = "desc", onSortChange, onToggleSortDir,
+  activePreset, onSelectPreset, rangeStart, rangeEnd, total, loading, foldedQuery,
 }: FinderHeaderProps) {
   return (
     <section style={HEADER_BOX_STYLE}>
@@ -170,11 +184,28 @@ export function FinderHeader({
           data-testid="finder-sort-select"
         >
           <option value="rating">{uiText(lang, "Sort: Realm & Power", "Xếp: Cảnh & Lực", "排序：境界与战力")}</option>
+          <option value="realm">{uiText(lang, "Sort: Realm", "Xếp: Cảnh Giới", "排序：境界")}</option>
           <option value="rising">{uiText(lang, "Sort: Momentum", "Xếp: Đà Tiến", "排序：势头")}</option>
           <option value="age">{uiText(lang, "Sort: Age", "Xếp: Tuổi", "排序：年龄")}</option>
           <option value="memories">{uiText(lang, "Sort: Memories", "Xếp: Ký Ức", "排序：记忆")}</option>
           <option value="name">{uiText(lang, "Sort: Name", "Xếp: Tên", "排序：姓名")}</option>
         </select>
+
+        {onToggleSortDir !== undefined && (
+          <button
+            type="button"
+            className="ttd-wood-btn"
+            style={{ height: 28, minWidth: 32, padding: "2px 7px", fontSize: "var(--ttd-text-xs)" }}
+            aria-label={sortDir === "asc"
+              ? uiText(lang, "Sort ascending (click to reverse)", "Sắp xếp tăng dần (nhấn để đảo)", "升序排列（点击切换）")
+              : uiText(lang, "Sort descending (click to reverse)", "Sắp xếp giảm dần (nhấn để đảo)", "降序排列（点击切换）")}
+            data-testid="finder-sort-dir-toggle"
+            data-sort-dir={sortDir}
+            onClick={() => { onToggleSortDir(); playUiCue("tab_switch"); }}
+          >
+            {sortDir === "asc" ? "↑" : "↓"}
+          </button>
+        )}
 
         <button
           type="button"
@@ -196,7 +227,68 @@ export function FinderHeader({
           {uiText(lang, "Active Drama", "Biến Cố", "风波")}
         </button>
 
+        {showKnownOnly && onToggleKnownOnly !== undefined && (
+          <button
+            type="button"
+            className={knownOnly ? "ttd-v1-tab ttd-v1-tab-active" : "ttd-v1-tab"}
+            style={{ minHeight: 28, padding: "2px 8px", fontSize: "var(--ttd-text-xs)" }}
+            aria-pressed={knownOnly}
+            data-testid="finder-known-only-toggle"
+            onClick={() => { onToggleKnownOnly(); playUiCue("tab_switch"); }}
+            {...createTooltipTriggerProps<HTMLButtonElement>({
+              entityKey: "ui:finder:known_only",
+              inlineFallback: buildInlineTooltip(
+                "ui:finder:known_only",
+                uiText(lang, "Known Only", "Người Đã Gặp", "仅限相识"),
+                uiText(lang, "Restrict the directory to cultivators known to your character.", "Chỉ hiện những tu sĩ mà nhân vật của bạn đã biết.", "仅显示与您相识或已知晓的修士。"),
+              ),
+            })}
+          >
+            {uiText(lang, "Known Only", "Đã Biết", "仅相识")}
+          </button>
+        )}
+
         {watchedToggleSlot}
+
+        {locationFilter !== null && locationFilter.length > 0 && (
+          <span
+            data-testid="finder-location-filter-chip"
+            data-location-id={locationFilter}
+            style={{
+              display: "inline-flex", alignItems: "center", gap: 4, minHeight: 26, padding: "1px 7px",
+              borderRadius: 2, border: "1px solid var(--ttd-brass-bright)",
+              backgroundColor: "var(--ttd-lacquer-header)", color: "var(--ttd-gold-tab)",
+              fontSize: "var(--ttd-text-xs)", fontWeight: 600,
+            }}
+          >
+            <img src="/assets/icons/ui/win_places.png" alt="" aria-hidden="true" width={12} height={12} decoding="sync" />
+            <span>{locationLabel && locationLabel.trim().length > 0 ? locationLabel : locationFilter}</span>
+            {onClearLocationFilter !== undefined && (
+              <button
+                type="button"
+                aria-label={uiText(lang, "Clear location filter", "Xóa lọc địa điểm", "清除地点筛选")}
+                data-testid="btn-finder-clear-location"
+                onClick={() => { onClearLocationFilter(); playUiCue("tab_switch"); }}
+                style={{ border: "none", background: "transparent", color: "var(--ttd-gold-tab)", cursor: "pointer", padding: "0 2px", fontWeight: 700 }}
+              >
+                ×
+              </button>
+            )}
+          </span>
+        )}
+
+        {onClearFilters !== undefined && (
+          <button
+            type="button"
+            className="ttd-wood-btn"
+            disabled={!hasActiveFilters}
+            data-testid="btn-finder-clear-filters"
+            style={{ height: 28, padding: "2px 8px", fontSize: "var(--ttd-text-xs)" }}
+            onClick={() => { onClearFilters(); playUiCue("tab_switch"); }}
+          >
+            {uiText(lang, "Clear Filters", "Xóa Bộ Lọc", "重置筛选")}
+          </button>
+        )}
 
         <div style={{ marginLeft: "auto", fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
           {!loading && total > 0 ? `${rangeStart}–${rangeEnd} ${uiText(lang, "of", "trên", "/")} ` : ""}

@@ -23,6 +23,8 @@ import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use
 import {
   formatRatingBreakdownTooltip,
   isRowProvisional,
+  orderPodiumSlots,
+  shouldShowChampionCrownBadge,
   type ExtendedRankingRowDto,
   type SectHegemonyRow,
 } from "./rankings_helpers.js";
@@ -35,15 +37,17 @@ const PODIUM_MEDALS = [
   "/assets/icons/ui/medal_rank_3_bronze.png",
 ] as const;
 
-export const RANKINGS_GRID_COLUMNS = "54px 40px minmax(0, 1.2fr) minmax(0, 0.9fr) minmax(195px, 1.1fr) 86px 70px 48px";
-export const RANKINGS_APEX_GRID_COLUMNS = "54px 40px minmax(0, 1.1fr) minmax(0, 0.8fr) 118px 86px 86px 70px 48px";
+export const RANKINGS_GRID_COLUMNS = "54px 40px minmax(0, 1.2fr) minmax(0, 0.9fr) minmax(195px, 1.1fr) 86px 74px 48px";
+export const RANKINGS_APEX_GRID_COLUMNS = "54px 40px minmax(0, 1.1fr) minmax(0, 0.8fr) 118px 86px 86px 74px 48px";
+export const RANKINGS_MORTAL_GRID_COLUMNS = "44px 36px minmax(92px, 1.25fr) minmax(68px, 0.85fr) minmax(195px, 1.0fr) 84px 66px 44px 86px";
+export const RANKINGS_APEX_MORTAL_GRID_COLUMNS = "42px 36px minmax(92px, 1.3fr) minmax(64px, 0.85fr) 104px 52px 84px 64px 44px 86px";
 
 export function realmRingVar(realmIndex: number): string {
   const idx = Math.max(0, Math.min(4, Math.trunc(realmIndex)));
   return `var(--ttd-realm-ring-${idx})`;
 }
 
-/** Top-3 Podium strip rendered above the tabular rankings ledger (`rankings_window.gd:946-1093`). */
+/** Top-3 Podium strip in classic 2-1-3 layout (silver left, gold elevated center, bronze right; `T-082`). */
 export function RankingsPodiumStrip({
   rows,
   lang,
@@ -53,16 +57,29 @@ export function RankingsPodiumStrip({
   readonly lang: UiLang;
   readonly championByPerson?: ReadonlyMap<string, number>;
 }) {
-  const topThree = rows.slice(0, 3);
-  if (topThree.length === 0) return null;
+  const podiumSlots = orderPodiumSlots(rows);
+  if (podiumSlots.length === 0) return null;
 
   return (
-    <div data-testid="rankings-podium-strip" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, alignItems: "end", flexShrink: 0 }}>
-      {topThree.map((row, idx) => {
-        const rank = idx + 1;
+    <div
+      data-testid="rankings-podium-strip"
+      data-podium-order={podiumSlots.map((s) => s.rank).join("-")}
+      style={{
+        display: "grid",
+        gridTemplateColumns:
+          podiumSlots.length === 1
+            ? "minmax(0, 1fr)"
+            : podiumSlots.length === 3
+              ? "minmax(0, 0.96fr) minmax(0, 1.08fr) minmax(0, 0.96fr)"
+              : `repeat(${podiumSlots.length}, minmax(0, 1fr))`,
+        gap: 6, alignItems: "end", flexShrink: 0,
+      }}
+    >
+      {podiumSlots.map(({ rank, slot, row }) => {
         const isFirst = rank === 1;
         const prov = isRowProvisional(row);
         const champs = typeof row.champion_count === "number" ? row.champion_count : (championByPerson?.get(row.person_id) ?? 0);
+        const showChampBadge = shouldShowChampionCrownBadge(rank, champs, true);
         const borderVar = rank === 1 ? "var(--ttd-rank-1-border)" : rank === 2 ? "var(--ttd-rank-2-border)" : "var(--ttd-rank-3-border)";
         const portrait = resolvePortraitUrl({
           person_id: row.person_id, name: row.name, age: row.age ?? 30, realm_index: row.realm_index,
@@ -81,29 +98,38 @@ export function RankingsPodiumStrip({
             key={row.person_id}
             type="button"
             data-testid={`rankings-podium-${rank}`}
+            data-podium-slot={slot}
+            data-provisional={prov ? "true" : "false"}
             onClick={() => navigateToWindow("character", row.person_id)}
             {...podiumTip}
             style={{
-              display: "flex", alignItems: "center", gap: 8, minHeight: isFirst ? 84 : 78,
-              padding: "6px 8px", borderRadius: 2, border: `${isFirst ? 2 : 1}px solid ${borderVar}`,
+              display: "flex", alignItems: "center", gap: isFirst ? 6 : 8, minHeight: isFirst ? 92 : rank === 2 ? 80 : 74,
+              padding: isFirst ? "7px 8px" : "6px 8px", borderRadius: 2,
+              border: `${isFirst ? 2 : 1}px solid ${borderVar}`,
+              borderStyle: prov ? "dashed" : "solid",
               backgroundColor: isFirst ? "var(--ttd-rank-1-bg)" : "var(--ttd-parchment-card)",
-              color: "var(--ttd-ink-dark)", cursor: "pointer", textAlign: "left", opacity: prov ? 0.8 : 1,
+              color: "var(--ttd-ink-dark)", cursor: "pointer", textAlign: "left",
             }}
           >
-            <img src={PODIUM_MEDALS[idx] ?? PODIUM_MEDALS[2]} alt={`#${rank}`} width={28} height={28} decoding="sync" style={{ flexShrink: 0, objectFit: "contain" }} />
-            <span style={{ width: 52, height: 63, flexShrink: 0, borderRadius: 2, overflow: "hidden", border: `2px solid ${realmRingVar(row.realm_index)}`, backgroundColor: "var(--ttd-lacquer-deep)" }}>
-              <img src={portrait} alt={row.name} width={52} height={63} decoding="sync" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top center", display: "block" }} />
+            <img src={PODIUM_MEDALS[rank - 1] ?? PODIUM_MEDALS[2]} alt={`#${rank}`} width={isFirst ? 30 : 26} height={isFirst ? 30 : 26} decoding="sync" style={{ flexShrink: 0, objectFit: "contain" }} />
+            <span style={{ width: isFirst ? 54 : 48, height: isFirst ? 66 : 58, flexShrink: 0, borderRadius: 2, overflow: "hidden", border: `2px solid ${realmRingVar(row.realm_index)}`, backgroundColor: "var(--ttd-lacquer-deep)" }}>
+              <img src={portrait} alt={row.name} width={isFirst ? 54 : 48} height={isFirst ? 66 : 58} decoding="sync" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top center", display: "block" }} />
             </span>
             <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
               <span style={{ fontWeight: 700, fontSize: "var(--ttd-text-small)", color: "var(--ttd-ink-link)", textDecoration: "underline", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{row.name}</span>
-              <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-dark)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {formatRealm(row.realm_index, lang)} · L{row.level}{row.sect_name ? ` · ${row.sect_name}` : ""}
               </span>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--ttd-text-compact)", fontWeight: 700, color: "var(--ttd-ink-gilt)", fontVariantNumeric: "tabular-nums", flexWrap: "wrap" }}>
                 <img src="/assets/icons/ui/medallion_realm_power.png" alt="" aria-hidden="true" width={14} height={14} decoding="sync" />
-                {prov ? "~" : ""}{formatNum(row.rating, 0)}
-                {champs > 0 && (
-                  <span style={{ ...PILL_BADGE_STYLE, display: "inline-flex", alignItems: "center", gap: 2, fontSize: "var(--ttd-text-xs)", backgroundColor: "var(--ttd-lacquer-header)", color: "var(--ttd-gold-tab)" }}>
+                <span style={{ fontStyle: prov ? "italic" : "normal" }}>{prov ? "~" : ""}{formatNum(row.rating, 0)}</span>
+                {prov && (
+                  <span style={{ ...PILL_BADGE_STYLE, backgroundColor: "var(--ttd-lacquer-header)", color: "var(--ttd-gold-tab)", borderColor: "var(--ttd-brass-dim)", fontSize: "var(--ttd-text-xs)" }}>
+                    {uiText(lang, "Prov.", "Tạm", "暂")}
+                  </span>
+                )}
+                {showChampBadge && (
+                  <span data-testid={`podium-champion-${row.person_id}`} style={{ ...PILL_BADGE_STYLE, display: "inline-flex", alignItems: "center", gap: 2, fontSize: "var(--ttd-text-xs)", backgroundColor: "var(--ttd-lacquer-header)", color: "var(--ttd-gold-tab)" }}>
                     <img src="/assets/icons/ui/status_star.png" alt="" aria-hidden="true" width={11} height={11} decoding="sync" />
                     ×{champs}
                   </span>
@@ -117,22 +143,25 @@ export function RankingsPodiumStrip({
   );
 }
 
-/** Tabular header bar supporting separate `Realm` column on `Apex Board` and observer `Rank Δ`. */
+/** Tabular header bar supporting separate `Realm` column on `Apex Board`, `Power Δ`, and Mortal `Action` column. */
 export function RankingsTableHeader({
   lang,
   showRealmColumn = false,
-  observerMode = false,
+  showChallengeColumn = false,
 }: {
   readonly lang: UiLang;
   readonly showRealmColumn?: boolean;
   readonly observerMode?: boolean;
+  readonly showChallengeColumn?: boolean;
 }) {
-  const cols = showRealmColumn ? RANKINGS_APEX_GRID_COLUMNS : RANKINGS_GRID_COLUMNS;
+  const cols = showChallengeColumn
+    ? (showRealmColumn ? RANKINGS_APEX_MORTAL_GRID_COLUMNS : RANKINGS_MORTAL_GRID_COLUMNS)
+    : (showRealmColumn ? RANKINGS_APEX_GRID_COLUMNS : RANKINGS_GRID_COLUMNS);
   return (
     <div style={{ flexShrink: 0, backgroundColor: "var(--ttd-parchment-card)" }} data-testid="rankings-table-header">
       <div
         style={{
-          display: "grid", gridTemplateColumns: cols, alignItems: "center", gap: 8,
+          display: "grid", gridTemplateColumns: cols, alignItems: "center", gap: showChallengeColumn ? 6 : 8,
           padding: "5px 8px 3px", fontSize: "var(--ttd-text-xs)", fontWeight: 700,
           color: "var(--ttd-ink-gilt)", textTransform: "uppercase", letterSpacing: "0.04em",
         }}
@@ -145,9 +174,14 @@ export function RankingsTableHeader({
         <span>{uiText(lang, showRealmColumn ? "Stage" : "Stage", showRealmColumn ? "Cấp" : "Cảnh giới", showRealmColumn ? "层级" : "境界")}</span>
         <span style={{ textAlign: "right" }}>{uiText(lang, "Power", "Chiến lực", "战力")}</span>
         <span style={{ textAlign: "right" }} data-testid="rankings-col-change-head">
-          {observerMode ? uiText(lang, "Rank Δ", "Hạng Δ", "排名Δ") : uiText(lang, "Change", "Biến động", "变化")}
+          {uiText(lang, "Power Δ", "Lực Δ", "战力Δ")}
         </span>
         <span style={{ textAlign: "right" }}>{uiText(lang, "Fights", "Trận", "战次")}</span>
+        {showChallengeColumn && (
+          <span style={{ textAlign: "right" }} data-testid="rankings-col-action-head">
+            {uiText(lang, "Challenge", "Khiêu chiến", "挑战")}
+          </span>
+        )}
       </div>
       <hr style={FILIGREE_RULE_STYLE} />
     </div>
@@ -180,7 +214,13 @@ export function SectHegemonyTable({
           </tr>
         </thead>
         <tbody>
-          {sects.map((s) => {
+          {sects.length === 0 ? (
+            <tr data-testid="sect-hegemony-empty">
+              <td colSpan={8} style={{ ...TABLE_CELL_STYLE, textAlign: "center", padding: "14px 8px", color: "var(--ttd-ink-muted)" }}>
+                {uiText(lang, "No sects match the current filter.", "Không có tông môn nào khớp bộ lọc.", "无符合条件的宗门。")}
+              </td>
+            </tr>
+          ) : sects.map((s) => {
             const medal = s.rank <= 3 ? PODIUM_MEDALS[s.rank - 1] : null;
             const tipProps = createTooltipTriggerProps<HTMLTableRowElement>({
               entityKey: `ui:rankings:sect:${s.id}`,
@@ -226,14 +266,14 @@ export function SectHegemonyTable({
                 </td>
                 <td style={TABLE_CELL_STYLE}><span style={PILL_BADGE_STYLE}>{s.tier}</span></td>
                 <td style={{ ...TABLE_CELL_STYLE, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
-                  {s.provCount !== null ? s.provCount : <span style={{ color: "var(--ttd-ink-muted)" }} aria-label={uiText(lang, "Unavailable", "Không rõ", "暂无")}>n/a</span>}
+                  {s.provCount !== null ? s.provCount : <span style={{ color: "var(--ttd-ink-dark)" }} aria-label={uiText(lang, "Unavailable", "Không rõ", "暂无")}>n/a</span>}
                 </td>
                 <td style={{ ...TABLE_CELL_STYLE, textAlign: "right", fontWeight: 700, color: "var(--ttd-ink-gilt)", fontVariantNumeric: "tabular-nums" }}>{formatNum(s.totalRating, 0)}</td>
                 <td style={{ ...TABLE_CELL_STYLE, textAlign: "right", fontWeight: depleted ? 700 : 500, color: depleted ? "var(--ttd-delta-neg)" : "var(--ttd-ink-dark)", fontVariantNumeric: "tabular-nums" }}>
-                  {s.treasuryLt !== null ? `${formatNum(s.treasuryLt, 0)} LT` : <span style={{ color: "var(--ttd-ink-muted)" }} aria-label={uiText(lang, "Unavailable", "Không rõ", "暂无")}>n/a</span>}
+                  {s.treasuryLt !== null ? `${formatNum(s.treasuryLt, 0)} LT` : <span style={{ color: "var(--ttd-ink-dark)" }} aria-label={uiText(lang, "Unavailable", "Không rõ", "暂无")}>n/a</span>}
                 </td>
                 <td style={{ ...TABLE_CELL_STYLE, textAlign: "right" }}>
-                  <span style={{ ...PILL_BADGE_STYLE, display: "inline-flex", alignItems: "center", gap: 3, backgroundColor: s.champions > 0 ? "var(--ttd-lacquer-header)" : "var(--ttd-parchment-base)", color: s.champions > 0 ? "var(--ttd-gold-tab)" : "var(--ttd-ink-muted)", borderColor: s.champions > 0 ? "var(--ttd-brass-bright)" : "var(--ttd-sepia-line)" }}>
+                  <span style={{ ...PILL_BADGE_STYLE, display: "inline-flex", alignItems: "center", gap: 3, backgroundColor: s.champions > 0 ? "var(--ttd-lacquer-header)" : "var(--ttd-parchment-base)", color: s.champions > 0 ? "var(--ttd-gold-tab)" : "var(--ttd-ink-dark)", borderColor: s.champions > 0 ? "var(--ttd-brass-bright)" : "var(--ttd-sepia-line)" }}>
                     {s.champions > 0 ? (
                       <>
                         <img src="/assets/icons/ui/status_star.png" alt="" aria-hidden="true" width={11} height={11} decoding="sync" />
@@ -248,6 +288,32 @@ export function SectHegemonyTable({
         </tbody>
       </table>
     </section>
+  );
+}
+
+/** Day-1 empty state when the first seasonal ratings compilation has not yet completed (`T-082`). */
+export function RankingsDayOneEmptyState({ lang }: { readonly lang: UiLang }) {
+  return (
+    <div data-testid="rankings-day1-empty-state" style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12, padding: "24px 16px", textAlign: "center" }}>
+      <img src="/assets/icons/ui/win_rankings.png" alt="" aria-hidden="true" width={68} height={68} />
+      <h3 style={{ margin: 0, fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-heading)", color: "var(--ttd-ink-dark)" }}>
+        {uiText(lang, "Opening Heavenly Rankings Pending", "Thiên Địa Bảng Kỳ Đầu Đang Chờ Tổng Kết", "首期天地榜尚待编纂")}
+      </h3>
+      <hr style={{ ...FILIGREE_RULE_STYLE, maxWidth: 420 }} />
+      <section style={{ ...PANEL_SECTION_STYLE, maxWidth: 480, width: "100%", textAlign: "left" }}>
+        <strong style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-gilt)", letterSpacing: "0.06em" }}>
+          {uiText(lang, "FIRST SEASON COMPILATION", "TỔNG KẾT MÙA ĐẦU TIÊN", "首季评榜说明")}
+        </strong>
+        <p style={{ margin: 0, fontSize: "var(--ttd-text-compact)", color: "var(--ttd-ink-dark)" }}>
+          {uiText(
+            lang,
+            "No seasonal combat ratings have been published yet on Day 1. Advance a season or enter bouts across the continent to populate all five realm boards.",
+            "Ngày đầu tiên chưa có kỳ chấm điểm chiến lực nào được công bố. Hãy qua mùa hoặc giao đấu để Thiên Địa Bảng cập nhật đủ ngũ đại cảnh giới.",
+            "开局首日尚未发布本季战力榜。推进季节或参与天下切磋后，五大境界榜单将自动编纂呈现。",
+          )}
+        </p>
+      </section>
+    </div>
   );
 }
 

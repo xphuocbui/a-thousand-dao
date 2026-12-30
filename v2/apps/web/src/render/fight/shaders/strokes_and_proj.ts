@@ -203,10 +203,17 @@ export const VFX_ENERGY_BOLT_FRAG = /* glsl */ `
   void main() {
     float reduced = step(0.5, uReducedMotion);
     float flowT = mix(uTime * 2.6 + uProgress * 2.8, uProgress * 0.45, reduced);
-    vec4 res = evalComet(vUv, flowT, uSeed) * (1.0 - step(0.5, abs(uMode - 0.0)))
-      + evalCrescent(vUv, flowT, uSeed) * (1.0 - step(0.5, abs(uMode - 1.0)))
-      + evalLance(vUv, flowT, uSeed) * (1.0 - step(0.5, abs(uMode - 2.0)))
-      + evalRibbon(vUv, flowT, uSeed) * (1.0 - step(0.5, abs(uMode - 3.0)));
+    int mode = int(floor(uMode + 0.5));
+    vec4 res = vec4(0.0);
+    if (mode == 0) {
+      res = evalComet(vUv, flowT, uSeed);
+    } else if (mode == 1) {
+      res = evalCrescent(vUv, flowT, uSeed);
+    } else if (mode == 2) {
+      res = evalLance(vUv, flowT, uSeed);
+    } else if (mode == 3) {
+      res = evalRibbon(vUv, flowT, uSeed);
+    }
     float quadGuard = smoothstep(0.02, 0.12, vUv.x) * (1.0 - smoothstep(0.91, 0.985, vUv.x))
       * smoothstep(0.02, 0.13, vUv.y) * (1.0 - smoothstep(0.87, 0.98, vUv.y));
     float eb = uEnergyBoost;

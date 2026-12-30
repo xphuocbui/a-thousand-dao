@@ -74,6 +74,7 @@ const {
   resolveCodexEntryIcon,
   resolveOriginBanner,
 } = await import("../src/ui/windows/codex/codex_helpers.js");
+const { entrySearchDocs } = await import("../src/ui/windows/codex/codex_search.js");
 
 const {
   SUCCESSION_MEMORIAL_ICON,
@@ -189,16 +190,19 @@ describe("U18 — Codex 10 books, Secrets masking & Achievements contracts", () 
     }
   });
 
-  it("restricts undiscovered secret masking strictly to book==='secrets' and never marks suffix-less achievements unlocked", () => {
+  it("excludes fog-masked unknown entries from search across books and never marks suffix-less achievements unlocked", () => {
     const codexRoute = fs.readFileSync(path.join(WIN_DIR, "codex/route.tsx"), "utf8");
+    const codexRail = fs.readFileSync(path.join(WIN_DIR, "codex/CodexScrollRail.tsx"), "utf8");
     const codexTabs = fs.readFileSync(path.join(WIN_DIR, "codex/CodexTabs.tsx"), "utf8");
 
-    assert.ok(codexRoute.includes('entry.state.toLowerCase() === "unknown" && entry.book.toLowerCase() === "secrets"'));
-    assert.ok(codexRoute.includes("isMaskedSecretEntry("));
+    // A masked entry of any book is unsearchable, so no query can reveal or count it.
+    const masked = ["secrets", "history"].map((book) => ({ entry_id: `${book}:x`, book, title: "Hidden Vault", summary: "Hidden Vault", state: "unknown" }));
+    assert.deepEqual(entrySearchDocs(masked, "en"), []);
+    assert.equal(entrySearchDocs([{ ...masked[0]!, state: "seen" }], "en").length, 1);
     assert.ok(codexRoute.includes('"codex-tab-entries"'));
     assert.ok(codexRoute.includes('"codex-tab-origins"'));
     assert.ok(codexRoute.includes('"codex-tab-lives"'));
-    assert.ok(codexRoute.includes("data-testid={testId}"));
+    assert.ok(codexRail.includes("data-testid={item.testId ??"));
 
     // Achievements tab parser handles [unlocked]/[locked] markers and fails closed for suffix-less rows.
     assert.ok(codexTabs.includes('const UNLOCKED_SUFFIX = " [unlocked]";'));

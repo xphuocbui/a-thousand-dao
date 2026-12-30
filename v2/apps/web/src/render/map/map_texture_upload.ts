@@ -11,9 +11,16 @@ import type { ResourceScope } from "../resource_scope.js";
 /** Maximum anisotropic filtering taps requested for crisp minified map art and ocean ripples. */
 export const MAP_MAX_ANISOTROPY = 8;
 
-function resolveAnisotropy(renderer: THREE.WebGLRenderer | null | undefined): number {
+/** Returns true when the active WebGL renderer advertises anisotropic filtering (> 1 tap). */
+export function hasAnisotropySupport(renderer: THREE.WebGLRenderer | null | undefined): boolean {
   const maxAniso = renderer?.capabilities?.getMaxAnisotropy?.() ?? 1;
-  return Math.max(1, Math.min(MAP_MAX_ANISOTROPY, maxAniso));
+  return Number.isFinite(maxAniso) && maxAniso > 1;
+}
+
+/** Clamps texture anisotropy safely to `[1, MAP_MAX_ANISOTROPY]` with clean `1` fallback. */
+export function resolveAnisotropy(renderer: THREE.WebGLRenderer | null | undefined): number {
+  const maxAniso = renderer?.capabilities?.getMaxAnisotropy?.() ?? 1;
+  return Number.isFinite(maxAniso) ? Math.max(1, Math.min(MAP_MAX_ANISOTROPY, maxAniso)) : 1;
 }
 
 /** Sets trilinear mipmapped filtering with anisotropy so 6480 px overview & paper_hi chunks stay razor-sharp. */

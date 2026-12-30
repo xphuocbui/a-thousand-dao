@@ -24,6 +24,7 @@ export interface AuctionBidConsoleProps {
   readonly playerBalance?: number;
   readonly reservedFeeLt: number;
   readonly cannotAffordMin?: boolean;
+  readonly isPlayerLeading?: boolean;
   readonly playerId?: string | null;
   readonly sealedScreen?: boolean;
   readonly spiteBidActive?: boolean;
@@ -42,6 +43,7 @@ export function AuctionBidConsole({
   playerBalance,
   reservedFeeLt,
   cannotAffordMin = false,
+  isPlayerLeading = false,
   playerId = null,
   sealedScreen = false,
   spiteBidActive = false,
@@ -182,7 +184,30 @@ export function AuctionBidConsole({
         </div>
       </div>
 
-      {cannotAffordMin && (
+      {isPlayerLeading && (
+        <div
+          role="status"
+          data-testid="auction-already-leader-notice"
+          style={{
+            padding: "5px 8px",
+            borderRadius: 2,
+            border: "1px solid var(--ttd-jade)",
+            backgroundColor: "var(--ttd-delta-good-bg)",
+            fontSize: "var(--ttd-text-xs)",
+            fontWeight: 600,
+            color: "var(--ttd-delta-pos)",
+          }}
+        >
+          {uiText(
+            lang,
+            "You already hold the highest bid on this lot — self-bidding is blocked until a rival outbids you.",
+            "Bạn đang giữ giá cao nhất cho lô này — không thể tự nâng giá cho tới khi đối thủ vượt giá.",
+            "您当前已是此拍品最高出价者——在对手加价前不可重复出价。",
+          )}
+        </div>
+      )}
+
+      {cannotAffordMin && !isPlayerLeading && (
         <div
           style={{
             fontSize: "var(--ttd-text-xs)",

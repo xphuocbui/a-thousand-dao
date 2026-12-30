@@ -15,7 +15,7 @@ import {
   type Vec2,
 } from "../fighter_visual.js";
 import type { WardVisualState } from "../persistent_layer.js";
-import { lookupVfxRecipe, type VfxRecipesBundle } from "../vfx_recipes_loader.js";
+import type { VfxRecipesBundle } from "../vfx_recipes_loader.js";
 import { isTribulationPlayback, type FightFrameState } from "../vfx_timeline.js";
 import { BossFighterVisual } from "./boss_fighter_visual.js";
 import { resolveDuelStyle, type DuelFigure, type DuelStyle } from "./duel_style.js";
@@ -45,7 +45,6 @@ import {
   FOOT_INSET_X_1920,
   LOGICAL_STAGE_H,
   buildFighterLookFromDto,
-  collectRingFireEvents,
   computeStageWorldMetrics,
   extractBodyStatusStrengths,
   isBladeArchetype,
@@ -53,6 +52,7 @@ import {
   type ExtendedFighterLookDto,
   type StageViewportInput,
 } from "./living_stage_helpers.js";
+import { LivingTimelineCursors } from "./living_timeline_cursors.js";
 import { RealmPresenceFx } from "./realm_presence_fx.js";
 import { FighterSocketProvider, type LivingSocketName } from "./socket_provider.js";
 import { WardShellFx } from "./ward_shell_fx.js";
@@ -112,6 +112,7 @@ export class LivingStageController {
   private lastTMs = 0;
   private lastWardSig: Record<"A" | "B", string> = { A: "", B: "" };
   private lastWardInput: Record<"A" | "B", string> = { A: "", B: "" };
+  private readonly timelineCursors = new LivingTimelineCursors();
   private viewport: StageViewportInput = { stageW: 1920, stageH: 443, visibleHalfX: 6.6, visibleHalfY: 3.7, cameraDist: 9.0, flankOffsetX: 4.65, sideBaseY: 0.02, cardScale: 1.0 };
   private loadToken = 0;
   private disposed = false;
@@ -138,6 +139,7 @@ export class LivingStageController {
 
   setFormationDiagram(side: "A" | "B", diagram: FormationDiagramData): void {
     this.diagrams[side] = diagram;
+    this.timelineCursors.invalidateRing(side);
     const ring = this.ringFx[side];
     if (ring !== null) ring.setDiagram(this.resolveDiagram(side));
   }
@@ -219,6 +221,7 @@ export class LivingStageController {
     this.defeatSettle = { A: 0, B: 0 };
     this.lastWardSig = { A: "", B: "" };
     this.lastWardInput = { A: "", B: "" };
+    this.timelineCursors.bind(playback, recipes);
     this.ensureRegistryAsync();
     void this.rebuild();
   }
@@ -288,7 +291,7 @@ export class LivingStageController {
       const ring = this.ringFx[s];
       if (ring !== null) {
         ring.setOpacity(1 - 0.88 * smoothSettle);
-        ring.setFireEvents(collectRingFireEvents(this.playback, s, frame.tMs, ring.getDiagramNodes()));
+        ring.setFireEvents(this.timelineCursors.queryRingFireEvents(s, frame.tMs, ring.getDiagramNodes()));
         ring.setTime(combatT, (0.25 + 0.55 * qi) * (1 - smoothSettle), this.realT);
       }
       this.syncWardForSide(s, ward, combatT, flashAllowed);
@@ -541,20 +544,9 @@ export class LivingStageController {
     const fwx = this.weaponFx[side];
     if (fwx === null || this.modes[side] !== "living") return;
     const foe: "A" | "B" = side === "A" ? "B" : "A";
-    const rows = this.playback?.log_rows ?? [];
-    const fallbackElem = side === "A" ? (this.playback?.side_a.element ?? "hoa") : (this.playback?.side_b.element ?? "hoa");
-    let launchT = -100;
-    let elem = fallbackElem;
-    for (const row of rows) {
-      if (row.t_ms > frame.tMs + 140) break;
-      if ((row.side === "B" ? "B" : "A") !== side) continue;
-      if (row.kind !== "art" && row.kind !== "hit") continue;
-      const rec = lookupVfxRecipe(this.recipes, row.vfx_recipe_key ?? row.name);
-      if (rec !== null && isBladeArchetype(rec.archetype)) {
-        launchT = row.t_ms / 1000;
-        elem = rec.element || fallbackElem;
-      }
-    }
+    const launch = this.timelineCursors.queryBladeLaunch(side, frame.tMs + 140);
+    const launchT = launch !== null ? launch.launchSec : -100;
+    const elem = launch !== null ? launch.elem : (side === "A" ? (this.playback?.side_a.element ?? "hoa") : (this.playback?.side_b.element ?? "hoa"));
     const localT = combatT - launchT;
     if (launchT >= 0 && localT >= -0.14 && localT <= 1.06) {
       if (!fwx.isWeaponAirborne()) {

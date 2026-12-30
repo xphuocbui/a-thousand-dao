@@ -108,6 +108,10 @@ float hexEdge(vec2 p) {
 }
 
 void main() {
+  if (uRaise <= 0.001 || uShatter >= 0.07) {
+    fragColor = vec4(0.0);
+    return;
+  }
   vec2 q = vec2((vUv.x - 0.5) * 2.0 * 1.25, vUv.y * 1.22 - 0.14);
   float shake = (uSince >= 0.0 ? exp(-uSince * 5.0) : 0.0) * uMotionScale * uRippleGain;
   q.x += shake * 0.024 * sin(uSince * 68.0) * (1.0 - q.y);
@@ -203,16 +207,20 @@ void main() {
     ring *= uRippleGain;
   }
 
-  vec2 wob = vec2(vnoise(hd * 9.0), vnoise(hd * 9.0 + 7.0)) * 0.25;
-  float reach = clamp(uLow, 0.0, 1.2) * 0.95;
-  float cr = drawLine(cell(hd * 5.0 + wob + 11.0).x, 0.030) * (1.0 - smoothstep(reach - 0.20, reach, d));
-  cr += drawLine(cell(hd * 11.0 + wob + 2.0).x, 0.030) * (1.0 - smoothstep(reach * 0.5 - 0.12, reach * 0.5, d)) * 0.7;
-  // Cracks never cross the fighter's face (uFace = centre.xy, radii.zw in shell space).
-  float faceMask = smoothstep(0.75, 1.15, length((q - uFace.xy) / max(uFace.zw, vec2(1e-3))));
-  cr *= step(0.01, uLow) * (uSide > 0.0 ? faceMask : 0.35);
+  float cr = 0.0;
+  if (uLow > 0.01) {
+    vec2 wob = vec2(vnoise(hd * 9.0), vnoise(hd * 9.0 + 7.0)) * 0.25;
+    float reach = clamp(uLow, 0.0, 1.2) * 0.95;
+    cr = drawLine(cell(hd * 5.0 + wob + 11.0).x, 0.030) * (1.0 - smoothstep(reach - 0.20, reach, d));
+    cr += drawLine(cell(hd * 11.0 + wob + 2.0).x, 0.030) * (1.0 - smoothstep(reach * 0.5 - 0.12, reach * 0.5, d)) * 0.7;
+    // Cracks never cross the fighter's face (uFace = centre.xy, radii.zw in shell space).
+    float faceMask = smoothstep(0.75, 1.15, length((q - uFace.xy) / max(uFace.zw, vec2(1e-3))));
+    cr *= (uSide > 0.0 ? faceMask : 0.35);
+  }
 
   float topY = 1.04 - uRaise * 1.22;
-  float shown = smoothstep(topY, topY + 0.05, q.y + (vnoise(vec2(lon * 5.0, uTime * 4.0 * uMotionScale)) - 0.5) * 0.05 * (1.0 - uRaise));
+  float raiseJit = uRaise < 0.999 ? (vnoise(vec2(lon * 5.0, uTime * 4.0 * uMotionScale)) - 0.5) * 0.05 * (1.0 - uRaise) : 0.0;
+  float shown = smoothstep(topY, topY + 0.05, q.y + raiseJit);
   float frontLine = exp(-abs(q.y - topY) * 34.0) * (1.0 - smoothstep(0.93, 1.0, uRaise)) * step(0.001, uRaise);
 
   float idle = 0.64 + 0.10 * sin(uTime * 2.2 * uMotionScale + q.y * 5.0);
@@ -221,7 +229,8 @@ void main() {
 
   vec3 o = uAccent * motif * faceClear * idle * 0.72;
   o += mix(uTint, uAccent, 0.25) * (rim * 0.58 + pow(abs(nx), 22.0) * 0.78) * idle;
-  o += uTint * (0.06 + 0.09 * fbm(vec2(lon * 2.0, v * 4.0 - uTime * 0.45 * uMotionScale))) * (uSide > 0.0 ? 0.65 : 1.15);
+  float bodyFbm = inside > 0.001 ? fbm(vec2(lon * 2.0, v * 4.0 - uTime * 0.45 * uMotionScale)) : 0.0;
+  o += uTint * (0.06 + 0.09 * bodyFbm) * (uSide > 0.0 ? 0.65 : 1.15);
   o += uAccent * ring * (0.55 + motif * 0.85);
   o *= inside;
   o += vec3(1.0, 0.95, 0.82) * cr * inside * (0.88 + 0.12 * sin(uTime * 5.0 * uMotionScale + d * 20.0));
@@ -326,6 +335,10 @@ float band(float r, float at, float w) {
 }
 
 void main() {
+  if (uOpacity <= 0.001) {
+    fragColor = vec4(0.0);
+    return;
+  }
   vec2 p = screenToFloor((vUv * 2.0 - 1.0) * uPlateHalf);
   float r = length(p);
   float aa = max(fwidth(r) * 1.3, 0.004);
@@ -352,7 +365,8 @@ void main() {
   l += band(r, 0.975, aa) * (1.0 - smoothstep(0.325 - aaT * 1.9, 0.325, dash));
 
   float sweep = 0.58 + 0.42 * pow(max(0.5 + 0.5 * cos(an - uTime * 2.2 * uSpinScale), 0.0), 3.0);
-  float fog = (1.0 - smoothstep(0.22, 1.0, r)) * (0.35 + 0.65 * fbm(p * 3.0 + uTime * 0.28 * uSpinScale)) * 0.30;
+  float fogW = 1.0 - smoothstep(0.22, 1.0, r);
+  float fog = fogW > 0.001 ? fogW * (0.35 + 0.65 * fbm(p * 3.0 + uTime * 0.28 * uSpinScale)) * 0.30 : 0.0;
   float k = (l * 0.62 * sweep + fog) * (0.20 + 0.72 * uPower) * (1.0 - smoothstep(0.96, 1.02, r)) * uOpacity;
   vec3 col = uTint * k + uAccent * max(l, 0.0) * 0.14 * uPower * uOpacity;
   fragColor = vec4(col, 0.0);
@@ -389,8 +403,8 @@ void main() {
     float guard = (1.0 - smoothstep(0.01, 0.025, abs(p.x - 0.20))) * (1.0 - smoothstep(0.16, 0.24, y));
     float hilt = (1.0 - smoothstep(0.02, 0.05, y)) * step(0.05, p.x) * step(p.x, 0.20);
     float halo = exp(-y * 12.0) * smoothstep(0.08, 0.30, p.x) * (1.0 - smoothstep(0.85, 1.0, p.x));
-    float n = fbm(p * vec2(8.0, 12.0) - vec2(uTime * 4.0, 0.0));
     float solid = clamp(max(blade, max(guard, hilt)), 0.0, 1.0);
+    float n = (solid + halo) > 0.001 ? fbm(p * vec2(8.0, 12.0) - vec2(uTime * 4.0, 0.0)) : 0.0;
     vec3 col = mix(uTint, uBright, clamp(core * 0.60 + 0.30 * n, 0.0, 1.0)) * solid * (0.34 + 0.26 * n);
     col += uTint * halo * (0.28 + 0.42 * uPower) * (0.7 + 0.3 * n);
     col += vec3(1.0, 0.94, 0.82) * solid * clamp(uFlash, 0.0, 0.5) * 0.5;
@@ -400,7 +414,7 @@ void main() {
     float nearA = sampleTopDownLod(uTexture, vUv, 3.0).a;
     float farA = sampleTopDownLod(uTexture, vUv, 5.0).a;
     vec2 p = vUv / max(uTexelSize, vec2(1e-4));
-    float n = fbm(p * 0.045 + vec2(-uTime * 1.6, uTime * 2.2));
+    float n = farA > 0.001 ? fbm(p * 0.045 + vec2(-uTime * 1.6, uTime * 2.2)) : 0.0;
     float run = 0.6 + 0.4 * sin((p.x - p.y) * 0.05 - uTime * 9.0);
     vec3 hot = mix(uTint, uBright, nearA * 0.6);
     vec3 g = hot * (nearA * 0.9 * run + farA * 1.4 * smoothstep(0.25, 0.75, n)) * (0.15 + 0.95 * uPower);
@@ -443,10 +457,18 @@ float starMotes(vec2 uv, float tm, float s, float scaleX, float scaleY, float de
 }
 
 void main() {
+  if (uOpacity <= 0.001 || uBrightness <= 0.001) {
+    fragColor = vec4(0.0);
+    return;
+  }
   float tm = uTime * uMotionScale;
   float gx = smoothstep(0.01, 0.19, vUv.x) * smoothstep(0.01, 0.19, 1.0 - vUv.x);
   float gy = smoothstep(0.01, 0.18, vUv.y) * smoothstep(0.01, 0.18, 1.0 - vUv.y);
   float edgeGuard = gx * gy;
+  if (edgeGuard <= 0.001) {
+    fragColor = vec4(0.0);
+    return;
+  }
 
   vec2 cCore = vUv - uCoreUv;
   vec2 cAbove = vUv - uAboveUv;
@@ -454,7 +476,6 @@ void main() {
 
   float n1 = fbm(vec2(vUv.x * 3.8 + uSeed * 1.1, vUv.y * 3.2 + tm * 0.34));
   float n2 = fbm(vec2(vUv.x * 6.8 - uSeed * 1.7 + n1 * 0.65, vUv.y * 5.4 + tm * 0.62));
-  float n3 = vnoise(vec2(vUv.x * 12.0 + tm * 0.25 + uSeed, vUv.y * 9.0 + tm * 0.85));
 
   float braidT = clamp(0.5 + 0.5 * sin(vUv.x * 5.5 + n1 * 3.8 - tm * 0.45), 0.0, 1.0);
   float braidT2 = clamp(0.5 + 0.5 * cos(vUv.y * 4.8 - n2 * 3.2 + tm * 0.38), 0.0, 1.0);
@@ -476,14 +497,17 @@ void main() {
     float swayX = cMid.x + sin(vUv.y * 5.5 + tm * 1.15 + uSeed) * 0.035;
     float r = length(vec2(swayX * 2.1, cMid.y * 1.45));
     float env = exp(-r * r * 1.85) * (1.0 - smoothstep(0.20, 0.92, r));
-    float silkA = fbm(vec2(swayX * 6.0 + uSeed, vUv.y * 2.6 + tm * 0.55));
-    float silkB = fbm(vec2(swayX * 11.0 - uSeed, vUv.y * 4.2 + tm * 0.82));
-    float ribbons = pow(smoothstep(0.28, 0.84, silkA * 0.64 + silkB * 0.36), 1.25);
     float riseFade = smoothstep(0.08, 0.45, vUv.y) * (1.0 - smoothstep(0.68, 0.96, vUv.y));
+    float ribbons = 0.0;
+    if (env * riseFade > 0.001) {
+      float silkA = fbm(vec2(swayX * 6.0 + uSeed, vUv.y * 2.6 + tm * 0.55));
+      float silkB = fbm(vec2(swayX * 11.0 - uSeed, vUv.y * 4.2 + tm * 0.82));
+      ribbons = pow(smoothstep(0.28, 0.84, silkA * 0.64 + silkB * 0.36), 1.25);
+    }
     float motes = starMotes(vUv, tm, uSeed + 3.0, 12.0, 14.0, 0.22) * env;
     rgb = elemMix * (env * ribbons * riseFade * 0.68 + env * 0.14);
     rgb += uHot * (sq(ribbons) * env * riseFade * 0.28 + motes * 0.62);
-    alpha = env * ribbons * 0.15;
+    alpha = env * ribbons * riseFade * 0.15;
   } else if (uTier == 2) {
     vec3 goldC = mix(vec3(1.0, 0.84, 0.42), uHot, 0.38);
     float r = length(vec2(cCore.x * 2.35, cCore.y * 2.15));
@@ -505,7 +529,8 @@ void main() {
     float rBody = length(vec2(cMid.x * 1.95, cMid.y * 1.45));
     float veil = exp(-rBody * rBody * 1.75) * smoothstep(0.24, 0.84, n1 * 0.65 + n2 * 0.35);
     float starField = starMotes(vUv, tm * 0.85, uSeed + 11.0, 15.0, 16.0, 0.34) * (exp(-rCrown * rCrown * 1.5) * 1.15 + veil * 0.55);
-    float wispsUp = pow(smoothstep(0.32, 0.86, fbm(vec2(vUv.x * 7.2 + n1 * 0.5, vUv.y * 3.8 + tm * 0.72))), 1.4) * exp(-rBody * rBody * 1.8);
+    float bodyFalloff = exp(-rBody * rBody * 1.8);
+    float wispsUp = bodyFalloff > 0.001 ? pow(smoothstep(0.32, 0.86, fbm(vec2(vUv.x * 7.2 + n1 * 0.5, vUv.y * 3.8 + tm * 0.72))), 1.4) * bodyFalloff : 0.0;
     rgb = elemMix * (veil * 0.54 + crownMist * 0.58 + wispsUp * 0.42);
     rgb += mix(uSecondary, uHot, 0.55) * (crownGlow * 0.64 + wispsUp * 0.28);
     rgb += uHot * (starField * 0.95 + crownGlow * 0.35);
@@ -514,17 +539,27 @@ void main() {
     vec2 pCloud = vUv - vec2(0.50, 0.44);
     float rC = length(vec2(pCloud.x * 1.85, pCloud.y * 1.32));
     float ang = atan(pCloud.y, pCloud.x);
-    vec2 warpUv = vec2(vUv.x * 3.6 + (n1 - 0.5) * 0.55 + uSeed * 0.7, vUv.y * 2.8 + tm * 0.38);
-    float cloudA = fbm(warpUv);
-    float cloudB = fbm(warpUv * 2.15 + vec2(3.4, tm * 0.35));
-    float billow = smoothstep(0.24, 0.82, cloudA * 0.62 + cloudB * 0.38);
     float topLift = 1.0 - smoothstep(0.14, 0.76, vUv.y);
     float cloudEnv = exp(-rC * rC * 1.42) * (0.55 + 0.55 * topLift) * (1.0 - smoothstep(0.24, 0.98, rC));
-    float rayN = fbm(vec2(ang * 2.5 + uSeed, rC * 2.2 - tm * 0.25));
-    float rayA = pow(max(0.5 + 0.5 * cos(ang * 7.0 + rayN * 2.8 - tm * 0.24), 0.0), 3.2);
-    float rayB = pow(max(0.5 + 0.5 * cos(ang * 11.0 - rayN * 2.2 + tm * 0.18), 0.0), 4.0);
-    float rays = (rayA * 0.68 + rayB * 0.42) * exp(-rC * 1.95) * smoothstep(0.06, 0.28, rC) * (0.55 + 0.45 * topLift);
-    float heart = exp(-rC * rC * 4.4) * (0.62 + 0.38 * cloudB);
+    float heartEnv = exp(-rC * rC * 4.4);
+    float billow = 0.0;
+    float cloudB = 0.0;
+    if (cloudEnv > 0.001 || heartEnv > 0.001) {
+      vec2 warpUv = vec2(vUv.x * 3.6 + (n1 - 0.5) * 0.55 + uSeed * 0.7, vUv.y * 2.8 + tm * 0.38);
+      float cloudA = fbm(warpUv);
+      cloudB = fbm(warpUv * 2.15 + vec2(3.4, tm * 0.35));
+      billow = smoothstep(0.24, 0.82, cloudA * 0.62 + cloudB * 0.38);
+    }
+    float rayEnv = exp(-rC * 1.95) * smoothstep(0.06, 0.28, rC) * (0.55 + 0.45 * topLift);
+    float rays = 0.0;
+    if (rayEnv > 0.001) {
+      float rayN = fbm(vec2(ang * 2.5 + uSeed, rC * 2.2 - tm * 0.25));
+      float rayA = pow(max(0.5 + 0.5 * cos(ang * 7.0 + rayN * 2.8 - tm * 0.24), 0.0), 3.2);
+      float rayB = pow(max(0.5 + 0.5 * cos(ang * 11.0 - rayN * 2.2 + tm * 0.18), 0.0), 4.0);
+      rays = (rayA * 0.68 + rayB * 0.42) * rayEnv;
+    }
+    float heart = heartEnv * (0.62 + 0.38 * cloudB);
+    float n3 = cloudEnv > 0.001 ? vnoise(vec2(vUv.x * 12.0 + tm * 0.25 + uSeed, vUv.y * 9.0 + tm * 0.85)) : 0.0;
     float rimLit = pow(billow, 1.85) * cloudEnv * (0.55 + 0.45 * n3);
     float embers = starMotes(vUv, tm * 0.95, uSeed + 19.0, 14.0, 15.0, 0.30) * cloudEnv;
     vec3 cloudDeep = elemMix * 0.42;

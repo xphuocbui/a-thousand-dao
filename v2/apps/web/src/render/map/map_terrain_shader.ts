@@ -6,17 +6,22 @@
 /**
  * Terrain vertex shader. Tile UVs (`y=0` top) come from the world position, so the continent quad and
  * every painted chunk quad run the same program and line up exactly.
+ * Fixed clip-space Z ordering (`uIsChunk > 0.5 ? 0.2 : 0.6`) gives hardware Early-Z rejection of
+ * base-terrain pixels covered by `paper_hi` chunks with zero world-Z perspective parallax.
  */
 export const TERRAIN_VERT = /* glsl */ `
   uniform vec2 uGridSize;
   uniform float uWorldScale;
+  uniform float uIsChunk;
   varying vec2 vTileUv;
 
   void main() {
     vec4 world = modelMatrix * vec4(position, 1.0);
     vec2 uvUp = world.xy / (uGridSize * uWorldScale) + 0.5;
     vTileUv = vec2(uvUp.x, 1.0 - uvUp.y);
-    gl_Position = projectionMatrix * viewMatrix * world;
+    vec4 clipPos = projectionMatrix * viewMatrix * world;
+    clipPos.z = (uIsChunk > 0.5 ? 0.2 : 0.6) * clipPos.w;
+    gl_Position = clipPos;
   }
 `;
 
@@ -202,7 +207,7 @@ export const TERRAIN_FRAG = /* glsl */ `
     return mix(a, b, 0.35);
   }
 
-  vec3 computePaperSea(vec2 tileUv, float seaDistTiles, float elevM, float animClock) {
+  vec3 computePaperSeaSrgb(vec2 tileUv, float seaDistTiles, float elevM, float animClock) {
     // Exact v1 ui_hud.json bathymetry stops in display sRGB: shallow/mid/deep.
     vec3 shallowSrgb = vec3(0.812, 0.878, 0.867);
     vec3 midSrgb     = vec3(0.706, 0.804, 0.824);
@@ -230,25 +235,23 @@ export const TERRAIN_FRAG = /* glsl */ `
       vec2 nz2 = texture2D(uNoiseTex, tilePos * 0.43 + vec2(0.53, 0.29)).rg * 2.0 - 1.0;
       water *= 1.0 + (nz2.x * 0.5) * 0.08;
       water = mix(water, shallowSrgb, (1.0 - smoothstep(0.0, 0.35, seaDistTiles)) * 0.6);
-      return srgbToLin(clamp(water, 0.0, 1.0));
+    } else {
+      // Synchronous frame-0 procedural fallback until sea_ripple_18.webp finishes loading.
+      float nBroad = fbmSea(tilePos * 0.032 + vec2(animClock * 0.008, -animClock * 0.005));
+      float nMottle = valueNoise(tilePos * 0.14 - vec2(animClock * 0.010, animClock * 0.006));
+      float nGrain = valueNoise(tilePos * 0.88 + vec2(0.53, 0.29));
+      float nFine = hash21(floor(tilePos * 0.85));
+      float rippleWave = sin(tilePos.x * 0.34 + nBroad * 5.8 + animClock * 0.28)
+                       * cos(tilePos.y * 0.42 + nMottle * 4.2 - animClock * 0.20);
+      water *= 1.0 + (nBroad - 0.5) * 0.11 + (nMottle - 0.5) * 0.10 + rippleWave * 0.038;
+      water *= 1.0 + ((nGrain * 0.55 + nFine * 0.45) - 0.5) * 0.13;
+      water = mix(water, shallowSrgb, 0.6 * (1.0 - smoothstep(0.0, 0.35, seaDistTiles)));
     }
-
-    // Synchronous frame-0 procedural fallback until sea_ripple_18.webp finishes loading.
-    float nBroad = fbmSea(tilePos * 0.032 + vec2(animClock * 0.008, -animClock * 0.005));
-    float nMottle = valueNoise(tilePos * 0.14 - vec2(animClock * 0.010, animClock * 0.006));
-    float nGrain = valueNoise(tilePos * 0.88 + vec2(0.53, 0.29));
-    float nFine = hash21(floor(tilePos * 0.85));
-    float rippleWave = sin(tilePos.x * 0.34 + nBroad * 5.8 + animClock * 0.28)
-                     * cos(tilePos.y * 0.42 + nMottle * 4.2 - animClock * 0.20);
-    water *= 1.0 + (nBroad - 0.5) * 0.11 + (nMottle - 0.5) * 0.10 + rippleWave * 0.038;
-    water *= 1.0 + ((nGrain * 0.55 + nFine * 0.45) - 0.5) * 0.13;
-    water = mix(water, shallowSrgb, 0.6 * (1.0 - smoothstep(0.0, 0.35, seaDistTiles)));
-    return srgbToLin(clamp(water, 0.0, 1.0));
+    return clamp(water, 0.0, 1.0);
   }
 
   void main() {
     float animClock = uReducedMotion > 0.5 ? 0.0 : uTime;
-    if (uIsChunk > 0.5 && uLandAlpha <= 0.004) discard;
     bool insideGrid = vTileUv.x >= 0.0 && vTileUv.x <= 1.0 && vTileUv.y >= 0.0 && vTileUv.y <= 1.0;
     vec2 clampTileUv = clamp(vTileUv, 0.0, 1.0);
     vec2 sampleUv = vec2(clampTileUv.x, 1.0 - clampTileUv.y);
@@ -275,78 +278,78 @@ export const TERRAIN_FRAG = /* glsl */ `
       elevM = insideGrid ? rawE : mix(min(rawE, -120.0), -4000.0, smoothstep(0.0, 48.0, outsideDistTiles));
     }
 
-    vec3 seaCol = computePaperSea(vTileUv, seaDistTiles, elevM, animClock);
-    vec3 outCol = seaCol;
+    // Guard sea synthesis: skip all sea texture/fBm fetches on opaque inland pixels.
+    bool needSea = !insideGrid || waterCov > 0.001 || uHasIdGrid <= 0.5;
+    vec3 seaSrgb = needSea ? computePaperSeaSrgb(vTileUv, seaDistTiles, elevM, animClock) : vec3(0.0);
+    vec3 outSrgb = seaSrgb;
 
     if (insideGrid) {
-      // The painted land: negative mip LOD bias + clamped contrast-adaptive sharpening keeps fit-zoom hills crisp
-      // without touching computePaperSea, fading smoothly out as paper_hi chunks take over.
       float nearWeight = smoothstep(5.8, 8.8, uPxPerTile);
-      float farLodBias = mix(-0.85, -0.25, nearWeight);
-      vec3 paintedCol = texture2D(uFarTex, sampleUv, farLodBias).rgb;
-      float sharpMix = (1.0 - nearWeight) * 0.42;
-      if (sharpMix > 0.01 && waterCov < 0.995) {
-        vec2 pxUv = 0.75 / (uGridSize * max(uPxPerTile, 0.5));
-        vec3 pL = texture2D(uFarTex, sampleUv + vec2(-pxUv.x, 0.0), farLodBias).rgb;
-        vec3 pR = texture2D(uFarTex, sampleUv + vec2( pxUv.x, 0.0), farLodBias).rgb;
-        vec3 pU = texture2D(uFarTex, sampleUv + vec2(0.0, -pxUv.y), farLodBias).rgb;
-        vec3 pD = texture2D(uFarTex, sampleUv + vec2(0.0,  pxUv.y), farLodBias).rgb;
-        vec3 detail = paintedCol - (pL + pR + pU + pD) * 0.25;
-        vec3 loN = min(paintedCol, min(min(pL, pR), min(pU, pD)));
-        vec3 hiN = max(paintedCol, max(max(pL, pR), max(pU, pD)));
-        paintedCol = clamp(paintedCol + detail * sharpMix, loN * 0.88, min(vec3(1.0), hiN * 1.08));
+      vec3 paintedSrgb = vec3(0.0);
+      bool needLandPaint = waterCov < 0.995 || uHasIdGrid <= 0.5;
+      if (needLandPaint) {
+        // Negative mip LOD bias + clamped contrast-adaptive sharpening keeps fit-zoom hills crisp
+        // without touching sea, fading smoothly out as paper_hi chunks take over.
+        float farLodBias = mix(-0.85, -0.25, nearWeight);
+        vec3 paintedCol = texture2D(uFarTex, sampleUv, farLodBias).rgb;
+        float sharpMix = (1.0 - nearWeight) * 0.42;
+        if (sharpMix > 0.01 && waterCov < 0.995) {
+          vec2 pxUv = 0.75 / (uGridSize * max(uPxPerTile, 0.5));
+          vec3 pL = texture2D(uFarTex, sampleUv + vec2(-pxUv.x, 0.0), farLodBias).rgb;
+          vec3 pR = texture2D(uFarTex, sampleUv + vec2( pxUv.x, 0.0), farLodBias).rgb;
+          vec3 pU = texture2D(uFarTex, sampleUv + vec2(0.0, -pxUv.y), farLodBias).rgb;
+          vec3 pD = texture2D(uFarTex, sampleUv + vec2(0.0,  pxUv.y), farLodBias).rgb;
+          vec3 detail = paintedCol - (pL + pR + pU + pD) * 0.25;
+          vec3 loN = min(paintedCol, min(min(pL, pR), min(pU, pD)));
+          vec3 hiN = max(paintedCol, max(max(pL, pR), max(pU, pD)));
+          paintedCol = clamp(paintedCol + detail * sharpMix, loN * 0.88, min(vec3(1.0), hiN * 1.08));
+        }
+        if (uIsChunk > 0.5) {
+          vec2 landUv = (tilePos - uLandRect.xy) * uLandRect.zw;
+          paintedCol = mix(paintedCol, texture2D(uLandTex, vec2(landUv.x, 1.0 - landUv.y)).rgb, uLandAlpha);
+        }
+        paintedSrgb = linToSrgb(paintedCol);
       }
-      if (uIsChunk > 0.5) {
-        vec2 landUv = (tilePos - uLandRect.xy) * uLandRect.zw;
-        paintedCol = mix(paintedCol, texture2D(uLandTex, vec2(landUv.x, 1.0 - landUv.y)).rgb, uLandAlpha);
-      }
+
       vec4 qiC = vec4(0.0);
       vec4 qiF = vec4(0.0);
       float fRibbon = 0.0;
       float fThread = 0.0;
       float mistN = 0.0;
       float qiFilaments = 0.0;
-      if (uHasTerrainExtra > 0.5) {
+      float qiStr = 0.0;
+      if (uHasTerrainExtra > 0.5 && uQiStrength > 0.004) {
         qiC = texture2D(uQiColorTex, clampTileUv);
-        qiF = texture2D(uQiFlowTex, clampTileUv);
-      }
-      float qiStr = qiC.a * uQiStrength;
-      bool needShallowWaterQi = waterCov > 0.001 && qiF.r > 0.25 && coastD < 3.6;
-      if (uHasTerrainExtra > 0.5 && qiStr > 0.004 && (waterCov < 0.995 || needShallowWaterQi)) {
-        sampleQiFilaments(tilePos, qiF, animClock, fRibbon, fThread, mistN, qiFilaments);
+        qiStr = qiC.a * uQiStrength;
+        if (qiStr > 0.004) {
+          qiF = texture2D(uQiFlowTex, clampTileUv);
+          bool needShallowWaterQi = waterCov > 0.001 && qiF.r > 0.25 && coastD < 3.6;
+          if (waterCov < 0.995 || needShallowWaterQi) {
+            sampleQiFilaments(tilePos, qiF, animClock, fRibbon, fThread, mistN, qiFilaments);
+          }
+        }
       }
 
       if (uHasIdGrid > 0.5) {
-        float provId = decodeId(clampTileUv);
-        vec2 stepUv = 1.0 / uGridSize;
-        float idL = decodeId(clampTileUv + vec2(-stepUv.x, 0.0));
-        float idR = decodeId(clampTileUv + vec2(stepUv.x, 0.0));
-        float idU = decodeId(clampTileUv + vec2(0.0, -stepUv.y));
-        float idD = decodeId(clampTileUv + vec2(0.0, stepUv.y));
-
-        // Fill smooth coast fringe where signed SDF land overlaps a tile with id 0.
-        if (provId < 0.5 && waterCov < 0.995) {
-          if (idL > 0.5) provId = idL;
-          else if (idR > 0.5) provId = idR;
-          else if (idU > 0.5) provId = idU;
-          else if (idD > 0.5) provId = idD;
-          else {
-            float idLU = decodeId(clampTileUv + vec2(-stepUv.x, -stepUv.y));
-            float idRU = decodeId(clampTileUv + vec2( stepUv.x, -stepUv.y));
-            float idLD = decodeId(clampTileUv + vec2(-stepUv.x,  stepUv.y));
-            float idRD = decodeId(clampTileUv + vec2( stepUv.x,  stepUv.y));
-            if (idLU > 0.5) provId = idLU;
-            else if (idRU > 0.5) provId = idRU;
-            else if (idLD > 0.5) provId = idLD;
-            else if (idRD > 0.5) provId = idRD;
-          }
-        }
-
         if (waterCov < 0.995) {
-          // Pure painted overview with zero artificial parchment lift (v1 parity).
-          // Compute luminance & ink-preservation in sRGB since uFarTex/uLandTex decode to linear.
-          vec3 land = paintedCol;
-          vec3 landSrgb = linToSrgb(land);
+          float provId = decodeId(clampTileUv);
+          vec2 stepUv = 1.0 / uGridSize;
+
+          // Guarded neighbor decode: only sample cardinal/diagonal neighbors on coast fringe where provId == 0.
+          if (provId < 0.5) {
+            float nId = decodeId(clampTileUv + vec2(-stepUv.x, 0.0));
+            if (nId <= 0.5) nId = decodeId(clampTileUv + vec2( stepUv.x, 0.0));
+            if (nId <= 0.5) nId = decodeId(clampTileUv + vec2(0.0, -stepUv.y));
+            if (nId <= 0.5) nId = decodeId(clampTileUv + vec2(0.0,  stepUv.y));
+            if (nId <= 0.5) nId = decodeId(clampTileUv + vec2(-stepUv.x, -stepUv.y));
+            if (nId <= 0.5) nId = decodeId(clampTileUv + vec2( stepUv.x, -stepUv.y));
+            if (nId <= 0.5) nId = decodeId(clampTileUv + vec2(-stepUv.x,  stepUv.y));
+            if (nId <= 0.5) nId = decodeId(clampTileUv + vec2( stepUv.x,  stepUv.y));
+            if (nId > 0.5) provId = nId;
+          }
+
+          // Unified display-sRGB land pipeline (single linToSrgb above, single srgbToLin at output).
+          vec3 landSrgb = paintedSrgb;
           float luma = dot(landSrgb, vec3(0.299, 0.587, 0.114));
           float inkPreserve = smoothstep(0.06, 0.34, luma);
 
@@ -354,42 +357,50 @@ export const TERRAIN_FRAG = /* glsl */ `
           vec3 rl = vec3(0.5, 0.0, 0.5);
           vec4 ert = vec4(0.15, 0.0, 0.5, 0.0);
           if (uHasTerrainExtra > 0.5) {
-            rv = texture2D(uRiverTex, clampTileUv).r;
-            rl = texture2D(uReliefTex, clampTileUv).rgb;
+            if (uRiverStrength > 0.005 || qiStr > 0.004) {
+              rv = texture2D(uRiverTex, clampTileUv).r;
+            }
+            if (uReliefStrength > 0.005 || qiStr > 0.004) {
+              rl = texture2D(uReliefTex, clampTileUv).rgb;
+            }
             ert = texture2D(uElevRoadTempTex, clampTileUv);
 
             if (uReliefStrength > 0.005) {
               float shade = clamp(rl.r * 2.0, 0.72, 1.24);
-              land = srgbToLin(landSrgb * mix(1.0, shade, uReliefStrength));
+              landSrgb = clamp(landSrgb * mix(1.0, shade, uReliefStrength), 0.0, 1.0);
             }
 
             if (uElevTint > 0.005) {
-              vec3 lowCol = srgbToLin(vec3(0.52, 0.68, 0.44));
-              vec3 midElev = srgbToLin(vec3(0.76, 0.72, 0.54));
-              vec3 highCol = srgbToLin(vec3(0.64, 0.58, 0.52));
+              vec3 lowCol = vec3(0.52, 0.68, 0.44);
+              vec3 midElev = vec3(0.76, 0.72, 0.54);
+              vec3 highCol = vec3(0.64, 0.58, 0.52);
               vec3 elevCol = ert.r < 0.45
                 ? mix(lowCol, midElev, ert.r / 0.45)
                 : mix(midElev, highCol, clamp((ert.r - 0.45) / 0.45, 0.0, 1.0));
-              land = mix(land, elevCol, uElevTint * inkPreserve);
+              landSrgb = mix(landSrgb, elevCol, uElevTint * inkPreserve);
             }
           }
 
-          // Year-round alpine snow line & blue-ink hatching (v1 canvas_map_terrain.gdshader:162-169).
-          vec2 nzSnow = texture2D(uNoiseTex, tilePos * 0.07).rg * 2.0 - 1.0;
-          vec2 nzSnowFine = texture2D(uNoiseTex, tilePos * 0.43 + vec2(0.53, 0.29)).rg * 2.0 - 1.0;
+          // Year-round alpine snow line & blue-ink hatching (guarded so warm tiles skip both noise fetches).
           if (uHasTerrainExtra > 0.5) {
-            float tc = ert.b * 127.5 - 50.0 + uSnowShiftC + (nzSnow.x * 0.8 + nzSnowFine.y * 0.4) * 1.2;
-            float sn = (1.0 - smoothstep(-2.5, 1.5, tc)) * 0.78;
-            if (sn > 0.001) {
-              float hatch = smoothstep(0.82, 0.95, sin((tilePos.x * 0.9 + tilePos.y * 0.5) * 18.0 + nzSnowFine.x * 2.0) * 0.5 + 0.5);
-              vec3 snowTint = mix(vec3(0.949, 0.945, 0.925), vec3(0.549, 0.659, 0.769), hatch * 0.35) * (0.96 + 0.08 * nzSnowFine.y);
-              land = srgbToLin(mix(linToSrgb(land), snowTint, sn));
+            float baseTc = ert.b * 127.5 - 50.0 + uSnowShiftC;
+            if (baseTc < 3.0) {
+              vec2 nzSnow = texture2D(uNoiseTex, tilePos * 0.07).rg * 2.0 - 1.0;
+              vec2 nzSnowFine = texture2D(uNoiseTex, tilePos * 0.43 + vec2(0.53, 0.29)).rg * 2.0 - 1.0;
+              float tc = baseTc + (nzSnow.x * 0.8 + nzSnowFine.y * 0.4) * 1.2;
+              float sn = (1.0 - smoothstep(-2.5, 1.5, tc)) * 0.78;
+              if (sn > 0.001) {
+                float hatch = smoothstep(0.82, 0.95, sin((tilePos.x * 0.9 + tilePos.y * 0.5) * 18.0 + nzSnowFine.x * 2.0) * 0.5 + 0.5);
+                vec3 snowTint = mix(vec3(0.949, 0.945, 0.925), vec3(0.549, 0.659, 0.769), hatch * 0.35) * (0.96 + 0.08 * nzSnowFine.y);
+                landSrgb = mix(landSrgb, snowTint, sn);
+              }
             }
           } else if (uSnowShiftC < -2.0) {
+            vec2 nzSnowFine = texture2D(uNoiseTex, tilePos * 0.43 + vec2(0.53, 0.29)).rg * 2.0 - 1.0;
             float snowMask = smoothstep(0.30, 0.72, luma) * 0.26;
             float hatch = smoothstep(0.82, 0.95, sin((tilePos.x * 0.9 + tilePos.y * 0.5) * 18.0 + nzSnowFine.x * 2.0) * 0.5 + 0.5);
             vec3 snowTint = mix(vec3(0.949, 0.945, 0.925), vec3(0.549, 0.659, 0.769), hatch * 0.35);
-            land = srgbToLin(mix(linToSrgb(land), snowTint, snowMask * inkPreserve));
+            landSrgb = mix(landSrgb, snowTint, snowMask * inkPreserve);
           }
 
           // Crisp rivers matching v1 (0.302,0.478,0.596, strength 0.9, flow shimmer 0.6, river_cut 0.38).
@@ -398,18 +409,17 @@ export const TERRAIN_FRAG = /* glsl */ `
             if (riverMask > 0.001) {
               float flow = texture2D(uNoiseTex, tilePos * 0.55 + vec2(animClock * 0.045, animClock * 0.03)).r - 0.5;
               vec3 riverColSrgb = vec3(0.302, 0.478, 0.596) * (1.0 + flow * 0.5 * 0.6);
-              land = srgbToLin(mix(linToSrgb(land), riverColSrgb, clamp(riverMask, 0.0, 1.0)));
+              landSrgb = mix(landSrgb, riverColSrgb, clamp(riverMask, 0.0, 1.0));
             }
           }
 
           if (qiStr > 0.004) {
-            land = srgbToLin(applyQiFlow(linToSrgb(land), elevM, rl.rg, rv, qiC.rgb, qiStr, qiF, fRibbon, fThread, mistN));
+            landSrgb = applyQiFlow(landSrgb, elevM, rl.rg, rv, qiC.rgb, qiStr, qiF, fRibbon, fThread, mistN);
           }
 
           // v1 analytical lens land-only sepia-slate veil (single pass without double-darkening pre-multiply).
           if (uLandDesatAlpha > 0.005 && provId > 0.5) {
-            vec3 veiled = mix(linToSrgb(land), vec3(0.2275, 0.2078, 0.1843), clamp(uLandDesatAlpha, 0.0, 0.85));
-            land = srgbToLin(veiled);
+            landSrgb = mix(landSrgb, vec3(0.2275, 0.2078, 0.1843), clamp(uLandDesatAlpha, 0.0, 0.85));
           }
 
           // Flat sRGB political/analytical tint blend matching v1 (political fades at near zoom; analytical stays solid).
@@ -417,14 +427,18 @@ export const TERRAIN_FRAG = /* glsl */ `
             vec4 tint = texture2D(uPaletteTex, vec2((provId + 0.5) / uPaletteWidth, 0.5));
             if (tint.a > 0.001) {
               float flatA = tint.a * mix(1.0, uNearTintFloor, nearWeight);
-              land = srgbToLin(mix(linToSrgb(land), linToSrgb(tint.rgb), flatA));
+              landSrgb = mix(landSrgb, linToSrgb(tint.rgb), flatA);
             }
           }
 
-          // Per-province analytical accent outlines (trade shortage/peak gold; danger high/warn).
+          // Per-province analytical accent outlines (4-neighbor decode guarded strictly behind acc.a > 0.01).
           if (uHasBorderAccent > 0.5 && provId > 0.5) {
             vec4 acc = texture2D(uBorderAccentTex, vec2((provId + 0.5) / uPaletteWidth, 0.5));
             if (acc.a > 0.01) {
+              float idL = decodeId(clampTileUv + vec2(-stepUv.x, 0.0));
+              float idR = decodeId(clampTileUv + vec2( stepUv.x, 0.0));
+              float idU = decodeId(clampTileUv + vec2(0.0, -stepUv.y));
+              float idD = decodeId(clampTileUv + vec2(0.0,  stepUv.y));
               vec2 f = fract(tilePos);
               float edgePx = 1e4;
               if (abs(idL - provId) > 0.5) edgePx = min(edgePx, f.x * uPxPerTile);
@@ -434,27 +448,25 @@ export const TERRAIN_FRAG = /* glsl */ `
               if (coastD > -2.5) edgePx = min(edgePx, max(0.0, -coastD) * uPxPerTile);
               float inkRing = 1.0 - smoothstep(1.8, 3.2, edgePx);
               float colRing = 1.0 - smoothstep(1.0, 2.2, edgePx);
-              vec3 curSrgb = linToSrgb(land);
-              curSrgb = mix(curSrgb, vec3(0.12, 0.08, 0.05), inkRing * acc.a * 0.72);
-              curSrgb = mix(curSrgb, acc.rgb, colRing * acc.a);
-              land = srgbToLin(curSrgb);
+              landSrgb = mix(landSrgb, vec3(0.12, 0.08, 0.05), inkRing * acc.a * 0.72);
+              landSrgb = mix(landSrgb, acc.rgb, colRing * acc.a);
             }
           }
 
           if (uHasTerrainExtra > 0.5 && uRoadOverlay > 0.005 && ert.g > 0.12) {
             float roadMask = smoothstep(0.15, 0.40, ert.g) * uRoadOverlay;
             vec3 roadColSrgb = uColorblind > 0.5 ? vec3(0.902, 0.624, 0.000) : vec3(0.831, 0.482, 0.165);
-            land = srgbToLin(mix(linToSrgb(land), roadColSrgb, roadMask * 0.65));
+            landSrgb = mix(landSrgb, roadColSrgb, roadMask * 0.65);
           }
 
           if (uHasTerrainExtra > 0.5 && uDangerOverlay > 0.005 && ert.a > 0.18) {
             // Curve keeps safe tier-1 land (0.169) clean while lifting tier-2 legibility and tier 5 vs 6 separation.
             float danMask = pow(max(smoothstep(0.18, 0.98, ert.a), 1e-6), 0.72) * uDangerOverlay * inkPreserve;
             vec3 danColSrgb = uColorblind > 0.5 ? vec3(0.835, 0.369, 0.000) : vec3(0.651, 0.149, 0.149);
-            land = srgbToLin(mix(linToSrgb(land), danColSrgb, danMask * 0.52));
+            landSrgb = mix(landSrgb, danColSrgb, danMask * 0.52);
           }
 
-          outCol = mix(land, seaCol, waterCov);
+          outSrgb = waterCov > 0.001 ? mix(landSrgb, seaSrgb, waterCov) : landSrgb;
         }
         // Maritime trade lanes (ROAD == 3) lie exclusively on MAIN == 18 ocean tiles.
         if (uHasTerrainExtra > 0.5 && uRoadOverlay > 0.005 && waterCov > 0.001) {
@@ -462,17 +474,17 @@ export const TERRAIN_FRAG = /* glsl */ `
           float laneMask = smoothstep(0.70, 0.92, seaRoad) * waterCov * uRoadOverlay;
           if (laneMask > 0.001) {
             vec3 seaLaneSrgb = uColorblind > 0.5 ? vec3(0.902, 0.624, 0.000) : vec3(0.86, 0.64, 0.24);
-            outCol = srgbToLin(mix(linToSrgb(outCol), seaLaneSrgb, laneMask * 0.68));
+            outSrgb = mix(outSrgb, seaLaneSrgb, laneMask * 0.68);
           }
         }
         // Water/Wood shimmer on shallow lakes and estuaries beside rich shores (none on the deep sea).
         if (waterCov > 0.001 && qiStr > 0.004 && qiF.r > 0.25) {
           float lakeMask = (1.0 - smoothstep(0.5, 3.6, coastD)) * (1.0 - smoothstep(15.0, 140.0, max(0.0, -elevM)));
           float shimmer = clamp(qiStr * qiF.r * lakeMask * (0.16 + 0.55 * qiFilaments) * 0.24, 0.0, 0.22);
-          outCol = srgbToLin(mix(linToSrgb(outCol), mix(qiC.rgb, vec3(1.0), 0.30), shimmer * waterCov));
+          outSrgb = mix(outSrgb, mix(qiC.rgb, vec3(1.0), 0.30), shimmer * waterCov);
         }
       } else {
-        outCol = mix(outCol, paintedCol, 0.55);
+        outSrgb = mix(outSrgb, paintedSrgb, 0.55);
       }
     }
 
@@ -480,7 +492,9 @@ export const TERRAIN_FRAG = /* glsl */ `
     if (insideGrid) {
       float inkHalfW = max(0.045, 0.38 / max(uPxPerTile, 0.25));
       float coastInk = 0.85 * (1.0 - smoothstep(0.0, inkHalfW, abs(coastD)));
-      outCol = srgbToLin(mix(linToSrgb(outCol), vec3(0.22, 0.16, 0.10), coastInk));
+      if (coastInk > 0.001) {
+        outSrgb = mix(outSrgb, vec3(0.22, 0.16, 0.10), coastInk);
+      }
     }
 
     // Drifting cloud shadows across land & sea matching v1 (scale 0.018, wind [0.55, 0.12], cover 0.56).
@@ -489,10 +503,10 @@ export const TERRAIN_FRAG = /* glsl */ `
       vec2 cw = (vTileUv * uGridSize) * 0.018 + vec2(0.55, 0.12) * 0.018 * animClock;
       float cl = texture2D(uNoiseTex, cw).r * 0.65 + texture2D(uNoiseTex, cw * 2.3 + vec2(0.41, 0.79)).g * 0.35;
       float shade = 1.0 - smoothstep(0.56, 0.74, cl) * uCloudShadow;
-      outCol = srgbToLin(linToSrgb(outCol) * shade);
+      outSrgb *= shade;
     }
 
-    gl_FragColor = vec4(clamp(outCol, 0.0, 1.0), 1.0);
+    gl_FragColor = vec4(srgbToLin(clamp(outSrgb, 0.0, 1.0)), 1.0);
     #include <colorspace_fragment>
   }
 `;

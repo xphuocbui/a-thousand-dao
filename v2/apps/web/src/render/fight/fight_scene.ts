@@ -11,7 +11,7 @@ import type { FightPlaybackView } from "@ttd/bridge-types";
 import { ResourceScope } from "../resource_scope.js";
 import type { ManagedScene, RenderStats, WebGLHost } from "../webgl_host.js";
 import { SUBDUED_WARD_RIPPLE_MAX } from "./fight_constants.js";
-import { createFightMeshBank, setF, setV3, type FightMeshBank } from "./fight_mesh_bank.js";
+import { createFightMeshBank, setF, type FightMeshBank } from "./fight_mesh_bank.js";
 import {
   applyBoltSprites,
   applyFlipbookMeshes,
@@ -30,11 +30,10 @@ import type { FighterRegistry, FighterStyleSetting } from "./living/fighter_regi
 import type { FormationDiagramData } from "./living/formation_ring_fx.js";
 import { LivingStageController, type LivingSideModes } from "./living/living_stage_controller.js";
 import { perspectiveScale } from "./living/living_stage_helpers.js";
-import { applyStageAndForegroundShaders } from "./fight_scene_stage.js";
+import { applyBackdropAndDomain, applyStageAndForegroundShaders } from "./fight_scene_stage.js";
 import { PORTRAIT_CARD_Z, computeFightStageLayout } from "./fight_stage_layout.js";
 import { WallBeatFlashGate } from "./flash_safety.js";
 import type { WardVisualState } from "./persistent_layer.js";
-import { resolveArenaBackdropSpec } from "./portrait_resolver.js";
 import { FIGHT_SHADER_NAMES } from "./shaders/index.js";
 import { subdueDeniedFlipbook } from "./vfx_flipbook_eval.js";
 import {
@@ -51,6 +50,7 @@ import {
   evalFightFrame,
   type FightFrameState,
 } from "./vfx_timeline.js";
+import { FightTimelineCursor, type FightTimelineCursorStats } from "./fight_timeline_cursor.js";
 
 export interface FightSceneInfo {
   readonly shaderCount: number;
@@ -119,8 +119,12 @@ export class FightScene implements ManagedScene {
   private cardFramePx = new THREE.Vector2(200, 250);
   private cardScale = 1.0;
   private lastFrame: FightFrameState | null = null;
-  /** Side modes the shader state was last built for. */
-  private appliedModes: LivingSideModes | null = null;
+  private readonly timelineCursor = new FightTimelineCursor();
+  private frameDirty = true;
+  private applyStateCount = 0;
+  private lastStageW = 0;
+  private lastStageH = 0;
+  private lastCameraFov = 0;
   private disposed = false;
   private imageCacheRetained = false;
   private mountToken = 0;
@@ -176,6 +180,9 @@ export class FightScene implements ManagedScene {
     this.textureSizeMap.clear();
     this.loadingUrls.clear();
     this.wallFlashGate.beginNewPlayback();
+    this.timelineCursor.clear();
+    this.frameDirty = true;
+    this.lastStageW = 0; this.lastStageH = 0; this.lastCameraFov = 0;
     if (!this.imageCacheRetained) { this.imageCacheRetained = true; retainVfxImageCache(); }
 
     camera.near = 0.1;
@@ -188,9 +195,8 @@ export class FightScene implements ManagedScene {
     this.livingStage.setRenderCallback(() => {
       if (!this.disposed) {
         this.syncSideVisualRefs();
-        // A side may have swapped look while the fight is paused: card wards, auras and anchors follow it.
-        const modes = this.livingStage.getSideModes();
-        if (modes.A !== this.appliedModes?.A || modes.B !== this.appliedModes.B) this.applyFrameState();
+        this.frameDirty = true;
+        this.applyFrameState();
         this.hostRef?.requestRender();
       }
     });
@@ -234,6 +240,8 @@ export class FightScene implements ManagedScene {
     this.playback = playback;
     this.recipes = recipes;
     this.wallFlashGate.beginNewPlayback();
+    this.timelineCursor.clear();
+    this.frameDirty = true;
     this.livingStage.setPlayback(playback, recipes);
     this.syncSideVisualRefs();
     this.applyFrameState();
@@ -248,7 +256,12 @@ export class FightScene implements ManagedScene {
   }
 
   getFighterStyle(): FighterStyleSetting { return this.livingStage.getStyle(); }
-  setFormationDiagram(side: "A" | "B", diagram: FormationDiagramData): void { this.livingStage.setFormationDiagram(side, diagram); }
+  setFormationDiagram(side: "A" | "B", diagram: FormationDiagramData): void {
+    this.livingStage.setFormationDiagram(side, diagram);
+    this.frameDirty = true;
+    this.applyFrameState();
+    this.hostRef?.requestRender();
+  }
   getSideModes(): LivingSideModes { return this.livingStage.getSideModes(); }
   setSideModeChangeListener(cb: ((modes: LivingSideModes) => void) | null): void { this.livingStage.setSideModeChangeListener(cb); }
   onSideModesChanged(cb: ((modes: LivingSideModes) => void) | null): void { this.livingStage.setSideModeChangeListener(cb); }
@@ -267,9 +280,29 @@ export class FightScene implements ManagedScene {
     this.applyFrameState();
   }
 
-  setTimeMs(tMs: number): void { this.currentTMs = tMs; this.applyFrameState(); }
-  setReducedMotion(flag: boolean): void { this.reducedMotion = flag; this.livingStage.setReducedMotion(flag); this.applyFrameState(); }
-  setColorblind(flag: boolean): void { this.colorblind = flag; this.livingStage.setColorblind(flag); this.applyFrameState(); }
+  setTimeMs(tMs: number): void {
+    if (tMs === this.currentTMs && this.lastFrame !== null && !this.frameDirty) return;
+    this.currentTMs = tMs;
+    this.frameDirty = true;
+    this.applyFrameState();
+  }
+  setReducedMotion(flag: boolean): void {
+    if (flag === this.reducedMotion && this.lastFrame !== null && !this.frameDirty) return;
+    this.reducedMotion = flag;
+    this.livingStage.setReducedMotion(flag);
+    this.frameDirty = true;
+    this.applyFrameState();
+  }
+  setColorblind(flag: boolean): void {
+    if (flag === this.colorblind && this.lastFrame !== null && !this.frameDirty) return;
+    this.colorblind = flag;
+    this.livingStage.setColorblind(flag);
+    this.frameDirty = true;
+    this.applyFrameState();
+  }
+  /** Diagnostic counters for dirty-frame gating & monotonic cursor tests (`T-155`). */
+  getApplyFrameStateCount(): number { return this.applyStateCount; }
+  getTimelineCursorStats(): FightTimelineCursorStats { return this.timelineCursor.getStats(); }
   /** Sets the active world place/continent painting ID for Duel Scroll backdrop selection (`W21-06-07`). */
   setPlaceContinentId(id: number | null): void {
     const next = typeof id === "number" && Number.isInteger(id) && id > 0 ? id : null;
@@ -294,11 +327,13 @@ export class FightScene implements ManagedScene {
   }
 
   update(dtSeconds: number, _elapsedSeconds: number): void {
-    if (!this.reducedMotion) {
-      this.elapsedSeconds += dtSeconds;
-    }
+    const settleA = this.livingStage.getDefeatSettle("A");
+    const settleB = this.livingStage.getDefeatSettle("B");
+    const elapsedMoved = !this.reducedMotion && dtSeconds > 0;
+    if (elapsedMoved) this.elapsedSeconds += dtSeconds;
     this.livingStage.advanceWallClock(dtSeconds);
-    this.applyFrameState();
+    const settleMoved = this.livingStage.getDefeatSettle("A") !== settleA || this.livingStage.getDefeatSettle("B") !== settleB;
+    if (elapsedMoved || settleMoved || this.frameDirty) this.applyFrameState();
   }
 
   frame(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera): void {
@@ -307,10 +342,10 @@ export class FightScene implements ManagedScene {
       this.restoreCanvas = renderer.domElement;
       this.restoreCanvas.addEventListener("webglcontextrestored", this.onContextRestored);
     }
-    const layoutBefore = [this.flankOffsetX, this.sideBaseY, this.cardScale, this.visibleHalfX, this.visibleHalfY];
     renderer.getSize(this.viewportSize);
     const size = this.viewportSize;
     if (size.x > 0 && size.y > 0) {
+      const sizeChanged = size.x !== this.lastStageW || size.y !== this.lastStageH || camera.fov !== this.lastCameraFov;
       camera.aspect = size.x / size.y;
       this.stageAspect = camera.aspect;
       const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
@@ -356,8 +391,8 @@ export class FightScene implements ManagedScene {
         dom.scale.set(dmH * camera.aspect * 1.04, dmH, 1);
         setF(this.bank?.mats.get("domain"), "uRectAspect", camera.aspect);
       }
-      const layoutNow = [this.flankOffsetX, this.sideBaseY, this.cardScale, this.visibleHalfX, this.visibleHalfY];
-      if (layoutNow.some((v, i) => v !== layoutBefore[i])) this.applyFrameState();
+      this.lastStageW = size.x; this.lastStageH = size.y; this.lastCameraFov = camera.fov;
+      if (sizeChanged || this.frameDirty) this.applyFrameState();
     }
     renderer.render(scene, camera);
   }
@@ -374,6 +409,9 @@ export class FightScene implements ManagedScene {
     this.assetScope = null;
     this.textureCache.clear(); this.textureAspectMap.clear(); this.textureSizeMap.clear(); this.loadingUrls.clear();
     this.wallFlashGate.beginNewPlayback();
+    this.timelineCursor.clear();
+    this.frameDirty = true;
+    this.lastStageW = 0; this.lastStageH = 0; this.lastCameraFov = 0;
     this.lastFrame = null;
     if (this.imageCacheRetained) { this.imageCacheRetained = false; releaseVfxImageCache(); }
     this.lastRenderer = null; this.bank = null; this.cameraRef = null;
@@ -425,9 +463,10 @@ export class FightScene implements ManagedScene {
   private applyFrameState(): void {
     const bank = this.bank;
     if (bank === null) return;
+    this.frameDirty = false;
+    this.applyStateCount += 1;
     this.syncSideVisualRefs();
     const modes = this.livingStage.getSideModes();
-    this.appliedModes = modes;
     const sideAPos = modes.A !== "fallback" && this.sideA !== null
       ? this.sideA.anchor("chest")
       : { x: -this.flankOffsetX, y: this.sideBaseY };
@@ -444,6 +483,7 @@ export class FightScene implements ManagedScene {
       sideBY: sideBPos.y,
       visibleHalfX: this.visibleHalfX,
       visibleHalfY: this.visibleHalfY,
+      cursor: this.timelineCursor,
     });
     const nowWallMs = typeof performance !== "undefined" ? performance.now() : Date.now();
     const gate = this.wallFlashGate.evaluate({
@@ -488,49 +528,11 @@ export class FightScene implements ManagedScene {
       this.cameraRef.position.y = f.shakeY;
     }
     this.livingStage.syncFrame(f);
-
-    const bdMat = bank.mats.get("backdrop");
-    const bdSpec = resolveArenaBackdropSpec(f.isTribulation, this.playback?.seed ?? "default", this.placeContinentId);
-    // Tribulation mode renders procedural storm sky and never samples `uTexture`, so skip the unused fetch.
-    let activeBdUrl = bdSpec.url;
-    let activeBdMode = bdSpec.mode;
-    let bdTex = f.isTribulation ? null : ensureTex(bdSpec.url);
-    if (!f.isTribulation && bdTex === null && isImageInRetryDelay(bdSpec.url)) {
-      activeBdUrl = bdSpec.fallbackUrl;
-      activeBdMode = "arena";
-      bdTex = ensureTex(bdSpec.fallbackUrl);
-    }
-    if (bdTex !== null && bdMat?.uniforms["uTexture"] !== undefined) {
-      bdMat.uniforms["uTexture"].value = bdTex;
-      const aspect = this.textureAspectMap.get(activeBdUrl);
-      if (aspect !== undefined) setF(bdMat, "uTexAspect", aspect);
-    }
-    const useTexMode = bdTex === null ? 0 : activeBdMode === "arena" ? 2 : 1;
-    setF(bdMat, "uUseTexture", useTexMode);
-    setF(bdMat, "uRectAspect", this.stageAspect);
-    setF(bdMat, "uExposure", 0.46);
-    setF(bdMat, "uDesaturate", 0.26);
-    setF(bdMat, "uVignetteStrength", activeBdMode === "arena" ? 0.92 : 0.84);
-    setF(bdMat, "uTime", this.elapsedSeconds);
-    setF(bdMat, "uIsTribulation", f.isTribulation ? 1 : 0);
-    setF(bdMat, "uReducedMotion", rm);
-    if (f.tribulation.active) {
-      setV3(bdMat, "uTribPrimary", f.tribulation.backdropPrimary);
-      setV3(bdMat, "uTribShadow", f.tribulation.backdropShadow);
-    }
-
-    const domMesh = bank.meshes.get("domain");
-    const domMat = bank.mats.get("domain");
-    if (domMesh !== undefined) domMesh.visible = f.domainWash.active;
-    if (f.domainWash.active) {
-      const dt = ensureTex(f.domainWash.maskUrl);
-      setF(domMat, "uHasTexture", dt !== null ? 1 : 0);
-      if (dt !== null && domMat?.uniforms["uTexture"] !== undefined) domMat.uniforms["uTexture"].value = dt;
-      setF(domMat, "uProgress", f.domainWash.progress);
-      setF(domMat, "uReducedMotion", rm);
-      setV3(domMat, "uTintColor", f.domainWash.palette.mid);
-      setV3(domMat, "uSecondaryColor", f.domainWash.palette.core);
-    }
+    applyBackdropAndDomain({
+      bank, f, seed: this.playback?.seed ?? "default", placeContinentId: this.placeContinentId,
+      stageAspect: this.stageAspect, elapsedSeconds: this.elapsedSeconds, rm, ensureTex,
+      textureAspectMap: this.textureAspectMap,
+    });
 
     const koActive = f.poseA.kind === "ko" || f.poseB.kind === "ko";
     const sizeOf = (url: string | null) => (url !== null ? this.textureSizeMap.get(url) : undefined);

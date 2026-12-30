@@ -26,7 +26,7 @@ const TSX_STUBS: Readonly<Record<string, string>> = {
   "PlaceholderArt.tsx": "export function PlaceholderArt() { return null; }",
   "VirtualList.tsx": "export function VirtualList() { return null; }",
   "WindowTooltipPortal.tsx":
-    "export function WindowTooltipPortal() { return null; } export function closeAllWindowTooltips() {} export function closeWindowTooltipTop() { return false; } export function hoverWindowTooltip() {} export function isWindowTooltipLocked() { return false; } export function isWindowTooltipOpen() { return false; } export function leaveWindowTooltip() {} export function openWindowTooltipImmediate() {}",
+    "export function WindowTooltipPortal() { return null; } export function closeAllWindowTooltips() {} export function closeWindowTooltipTop() { return false; } export function hoverWindowTooltip() {} export function isWindowTooltipLocked() { return false; } export function isWindowTooltipOpen() { return false; } export function leaveWindowTooltip() {} export function openWindowTooltipImmediate() {} export function useActiveWindowTooltipRootKey() { return null; }",
 };
 
 moduleApi.registerHooks({

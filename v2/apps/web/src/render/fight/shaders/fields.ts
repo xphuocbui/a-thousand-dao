@@ -155,14 +155,23 @@ export const VFX_AURA_COLUMN_FRAG = /* glsl */ `
       * smoothstep(0.0, 0.08, vUv.y) * smoothstep(0.0, 0.08, 1.0 - vUv.y);
     float tUp = mix(uTime, uProgress * 0.35, reduced);
     float tMist = mix(uTime + uProgress * 0.5, uProgress * 0.35, reduced);
-    float w5 = 1.0 - step(0.5, abs(uMode - 5.0));
-    vec3 rgb = evalRisingBuff(vUv, uProgress, uSeed, tUp) * (1.0 - step(0.5, abs(uMode - 0.0)))
-      + evalHealingWash(vUv, uProgress, uSeed, tUp) * (1.0 - step(0.5, abs(uMode - 1.0)))
-      + evalCurseVeil(vUv, uProgress, uSeed, tUp) * (1.0 - step(0.5, abs(uMode - 2.0)))
-      + evalStancePerimeter(vUv, uProgress, uSeed, tUp, reduced) * (1.0 - step(0.5, abs(uMode - 3.0)))
-      + evalGroundBed(vUv, uProgress, uSeed, tUp, reduced) * (1.0 - step(0.5, abs(uMode - 4.0)))
-      + evalBuffQiMist(vUv, uProgress, uSeed, tMist, uIntensity, reduced) * w5;
-    float guard = mix(quadGuard, mistGuard, w5);
+    int mode = int(floor(uMode + 0.5));
+    vec3 rgb = vec3(0.0);
+    float guard = quadGuard;
+    if (mode == 0) {
+      rgb = evalRisingBuff(vUv, uProgress, uSeed, tUp);
+    } else if (mode == 1) {
+      rgb = evalHealingWash(vUv, uProgress, uSeed, tUp);
+    } else if (mode == 2) {
+      rgb = evalCurseVeil(vUv, uProgress, uSeed, tUp);
+    } else if (mode == 3) {
+      rgb = evalStancePerimeter(vUv, uProgress, uSeed, tUp, reduced);
+    } else if (mode == 4) {
+      rgb = evalGroundBed(vUv, uProgress, uSeed, tUp, reduced);
+    } else if (mode == 5) {
+      rgb = evalBuffQiMist(vUv, uProgress, uSeed, tMist, uIntensity, reduced);
+      guard = mistGuard;
+    }
     float finalA = clamp(uOpacity * guard, 0.0, 1.0);
     gl_FragColor = vec4(rgb * mix(1.0, 0.58, reduced), finalA * uModAlpha);
   }
@@ -401,13 +410,22 @@ export const VFX_IMPACT_BLOOM_FRAG = /* glsl */ `
     float reduced = step(0.5, uReducedMotion);
     float guard = 1.0 - smoothstep(0.66, 0.97, r);
     vec3 hotC = mix(uCoreColor, vec3(1.0, 0.98, 0.94), 0.36);
-    vec3 activeRgb = evalBurst(p, r, atan(p.y, p.x), uProgress, uSeed, uMidColor, hotC) * (1.0 - step(0.5, abs(uMode - 0.0)))
-      + evalGather(r, atan(p.y, p.x), uProgress, uSeed, uMidColor, hotC) * (1.0 - step(0.5, abs(uMode - 1.0)))
-      + evalHalo(p, uProgress, uSeed, uMidColor, hotC) * (1.0 - step(0.5, abs(uMode - 2.0)));
-    float calmRad = pow(max(clamp(1.0 - r * 1.08, 0.0, 1.0), 0.0), 2.2);
-    vec3 calmRgb = mix(uMidColor, hotC, calmRad * 0.45) * calmRad * smoothstep(0.0, 0.22, uProgress) * (1.0 - smoothstep(0.72, 1.0, uProgress)) * 0.35;
+    vec3 outRgb = vec3(0.0);
+    if (reduced > 0.5) {
+      float calmRad = pow(max(clamp(1.0 - r * 1.08, 0.0, 1.0), 0.0), 2.2);
+      outRgb = mix(uMidColor, hotC, calmRad * 0.45) * calmRad * smoothstep(0.0, 0.22, uProgress) * (1.0 - smoothstep(0.72, 1.0, uProgress)) * 0.35;
+    } else {
+      int mode = int(floor(uMode + 0.5));
+      if (mode == 0) {
+        outRgb = evalBurst(p, r, atan(p.y, p.x), uProgress, uSeed, uMidColor, hotC);
+      } else if (mode == 1) {
+        outRgb = evalGather(r, atan(p.y, p.x), uProgress, uSeed, uMidColor, hotC);
+      } else if (mode == 2) {
+        outRgb = evalHalo(p, uProgress, uSeed, uMidColor, hotC);
+      }
+    }
     float finalA = clamp(uOpacity * guard, 0.0, 1.0);
-    gl_FragColor = vec4(mix(activeRgb, calmRgb, reduced), finalA * uModAlpha);
+    gl_FragColor = vec4(outRgb, finalA * uModAlpha);
   }
 `;
 

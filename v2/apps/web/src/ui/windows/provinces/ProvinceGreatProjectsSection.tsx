@@ -21,6 +21,7 @@ import {
 } from "../../components/index.js";
 import { PANEL_CARD_STYLE, PANEL_SECTION_STYLE } from "../../components/panel_styles.js";
 import { UncontrolledTextInput } from "../../input/index.js";
+import { useModalEscLayer } from "../../overlays/modal_focus.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
 import {
   GREAT_PROJECT_COMMISSION_CATALOG,
@@ -32,19 +33,11 @@ import {
 } from "./province_works_logic.js";
 
 function reasonTipSpan(key: string, title: string, reason: string | undefined) {
-  return reason !== undefined
-    ? createTooltipTriggerProps<HTMLSpanElement>({
-        entityKey: key,
-        inlineFallback: buildInlineTooltip(key, title, reason),
-      })
-    : {};
+  return reason !== undefined ? createTooltipTriggerProps<HTMLSpanElement>({ entityKey: key, inlineFallback: buildInlineTooltip(key, title, reason) }) : {};
 }
 
 /** Dispatches canonical Great Project gameplay SFX on pledge/fund/repair/refine results (`RC16-8C-P2-03`). */
-export function playGreatProjectActionSfx(
-  action: "pledge" | "fund" | "repair" | "refine" | "name",
-  ok: boolean,
-): boolean {
+export function playGreatProjectActionSfx(action: "pledge" | "fund" | "repair" | "refine" | "name", ok: boolean): boolean {
   if (!ok) return playGameSfx("sfx_gp_setback");
   if (action === "pledge" || action === "refine") return playGameSfx("sfx_gp_pledge");
   if (action === "fund" || action === "repair") return playGameSfx("sfx_gp_stage_complete");
@@ -59,7 +52,7 @@ type ExtendedGreatProjectSummaryDto = GreatProjectSummaryDto & {
 
 type ArmedGpAction =
   | { readonly kind: "project"; readonly projectId: string; readonly action: "pledge" | "fund" | "repair" | "refine"; readonly amountLt: number; readonly label: string }
-  | { readonly kind: "access"; readonly mode: "public" | "pass"; readonly projectId: string; readonly nextOpen: boolean; readonly label: string }
+  | { readonly kind: "access"; readonly mode: "public" | "pass"; readonly projectId: string; readonly nextOpen: boolean; readonly label: string; readonly feeLt?: number | null }
   | { readonly kind: "commission"; readonly gpKind: string; readonly name: string; readonly downLt: number };
 
 export interface ProvinceProjectsTabProps {
@@ -107,6 +100,7 @@ export function ProvinceProjectsTab({
   const [renameDrafts, setRenameDrafts] = useState<Readonly<Record<string, string>>>({});
   const [armed, setArmed] = useState<ArmedGpAction | null>(null);
   const [commissionOpen, setCommissionOpen] = useState(false);
+  useModalEscLayer(() => { if (!busy) setArmed(null); }, armed !== null);
 
   const gpCount = province.great_projects.length;
   const safeIdx = gpCount > 0 ? Math.min(activeIdx, gpCount - 1) : 0;
@@ -169,27 +163,19 @@ export function ProvinceProjectsTab({
 
   const renderConfirmInPlace = () =>
     armed !== null ? (
-      <div
-        role="alertdialog"
-        data-testid="province-gp-confirm"
-        style={{ padding: "7px 8px", borderRadius: 2, border: "1px solid var(--ttd-cinnabar-light)", backgroundColor: "var(--ttd-row-paper-sel)", display: "flex", flexDirection: "column", gap: 6, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-dark)" }}
-      >
+      <div role="alertdialog" data-testid="province-gp-confirm" style={{ padding: "7px 8px", borderRadius: 2, border: "1px solid var(--ttd-cinnabar-light)", backgroundColor: "var(--ttd-row-paper-sel)", display: "flex", flexDirection: "column", gap: 6, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-dark)" }}>
         <div style={{ fontWeight: 600 }}>
           {armed.kind === "project"
             ? uiText(lang, `Confirm ${armed.label} (${armed.amountLt > 0 ? `${armed.amountLt.toLocaleString()} LT` : "refinement"})?`, `Xác nhận ${armed.label} (${armed.amountLt > 0 ? `${armed.amountLt.toLocaleString()} LT` : "tinh luyện"})?`, `确认${armed.label}（${armed.amountLt > 0 ? `${armed.amountLt.toLocaleString()} 灵石` : "精炼"}）？`)
             : armed.kind === "access"
               ? armed.mode === "pass"
-                ? uiText(lang, `Confirm ${armed.nextOpen ? "enabling" : "disabling"} personal access pass for ${armed.label}?`, `Xác nhận ${armed.nextOpen ? "bật" : "tắt"} thẻ truy cập cá nhân tại ${armed.label}?`, `确认${armed.nextOpen ? "启用" : "停用"}${armed.label}的个人通行证？`)
+                ? uiText(lang, `Confirm ${armed.nextOpen ? "enabling" : "disabling"} personal access pass for ${armed.label}${armed.nextOpen && typeof armed.feeLt === "number" && armed.feeLt > 0 ? ` (${Math.round(armed.feeLt).toLocaleString()} LT toll)` : ""}?`, `Xác nhận ${armed.nextOpen ? "bật" : "tắt"} thẻ truy cập cá nhân tại ${armed.label}${armed.nextOpen && typeof armed.feeLt === "number" && armed.feeLt > 0 ? ` (phí ${Math.round(armed.feeLt).toLocaleString()} LT)` : ""}?`, `确认${armed.nextOpen ? "启用" : "停用"}${armed.label}的个人通行证${armed.nextOpen && typeof armed.feeLt === "number" && armed.feeLt > 0 ? `（通行费 ${Math.round(armed.feeLt).toLocaleString()} 灵石）` : ""}？`)
                 : uiText(lang, `Confirm changing access for ${armed.label} to ${armed.nextOpen ? "Public Open" : "Restricted"}?`, `Xác nhận đổi quyền truy cập ${armed.label} sang ${armed.nextOpen ? "Mở cửa" : "Hạn chế"}?`, `确认将${armed.label}访问权限更改为${armed.nextOpen ? "开放" : "限制"}？`)
               : uiText(lang, `Commission ${armed.name} with ${armed.downLt.toLocaleString()} LT down payment (10%)?`, `Khởi công ${armed.name} với tiền đặt cọc ${armed.downLt.toLocaleString()} LT (10%)?`, `以 ${armed.downLt.toLocaleString()} 灵石（10%定金）动工兴建${armed.name}？`)}
         </div>
         <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-          <button type="button" className="ttd-wood-btn" autoFocus data-testid="btn-gp-confirm-cancel" onClick={() => setArmed(null)}>
-            {uiText(lang, "Cancel", "Hủy", "取消")}
-          </button>
-          <button type="button" className="ttd-btn ttd-btn-compact ttd-btn-commit" disabled={busy} data-testid="btn-gp-confirm-commit" onClick={commitArmed}>
-            {uiText(lang, "Confirm", "Xác nhận", "确认")}
-          </button>
+          <button type="button" className="ttd-wood-btn" autoFocus data-testid="btn-gp-confirm-cancel" onClick={() => setArmed(null)}>{uiText(lang, "Cancel", "Hủy", "取消")}</button>
+          <button type="button" className="ttd-btn ttd-btn-compact ttd-btn-commit" disabled={busy} data-testid="btn-gp-confirm-commit" onClick={commitArmed}>{uiText(lang, "Confirm", "Xác nhận", "确认")}</button>
         </div>
       </div>
     ) : null;
@@ -224,25 +210,12 @@ export function ProvinceProjectsTab({
       </div>
 
       {commissionOpen && (
-        <div
-          data-testid="gp-commission-picker"
-          style={{
-            padding: "7px 8px",
-            borderRadius: 2,
-            border: "1px solid var(--ttd-brass-line)",
-            backgroundColor: "var(--ttd-parchment-well)",
-            display: "flex",
-            flexDirection: "column",
-            gap: 6,
-          }}
-        >
+        <div data-testid="gp-commission-picker" style={{ padding: "7px 8px", borderRadius: 2, border: "1px solid var(--ttd-brass-line)", backgroundColor: "var(--ttd-parchment-well)", display: "flex", flexDirection: "column", gap: 6 }}>
           <div style={{ fontSize: "var(--ttd-text-xs)", fontWeight: 700, color: "var(--ttd-ink-gilt)" }}>
             {uiText(lang, "Commission Great Project (10% down payment · Abode Grade 4+ · Qi ≥ 1.50)", "Khởi Công Đại Công Trình (cọc 10% · Động Phủ Cấp 4+ · Linh khí ≥ 1.50)", "动工兴建大工程（10%定金 · 洞府4级+ · 灵气 ≥ 1.50）")}
           </div>
           {commissionBlockedReason !== null && (
-            <div data-testid="gp-commission-blocked-note" style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-cinnabar-light)", fontWeight: 600 }}>
-              {commissionBlockedReason}
-            </div>
+            <div data-testid="gp-commission-blocked-note" style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-cinnabar-light)", fontWeight: 600 }}>{commissionBlockedReason}</div>
           )}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 5, maxHeight: 220, overflowY: "auto" }}>
             {GREAT_PROJECT_COMMISSION_CATALOG.map((spec) => {
@@ -251,39 +224,17 @@ export function ProvinceProjectsTab({
               const name = uiText(lang, spec.en, spec.vi, spec.zh);
               const perk = uiText(lang, spec.perkEn, spec.perkVi, spec.perkZh);
               return (
-                <div
-                  key={spec.kind}
-                  data-testid={`gp-commission-opt-${spec.kind}`}
-                  style={{
-                    ...PANEL_CARD_STYLE,
-                    padding: "5px 6px",
-                    gap: 4,
-                  }}
-                >
+                <div key={spec.kind} data-testid={`gp-commission-opt-${spec.kind}`} style={{ ...PANEL_CARD_STYLE, padding: "5px 6px", gap: 4 }}>
                   <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-                    <img
-                      src={resolveGreatProjectArt(spec.kind, 1)}
-                      alt={name}
-                      width={44}
-                      height={30}
-                      style={{ width: 44, height: 30, objectFit: "cover", borderRadius: 2, border: "1px solid var(--ttd-brass-line)", flexShrink: 0 }}
-                    />
+                    <img src={resolveGreatProjectArt(spec.kind, 1)} alt={name} width={44} height={30} style={{ width: 44, height: 30, objectFit: "cover", borderRadius: 2, border: "1px solid var(--ttd-brass-line)", flexShrink: 0 }} />
                     <div style={{ minWidth: 0, flex: 1 }}>
                       <div style={{ fontWeight: 700, fontSize: "var(--ttd-text-xs)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name}</div>
-                      <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
-                        {spec.maxStages} {uiText(lang, "stages", "bậc", "阶")} · {spec.baseSeasons}s · {perk}
-                      </div>
+                      <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>{spec.maxStages} {uiText(lang, "stages", "bậc", "阶")} · {spec.baseSeasons}s · {perk}</div>
                     </div>
                   </div>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 4, fontSize: "var(--ttd-text-xs)" }}>
                     <SpiritStoneAmount amount={downLt} size={13} />
-                    <button
-                      type="button"
-                      className="ttd-btn ttd-btn-compact"
-                      disabled={busy || !affordable || onCommissionProject === undefined || commissionBlockedReason !== null}
-                      data-testid={`btn-gp-commission-${spec.kind}`}
-                      onClick={() => setArmed({ kind: "commission", gpKind: spec.kind, name, downLt })}
-                    >
+                    <button type="button" className="ttd-btn ttd-btn-compact" disabled={busy || !affordable || onCommissionProject === undefined || commissionBlockedReason !== null} data-testid={`btn-gp-commission-${spec.kind}`} onClick={() => setArmed({ kind: "commission", gpKind: spec.kind, name, downLt })}>
                       {uiText(lang, "Select", "Chọn", "择建")}
                     </button>
                   </div>
@@ -304,6 +255,7 @@ export function ProvinceProjectsTab({
         const pct = gp.target_cost_lt > 0 ? Math.min(100, (gp.pool_lt / gp.target_cost_lt) * 100) : 0;
         const artUrl = resolveGreatProjectArt(gp.kind || gp.id, gp.stage);
         const maxStages = maxStagesForKind(gp.kind);
+        const medallionCount = Number.isFinite(maxStages) ? maxStages : Math.max(3, gp.stage);
         const refinement = typeof gp.refinement === "number" ? Math.max(0, Math.trunc(gp.refinement)) : 0;
         const needsRepair =
           typeof gp.needs_repair === "boolean"
@@ -356,7 +308,7 @@ export function ProvinceProjectsTab({
                 </span>
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 4, flexWrap: "wrap" }} data-testid="gp-stage-medallions">
-                {Array.from({ length: maxStages }, (_, idx) => {
+                {Array.from({ length: medallionCount }, (_, idx) => {
                   const stNum = idx + 1;
                   const reached = gp.stage >= stNum;
                   return (
@@ -494,17 +446,35 @@ export function ProvinceProjectsTab({
                       {gp.public_access === true ? uiText(lang, "Public: Open (Close)", "Công cộng: Mở (Đóng)", "公开访问：开启（关闭）") : uiText(lang, "Public: Closed (Open)", "Công cộng: Đóng (Mở)", "公开访问：关闭（开启）")}
                     </button>
                   </span>
-                ) : (
-                  <span data-testid={`gp-visitor-access-note-${gp.id}`} style={{ display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap", fontSize: "var(--ttd-text-xs)", color: gp.public_access === true ? "var(--ttd-jade)" : "var(--ttd-ink-muted)", padding: "2px 6px" }}>
-                    <span>{gp.public_access === true ? uiText(lang, "Public: Open", "Công cộng: Mở", "公开：开放") : uiText(lang, "Public: Closed", "Công cộng: Đóng", "公开：关闭")}</span>
-                    <span data-testid={`gp-visitor-pass-status-${gp.id}`} style={{ fontWeight: 700, color: gp.player_pass_active === true ? "var(--ttd-jade)" : "var(--ttd-ink-muted)" }}>
-                      · {gp.player_pass_active === true ? uiText(lang, "Personal Pass: Active", "Thẻ cá nhân: Đang mở", "个人通行：生效") : uiText(lang, "Personal Pass: Inactive", "Thẻ cá nhân: Chưa có", "个人通行：未启用")}
+                ) : (() => {
+                  const feeLt = typeof gp.access_fee_lt === "number" && Number.isFinite(gp.access_fee_lt) && gp.access_fee_lt > 0 ? Math.round(gp.access_fee_lt) : 0;
+                  const isSectMember = playerSectId !== null && playerSectId.length > 0 && (ownsProvince || gp.founder_sect_id === playerSectId);
+                  const cantAffordToll = gp.player_pass_active !== true && feeLt > 0 && playerBalanceLt !== null && playerBalanceLt + 1e-6 < feeLt;
+                  const closedToVisitor = gp.player_pass_active !== true && gp.public_access === false && !isSectMember;
+                  const passBlockedTip = closedToVisitor
+                    ? uiText(lang, "Public access is closed to outside visitors.", "Công trình đóng cửa với khách ngoài tông môn.", "此奇观未对外来访客开放。")
+                    : cantAffordToll
+                      ? uiText(lang, `Requires ${feeLt.toLocaleString()} LT access toll.`, `Cần ${feeLt.toLocaleString()} LT phí truy cập.`, `需支付 ${feeLt.toLocaleString()} 灵石通行费。`)
+                      : undefined;
+                  return (
+                    <span data-testid={`gp-visitor-access-note-${gp.id}`} style={{ display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap", fontSize: "var(--ttd-text-xs)", color: gp.public_access === true ? "var(--ttd-jade)" : "var(--ttd-ink-muted)", padding: "2px 6px" }}>
+                      <span>{gp.public_access === true ? uiText(lang, "Public: Open", "Công cộng: Mở", "公开：开放") : uiText(lang, "Public: Closed", "Công cộng: Đóng", "公开：关闭")}</span>
+                      {feeLt > 0 && (
+                        <span data-testid={`gp-access-fee-${gp.id}`} style={{ color: "var(--ttd-ink-gilt)", fontWeight: 700 }}>
+                          · {uiText(lang, `Toll ${feeLt} LT`, `Phí ${feeLt} LT`, `费 ${feeLt} 灵石`)}
+                        </span>
+                      )}
+                      <span data-testid={`gp-visitor-pass-status-${gp.id}`} style={{ fontWeight: 700, color: gp.player_pass_active === true ? "var(--ttd-jade)" : "var(--ttd-ink-muted)" }}>
+                        · {gp.player_pass_active === true ? uiText(lang, "Personal Pass: Active", "Thẻ cá nhân: Đang mở", "个人通行：生效") : uiText(lang, "Personal Pass: Inactive", "Thẻ cá nhân: Chưa có", "个人通行：未启用")}
+                      </span>
+                      <span style={{ display: "inline-flex" }} {...reasonTipSpan(`ui:prov:gp-pass:${gp.id}`, uiText(lang, "Visitor Access Pass", "Thẻ Truy Cập", "个人通行证"), passBlockedTip)}>
+                        <button type="button" className="ttd-wood-btn" disabled={busy || closedToVisitor || cantAffordToll || onToggleVisitorPass === undefined} data-testid={`btn-gp-pass-${gp.id}`} onClick={() => setArmed({ kind: "access", mode: "pass", projectId: gp.id, nextOpen: !(gp.player_pass_active === true), label: gp.name, feeLt })}>
+                          {gp.player_pass_active === true ? uiText(lang, "Disable Pass", "Tắt thẻ", "停用通行") : feeLt > 0 ? uiText(lang, `Enable Pass (${feeLt} LT)`, `Bật thẻ (${feeLt} LT)`, `启用通行 (${feeLt} 灵石)`) : uiText(lang, "Enable Pass", "Bật thẻ", "启用通行")}
+                        </button>
+                      </span>
                     </span>
-                    <button type="button" className="ttd-wood-btn" disabled={busy || (gp.player_pass_active !== true && gp.public_access === false) || onToggleVisitorPass === undefined} data-testid={`btn-gp-pass-${gp.id}`} onClick={() => setArmed({ kind: "access", mode: "pass", projectId: gp.id, nextOpen: !(gp.player_pass_active === true), label: gp.name })}>
-                      {gp.player_pass_active === true ? uiText(lang, "Disable Pass", "Tắt thẻ", "停用通行") : uiText(lang, "Enable Pass", "Bật thẻ", "启用通行")}
-                    </button>
-                  </span>
-                )}
+                  );
+                })()}
               </div>
 
               {armed !== null && armed.kind !== "commission" && renderConfirmInPlace()}

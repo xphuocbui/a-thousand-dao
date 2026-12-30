@@ -22,23 +22,23 @@ import {
 import {
   MARKET_CARRY_CAP_WT, PAWN_APPRAISAL_RATE, PHU_BAO_COLLECTOR_RATE, SPIRIT_ORE_FIXED_SELL_LT,
   buildListingItemCard, computeBulkSellUnitQuote, computeCargoCapacity, computeCarryWeight,
-  computeFencePayoutLt, computeMarketFloorQuote, computePhuBaoCollectorQuote,
-  computeRetailMarkupBreakdown, evaluateMarketDetailBuy, executeSurplusBatchSell, isCommonT1SurplusItem, isEligibleFenceItem,
+  computeFencePayoutLt, computeMarketFloorQuote, computeMaxAffordableMarketQty, computePhuBaoCollectorQuote,
+  computeRetailMarkupBreakdown, evaluateMarketDetailBuy, evaluateMarketSellLiquidity, executeSurplusBatchSell, isCommonT1SurplusItem, isEligibleFenceItem,
   isItemMarketLocked, isMarketShadowDeskActive, isPhuBaoItem, isPhuBaoSpent,
   isShowcaseLotBuyableHere, isTier2PawnableItem,
-  type ExtendedMarketItemDto, type MarketBuyRefusalReason, type RetailMarkupBreakdown,
+  type ExtendedMarketItemDto, type MarketBuyRefusalReason, type MarketSellLiquidityEval, type RetailMarkupBreakdown,
 } from "./market_logic.js";
 
 export {
   GOOD_TO_MARKET_CLASS, MARKET_CARRY_CAP_WT, MARKET_CATEGORY_ORDER, PAWN_APPRAISAL_RATE,
   PHU_BAO_COLLECTOR_RATE, SPIRIT_ORE_FIXED_SELL_LT, SUB_KIND_FOLD, buildListingItemCard,
   computeArbitrageSummary, computeBulkSellUnitQuote, computeCargoCapacity, computeCarryWeight, computeFencePayoutLt,
-  computeMarketFloorQuote, computePhuBaoCollectorQuote, computeRetailMarkupBreakdown,
-  evaluateMarketDetailBuy, executeSurplusBatchSell, extractMarketSectId, inferGoodCategory, isCommonT1SurplusItem, isEligibleFenceItem, isItemMarketLocked, isMarketShadowDeskActive,
+  computeMarketFloorQuote, computeMaxAffordableMarketQty, computePhuBaoCollectorQuote, computeRetailMarkupBreakdown,
+  evaluateMarketDetailBuy, evaluateMarketSellLiquidity, executeSurplusBatchSell, extractMarketSectId, inferGoodCategory, isCommonT1SurplusItem, isEligibleFenceItem, isItemMarketLocked, isMarketShadowDeskActive,
   isPhuBaoItem, isPhuBaoSpent, isRawCutoutGroup, isShowcaseLotBuyableHere, isTier2PawnableItem,
   marketRarityInkVar, marketRarityPaperBarVar, marketRarityWoodVar, orderListingsByCategory,
   resolveMarketClassId, resolveV1MarketGroup,
-  type ExtendedMarketItemDto, type InferredGoodCategory, type MarketBuyRefusalReason, type MarketV1GroupKey, type MarketV1GroupSpec, type RetailMarkupBreakdown,
+  type ExtendedMarketItemDto, type InferredGoodCategory, type MarketBuyRefusalReason, type MarketSellLiquidityEval, type MarketV1GroupKey, type MarketV1GroupSpec, type RetailMarkupBreakdown,
 };
 
 export type MarketTabId = "buy" | "sell" | "pavilion" | "auctions" | "shadow_desk";
@@ -487,11 +487,34 @@ export const MARKET_LIST_ROW_STYLE: CSSProperties = {
   cursor: "pointer",
 };
 
-/** Default Market Buy comparator (`RC17-8C-01`, `LP-03` P2): named showcase ahead of bulk, then ascending by tier (`T1, T2, T3, T4`), buyable first within same tier. */
+export interface MarketListingLocalityContext {
+  readonly playerLocationId?: string | null;
+  readonly isLocalMarket?: boolean;
+}
+
+/** True when a listing is a remote Pavilion showcase lot not purchasable at the player's current town (`T-042`). */
+export function isRemoteShowcaseListing(
+  item: Pick<MarketListing, "source" | "placeId">,
+  ctx?: MarketListingLocalityContext,
+): boolean {
+  if (item.source !== "showcase") return false;
+  if (ctx === undefined) return false;
+  return !isShowcaseLotBuyableHere(
+    { place_id: item.placeId ?? null },
+    ctx.playerLocationId ?? null,
+    ctx.isLocalMarket ?? true,
+  );
+}
+
+/** Default Market Buy comparator (`RC17-8C-01`, `T-042`): local buyable T0/T1 stock ahead of remote showcase lots, then ascending by tier (`T1..T4`), buyable first. */
 export function sortDefaultMarketListings(
-  a: Pick<MarketListing, "source" | "stock" | "maxBuyQty" | "priceIndex" | "priceLt" | "name"> & { readonly grade?: number },
-  b: Pick<MarketListing, "source" | "stock" | "maxBuyQty" | "priceIndex" | "priceLt" | "name"> & { readonly grade?: number },
+  a: Pick<MarketListing, "source" | "stock" | "maxBuyQty" | "priceIndex" | "priceLt" | "name"> & { readonly grade?: number; readonly placeId?: string | null },
+  b: Pick<MarketListing, "source" | "stock" | "maxBuyQty" | "priceIndex" | "priceLt" | "name"> & { readonly grade?: number; readonly placeId?: string | null },
+  ctx?: MarketListingLocalityContext,
 ): number {
+  const aRemote = isRemoteShowcaseListing(a, ctx);
+  const bRemote = isRemoteShowcaseListing(b, ctx);
+  if (aRemote !== bRemote) return aRemote ? 1 : -1;
   const aShow = a.source === "showcase" ? 1 : 0;
   const bShow = b.source === "showcase" ? 1 : 0;
   if (aShow !== bShow) return bShow - aShow;

@@ -39,7 +39,13 @@
   visibility: hidden;
 }
 
-.ttd-dev-strip { top: 72px; left: 16px; right: 16px; }
+.ttd-dev-strip {
+  position: absolute; top: 72px; left: 16px; right: 16px; min-height: 30px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 3px 12px;
+  background-color: var(--ttd-kit-dev-bg); border-bottom: 1px solid var(--ttd-brass-line);
+  color: var(--ttd-gold-text); font-size: var(--ttd-text-xs); font-variant-numeric: tabular-nums;
+  z-index: 29; pointer-events: auto;
+}
 
 .ttd-topbar-observer-slot {
   flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; overflow: visible;
@@ -126,11 +132,14 @@
 }
 
 .ttd-topbar-icon-btn {
-  width: 40px; height: 40px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; padding: 0; flex-shrink: 0;
   border-image: none; border-image-source: none;
   border: 2px solid var(--ttd-brass-bright); border-radius: 5px;
   background-color: var(--ttd-lacquer-header); background-image: none;
-  color: var(--ttd-gold-text); box-shadow: 0 2px 6px var(--ttd-shadow);
+  color: var(--ttd-gold-text); font-family: var(--ttd-font-body);
+  font-size: var(--ttd-text-body); line-height: 1; cursor: pointer;
+  box-shadow: 0 2px 6px var(--ttd-shadow);
   transition:
     background-color var(--ttd-dur-press) var(--ttd-ease-out),
     border-color var(--ttd-dur-press) var(--ttd-ease-out),
@@ -164,10 +173,18 @@
 
 .ttd-topbar-icon-btn.ttd-topbar-micro-btn:hover:not(:disabled) { opacity: 1; }
 
+.ttd-topbar-icon-btn.ttd-btn-active:not(:disabled) {
+  padding: 0; border-image: none; border-image-source: none;
+  background-color: var(--ttd-tab-active-bg); background-clip: padding-box;
+  border: 1px solid var(--ttd-gold-underline); color: var(--ttd-tab-active-fg);
+  box-shadow: 0 0 0 1px var(--ttd-gold-tab), 0 2px 8px var(--ttd-kit-inset-brass-glow);
+}
+
 /* --- Z3 Bottom-Left Framed Portrait Card (V02 F-13, F-14) --- */
 .ttd-portrait-dock {
   position: absolute; bottom: 12px; left: 16px; width: 84px; min-height: 122px; height: auto;
-  padding: 4px; gap: 2px; border-radius: 4px;
+  display: flex; flex-direction: column; align-items: center;
+  padding: 4px; gap: 2px; border-radius: 4px; cursor: pointer; z-index: 24; pointer-events: auto;
   background-color: var(--ttd-lacquer-bg); border: 2px solid var(--ttd-brass-bright);
   box-shadow: 0 6px 16px var(--ttd-shadow);
   transition:
@@ -177,11 +194,16 @@
 }
 
 .ttd-portrait-dock:hover { border-color: var(--ttd-rail-full-hover-border); }
+.ttd-portrait-dock:hover .ttd-portrait-frame-box { filter: brightness(1.08); }
 .ttd-portrait-dock:active { transform: scale(var(--ttd-press-scale)); }
 
 .ttd-portrait-frame-box {
   position: relative; width: 65px; height: 80px; border: none; border-radius: 2px;
   background-color: transparent; box-shadow: none; overflow: visible;
+}
+
+.ttd-portrait-frame-box > img:first-child {
+  width: 100%; height: 100%; object-fit: cover; object-position: top center;
 }
 
 .ttd-portrait-crest {
@@ -194,7 +216,9 @@
 .ttd-portrait-plaque {
   min-width: 0; width: 100%; max-width: 100%; min-height: 18px; height: auto; box-sizing: border-box;
   margin-top: 0; padding: 1px 4px; line-height: 1.25; border-radius: 2px;
-  overflow: hidden; overflow-wrap: anywhere; text-align: center; white-space: normal;
+  color: var(--ttd-gold-text); font-family: var(--ttd-font-body);
+  font-size: var(--ttd-text-compact); font-weight: 600;
+  overflow: hidden; overflow-wrap: anywhere; text-align: center; text-overflow: ellipsis; white-space: normal;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
   background-color: var(--ttd-recess); border: 1px solid var(--ttd-brass-line); box-shadow: none;
 }
@@ -209,7 +233,33 @@
 .ttd-portrait-vital-fill { display: block; height: 100%; }
 
 /* --- Z4 Bottom-Center Legend & Combined Lens/Utility Row (V02 F-16..F-18) --- */
-.ttd-map-pill { min-height: 32px; padding: 4px 7px; border-radius: 3px; font-size: var(--ttd-text-compact); }
+.ttd-map-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  min-height: 32px; padding: 4px 7px; border-radius: 3px;
+  background-color: var(--ttd-kit-pill-bg); border: 1px solid var(--ttd-brass-line);
+  color: var(--ttd-gold-text); font-family: var(--ttd-font-body);
+  font-size: var(--ttd-text-compact); line-height: 1.25; white-space: nowrap;
+  cursor: pointer; box-shadow: 0 2px 6px var(--ttd-shadow);
+  transition:
+    background-color var(--ttd-dur-press) var(--ttd-ease-out),
+    border-color var(--ttd-dur-press) var(--ttd-ease-out),
+    color var(--ttd-dur-press) var(--ttd-ease-out),
+    filter var(--ttd-dur-press) var(--ttd-ease-out),
+    transform var(--ttd-dur-press) var(--ttd-ease-out);
+}
+
+.ttd-map-pill:hover:not(:disabled) {
+  background-color: var(--ttd-lacquer-hover); border-color: var(--ttd-brass-bright);
+}
+
+.ttd-map-pill:active:not(:disabled) {
+  filter: brightness(0.86); transform: scale(var(--ttd-press-scale));
+}
+
+.ttd-map-pill:disabled {
+  background-color: var(--ttd-lacquer-deep); border-color: var(--ttd-brass-line);
+  color: var(--ttd-bone-muted); opacity: 0.56; filter: none; cursor: not-allowed;
+}
 
 .ttd-map-pill.ttd-map-pill-active {
   background-color: var(--ttd-lacquer-hover);
@@ -227,6 +277,7 @@
 /* --- Z5 Bottom-Right 320x108 End Turn Deck (V02 F-19..F-22) --- */
 .ttd-turn-dock {
   position: absolute; bottom: 16px; right: 16px; width: 320px; min-height: 108px;
+  display: flex; flex-direction: column; z-index: 25; pointer-events: auto;
   padding: 10px 8px; gap: 6px; border-radius: 3px;
   background-color: var(--ttd-lacquer-translucent); background-image: none;
   border: 2px solid var(--ttd-brass-bright);
@@ -249,14 +300,24 @@
 .ttd-turn-corner-br { bottom: 3px; right: 3px; border-bottom-width: 2px; border-right-width: 2px; }
 
 .ttd-end-turn-btn {
-  min-height: 48px; border-image: none; border-image-source: none;
+  width: 100%; min-height: 48px; display: inline-flex; align-items: center; justify-content: center;
+  gap: 8px; padding: 2px 12px; border-image: none; border-image-source: none;
   border: 2px solid var(--ttd-crimson-edge); border-radius: 3px;
   background-color: var(--ttd-crimson-lacquer); background-image: none;
+  color: var(--ttd-gold-text); font-family: var(--ttd-font-body);
+  font-size: var(--ttd-text-body); font-weight: 600; letter-spacing: 0.01em;
+  text-shadow: 0 1px 3px var(--ttd-kit-inset-dark); cursor: pointer;
   box-shadow:
     inset 0 0 0 1px var(--ttd-kit-inset-brass),
     inset 1px 1px 0 var(--ttd-kit-inset-gold),
     inset -1px -1px 0 var(--ttd-kit-inset-dark),
     0 3px 10px var(--ttd-shadow);
+  transition:
+    background-color var(--ttd-dur-press) var(--ttd-ease-out),
+    border-color var(--ttd-dur-press) var(--ttd-ease-out),
+    color var(--ttd-dur-press) var(--ttd-ease-out),
+    filter var(--ttd-dur-press) var(--ttd-ease-out),
+    transform var(--ttd-dur-press) var(--ttd-ease-out);
 }
 
 .ttd-end-turn-btn:hover:not(:disabled) {
@@ -267,6 +328,11 @@
 .ttd-end-turn-btn:active:not(:disabled) {
   filter: brightness(0.86);
   transform: scale(var(--ttd-press-scale));
+}
+
+.ttd-end-turn-btn:disabled {
+  filter: saturate(0.45) brightness(0.75);
+  cursor: not-allowed;
 }
 
 .ttd-turn-reminder-pip {
@@ -417,6 +483,7 @@
 
 .ttd-topbar-vital:focus-visible,
 .ttd-topbar-icon-btn:focus-visible,
+.ttd-topbar-icon-btn.ttd-btn-active:focus-visible,
 .ttd-portrait-dock:focus-visible,
 .ttd-map-pill:focus-visible,
 .ttd-end-turn-btn:focus-visible,
@@ -451,10 +518,4 @@
 .ttd-outliner-pin-input {
   min-height: 20px; padding: 2px 5px; line-height: 1.2; font-size: var(--ttd-text-xs);
   border: none; background-color: transparent;
-}
-
-/* Override rosewood_kit.css HiDPI plaque border-image rules so v1 crisp bevels stay intact */
-@media (min-resolution: 1.5dppx) {
-  .ttd-topbar-icon-btn { border-image: none; border-image-source: none; }
-  .ttd-end-turn-btn { border-image: none; border-image-source: none; }
 }

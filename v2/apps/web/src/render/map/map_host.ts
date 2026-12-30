@@ -78,6 +78,7 @@ export interface MapLoopHostPort {
   stopLoop(): void;
   isLoopRunning(): boolean;
   requestRender(): void;
+  markInteractive?(): void;
   mountScene(scene: ManagedScene): void;
 }
 
@@ -137,7 +138,9 @@ export function createMapLoopCoordinator(
       host.startLoop();
       return;
     }
-    if (!host.isLoopRunning()) {
+    if (host.isLoopRunning()) {
+      host.markInteractive?.();
+    } else {
       host.requestRender();
     }
   };

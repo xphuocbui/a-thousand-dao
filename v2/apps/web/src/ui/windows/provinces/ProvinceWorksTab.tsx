@@ -17,6 +17,7 @@ import {
   type UiLang,
 } from "../../components/index.js";
 import { FILIGREE_RULE_STYLE, PANEL_CARD_STYLE, PANEL_SECTION_STYLE } from "../../components/panel_styles.js";
+import { useModalEscLayer } from "../../overlays/modal_focus.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
 import {
   ProvinceProjectsTab,
@@ -65,6 +66,7 @@ export function ProvinceBuildingsTab({
   const [buildPickerOpen, setBuildPickerOpen] = useState(false);
   const [selectedWorkId, setSelectedWorkId] = useState<string | null>(null);
   const [armedWork, setArmedWork] = useState<{ readonly id: string; readonly label: string } | null>(null);
+  useModalEscLayer(() => { if (!busy) setArmedWork(null); }, armedWork !== null);
   const vals = computeProvinceValues(province);
   const slotGrid = buildProvinceSlotGrid(province.buildings, province.slots_used, province.slots_cap, vals.dev);
   const selectedSlot = slotGrid.find((s) => s.kind === "built" && s.building.workId === selectedWorkId);
@@ -76,11 +78,41 @@ export function ProvinceBuildingsTab({
           <img src="/assets/icons/buildings/scripture_pavilion.png" alt="" aria-hidden="true" width={16} height={16} style={{ objectFit: "contain" }} />
           {uiText(lang, "Provincial Buildings", "Kiến Trúc Châu Quận", "州府建筑")}
         </strong>
+        {vals.isCoastal && (
+          <span
+            data-testid="province-works-coastal-badge"
+            style={{ padding: "1px 6px", borderRadius: 2, border: "1px solid var(--ttd-el-water)", color: "var(--ttd-el-water)", fontSize: "var(--ttd-text-xs)", fontWeight: 700 }}
+          >
+            {uiText(lang, "Coastal", "Ven Biển", "沿海")}
+          </span>
+        )}
         <span aria-hidden="true" style={{ ...FILIGREE_RULE_STYLE, flex: 1, width: "auto" }} />
         <span style={SUBTLE_LABEL_STYLE} data-testid="province-building-slots">
           {province.slots_cap > 0 ? `${province.slots_used} / ${province.slots_cap}` : province.buildings.length}
         </span>
       </div>
+
+      {vals.infraOverloaded && (
+        <div
+          data-testid="province-works-overload-notice"
+          style={{
+            padding: "4px 7px",
+            borderRadius: 2,
+            border: "1px solid var(--ttd-cinnabar-light)",
+            backgroundColor: "var(--ttd-delta-bad-bg)",
+            color: "var(--ttd-cinnabar-light)",
+            fontSize: "var(--ttd-text-xs)",
+            fontWeight: 700,
+          }}
+        >
+          {uiText(
+            lang,
+            `Infrastructure overloaded (${formatNum(vals.infraUsage, 1)} / ${formatNum(vals.infra, 1)}) — ${vals.infraSurchargeMult.toFixed(2)}× build cost surcharge active.`,
+            `Hạ tầng quá tải (${formatNum(vals.infraUsage, 1)} / ${formatNum(vals.infra, 1)}) — áp dụng phụ phí xây dựng ${vals.infraSurchargeMult.toFixed(2)}×.`,
+            `基建超载（${formatNum(vals.infraUsage, 1)} / ${formatNum(vals.infra, 1)}）——建筑造价上浮 ${vals.infraSurchargeMult.toFixed(2)}×。`,
+          )}
+        </div>
+      )}
 
       {!canFund && fundDisabledReason !== null && (
         <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }} data-testid="province-fund-guard">
@@ -351,8 +383,11 @@ export function ProvinceValuesGrid({ province, lang }: { readonly province: Prov
       id: "infra_usage",
       icon: "prov_dev" as const,
       label: uiText(lang, "Infra / Usage", "Hạ tầng / Dùng", "基建 / 负荷"),
-      value: `${formatNum(vals.infra, 0)} / ${formatNum(vals.infraUsage, 0)}`,
-      tip: uiText(lang, "Road and logistics capacity versus active provincial load; shortfall depresses Market Access.", "Năng lực hạ tầng so với tải sử dụng thực tế; thiếu hụt sẽ làm giảm Thông Thương.", "道路基建容量对比实际负荷；不足将降低市场通达度。"),
+      value: `${formatNum(vals.infra, 1)} / ${formatNum(vals.infraUsage, 1)}${vals.infraOverloaded ? ` · ${vals.infraSurchargeMult.toFixed(2)}×` : ""}`,
+      overloaded: vals.infraOverloaded,
+      tip: vals.infraOverloaded
+        ? uiText(lang, `Infrastructure overloaded (${formatNum(vals.infraUsage, 1)} > ${formatNum(vals.infra, 1)}): ${vals.infraSurchargeMult.toFixed(2)}× surcharge on provincial building costs.`, `Hạ tầng quá tải (${formatNum(vals.infraUsage, 1)} > ${formatNum(vals.infra, 1)}): phụ phí ${vals.infraSurchargeMult.toFixed(2)}× lên chi phí xây dựng châu.`, `基建超载（${formatNum(vals.infraUsage, 1)} > ${formatNum(vals.infra, 1)}）：州府建筑造价上浮 ${vals.infraSurchargeMult.toFixed(2)}×。`)
+        : uiText(lang, "Road and logistics capacity versus active provincial load; shortfall depresses Market Access.", "Năng lực hạ tầng so với tải sử dụng thực tế; thiếu hụt sẽ làm giảm Thông Thương.", "道路基建容量对比实际负荷；不足将降低市场通达度。"),
     },
     {
       id: "access",
@@ -407,7 +442,12 @@ export function ProvinceValuesGrid({ province, lang }: { readonly province: Prov
               <InlineSymbol id={c.icon} size={14} />
               <div style={{ minWidth: 0 }}>
                 <div style={{ color: "var(--ttd-ink-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.label}</div>
-                <strong style={{ color: "var(--ttd-ink-dark)" }}>{c.value}</strong>
+                <strong
+                  data-testid={"overloaded" in c && c.overloaded ? "province-values-overload-surcharge" : undefined}
+                  style={{ color: "overloaded" in c && c.overloaded ? "var(--ttd-cinnabar-light)" : "var(--ttd-ink-dark)" }}
+                >
+                  {c.value}
+                </strong>
               </div>
             </div>
           );

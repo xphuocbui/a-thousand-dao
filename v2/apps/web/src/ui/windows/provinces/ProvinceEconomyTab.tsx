@@ -169,20 +169,46 @@ export function ProvinceEconomyTab({ province, lang }: ProvinceEconomyTabProps) 
       {/* Infrastructure vs Usage Meter & Markets */}
       <section className="ttd-v1-inset" style={{ padding: "8px 10px", display: "flex", flexDirection: "column", gap: 7 }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 4 }} data-testid="province-infra-usage-meter">
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: "var(--ttd-text-xs)", fontVariantNumeric: "tabular-nums" }}>
-            <span style={{ color: "var(--ttd-ink-muted)" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap", fontSize: "var(--ttd-text-xs)", fontVariantNumeric: "tabular-nums" }}>
+            <span style={{ color: "var(--ttd-ink-muted)", display: "inline-flex", alignItems: "center", gap: 5 }}>
               {uiText(lang, "Infrastructure vs Usage", "Hạ tầng / Nhu cầu sử dụng", "基建与负荷")}
+              {vals.isCoastal && (
+                <span data-testid="province-economy-coastal-badge" style={{ ...PILL_BADGE_STYLE, borderColor: "var(--ttd-el-water)", color: "var(--ttd-el-water)", fontWeight: 700 }}>
+                  {uiText(lang, "Coastal", "Ven Biển", "沿海")}
+                </span>
+              )}
             </span>
-            <strong style={{ color: vals.infra < vals.infraUsage ? "var(--ttd-cinnabar-light)" : "var(--ttd-ink-gilt)" }}>
-              {formatNum(vals.infra, 1)} / {formatNum(vals.infraUsage, 0)} · {uiText(lang, `Access ${vals.accessPct}%`, `Thông thương ${vals.accessPct}%`, `通达 ${vals.accessPct}%`)}
+            <strong style={{ color: vals.infraOverloaded ? "var(--ttd-cinnabar-light)" : "var(--ttd-ink-gilt)" }}>
+              {formatNum(vals.infra, 1)} / {formatNum(vals.infraUsage, 1)} · {uiText(lang, `Access ${vals.accessPct}%`, `Thông thương ${vals.accessPct}%`, `通达 ${vals.accessPct}%`)}
             </strong>
           </div>
+          {vals.infraOverloaded && (
+            <div
+              data-testid="province-infra-overload-badge"
+              style={{
+                padding: "3px 7px",
+                borderRadius: 2,
+                border: "1px solid var(--ttd-cinnabar-light)",
+                backgroundColor: "var(--ttd-delta-bad-bg)",
+                color: "var(--ttd-cinnabar-light)",
+                fontSize: "var(--ttd-text-xs)",
+                fontWeight: 700,
+              }}
+            >
+              {uiText(
+                lang,
+                `Overloaded Infrastructure (${formatNum(vals.infraUsage, 1)} > ${formatNum(vals.infra, 1)}) · ${vals.infraSurchargeMult.toFixed(2)}× build surcharge`,
+                `Quá tải hạ tầng (${formatNum(vals.infraUsage, 1)} > ${formatNum(vals.infra, 1)}) · Phụ phí xây dựng ${vals.infraSurchargeMult.toFixed(2)}×`,
+                `基建超载（${formatNum(vals.infraUsage, 1)} > ${formatNum(vals.infra, 1)}）· 建筑造价 ${vals.infraSurchargeMult.toFixed(2)}×`,
+              )}
+            </div>
+          )}
           <div className="ttd-kit-bar-trough" style={{ height: 8 }}>
             <div
               style={{
                 width: `${infraRatioPct.toFixed(0)}%`,
                 height: "100%",
-                backgroundColor: vals.infra < vals.infraUsage ? "var(--ttd-cinnabar-light)" : "var(--ttd-brass-bright)",
+                backgroundColor: vals.infraOverloaded ? "var(--ttd-cinnabar-light)" : "var(--ttd-brass-bright)",
               }}
             />
           </div>

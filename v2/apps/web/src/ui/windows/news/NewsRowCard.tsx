@@ -18,6 +18,7 @@ import {
   type UiLang,
 } from "../../components/index.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
+import { emitSetMapLens } from "../../shell/shell_event_bus.js";
 import {
   formatChronicleTierLabel,
   formatNewsCategoryLabel,
@@ -186,9 +187,7 @@ export function NewsRowCard({
                 data-testid={`btn-news-cta-${cta.id}-${row.id}`}
                 onClick={(ev) => {
                   ev.stopPropagation();
-                  if (cta.lensEvent && typeof window !== "undefined") {
-                    window.dispatchEvent(new CustomEvent("ttd:set-map-lens", { detail: { lens: cta.lensEvent } }));
-                  }
+                  if (cta.lensEvent) emitSetMapLens(cta.lensEvent);
                   navigateToWindow(cta.targetWindow, cta.targetId);
                 }}
                 style={{ borderColor: "var(--ttd-brass-bright)", color: "var(--ttd-gold-tab)" }}

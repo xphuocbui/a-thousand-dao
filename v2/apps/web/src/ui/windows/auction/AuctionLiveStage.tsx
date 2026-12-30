@@ -22,16 +22,24 @@ import {
 } from "./auction_helpers.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
 import {
+  buildSkipToNextStarredCommand,
+  buildWatchLotCommand,
+  collectUpcomingStarredLotIds,
+  computeAuctionJumpBidAmount,
   computeAuctionSettlementSummary,
   computeEffectiveAuctionMinBid,
   findNextStarredLotIndex,
   isAuctionAllInEligible,
+  isAuctionLotStarred,
+  isPlayerAuctionLeader,
   loadPersistedAuctionStars,
+  parseAuctionBidLogLine,
   sanitizeAuctionBidAmount,
   savePersistedAuctionStars,
   type AuctionBidLogEntry,
   type ExtendedAuctionLotDto,
 } from "./auction_logic.js";
+import { useModalEscLayer } from "../../overlays/modal_focus.js";
 import { AuctionBidConsole } from "./AuctionBidConsole.js";
 import { AuctionBidLogSection } from "./AuctionBidLogSection.js";
 import { AuctionLiveFloor } from "./AuctionLiveFloor.js";
@@ -76,6 +84,8 @@ export interface AuctionSessionHeaderInfo {
   readonly sealed_screen?: boolean | null;
   readonly specialty_categories?: readonly string[] | null;
   readonly specialty?: string | null;
+  readonly route_eta_seasons?: number | null;
+  readonly is_grand_venue?: boolean | null;
 }
 
 export interface AuctionLiveStageProps {
@@ -89,6 +99,7 @@ export interface AuctionLiveStageProps {
   readonly onClearBidDraft?: (draftKey: string) => void;
   readonly busyCmd: boolean;
   readonly playerEntered?: boolean;
+  readonly dataSealedScreen?: boolean;
   readonly canEnterSession?: boolean;
   readonly sessionWatched?: boolean;
   readonly playerBalance?: number;
@@ -117,79 +128,49 @@ export function buildWatchAuctionCommand(auctionId: string, firstLotId: string |
 }
 
 /** Orchestrates the 50/50 floor, active-lot gold console, settlement views, manifest & bid log. */
+const EMPTY_EQUIPPED: readonly ItemCardDto[] = [];
 export function AuctionLiveStage({
-  lots,
-  activeAuctionId,
-  activeSession,
-  spotlightLotId,
-  onSelectSpotlight,
-  bidDrafts,
-  onChangeBidDraft,
-  onClearBidDraft,
-  busyCmd,
-  playerEntered,
-  canEnterSession = true,
-  playerBalance,
-  playerId = null,
-  equippedItems = [],
-  reservedFeeLt = 0,
-  stoneMode = "plain",
-  lang,
-  onFinishAuction,
-  onRunAction,
+  lots, activeAuctionId, activeSession, spotlightLotId, onSelectSpotlight,
+  bidDrafts, onChangeBidDraft, onClearBidDraft, busyCmd, playerEntered,
+  dataSealedScreen, canEnterSession = true, sessionWatched = false, playerBalance, playerId = null,
+  equippedItems = EMPTY_EQUIPPED, reservedFeeLt = 0, stoneMode = "plain", lang,
+  onFinishAuction, onRunAction,
 }: AuctionLiveStageProps) {
   const [focusedDraftKey, setFocusedDraftKey] = useState<string | null>(null);
-  const [starredIds, setStarredIds] = useState<ReadonlySet<string>>(() =>
-    loadPersistedAuctionStars(activeAuctionId),
-  );
+  const [starredIds, setStarredIds] = useState<ReadonlySet<string>>(() => loadPersistedAuctionStars(activeAuctionId));
   const [localProxyByLot, setLocalProxyByLot] = useState<Readonly<Record<string, number>>>({});
   const [localLogByLot, setLocalLogByLot] = useState<Readonly<Record<string, readonly AuctionBidLogEntry[]>>>({});
   const [showFinalSummary, setShowFinalSummary] = useState(false);
+  const [armedJumpPct, setArmedJumpPct] = useState<0.15 | 0.3 | null>(null);
 
   useEffect(() => {
     setStarredIds(loadPersistedAuctionStars(activeAuctionId));
     setShowFinalSummary(false);
+    setArmedJumpPct(null);
   }, [activeAuctionId]);
+  useModalEscLayer(() => setArmedJumpPct(null), armedJumpPct !== null);
 
   const liveLotIndex = lots.findIndex((l) => l.status === "live" || l.status === "active");
-  const liveCompositeId =
-    liveLotIndex >= 0 && lots[liveLotIndex] !== undefined
-      ? buildAuctionLotCompositeId(lots[liveLotIndex], liveLotIndex)
-      : "";
-
+  const liveCompositeId = liveLotIndex >= 0 && lots[liveLotIndex] !== undefined ? buildAuctionLotCompositeId(lots[liveLotIndex], liveLotIndex) : "";
   const featuredIndex = (() => {
     const byComp = lots.findIndex((l, i) => buildAuctionLotCompositeId(l, i) === spotlightLotId);
     if (byComp >= 0) return byComp;
     const byId = lots.findIndex((l) => l.lot_id === spotlightLotId);
     if (byId >= 0) return byId;
-    if (liveLotIndex >= 0) return liveLotIndex;
-    return lots.length > 0 ? 0 : -1;
+    return liveLotIndex >= 0 ? liveLotIndex : lots.length > 0 ? 0 : -1;
   })();
-
   const featuredLot = featuredIndex >= 0 ? (lots[featuredIndex] ?? null) : null;
-  const featuredCompositeId =
-    featuredLot !== null ? buildAuctionLotCompositeId(featuredLot, featuredIndex) : "";
+  const featuredCompositeId = featuredLot !== null ? buildAuctionLotCompositeId(featuredLot, featuredIndex) : "";
   const entryBlocked = playerEntered === false;
-  const sealedScreen = activeSession?.sealed_screen === true;
+  const sealedScreen = typeof activeSession?.sealed_screen === "boolean" ? activeSession.sealed_screen : dataSealedScreen === true;
 
   useEffect(() => {
     if (onClearBidDraft === undefined) return;
-    const entries = lots.map((lot, idx) => {
-      const lotHasLeader = lot.leader_id !== null && lot.leader_id.trim().length > 0;
-      return {
-        draftKey: buildAuctionLotDraftKey(activeAuctionId, lot, idx),
-        defaultBid: computeEffectiveAuctionMinBid(
-          computeAuctionDefaultBid(lot),
-          lot.current_bid_lt,
-          playerBalance,
-          lot.reserve_lt,
-          lotHasLeader,
-        ),
-      };
-    });
-    for (const key of findStaleAuctionBidDraftKeys(bidDrafts, entries, focusedDraftKey)) {
-      onClearBidDraft(key);
-    }
+    const entries = lots.map((lot, idx) => ({
+      draftKey: buildAuctionLotDraftKey(activeAuctionId, lot, idx),
+      defaultBid: computeEffectiveAuctionMinBid(computeAuctionDefaultBid(lot), lot.current_bid_lt, playerBalance, lot.reserve_lt, lot.leader_id !== null && lot.leader_id.trim().length > 0),
+    }));
+    for (const key of findStaleAuctionBidDraftKeys(bidDrafts, entries, focusedDraftKey)) onClearBidDraft(key);
   }, [activeAuctionId, bidDrafts, focusedDraftKey, lots, onClearBidDraft, playerBalance]);
 
   const draftKey =
@@ -211,13 +192,18 @@ export function AuctionLiveStage({
     featuredLot.status !== "pending";
   const lot = featuredLot;
   const isConsignorSpectator = isLive && lot !== null && lot.is_player_consigned === true;
-  const bidEligible = lot !== null && canBidOnAuctionLot(isLive, lot.is_player_consigned === true);
+  const isPlayerLeading = isLive && isPlayerAuctionLeader(lot, playerId);
+  const bidEligible = lot !== null && canBidOnAuctionLot(isLive, lot.is_player_consigned === true) && !isPlayerLeading;
   const cannotAffordMin =
     bidEligible &&
     typeof playerBalance === "number" &&
     Number.isFinite(playerBalance) &&
     Math.floor(playerBalance) < minBidVal;
   const canBid = bidEligible && !cannotAffordMin;
+
+  useEffect(() => {
+    setArmedJumpPct(null);
+  }, [lot?.lot_id, lot?.current_bid_lt, isLive]);
 
   const allInEligible =
     lot !== null &&
@@ -229,49 +215,25 @@ export function AuctionLiveStage({
       currentBidLt: lot.current_bid_lt,
       playerBalance,
     });
-  const nextStarredIdx = findNextStarredLotIndex(lots, featuredIndex, starredIds);
-  const canSkipToStarred =
-    isLive &&
-    lot !== null &&
-    !lot.watched &&
-    !starredIds.has(featuredCompositeId) &&
-    nextStarredIdx >= 0;
+  const nextStarredIdx = findNextStarredLotIndex(lots, featuredIndex, starredIds, sessionWatched);
+  const upcomingStarredLotIds = collectUpcomingStarredLotIds(lots, featuredIndex, starredIds, sessionWatched);
+  const featuredStarred = lot !== null && isAuctionLotStarred(lot, featuredCompositeId, starredIds, sessionWatched);
+  const canSkipToStarred = isLive && lot !== null && !featuredStarred && nextStarredIdx >= 0;
 
-  const settlementSummary = useMemo(
-    () => computeAuctionSettlementSummary(lots, playerId),
-    [lots, playerId],
-  );
-  const allLotsSettled =
-    lots.length > 0 && lots.every((l) => l.status === "sold" || l.status === "unsold");
+  const settlementSummary = useMemo(() => computeAuctionSettlementSummary(lots, playerId), [lots, playerId]);
+  const allLotsSettled = lots.length > 0 && lots.every((l) => l.status === "sold" || l.status === "unsold");
   const sessionSettled = activeSession?.status.toLowerCase() === "settled" || allLotsSettled;
   const featuredSettledRow =
-    lot !== null && (lot.status === "sold" || lot.status === "unsold")
-      ? (settlementSummary.rows[featuredIndex] ?? null)
-      : null;
+    lot !== null && (lot.status === "sold" || lot.status === "unsold") ? (settlementSummary.rows[featuredIndex] ?? null) : null;
 
   const mergedLogEntries = useMemo<readonly AuctionBidLogEntry[]>(() => {
     if (lot === null) return [];
     if (Array.isArray(lot.bid_log) && lot.bid_log.length > 0) return lot.bid_log;
-    if (Array.isArray(lot.live_log) && lot.live_log.length > 0) {
-      return lot.live_log.map((line, i) => ({
-        bidder_id: "",
-        amount: 0,
-        raw_text: line,
-        opening: i === 0,
-        spite_bid: /spite|malice|trả đũa|恶意/i.test(line),
-      }));
-    }
+    if (Array.isArray(lot.live_log) && lot.live_log.length > 0) return lot.live_log.map((line, i) => parseAuctionBidLogLine(line, i));
     const local = localLogByLot[lot.lot_id] ?? [];
     if (local.length > 0) return local;
     if (lot.current_bid_lt > 0 && lot.leader_id !== null) {
-      return [
-        {
-          bidder_id: lot.leader_id,
-          bidder_name: lot.leader_name ?? null,
-          amount: lot.current_bid_lt,
-          opening: true,
-        },
-      ];
+      return [{ bidder_id: lot.leader_id, bidder_name: lot.leader_name ?? null, amount: lot.current_bid_lt, opening: true }];
     }
     return [];
   }, [localLogByLot, lot]);
@@ -295,9 +257,11 @@ export function AuctionLiveStage({
       : undefined;
   const bidBlockedTitle = isConsignorSpectator
     ? uiText(lang, "Consignor Spectator — you cannot bid on your own consigned lot.", "Bạn ký gửi lô này — không thể tự đặt giá.", "您寄售了此拍品，无法自行出价。")
-    : cannotAffordMin
-      ? uiText(lang, `Requires ${formatLt(minBidVal, lang, stoneMode)}`, `Cần tối thiểu ${formatLt(minBidVal, lang, stoneMode)}`, `需至少 ${formatLt(minBidVal, lang, stoneMode)}`)
-      : notLiveTitle;
+    : isPlayerLeading
+      ? uiText(lang, "You are already the highest bidder on this lot.", "Bạn đang là người dẫn đầu lô này — không thể tự nâng giá.", "您当前已是此拍品最高出价者，不可自行加价。")
+      : cannotAffordMin
+        ? uiText(lang, `Requires ${formatLt(minBidVal, lang, stoneMode)}`, `Cần tối thiểu ${formatLt(minBidVal, lang, stoneMode)}`, `需至少 ${formatLt(minBidVal, lang, stoneMode)}`)
+        : notLiveTitle;
 
   const appendLocalBid = (lotId: string, amount: number, allIn = false): void => {
     setLocalLogByLot((prev) => ({
@@ -329,15 +293,18 @@ export function AuctionLiveStage({
     });
   };
 
-  const handleToggleStar = (compositeId: string, _lotId: string): void => {
-    // Per-lot stars stay strictly local/persisted; never fire blind session-level `watch_auction` flip.
+  const handleToggleStar = (compositeId: string, lotId: string, currentlyStarred: boolean): void => {
+    const nextStarred = !currentlyStarred;
     setStarredIds((prev) => {
       const next = new Set(prev);
-      if (next.has(compositeId)) next.delete(compositeId);
-      else next.add(compositeId);
+      if (nextStarred) next.add(compositeId);
+      else next.delete(compositeId);
       savePersistedAuctionStars(activeAuctionId, next);
       return next;
     });
+    if (activeAuctionId.length > 0 && lotId.length > 0) {
+      void onRunAction(() => dispatchWindowCommand(buildWatchLotCommand(activeAuctionId, lotId, nextStarred)));
+    }
   };
 
   return (
@@ -410,6 +377,7 @@ export function AuctionLiveStage({
             {...(playerBalance !== undefined ? { playerBalance } : {})}
             reservedFeeLt={reservedFeeLt}
             cannotAffordMin={cannotAffordMin}
+            isPlayerLeading={isPlayerLeading}
             playerId={playerId}
             sealedScreen={sealedScreen}
             spiteBidActive={spiteBidActive}
@@ -460,10 +428,10 @@ export function AuctionLiveStage({
                       </button>
                     </span>
                     <span {...jump15Tip} style={{ display: "inline-flex" }}>
-                      <button type="button" className="ttd-wood-btn" disabled={bidCtrlDisabled} style={bidCtrlDisabled ? AUCTION_DISABLED_CONTROL_STYLE : undefined} data-testid="btn-auction-jump-15" onClick={() => void onRunAction(() => dispatchWindowCommand({ kind: "auction_extra_op", op: "auction_jump_bid", auction_id: activeAuctionId, lot_id: lot.lot_id, bid_lt: 0.15 }), "auction_bid").then((ok) => { if (ok) onClearBidDraft?.(draftKey); })}>+15%</button>
+                      <button type="button" className="ttd-wood-btn" disabled={bidCtrlDisabled} style={bidCtrlDisabled ? AUCTION_DISABLED_CONTROL_STYLE : undefined} data-testid="btn-auction-jump-15" onClick={() => setArmedJumpPct(0.15)}>+15%</button>
                     </span>
                     <span {...jump30Tip} style={{ display: "inline-flex" }}>
-                      <button type="button" className="ttd-wood-btn" disabled={bidCtrlDisabled} style={bidCtrlDisabled ? AUCTION_DISABLED_CONTROL_STYLE : undefined} data-testid="btn-auction-jump-30" onClick={() => void onRunAction(() => dispatchWindowCommand({ kind: "auction_extra_op", op: "auction_jump_bid", auction_id: activeAuctionId, lot_id: lot.lot_id, bid_lt: 0.3 }), "auction_bid").then((ok) => { if (ok) onClearBidDraft?.(draftKey); })}>+30%</button>
+                      <button type="button" className="ttd-wood-btn" disabled={bidCtrlDisabled} style={bidCtrlDisabled ? AUCTION_DISABLED_CONTROL_STYLE : undefined} data-testid="btn-auction-jump-30" onClick={() => setArmedJumpPct(0.3)}>+30%</button>
                     </span>
                     <label style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-sepia)" }}>
                       <span>{uiText(lang, "Custom:", "Tự nhập:", "自定：")}</span>
@@ -492,7 +460,7 @@ export function AuctionLiveStage({
                       </button>
                     </span>
                     <span {...skipTip} style={{ display: "inline-flex" }}>
-                      <button type="button" className="ttd-wood-btn" disabled={skipDisabled} style={skipDisabled ? AUCTION_DISABLED_CONTROL_STYLE : undefined} data-testid="btn-auction-skip-starred" onClick={() => void onRunAction(() => dispatchWindowCommand({ kind: "auction_pass", auction_id: activeAuctionId, lot_id: lot.lot_id }))}>
+                      <button type="button" className="ttd-wood-btn" disabled={skipDisabled} style={skipDisabled ? AUCTION_DISABLED_CONTROL_STYLE : undefined} data-testid="btn-auction-skip-starred" onClick={() => void onRunAction(() => dispatchWindowCommand(buildSkipToNextStarredCommand(activeAuctionId, upcomingStarredLotIds)))}>
                         {uiText(lang, "Skip to Next Starred", "Tới Lô Đánh Dấu", "跳至下一星标")}
                       </button>
                     </span>
@@ -501,6 +469,38 @@ export function AuctionLiveStage({
                         {uiText(lang, "Cancel Consign", "Hủy ký gửi", "撤回寄售")}
                       </button>
                     )}
+                    {armedJumpPct !== null && (() => {
+                      const jumpTarget = computeAuctionJumpBidAmount(lot, armedJumpPct);
+                      const jumpTooCostly = typeof playerBalance === "number" && Math.floor(playerBalance) < jumpTarget;
+                      const pctInt = Math.round(armedJumpPct * 100);
+                      return (
+                        <div role="alertdialog" data-testid="auction-jump-confirm" style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap", padding: "6px 8px", borderRadius: 2, border: "1.5px solid var(--ttd-delta-warn)", backgroundColor: "var(--ttd-parchment-well)", fontSize: "var(--ttd-text-xs)" }}>
+                          <span style={{ color: "var(--ttd-ink-dark)", fontWeight: 600 }}>
+                            {uiText(lang, `Confirm Jump Bid +${pctInt}% to ${formatLt(jumpTarget, lang, stoneMode)}?`, `Xác nhận nhảy giá +${pctInt}% lên ${formatLt(jumpTarget, lang, stoneMode)}?`, `确认加价 +${pctInt}% 至 ${formatLt(jumpTarget, lang, stoneMode)}？`)}
+                            {jumpTooCostly ? ` (${uiText(lang, "Exceeds purse", "Vượt linh thạch", "超出余额")})` : ""}
+                          </span>
+                          <span style={{ display: "inline-flex", gap: 6 }}>
+                            <button type="button" className="ttd-wood-btn" autoFocus data-testid="btn-auction-jump-cancel" onClick={() => setArmedJumpPct(null)}>{uiText(lang, "Cancel", "Hủy", "取消")}</button>
+                            <button
+                              type="button"
+                              className="ttd-wood-btn"
+                              style={{ borderColor: "var(--ttd-brass-bright)", color: "var(--ttd-gold-tab)", fontWeight: 700 }}
+                              disabled={busyCmd || jumpTooCostly}
+                              data-testid="btn-auction-jump-confirm"
+                              onClick={() => {
+                                const pct = armedJumpPct;
+                                setArmedJumpPct(null);
+                                if (pct === 0.3) {
+                                  void onRunAction(() => dispatchWindowCommand({ kind: "auction_extra_op", op: "auction_jump_bid", auction_id: activeAuctionId, lot_id: lot.lot_id, bid_lt: 0.3 }), "auction_bid").then((ok) => { if (ok) onClearBidDraft?.(draftKey); });
+                                } else {
+                                  void onRunAction(() => dispatchWindowCommand({ kind: "auction_extra_op", op: "auction_jump_bid", auction_id: activeAuctionId, lot_id: lot.lot_id, bid_lt: 0.15 }), "auction_bid").then((ok) => { if (ok) onClearBidDraft?.(draftKey); });
+                                }
+                              }}
+                            >{uiText(lang, `Confirm +${pctInt}%`, `Xác nhận +${pctInt}%`, `确认 +${pctInt}%`)}</button>
+                          </span>
+                        </div>
+                      );
+                    })()}
                   </div>
                 );
               })()
@@ -518,6 +518,7 @@ export function AuctionLiveStage({
         stoneMode={stoneMode}
         playerId={playerId}
         sealedScreen={sealedScreen}
+        sessionWatched={sessionWatched}
         starredIds={starredIds}
         onToggleStar={handleToggleStar}
         onSelectSpotlight={onSelectSpotlight}

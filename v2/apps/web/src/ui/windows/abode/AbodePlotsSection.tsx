@@ -6,6 +6,7 @@
  * `Plant Seed` CTA, and the `Spirit Field · Plant Plan` inset below to eliminate lower-left void.
  */
 
+import { useEffect, useState } from "react";
 import type { AbodeDetailView } from "@ttd/bridge-types";
 import {
   FILTER_ROW_STYLE,
@@ -28,6 +29,15 @@ import {
   type AbodeHerbMeta,
   type AbodeRecipeMeta,
 } from "./abode_helpers.js";
+import {
+  buildAbodePlanSelectOptions,
+  buildApplyPlantPlanCommand,
+  buildToggleAutoHarvestReplantCommand,
+  resolveEffectivePlantPlanId,
+  resolvePlotReplantHerbId,
+  resolveReSowPlantPlanId,
+  resolveRetreatUntilRipeTargetId,
+} from "./abode_plots_logic.js";
 import { formatAccentedSlug } from "../character/character_helpers.js";
 
 function formatAbodeSlug(slug: string): string {
@@ -67,14 +77,37 @@ export function AbodePlotsSection({
   busyCmd,
   onRunAction,
 }: AbodePlotsSectionProps) {
-  const activeRecipeMeta = recipeMetaMap?.get(activeRecipe);
+  const savedPlantPlan = (data.active_plant_plan ?? "").trim();
+  const [recipeTouched, setRecipeTouched] = useState(false);
+  useEffect(() => {
+    setRecipeTouched(false);
+  }, [data.place_id, savedPlantPlan]);
+  useEffect(() => {
+    if (!recipeTouched && savedPlantPlan.length > 0 && recipeIds.includes(savedPlantPlan) && activeRecipe !== savedPlantPlan) {
+      onSelectRecipe(savedPlantPlan);
+    }
+  }, [activeRecipe, onSelectRecipe, recipeIds, recipeTouched, savedPlantPlan]);
+
+  const reSowPlanId = resolveReSowPlantPlanId(savedPlantPlan, activeRecipe, activeHerb);
+  const applyPlanId = resolveEffectivePlantPlanId(activeRecipe, savedPlantPlan, activeHerb, recipeTouched);
+  const displayedSelectPlanId = recipeTouched ? activeRecipe : (savedPlantPlan || activeRecipe);
+  const planSelectOptions = buildAbodePlanSelectOptions(recipeIds, savedPlantPlan);
+  const autoHarvestReplant = data.auto_harvest_replant === true;
+  const lastAutoHarvested = data.last_auto_harvested ?? 0;
+  const lastAutoReplanted = data.last_auto_replanted ?? 0;
+  const activeRecipeMeta = recipeMetaMap?.get(displayedSelectPlanId) ?? recipeMetaMap?.get(savedPlantPlan);
   const unripePlots = data.plots.filter((p) => p.herb_id !== null && !p.ripe && p.seasons_left > 0);
   const nearestUnripePlot = unripePlots.reduce<(typeof unripePlots)[number] | null>(
     (best, cur) => (best === null || cur.seasons_left < best.seasons_left ? cur : best),
     null,
   );
   const nextRipeSeasons = nearestUnripePlot !== null ? nearestUnripePlot.seasons_left : null;
-  const retreatTargetId = nearestUnripePlot?.herb_id ?? (activeRecipe || activeHerb);
+  const retreatTargetId = resolveRetreatUntilRipeTargetId({
+    nearestUnripeHerbId: nearestUnripePlot?.herb_id ?? null,
+    effectivePlanId: reSowPlanId,
+    autoHarvestReplant,
+    activeHerb,
+  });
   const ripePlots = data.plots.filter((p) => p.herb_id !== null && p.ripe);
   const emptyPlots = data.plots.filter((p) => p.herb_id === null);
   const plantedCount = data.plots.length - emptyPlots.length;
@@ -82,46 +115,26 @@ export function AbodePlotsSection({
 
   const handleHarvestAllRipe = (): void => {
     if (ripePlots.length === 0) return;
-    void onRunAction(
-      async () => {
-        let lastRes: WindowCommandResult = { ok: true, message: "", errorCode: null };
-        for (const p of ripePlots) {
-          lastRes = await dispatchWindowCommand({
-            kind: "craft_action",
-            action: "harvest",
-            recipe_id: p.herb_id ?? activeHerb,
-            qty: 1,
-            target_item_id: String(p.plot_index),
-          });
-          if (!lastRes.ok) return lastRes;
-        }
-        return lastRes;
-      },
-      "harvest",
-      "sfx_field_harvest",
-    );
+    void onRunAction(async () => {
+      let lastRes: WindowCommandResult = { ok: true, message: "", errorCode: null };
+      for (const p of ripePlots) {
+        lastRes = await dispatchWindowCommand({ kind: "craft_action", action: "harvest", recipe_id: p.herb_id ?? activeHerb, qty: 1, target_item_id: String(p.plot_index) });
+        if (!lastRes.ok) return lastRes;
+      }
+      return lastRes;
+    }, "harvest", "sfx_field_harvest");
   };
 
   const handlePlantAllEmpty = (): void => {
     if (emptyPlots.length === 0 || activeHerb.length === 0) return;
-    void onRunAction(
-      async () => {
-        let lastRes: WindowCommandResult = { ok: true, message: "", errorCode: null };
-        for (const p of emptyPlots) {
-          lastRes = await dispatchWindowCommand({
-            kind: "craft_action",
-            action: "plant",
-            recipe_id: activeHerb,
-            qty: 1,
-            target_item_id: String(p.plot_index),
-          });
-          if (!lastRes.ok) return lastRes;
-        }
-        return lastRes;
-      },
-      "abode_heal",
-      "sfx_field_plant",
-    );
+    void onRunAction(async () => {
+      let lastRes: WindowCommandResult = { ok: true, message: "", errorCode: null };
+      for (const p of emptyPlots) {
+        lastRes = await dispatchWindowCommand({ kind: "craft_action", action: "plant", recipe_id: activeHerb, qty: 1, target_item_id: String(p.plot_index) });
+        if (!lastRes.ok) return lastRes;
+      }
+      return lastRes;
+    }, "abode_heal", "sfx_field_plant");
   };
 
   return (
@@ -152,24 +165,23 @@ export function AbodePlotsSection({
 
         <div style={{ ...FILTER_ROW_STYLE, justifyContent: "space-between" }}>
           <div style={FILTER_ROW_STYLE}>
-            <button
-              type="button"
-              className={ripePlots.length > 0 ? "ttd-btn ttd-btn-compact ttd-btn-commit" : "ttd-wood-btn"}
-              disabled={busyCmd || ripePlots.length === 0}
-              data-testid="btn-abode-harvest-all"
-              onClick={handleHarvestAllRipe}
-            >
+            <button type="button" className={ripePlots.length > 0 ? "ttd-btn ttd-btn-compact ttd-btn-commit" : "ttd-wood-btn"} disabled={busyCmd || ripePlots.length === 0} data-testid="btn-abode-harvest-all" onClick={handleHarvestAllRipe}>
               {uiText(lang, `Harvest All Ripe (${ripePlots.length})`, `Thu Tất Cả (${ripePlots.length})`, `全部采收 (${ripePlots.length})`)}
             </button>
-            <button
-              type="button"
-              className="ttd-wood-btn"
-              disabled={busyCmd || emptyPlots.length === 0 || activeHerb.length === 0}
-              data-testid="btn-abode-plant-all"
-              onClick={handlePlantAllEmpty}
-            >
+            <button type="button" className="ttd-wood-btn" disabled={busyCmd || emptyPlots.length === 0 || activeHerb.length === 0} data-testid="btn-abode-plant-all" onClick={handlePlantAllEmpty}>
               {uiText(lang, `Plant All (${emptyPlots.length})`, `Gieo Tất Cả (${emptyPlots.length})`, `全部播种 (${emptyPlots.length})`)}
             </button>
+            {emptyPlots.length > 0 && reSowPlanId.length > 0 && (
+              <button
+                type="button"
+                className="ttd-wood-btn"
+                disabled={busyCmd}
+                data-testid="btn-abode-resow-plan"
+                onClick={() => void onRunAction(() => dispatchWindowCommand(buildApplyPlantPlanCommand(data.place_id, reSowPlanId)), "abode_heal", "sfx_field_plant")}
+              >
+                {uiText(lang, `Re-sow Plan (${emptyPlots.length})`, `Gieo Lại Kế Hoạch (${emptyPlots.length})`, `按方案补种 (${emptyPlots.length})`)}
+              </button>
+            )}
           </div>
 
           {nextRipeSeasons !== null && (
@@ -178,26 +190,9 @@ export function AbodePlotsSection({
               className="ttd-wood-btn"
               disabled={busyCmd || retreatTargetId.length === 0}
               data-testid="btn-abode-retreat-ripe"
-              onClick={() =>
-                void onRunAction(
-                  () =>
-                    dispatchWindowCommand({
-                      kind: "run_turn_verb",
-                      verb: { kind: "retreat_until_ripe" },
-                      count: nextRipeSeasons,
-                      target_id: retreatTargetId,
-                    }),
-                  "harvest",
-                  "sfx_field_harvest",
-                )
-              }
+              onClick={() => void onRunAction(() => dispatchWindowCommand({ kind: "run_turn_verb", verb: { kind: "retreat_until_ripe" }, count: nextRipeSeasons, target_id: retreatTargetId }), "harvest", "sfx_field_harvest")}
             >
-              {uiText(
-                lang,
-                `Retreat Until Ripe (${nextRipeSeasons}q)`,
-                `Bế Quan Chờ Chín (${nextRipeSeasons}q)`,
-                `闭关待熟 (${nextRipeSeasons}季)`,
-              )}
+              {uiText(lang, `Retreat Until Ripe (${nextRipeSeasons}q)`, `Bế Quan Chờ Chín (${nextRipeSeasons}q)`, `闭关待熟 (${nextRipeSeasons}季)`)}
             </button>
           )}
         </div>
@@ -259,9 +254,12 @@ export function AbodePlotsSection({
                 entityKey: `ui:abode:harvest:${plot.plot_index}`,
                 inlineFallback: buildInlineTooltip(`ui:abode:harvest:${plot.plot_index}`, uiText(lang, "Harvest Herb", "Thu Hoạch", "采收灵药"), harvestReason),
               });
+              const replantReason = plot.herb_id === null || !plot.ripe
+                ? harvestReason
+                : uiText(lang, `Harvest ${plotLabel} and immediately re-sow ${plotLabel} in this plot.`, `Thu hoạch ${plotLabel} và gieo lại chính ${plotLabel} vào ô này.`, `采收${plotLabel}并立即在原药田重种${plotLabel}。`);
               const replantTip = createTooltipTriggerProps({
                 entityKey: `ui:abode:replant:${plot.plot_index}`,
-                inlineFallback: buildInlineTooltip(`ui:abode:replant:${plot.plot_index}`, uiText(lang, "Harvest & Replant", "Thu & Gieo Lại", "采收并重种"), harvestReason),
+                inlineFallback: buildInlineTooltip(`ui:abode:replant:${plot.plot_index}`, uiText(lang, "Harvest & Replant", "Thu & Gieo Lại", "采收并重种"), replantReason),
               });
               return (
                 <article
@@ -332,7 +330,8 @@ export function AbodePlotsSection({
                         type="button"
                         className="ttd-wood-btn"
                         disabled={busyCmd || plot.herb_id === null || !plot.ripe}
-                        onClick={() => void onRunAction(() => dispatchWindowCommand({ kind: "abode_op", op: "harvest_and_replant", place_id: data.place_id, work_id: null, herb_id: activeHerb || null, plot_index: plot.plot_index, seasons: null }), "harvest", "sfx_field_harvest")}
+                        data-testid={`btn-abode-replant-${plot.plot_index}`}
+                        onClick={() => void onRunAction(() => dispatchWindowCommand({ kind: "abode_op", op: "harvest_and_replant", place_id: data.place_id, work_id: null, herb_id: resolvePlotReplantHerbId(plot), plot_index: plot.plot_index, seasons: null }), "harvest", "sfx_field_harvest")}
                       >
                         {uiText(lang, "Replant", "Gieo Lại", "重种")}
                       </button>
@@ -412,114 +411,105 @@ export function AbodePlotsSection({
       <section id="abode-sec-plan" className="ttd-abode-inset" data-testid="abode-plant-plan-section">
         <h3 className="ttd-abode-section-h3">
           <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-            <img
-              src="/assets/icons/buildings/alchemy_hall.png"
-              alt=""
-              aria-hidden="true"
-              width={18}
-              height={18}
-              style={{ objectFit: "contain" }}
-            />
+            <img src="/assets/icons/buildings/alchemy_hall.png" alt="" aria-hidden="true" width={18} height={18} style={{ objectFit: "contain" }} />
             {uiText(lang, "Spirit Field · Plant Plan", "Linh Điền · Kế Hoạch Gieo Trồng", "灵田种植方案")}
           </span>
-          {activeRecipe.length > 0 && (
-            <span style={SUBTLE_LABEL_STYLE}>{formatAbodeSlug(activeRecipe)}</span>
-          )}
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+            {savedPlantPlan.length > 0 && (
+              <span style={{ ...SUBTLE_LABEL_STYLE, color: "var(--ttd-jade)", fontWeight: 700 }} data-testid="abode-active-plant-plan-badge">
+                {uiText(lang, `Saved: ${formatAbodeSlug(savedPlantPlan)}`, `Đang lưu: ${formatAbodeSlug(savedPlantPlan)}`, `当前方案：${formatAbodeSlug(savedPlantPlan)}`)}
+              </span>
+            )}
+            {applyPlanId.length > 0 && applyPlanId !== savedPlantPlan && (
+              <span style={SUBTLE_LABEL_STYLE}>{formatAbodeSlug(applyPlanId)}</span>
+            )}
+          </span>
         </h3>
         <hr style={FILIGREE_RULE_STYLE} aria-hidden="true" />
         <p style={{ margin: 0, fontSize: "var(--ttd-text-compact)", color: "var(--ttd-ink-muted)" }}>
-          {uiText(
-            lang,
-            "Assign a breakthrough pill recipe so fallow plots automatically sow its required main herbs.",
-            "Chọn đan phương đột phá để tự động gieo các vị linh dược chính trên những ô đất trống.",
-            "指定突破丹方后，空药田将自动播种所需主药。",
-          )}
+          {uiText(lang, "Assign a pill recipe or herb plan to harvest ripe crops and immediately re-sow all fallow plots.", "Chọn đan phương hoặc giống dược thảo để thu hoạch cây chín và gieo lại toàn bộ các ô đất trống.", "指定丹方或灵药方案，采收成熟灵药并立即补种所有空药田。")}
         </p>
         {activeRecipeMeta !== undefined && activeRecipeMeta.mainHerb !== null && (
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              alignItems: "center",
-              gap: 8,
-              padding: "6px 8px",
-              borderRadius: 2,
-              border: "1px solid var(--ttd-parchment-border)",
-              backgroundColor: "var(--ttd-parchment-base)",
-              fontSize: "var(--ttd-text-xs)",
-            }}
-            data-testid="abode-plant-plan-projection"
-          >
-            <img
-              src={resolveAbodeHerbIcon(activeRecipeMeta.mainHerb)}
-              alt=""
-              aria-hidden="true"
-              width={20}
-              height={20}
-              decoding="sync"
-              style={{ objectFit: "contain" }}
-            />
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, padding: "6px 8px", borderRadius: 2, border: "1px solid var(--ttd-parchment-border)", backgroundColor: "var(--ttd-parchment-base)", fontSize: "var(--ttd-text-xs)" }} data-testid="abode-plant-plan-projection">
+            <img src={resolveAbodeHerbIcon(activeRecipeMeta.mainHerb)} alt="" aria-hidden="true" width={20} height={20} decoding="sync" style={{ objectFit: "contain" }} />
             <span style={{ color: "var(--ttd-ink-dark)" }}>
               <strong>{uiText(lang, "Main Herb:", "Chủ dược:", "主药：")}</strong>{" "}
               {formatAbodeHerbOrRecipeName(activeRecipeMeta.mainHerb)} ×{activeRecipeMeta.mainQty}
-              {activeRecipeMeta.minAge > 0
-                ? uiText(lang, ` (min ${activeRecipeMeta.minAge}y)`, ` (tối thiểu ${activeRecipeMeta.minAge} năm)`, `（需${activeRecipeMeta.minAge}年）`)
-                : ""}
+              {activeRecipeMeta.minAge > 0 ? uiText(lang, ` (min ${activeRecipeMeta.minAge}y)`, ` (tối thiểu ${activeRecipeMeta.minAge} năm)`, `（需${activeRecipeMeta.minAge}年）`) : ""}
             </span>
             <span style={{ color: "var(--ttd-ink-gilt)" }}>
-              {uiText(
-                lang,
-                `Yield: ${activeRecipeMeta.yieldQty} pill(s) · ${emptyPlots.length} fallow plot(s) ready`,
-                `Sản lượng: ${activeRecipeMeta.yieldQty} viên · ${emptyPlots.length} ô trống`,
-                `产出 ${activeRecipeMeta.yieldQty} 枚 · 空地 ${emptyPlots.length} 块`,
-              )}
+              {uiText(lang, `Yield: ${activeRecipeMeta.yieldQty} pill(s) · ${emptyPlots.length} fallow plot(s) ready`, `Sản lượng: ${activeRecipeMeta.yieldQty} viên · ${emptyPlots.length} ô trống`, `产出 ${activeRecipeMeta.yieldQty} 枚 · 空地 ${emptyPlots.length} 块`)}
             </span>
           </div>
         )}
         <div style={FILTER_ROW_STYLE}>
-          {recipeIds.length > 0 && (
+          {planSelectOptions.length > 0 && (
             <label style={{ display: "flex", alignItems: "center", gap: 6, flex: 1, minWidth: 180, fontSize: "var(--ttd-text-compact)" }}>
-              <span style={{ color: "var(--ttd-ink-muted)" }}>
-                {uiText(lang, "Recipe:", "Đan phương:", "丹方：")}
-              </span>
+              <span style={{ color: "var(--ttd-ink-muted)" }}>{uiText(lang, "Recipe:", "Đan phương:", "丹方：")}</span>
               <select
                 className="ttd-input"
-                value={activeRecipe}
+                value={displayedSelectPlanId}
                 style={{ flex: 1 }}
                 data-testid="abode-recipe-select"
-                onChange={(ev) => onSelectRecipe(ev.target.value)}
+                onChange={(ev) => {
+                  const nextVal = ev.target.value;
+                  if (nextVal === savedPlantPlan && !recipeIds.includes(savedPlantPlan)) {
+                    setRecipeTouched(false);
+                  } else {
+                    setRecipeTouched(true);
+                    onSelectRecipe(nextVal);
+                  }
+                }}
               >
-                {recipeIds.map((rid) => (
-                  <option key={rid} value={rid}>
-                    {formatAbodeSlug(rid)}
-                  </option>
-                ))}
+                {planSelectOptions.map((rid) => <option key={rid} value={rid}>{formatAbodeSlug(rid)}</option>)}
               </select>
             </label>
           )}
           <button
             type="button"
-            className="ttd-wood-btn"
-            disabled={busyCmd || activeRecipe.length === 0}
+            className={emptyPlots.length > 0 && applyPlanId.length > 0 ? "ttd-btn ttd-btn-compact ttd-btn-commit" : "ttd-wood-btn"}
+            disabled={busyCmd || applyPlanId.length === 0}
             data-testid="btn-abode-apply-plan"
-            onClick={() =>
-              void onRunAction(
-                () =>
-                  dispatchWindowCommand({
-                    kind: "abode_op",
-                    op: "apply_plant_plan",
-                    place_id: data.place_id,
-                    work_id: activeRecipe,
-                    herb_id: null,
-                    plot_index: null,
-                    seasons: null,
-                  }),
-                "abode_heal",
-                "sfx_field_plant",
-              )
-            }
+            onClick={() => void onRunAction(() => dispatchWindowCommand({ kind: "abode_op", op: "apply_plant_plan", place_id: data.place_id, work_id: applyPlanId, herb_id: null, plot_index: null, seasons: null }), "abode_heal", "sfx_field_plant")}
           >
-            {uiText(lang, "Apply Plant Plan", "Áp Dụng Kế Hoạch", "应用方案")}
+            {emptyPlots.length > 0
+              ? uiText(lang, `Apply Plan · Sow ${emptyPlots.length} Fallow`, `Áp Dụng · Gieo ${emptyPlots.length} Ô Trống`, `应用方案 · 补种 ${emptyPlots.length} 空田`)
+              : uiText(lang, "Apply Plant Plan", "Áp Dụng Kế Hoạch", "应用方案")}
+          </button>
+        </div>
+
+        <div
+          data-testid="abode-auto-batch-card"
+          style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "7px 9px", borderRadius: 2, border: `1px solid ${autoHarvestReplant ? "var(--ttd-jade)" : "var(--ttd-parchment-border)"}`, backgroundColor: "var(--ttd-parchment-base)" }}
+        >
+          <div style={{ flex: 1, minWidth: 200, display: "flex", flexDirection: "column", gap: 2 }}>
+            <strong style={{ fontSize: "var(--ttd-text-compact)", color: "var(--ttd-ink-dark)" }}>
+              {uiText(lang, "Auto-Harvest & Replant Batching", "Tự Động Thu Hoạch & Gieo Lại Theo Đợt", "自动采收与重种批处理")}
+            </strong>
+            <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
+              {uiText(
+                lang,
+                "Opt-in: during Closed-Door or Retreat Until Ripe retreats, mature plots automatically harvest (honoring active Plant Plan min-age) and re-sow their own herb, waking once a recipe batch is ready.",
+                "Tùy chọn: trong lúc Bế Quan hoặc Bế Quan Chờ Chín, các ô dược thảo chín tự động thu hoạch (tôn trọng tuổi tối thiểu của Kế Hoạch) và gieo lại đúng giống cũ, đánh thức khi đủ mẻ đan.",
+                "可选开启：闭关修炼或闭关待熟期间，成熟药田将自动采收（遵循当前方案最低年份）并原样重种，凑齐整批药材后自动出关。",
+              )}
+            </span>
+            {(lastAutoHarvested > 0 || lastAutoReplanted > 0) && (
+              <span data-testid="abode-auto-batch-receipt" style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-jade)", fontWeight: 700 }}>
+                {uiText(lang, `Last batch: harvested ${lastAutoHarvested}, replanted ${lastAutoReplanted}.`, `Đợt gần nhất: thu ${lastAutoHarvested}, gieo lại ${lastAutoReplanted}.`, `上次批处理：采收 ${lastAutoHarvested} 株，重种 ${lastAutoReplanted} 块。`)}
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={autoHarvestReplant}
+            className={autoHarvestReplant ? "ttd-btn ttd-btn-compact ttd-btn-commit" : "ttd-wood-btn"}
+            disabled={busyCmd}
+            data-testid="btn-abode-auto-harvest-toggle"
+            onClick={() => void onRunAction(() => dispatchWindowCommand(buildToggleAutoHarvestReplantCommand(data.place_id, !autoHarvestReplant)), "abode_heal", "sfx_field_plant")}
+          >
+            {autoHarvestReplant ? uiText(lang, "Auto-Batch: ON", "Tự Động: BẬT", "自动批处理：开启") : uiText(lang, "Auto-Batch: OFF", "Tự Động: TẮT", "自动批处理：关闭")}
           </button>
         </div>
       </section>

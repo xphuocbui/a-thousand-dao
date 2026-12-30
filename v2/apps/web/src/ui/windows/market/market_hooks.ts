@@ -8,6 +8,8 @@ import type { AuctionSummaryDto, InventoryView } from "@ttd/bridge-types";
 import { fold } from "../../../l10n/text_norm.js";
 import { fetchWindowView, useWindowLocale, type UiLang } from "../../components/index.js";
 import {
+  evaluateMarketDetailBuy,
+  isRemoteShowcaseListing,
   matchesMarketBuyCategory,
   matchesMarketSellCategory,
   orderListingsByCategory,
@@ -16,6 +18,7 @@ import {
   type ExtendedMarketItemDto,
   type MarketCategoryFilter,
   type MarketListing,
+  type MarketListingLocalityContext,
   type MarketSortMode,
   type MarketTabId,
 } from "./market_helpers.js";
@@ -36,15 +39,29 @@ export const MARKET_BASE_TABS: ReadonlyArray<{
   { id: "shadow_desk", en: "Shadow", vi: "Chợ Đen", zh: "黑市", icon: "/assets/icons/symbols/elem_am.png" },
 ];
 
-/** Filters, sorts, and orders Buy listings in canonical 10-slot `MARKET_CATEGORY_ORDER`. */
+export interface MarketFilterOrderOptions extends MarketListingLocalityContext {
+  readonly canAffordOnly?: boolean;
+  readonly playerBalanceLt?: number;
+}
+
+/** Filters, sorts, and orders Buy listings placing local buyable T0/T1 stock strictly before remote showcase lots (`T-042`). */
 export function filterAndOrderMarketListings(
   allListings: readonly MarketListing[],
   catFilter: MarketCategoryFilter,
   foldedSearch: string,
   sortMode: MarketSortMode,
+  opts?: MarketFilterOrderOptions,
 ): MarketListing[] {
+  const localityCtx =
+    opts !== undefined && (opts.playerLocationId !== undefined || opts.isLocalMarket !== undefined)
+      ? { playerLocationId: opts.playerLocationId ?? null, isLocalMarket: opts.isLocalMarket ?? true }
+      : undefined;
   const out = allListings.filter((item) => {
     if (!matchesMarketBuyCategory(item, catFilter)) return false;
+    if (opts?.canAffordOnly === true) {
+      if (isRemoteShowcaseListing(item, localityCtx)) return false;
+      if (!evaluateMarketDetailBuy(item, opts.playerBalanceLt ?? 0, 1).canAfford) return false;
+    }
     if (foldedSearch.length > 0) {
       const hay = fold(`${item.name} ${item.subtitle} ${item.goodId ?? ""} ${item.classId ?? ""}`);
       if (!hay.includes(foldedSearch)) return false;
@@ -54,9 +71,16 @@ export function filterAndOrderMarketListings(
   if (sortMode === "price_asc") out.sort((a, b) => a.priceLt - b.priceLt);
   else if (sortMode === "price_desc") out.sort((a, b) => b.priceLt - a.priceLt);
   else if (sortMode === "delta_desc") out.sort((a, b) => b.priceIndex - a.priceIndex);
-  else if (sortMode === "default") out.sort(sortDefaultMarketListings);
+  else if (sortMode === "default") out.sort((a, b) => sortDefaultMarketListings(a, b, localityCtx));
   else if (sortMode === "stock_desc") out.sort((a, b) => b.stock - a.stock);
-  return orderListingsByCategory(out);
+  if (localityCtx === undefined) return orderListingsByCategory(out);
+  const localItems: MarketListing[] = [];
+  const remoteShowcase: MarketListing[] = [];
+  for (const item of out) {
+    if (isRemoteShowcaseListing(item, localityCtx)) remoteShowcase.push(item);
+    else localItems.push(item);
+  }
+  return [...orderListingsByCategory(localItems), ...orderListingsByCategory(remoteShowcase)];
 }
 
 /** Builds localized tab labels with live counts and open-auction badge. */

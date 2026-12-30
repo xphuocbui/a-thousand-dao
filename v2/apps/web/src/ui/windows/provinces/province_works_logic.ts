@@ -220,13 +220,16 @@ export interface ProvinceValuesSummary {
   readonly upkeepPerSeason: number;
   readonly infra: number;
   readonly infraUsage: number;
+  readonly infraOverloaded: boolean;
+  readonly infraSurchargeMult: number;
+  readonly isCoastal: boolean;
   readonly accessPct: number;
   readonly qiDensity: number;
   readonly dev: number;
   readonly popCapacity: number;
 }
 
-/** Computes the 6 canonical v1 Province Values (`Slots`, `Upkeep /s`, `Infra/Usage`, `Access %`, `Qi density`, `Dev`). */
+/** Computes the 6 canonical v1 Province Values plus authoritative server `infra_usage`, `1.25x` overload surcharge & `is_coastal` (`T-044`). */
 export function computeProvinceValues(province: ProvinceDetailView): ProvinceValuesSummary {
   const ext = province as ProvinceDetailView & {
     readonly dev?: number;
@@ -249,6 +252,17 @@ export function computeProvinceValues(province: ProvinceDetailView): ProvinceVal
     typeof ext.infra_usage === "number" && Number.isFinite(ext.infra_usage)
       ? ext.infra_usage
       : Math.max(10, Math.round(province.population * 0.015 + totalBuildingLevels * 18));
+  const infraOverloaded =
+    typeof province.infra_overloaded === "boolean"
+      ? province.infra_overloaded
+      : infraUsage > province.infra;
+  const infraSurchargeMult =
+    typeof province.infra_surcharge_mult === "number" && Number.isFinite(province.infra_surcharge_mult)
+      ? province.infra_surcharge_mult
+      : infraOverloaded
+        ? 1.25
+        : 1.0;
+  const isCoastal = province.is_coastal === true;
   const accessPct =
     typeof ext.access_pct === "number" && Number.isFinite(ext.access_pct)
       ? Math.max(0, Math.min(100, ext.access_pct))
@@ -274,6 +288,9 @@ export function computeProvinceValues(province: ProvinceDetailView): ProvinceVal
     upkeepPerSeason,
     infra: province.infra,
     infraUsage,
+    infraOverloaded,
+    infraSurchargeMult,
+    isCoastal,
     accessPct,
     qiDensity,
     dev,
@@ -306,7 +323,7 @@ export function computeProvinceStateBadges(province: ProvinceDetailView): readon
     out.add("war_touched");
   }
   const vals = computeProvinceValues(province);
-  if (ext.under_connected === true || vals.accessPct < 65 || vals.infra < vals.infraUsage * 0.85) {
+  if (ext.under_connected === true || vals.infraOverloaded || vals.accessPct < 65 || vals.infra < vals.infraUsage * 0.85) {
     out.add("under_connected");
   }
   return [...out];

@@ -31,7 +31,6 @@ import {
   TABLE_CELL_STYLE,
   TABLE_STYLE,
   dispatchWindowCommand,
-  fetchWindowView,
   formatLt,
   formatNum,
   formatUserCommandError,
@@ -41,7 +40,6 @@ import {
   useResolvedSubject,
   useWindowLocale,
   useWindowQuery,
-  useWindowRuntimeEpoch,
   warmImageUrls,
   type UiLang,
   type WindowCommandResult,
@@ -63,6 +61,7 @@ import {
 } from "./economy_helpers.js";
 import {
   WORLD_START_YEAR,
+  buildEconomyAggregatedMapsFromDetail,
   buildEconomyChartLedgerInput,
   resolveUnlockedCraftGoodIds,
   useEconomyMetadata,
@@ -86,13 +85,6 @@ export const route: WindowRouteMeta = {
   hotkey: "e",
   titleKey: "ui.economy.title",
 };
-
-interface CachedMarketSnapshot {
-  readonly firstMarketName: string | null;
-  readonly marketViews: readonly (MarketView & { readonly kind: "market_detail" })[];
-}
-
-const multiMarketCache = new Map<string, CachedMarketSnapshot>();
 
 /** Formats Formula H ledger gap, clamping sub-`1e-5` IEEE-754 floating-point noise (`RC17-8C-07`). */
 export function formatFormulaHGap(ledgerGap: number, lang: UiLang): string {
@@ -162,7 +154,6 @@ export function aggregateMarketQuotes(
 
 function EconomyPanel({ subject, locked }: WindowRouteProps) {
   const lang = useWindowLocale();
-  const { revision, worldResetEpoch } = useWindowRuntimeEpoch();
   const resolvedSubject = useResolvedSubject("economy", subject);
   const deepGoodId = resolvedSubject.startsWith("good:") ? resolvedSubject.slice(5) : null;
   const [tab, setTab] = useState<EconomyTabId>("goods");
@@ -171,7 +162,6 @@ function EconomyPanel({ subject, locked }: WindowRouteProps) {
   const [goodsSearch, setGoodsSearch] = useState("");
   const [busyCmd, setBusyCmd] = useState(false);
   const [cmdStatus, setCmdStatus] = useState<WindowCommandResult | null>(null);
-  const [marketSnap, setMarketSnap] = useState<CachedMarketSnapshot | null>(null);
   const metaBundle = useEconomyMetadata();
 
   useEffect(() => {
@@ -238,29 +228,10 @@ function EconomyPanel({ subject, locked }: WindowRouteProps) {
     [metaBundle, refiningQuery.data?.recipes, talismanQuery.data?.patterns],
   );
 
-  const spreadMarketIdsKey = useMemo(() => (query.data?.spreads ?? []).map((s) => s.market_id).join(","), [query.data?.spreads]);
-  const snapshotCacheKey = `${worldResetEpoch}:${revision}:${lang}:${spreadMarketIdsKey}`;
-
-  useEffect(() => {
-    const ids = spreadMarketIdsKey.length > 0 ? spreadMarketIdsKey.split(",") : [];
-    if (ids.length === 0) { setMarketSnap(null); return undefined; }
-    const cached = multiMarketCache.get(snapshotCacheKey);
-    if (cached !== undefined) { setMarketSnap(cached); return undefined; }
-    let cancelled = false;
-    void Promise.all(
-      ids.map((marketId) => fetchWindowView<MarketView & { readonly kind: "market_detail" }>({ kind: "market_detail", market_id: marketId }).catch(() => null)),
-    ).then((results) => {
-      if (cancelled) return;
-      const valid = results.filter((r): r is MarketView & { readonly kind: "market_detail" } => r !== null);
-      const snap: CachedMarketSnapshot = { firstMarketName: valid[0]?.name ?? null, marketViews: valid };
-      if (multiMarketCache.size > 16) multiMarketCache.clear();
-      multiMarketCache.set(snapshotCacheKey, snap);
-      setMarketSnap(snap);
-    });
-    return () => { cancelled = true; };
-  }, [snapshotCacheKey, spreadMarketIdsKey]);
-
-  const { priceByGoodId, aggregatedByGoodId } = useMemo(() => aggregateMarketQuotes(marketSnap?.marketViews ?? []), [marketSnap]);
+  const { priceByGoodId, aggregatedByGoodId } = useMemo(
+    () => buildEconomyAggregatedMapsFromDetail(query.data?.aggregated_goods),
+    [query.data?.aggregated_goods],
+  );
 
   const handleEnterEvergreen = async (): Promise<void> => {
     setBusyCmd(true);
@@ -284,13 +255,15 @@ function EconomyPanel({ subject, locked }: WindowRouteProps) {
   const chartLedger = useMemo(() => (data !== null ? buildEconomyChartLedgerInput(data, legendsQuery.data) : null), [data, legendsQuery.data]);
   const playerRealmIndex = playerQuery.data?.realm_index ?? 0;
   const playerLocationId = playerQuery.data?.location_id ?? null;
-  const playerMarketView =
+  const localMarketSummary =
     data?.player_market_id
-      ? (marketSnap?.marketViews.find((m) => m.market_id === data.player_market_id) ?? marketSnap?.marketViews[0] ?? null)
-      : (marketSnap?.marketViews[0] ?? null);
+      ? (data.market_summaries?.find((m) => m.market_id === data.player_market_id) ?? data.market_summaries?.[0] ?? null)
+      : (data?.market_summaries?.[0] ?? null);
+  const localMarketId = data?.player_market_id ?? localMarketSummary?.market_id ?? null;
+  const localMarketName = data?.player_market_name ?? localMarketSummary?.name ?? null;
   const cargoFreeWt =
-    playerMarketView !== null && typeof playerMarketView.cargo_capacity === "number" && typeof playerMarketView.cargo_weight === "number"
-      ? Math.max(0, playerMarketView.cargo_capacity - playerMarketView.cargo_weight)
+    typeof data?.player_cargo_free_wt === "number" && Number.isFinite(data.player_cargo_free_wt)
+      ? Math.max(0, data.player_cargo_free_wt)
       : 30;
 
   const tabCount = (id: EconomyTabId): number | null => {
@@ -298,7 +271,7 @@ function EconomyPanel({ subject, locked }: WindowRouteProps) {
     if (data === null) return null;
     if (id === "sects") return data.sect_treasury_count;
     if (id === "markets") return data.market_count;
-    if (id === "arbitrage") return data.spreads.length;
+    if (id === "arbitrage") return Array.isArray(data.arbitrage_routes) ? data.arbitrage_routes.length : data.spreads.length;
     return null;
   };
 
@@ -319,7 +292,7 @@ function EconomyPanel({ subject, locked }: WindowRouteProps) {
           <EconomyKpiStrip
             data={data}
             formulaHGapText={formatFormulaHGap(data.ledger_gap, lang)}
-            localMarketName={marketSnap?.firstMarketName ?? null}
+            localMarketName={localMarketName}
             ledgerStatusNode={
               <span data-testid="economy-ledger-status" style={{ fontSize: "var(--ttd-text-xs)", fontWeight: 700, color: gapHealthy ? "var(--ttd-jade)" : "var(--ttd-cinnabar-light)", flexShrink: 0 }}>
                 {gapHealthy ? uiText(lang, "Sealed", "Cân bằng", "守恒") : uiText(lang, "Drift", "Lệch", "偏移")}
@@ -368,8 +341,8 @@ function EconomyPanel({ subject, locked }: WindowRouteProps) {
               aggregatedByGoodId={aggregatedByGoodId}
               initialSelectedGoodId={deepGoodId}
               unlockedCraftGoodIds={unlockedCraftGoodIds}
-              localMarketId={playerMarketView?.market_id ?? null}
-              marketName={playerMarketView?.name ?? marketSnap?.firstMarketName ?? null}
+              localMarketId={localMarketId}
+              marketName={localMarketName}
               spreads={data.spreads}
               lang={lang}
             />

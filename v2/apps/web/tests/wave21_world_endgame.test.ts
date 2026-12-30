@@ -144,7 +144,7 @@ describe("Wave 21 w21-12 — Character Finder, News & Places Polish", () => {
     const newsRoute = readSrc("ui/windows/news/route.tsx");
     assert.ok(newsRoute.includes("CHRONICLES_PREVIEW_LIMIT = 3"));
     assert.ok(newsRoute.includes("btn-news-view-all-chronicles"));
-    assert.ok(newsRoute.includes("news_count:eras") && newsRoute.includes("news_count:sects"));
+    assert.ok(newsRoute.includes("category_counts") && !newsRoute.includes("news_count:"));
 
     const chronHtml = renderToStaticMarkup(
       createElement(NewsRowCard, {
@@ -283,7 +283,7 @@ describe("Wave 21 w21-12 — World Legends, Codex, Rankings, Tribulation & Succe
     const codexRouteSrc = readSrc("ui/windows/codex/route.tsx");
     const rankingsRouteSrc = readSrc("ui/windows/rankings/route.tsx");
 
-    assert.ok(codexPaneSrc.includes("<VirtualList"));
+    assert.ok(codexPaneSrc.includes("<CodexVirtualList"));
     assert.ok(codexRouteSrc.includes("countLabel: `[${n}]`"));
     assert.ok(rankingsRouteSrc.includes("<VirtualList"));
     assert.ok(rankingsRouteSrc.includes('"Apex Board"'));

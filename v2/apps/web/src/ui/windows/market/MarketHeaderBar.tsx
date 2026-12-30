@@ -92,10 +92,11 @@ export function MarketHeaderBar({
         display: "flex",
         flexWrap: "wrap",
         alignItems: "center",
-        gap: 10,
-        minHeight: 34,
-        padding: "2px 4px",
-        fontSize: "var(--ttd-text-small)",
+        gap: 6,
+        rowGap: 4,
+        minHeight: 28,
+        padding: "1px 4px",
+        fontSize: "var(--ttd-text-xs)",
         fontVariantNumeric: "tabular-nums",
         color: "var(--ttd-ink-dark)",
       }}
@@ -105,16 +106,19 @@ export function MarketHeaderBar({
         style={{
           display: "inline-flex",
           alignItems: "center",
-          gap: 5,
+          gap: 4,
           fontFamily: "var(--ttd-font-heading)",
-          fontSize: "var(--ttd-text-body)",
+          fontSize: "var(--ttd-text-small)",
           fontWeight: 700,
           color: "var(--ttd-ink-dark)",
           whiteSpace: "nowrap",
+          maxWidth: 210,
+          overflow: "hidden",
+          textOverflow: "ellipsis",
         }}
       >
-        <img src="/assets/map/symbols/market.png" alt="" width={16} height={16} style={{ objectFit: "contain" }} />
-        {marketTitle}{tierRangeLabel}
+        <img src="/assets/map/symbols/market.png" alt="" width={14} height={14} style={{ objectFit: "contain", flexShrink: 0 }} />
+        <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{marketTitle}{tierRangeLabel}</span>
       </span>
 
       <span
@@ -195,29 +199,29 @@ export function MarketHeaderBar({
         {cargoVerified ? `${carryWeight}/${cargoCap} wt ›` : `~${carryWeight}/${cargoCap} wt ›`}
       </button>
 
-      <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+      <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap" }}>
         <span
           data-testid="market-player-balance"
           style={{
             display: "inline-flex",
             alignItems: "center",
-            gap: 4,
+            gap: 3,
             color: "var(--ttd-ink-dark)",
             fontWeight: 700,
-            fontSize: "var(--ttd-text-small)",
+            fontSize: "var(--ttd-text-xs)",
           }}
         >
           <span style={{ color: "var(--ttd-ink-gilt)", fontWeight: 600 }}>{trMarket(lang, "Purse:", "Túi:", "灵石：")}</span>
-          <SpiritStoneAmount amount={formatMarketStones(playerBalanceLt, stoneFormat, lang)} size={15} style={{ fontWeight: 700 }} />
+          <SpiritStoneAmount amount={formatMarketStones(playerBalanceLt, stoneFormat, lang)} size={14} style={{ fontWeight: 700 }} />
         </span>
 
         <button
           type="button"
           className="ttd-wood-btn"
-          style={{ minHeight: 30, fontSize: "var(--ttd-text-small)" }}
+          style={{ minHeight: 24, padding: "1px 6px", fontSize: "var(--ttd-text-xs)" }}
           onClick={() => navigateToWindow("economy")}
         >
-          <img src="/assets/icons/ui/win_economy.png" alt="" width={14} height={14} decoding="sync" style={{ objectFit: "contain" }} />
+          <img src="/assets/icons/ui/win_economy.png" alt="" width={13} height={13} decoding="sync" style={{ objectFit: "contain" }} />
           {trMarket(lang, "World Economy ›", "Kinh Tế ›", "天下经济 ›")}
         </button>
 
@@ -226,7 +230,7 @@ export function MarketHeaderBar({
           className="ttd-wood-btn"
           {...fmtTip}
           data-testid="btn-market-stone-format"
-          style={{ minHeight: 30, fontSize: "var(--ttd-text-small)" }}
+          style={{ minHeight: 24, padding: "1px 6px", fontSize: "var(--ttd-text-xs)" }}
           onClick={onToggleStoneFormat}
         >
           <img src="/assets/icons/hud/res_linh_thach.png" alt="" width={14} height={14} decoding="sync" style={{ objectFit: "contain" }} />

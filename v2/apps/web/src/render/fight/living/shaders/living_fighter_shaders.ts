@@ -122,7 +122,9 @@ void main() {
   m.r *= mix(0.25, 1.0, smoothstep(0.02, 0.16, up));
 
   vec2 cloth = (still * uPic - uMargin) * uPx;
-  float rag = (fbm(cloth * 0.022) - 0.5) * 0.55 + (vnoise(cloth * 0.11) - 0.5) * 0.06;
+  float rag = max(uFrostStrength, max(uBurnStrength, uPoisonStrength)) > 0.001
+    ? (fbm(cloth * 0.022) - 0.5) * 0.55 + (vnoise(cloth * 0.11) - 0.5) * 0.06
+    : 0.0;
   float neckFade = 1.0 - smoothstep(uNeck - 0.15, uNeck + 0.10, up);
   float iceAt = uFrostStrength * (uNeck + 0.10) - up + (rag + 0.03) * smoothstep(0.0, 0.25, uFrostStrength) * neckFade;
   float iced = smoothstep(0.0, 0.025, iceAt) * step(0.001, uFrostStrength);
@@ -149,9 +151,9 @@ void main() {
 
   float sm = clamp(max(uLean, 0.0) * (1.0 - max(uLean, 0.0)) * 4.0, 0.0, 1.0) * 0.40 * uSmear;
   if (sm > 0.01 && c.a < 0.99) {
-    for (int i = 1; i <= 10; i++) {
-      vec4 g = sampleTopDownGrad(uTexture, uv + vec2(localToward * 0.006 * float(i), 0.0), dx, dy);
-      float a = g.a * sm * 0.34 * (1.0 - float(i) / 11.0) * (1.0 - c.a);
+    for (int i = 1; i <= 5; i++) {
+      vec4 g = sampleTopDownGrad(uTexture, uv + vec2(localToward * 0.012 * float(i), 0.0), dx, dy);
+      float a = g.a * sm * 0.68 * (1.0 - float(i) / 6.0) * (1.0 - c.a);
       c.rgb = mix(c.rgb, g.rgb, a / max(a + c.a, 1e-4));
       c.a += a;
     }
@@ -163,11 +165,16 @@ void main() {
 
   float soft = sampleTopDownLod(uTexture, uv, 4.0).a;
   vec2 flowVel = vec2((1.0 - abs(uQiRise)) * 0.35, uQiRise * 1.15);
-  float flow = fbm(s * 0.026 + flowVel * uTime);
-  float rim = pow(clamp(1.0 - soft, 0.0, 1.0), 1.2) * smoothstep(0.30, 0.75, flow);
-  c.rgb += qiRamp(0.55 + 0.4 * flow) * rim * (0.18 + 0.88 * pw);
-  float vein = 1.0 - abs(fbm(s * 0.021 + vec2(3.0, uTime * 0.45 * uQiRise)) - 0.5) * 2.0;
-  c.rgb += qiRamp(0.72) * smoothstep(0.93, 1.0, vein) * smoothstep(0.05, 0.5, m.r) * (0.08 + 0.48 * pw);
+  float rimBase = pow(clamp(1.0 - soft, 0.0, 1.0), 1.2);
+  if (c.a > 0.001 && rimBase > 0.001) {
+    float flow = fbm(s * 0.026 + flowVel * uTime);
+    c.rgb += qiRamp(0.55 + 0.4 * flow) * rimBase * smoothstep(0.30, 0.75, flow) * (0.18 + 0.88 * pw);
+  }
+  float veinMask = smoothstep(0.05, 0.5, m.r);
+  if (c.a > 0.001 && veinMask > 0.001) {
+    float vein = 1.0 - abs(fbm(s * 0.021 + vec2(3.0, uTime * 0.45 * uQiRise)) - 0.5) * 2.0;
+    c.rgb += qiRamp(0.72) * smoothstep(0.93, 1.0, vein) * veinMask * (0.08 + 0.48 * pw);
+  }
 
   if (uFrostStrength > 0.001) {
     vec2 cr = crystal(cloth * 0.050 + 0.25 * vec2(fbm(cloth * 0.05), fbm(cloth * 0.05 + 8.0)));
@@ -219,18 +226,18 @@ void main() {
   float frame = smoothstep(0.0, 0.10, baseUv.x) * (1.0 - smoothstep(0.90, 1.0, baseUv.x)) * smoothstep(0.0, 0.10, baseUv.y) * (1.0 - smoothstep(0.93, 1.0, baseUv.y));
   vec3 au = vec3(0.0);
   float d0 = uHasOutside > 0.5 ? sampleTopDown(uOutside, still).r * rng : rng;
-  if (uHasOutside > 0.5) {
+  if (uHasOutside > 0.5 && frame > 0.001 && c.a < 0.999 && d0 < rng) {
     float n = fbm(s * 0.016 + vec2(0.0, uTime * 0.65 * uQiRise));
     if (uQiRise >= 0.0) {
       float n2 = fbm(vec2(s.x * 0.048, s.y * 0.026) + vec2(n * 1.5, uTime * (1.6 + 0.6 * uQiRise)));
       float lick = 6.0 + (8.0 + 58.0 * pw) * n2;
-      float d = sampleTopDown(uOutside, still + vec2((n - 0.5) * 34.0, lick) * scr).r * rng;
+      float d = sampleTopDownLod(uOutside, still + vec2((n - 0.5) * 34.0, lick) * scr, 0.0).r * rng;
       float f = 1.0 - d / (7.0 + 24.0 * pw) + (n2 - 0.5) * 1.5;
       f = smoothstep(0.10, 1.25, f) * mix(smoothstep(0.30, 0.72, n2), 1.0, smoothstep(0.2, 0.9, pw));
       au = qiRamp(f * (0.42 + 0.58 * pw)) * f * (0.28 + 0.64 * pw);
     } else {
       float n2 = fbm(s * 0.034 + vec2(n * 2.2 + uTime * 0.12, -uTime * 0.42));
-      float d = sampleTopDown(uOutside, still + vec2((n - 0.5) * 44.0, -(4.0 + 22.0 * n2)) * scr).r * rng;
+      float d = sampleTopDownLod(uOutside, still + vec2((n - 0.5) * 44.0, -(4.0 + 22.0 * n2)) * scr, 0.0).r * rng;
       float wisp = 1.0 - abs(n2 - 0.5) * 2.0;
       float nearD = exp(-d / (13.0 + 26.0 * pw));
       float f = (0.75 * smoothstep(0.35, 1.0, wisp) + 0.45 * smoothstep(0.80, 1.0, wisp)) * nearD;
@@ -359,42 +366,46 @@ void main() {
 
   float hard = 1.0 - smoothstep(0.55, 1.25, length((uv - vec2(0.48, 0.28)) / vec2(0.25, 0.26)));
   float loose = (1.0 - hard) * uSway;
-  vec2 fl = vec2(
-    fbm(a * 4.0 + vec2(uTime * 0.32, -uTime * 0.20)),
-    fbm(a * 4.0 + vec2(-uTime * 0.24, uTime * 0.28) + 7.0)
-  ) - 0.5;
+  vec2 fl = (loose > 0.001 || (uHasStorm > 0.5 && uSway > 0.001))
+    ? vec2(fbm(a * 4.0 + vec2(uTime * 0.32, -uTime * 0.20)), fbm(a * 4.0 + vec2(-uTime * 0.24, uTime * 0.28) + 7.0)) - 0.5
+    : vec2(0.0);
   vec2 w = fl * 0.044 * loose * (1.0 + 1.1 * uPower);
   w += vec2(sin(uv.y * 14.0 - uTime * 1.8), cos(uv.x * 12.0 - uTime * 1.5)) * 0.0045 * loose;
   vec4 lord = sampleTopDown(uTexture, clamp(uv + w, vec2(0.001), vec2(0.999)));
   float l = dot(lord.rgb, vec3(0.25, 0.45, 0.30));
 
   float energyMask = smoothstep(0.30, 0.78, max(lord.b, max(lord.r, lord.g)) - min(lord.r, min(lord.g, lord.b))) * smoothstep(0.32, 0.55, uv.y);
-  float shimmer = smoothstep(0.42, 0.76, fbm(a * 5.2 + vec2(uTime * 1.4, -uTime * 1.9))) * (0.6 + 0.4 * fbm(a * 8.5 - uTime * 2.2));
+  float shimmer = (uSway > 0.001 && (energyMask > 0.001 || uHasStorm > 0.5))
+    ? smoothstep(0.42, 0.76, fbm(a * 5.2 + vec2(uTime * 1.4, -uTime * 1.9))) * (0.6 + 0.4 * fbm(a * 8.5 - uTime * 2.2))
+    : 0.0;
   lord.rgb *= 1.0 + energyMask * (shimmer * (0.55 + 1.20 * uPower) - 0.18) * uSway;
   lord.rgb *= 0.92 + 0.20 * uPower;
 
-  float mist = smoothstep(0.46, 0.86, fbm(a * 3.0 + vec2(uTime * 0.12 * uSway, uTime * 0.05 * uSway))) * smoothstep(0.34, 0.66, uv.y);
+  float mistMask = smoothstep(0.34, 0.66, uv.y);
+  float mist = mistMask > 0.001 ? smoothstep(0.46, 0.86, fbm(a * 3.0 + vec2(uTime * 0.12 * uSway, uTime * 0.05 * uSway))) * mistMask : 0.0;
   lord.rgb = mix(lord.rgb, mix(vec3(0.26, 0.36, 0.54), uAccentColor, 0.35), mist * 0.26);
 
   float dmg = clamp(uDamageShare, 0.0, 1.0);
   if (dmg > 0.001) {
     float far = length((uv - uWound) * vec2(1.0, 1.5));
-    vec2 ca = a + (vec2(fbm(a * 9.0), fbm(a * 9.0 + 4.0)) - 0.5) * 0.09;
     float reach = 1.0 - smoothstep(dmg * 0.76 - 0.22, dmg * 0.76, far);
     float onBody = smoothstep(0.08, 0.28, l);
-    float big = splitVoronoi(ca * 6.0 + 2.0);
-    float fine = splitVoronoi(ca * 15.0 + 9.0);
-    float openW = 0.018 + 0.052 * dmg * exp(-far * 2.5);
-    float crack = (1.0 - smoothstep(openW * 0.25, openW, big)) + 0.55 * (1.0 - smoothstep(0.005, 0.040, fine)) * (1.0 - smoothstep(dmg * 0.50 - 0.22, dmg * 0.50, far));
-    crack = clamp(crack, 0.0, 1.0) * reach * onBody;
-    float heatIn = exp(-big * 11.0) * reach * onBody;
-    float pulse = 0.78 + 0.22 * sin(uTime * 3.8 * uSway + far * 16.0);
-    lord.rgb = mix(lord.rgb, lord.rgb * vec3(0.64, 0.54, 0.62), reach * onBody * 0.55);
-    lord.rgb += uWoundColor * heatIn * 0.48 * pulse;
-    lord.rgb = mix(lord.rgb, mix(uWoundColor, uWoundHot, crack * exp(-far * 2.0)), crack * pulse);
+    if (reach * onBody > 0.001) {
+      vec2 ca = a + (vec2(fbm(a * 9.0), fbm(a * 9.0 + 4.0)) - 0.5) * 0.09;
+      float big = splitVoronoi(ca * 6.0 + 2.0);
+      float fine = splitVoronoi(ca * 15.0 + 9.0);
+      float openW = 0.018 + 0.052 * dmg * exp(-far * 2.5);
+      float crack = (1.0 - smoothstep(openW * 0.25, openW, big)) + 0.55 * (1.0 - smoothstep(0.005, 0.040, fine)) * (1.0 - smoothstep(dmg * 0.50 - 0.22, dmg * 0.50, far));
+      crack = clamp(crack, 0.0, 1.0) * reach * onBody;
+      float heatIn = exp(-big * 11.0) * reach * onBody;
+      float pulse = 0.78 + 0.22 * sin(uTime * 3.8 * uSway + far * 16.0);
+      lord.rgb = mix(lord.rgb, lord.rgb * vec3(0.64, 0.54, 0.62), reach * onBody * 0.55);
+      lord.rgb += uWoundColor * heatIn * 0.48 * pulse;
+      lord.rgb = mix(lord.rgb, mix(uWoundColor, uWoundHot, crack * exp(-far * 2.0)), crack * pulse);
+    }
   }
 
-  float n = fbm(a * 5.0 + vec2(0.0, uTime * 0.45 * uSway));
+  float n = (uHasStorm > 0.5 || uGone > 0.001) ? fbm(a * 5.0 + vec2(0.0, uTime * 0.45 * uSway)) : 0.0;
   vec2 cEye = (vUv - vec2(0.50, 0.27)) * vec2(1.0, 1.5);
   float r = length(cEye);
 

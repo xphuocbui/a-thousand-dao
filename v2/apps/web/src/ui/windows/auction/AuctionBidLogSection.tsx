@@ -101,15 +101,26 @@ export function AuctionBidLogSection({
                   <div
                     key={`bid-log-raw-${origIndex}`}
                     data-testid={isSpite ? `auction-spite-log-row-${origIndex}` : `auction-bid-log-row-${origIndex}`}
+                    data-parsed-amount={entry.amount > 0 ? String(entry.amount) : undefined}
                     style={{
                       display: "flex",
                       alignItems: "center",
                       gap: 5,
+                      flexWrap: "wrap",
                       color: isSpite ? "var(--ttd-delta-neg)" : "var(--ttd-ink-dark)",
                       fontWeight: isSpite ? 700 : 400,
                     }}
                   >
                     <span>• {entry.raw_text}</span>
+                    {entry.amount > 0 && (
+                      <span
+                        data-testid={`auction-bid-log-lt-${origIndex}`}
+                        style={{ display: "inline-flex", alignItems: "center", gap: 3, fontWeight: 700, color: "var(--ttd-ink-gilt)" }}
+                      >
+                        <img src={AUCTION_LT_URL} alt="" width={12} height={12} style={{ objectFit: "contain" }} />
+                        {formatLt(entry.amount, lang, stoneMode)}
+                      </span>
+                    )}
                     {isSpite && (
                       <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-delta-neg)", fontWeight: 700 }}>
                         [{uiText(lang, "Rival Spite Bid!", "Đối thủ trả đũa!", "宿敌恶意抬价！")}]

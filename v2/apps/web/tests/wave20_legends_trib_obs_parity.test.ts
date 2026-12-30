@@ -212,7 +212,7 @@ describe("Wave 20 vc-13 — V18 World Legends, Codex & Rankings Parity", () => {
     );
     assert.ok(podiumHtml.includes("rankings-podium-1") && podiumHtml.includes("Top One"));
     const headerHtml = renderToStaticMarkup(createElement(RankingsTableHeader, { lang: "en" }));
-    assert.ok(headerHtml.includes("Fights") && headerHtml.includes("Change"));
+    assert.ok(headerHtml.includes("Fights") && headerHtml.includes("Power Δ"));
     const offHtml = renderToStaticMarkup(createElement(RankingsOffState, { lang: "en" }));
     assert.ok(offHtml.includes("Power Rankings is off in this run."));
   });

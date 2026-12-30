@@ -7,7 +7,6 @@
  * variants, and optional runtime manifest hydration for `portraits.json`.
  */
 
-import { useSyncExternalStore } from "react";
 import {
   REALM_FRAME_APERTURES,
   getCachedPortraitManifest,
@@ -15,8 +14,9 @@ import {
   type CharacterPortraitInput,
   type PortraitManifest,
 } from "../windows/character/portrait_resolver.js";
+import { isDocumentColorblind, useDocumentColorblind } from "./colorblind_store.js";
 
-export { REALM_FRAME_APERTURES };
+export { REALM_FRAME_APERTURES, isDocumentColorblind, useDocumentColorblind };
 
 /** FNV-1a 32-bit deterministic string hash for stable visual mapping across renders. */
 export function stableAssetHash(input: string): number {
@@ -524,52 +524,4 @@ export function resolveGreatProjectArt(
     return `/assets/illustrations/great_projects/${key}_s${clamped}.png`;
   }
   return `/assets/illustrations/great_projects/${key}.png`;
-}
-
-/** Reads whether colourblind mode is currently active on the document root. */
-export function isDocumentColorblind(): boolean {
-  if (typeof document === "undefined") return false;
-  return (
-    document.documentElement.getAttribute("data-colorblind") === "true" ||
-    document.querySelector('[data-colorblind="true"]') !== null
-  );
-}
-
-const colorblindListeners = new Set<() => void>();
-let colorblindObserver: MutationObserver | null = null;
-
-function subscribeDocumentColorblind(listener: () => void): () => void {
-  colorblindListeners.add(listener);
-  if (
-    colorblindObserver === null &&
-    typeof document !== "undefined" &&
-    typeof MutationObserver !== "undefined"
-  ) {
-    colorblindObserver = new MutationObserver(() => {
-      for (const fn of colorblindListeners) {
-        fn();
-      }
-    });
-    colorblindObserver.observe(document.documentElement, {
-      attributes: true,
-      subtree: true,
-      attributeFilter: ["data-colorblind"],
-    });
-  }
-  return () => {
-    colorblindListeners.delete(listener);
-    if (colorblindListeners.size === 0 && colorblindObserver !== null) {
-      colorblindObserver.disconnect();
-      colorblindObserver = null;
-    }
-  };
-}
-
-/** Reactive hook tracking `data-colorblind` mutations live across overlays and item cards (`RC608-P2-15`). */
-export function useDocumentColorblind(): boolean {
-  return useSyncExternalStore(
-    subscribeDocumentColorblind,
-    isDocumentColorblind,
-    () => false,
-  );
 }
